@@ -1,0 +1,46 @@
+# Deferred decisions
+
+Things the project has **decided** not to do yet, with the reasoning. They are
+recorded so nobody "fixes" them by mistake, and so work that needs one reopens
+it deliberately rather than rediscovering it.
+
+This is not a backlog. A backlog item is work waiting its turn; an item here
+is a settled decision. When one is taken up, move it into a `backlog/` story
+and delete it from here, carrying the reasoning across.
+
+## Architecture
+
+- **No SoarscoreUI backend, BFF or proxy.** **Decided 2026-10-02**
+  (`docs/ladr/ladr-0001-ui-architecture.md`).
+  - The SPA calls the SoarScore2 API directly, cross-origin, with Auth0 PKCE
+    tokens held in browser memory.
+  - A BFF would exist only to hold tokens. That isn't worth a server at club
+    scale, and nothing else needs one.
+  - Reopen if the UI ever needs shared live state (next entry); auth would
+    move to the BFF at the same time.
+- **No run-control and no "now flying" state.** **Decided 2026-10-02** (owner).
+  - The UI sits beside the proceedings: scores are entered when practical,
+    possibly a round or two late, and certainly before the day ends.
+  - Scorers choose the round and pilot they're recording; nothing tracks or
+    broadcasts the current group.
+  - SoarScore2 has no such concept either (`TaskRoundState.InProgress` is
+    never set), and adding one there would need a new glossary concept.
+  - Reopen if timers, a field display or a CD broadcast are wanted. That needs
+    a backend (previous entry).
+- **No offline capture queue.** **Decided 2026-10-02** (owner: mobile
+  connectivity at the field is usually present and acceptable).
+  - A failed save is retried by the user, and unsaved form input survives a
+    reload.
+  - Feasible later without engine changes: capture replays collide with
+    stable codes (`openEntry.alreadyOpen`, `openFlight.duplicateSequence`,
+    `captureMeasurement.alreadyCaptured`), so an outbox could adopt them as
+    already done.
+- **No C# / Blazor UI.** **Decided 2026-10-02** (owner).
+
+## Product scope
+
+- **No anonymous (public) standings in v1.** **Decided 2026-10-02** (owner's
+  v1 scope: results and standings for signed-in people).
+  - Every engine query requires authentication.
+  - Anonymous reads would need SoarScore2's
+    `kanban/backlog/public-read-surface.md`, raised through a hand-over.

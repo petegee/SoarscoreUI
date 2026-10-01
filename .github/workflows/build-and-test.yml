@@ -1,0 +1,57 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Restore
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+  deploy:
+    name: Deploy app
+    needs: build-and-test
+    if: github.event_name == 'push'    # never deploy from pull_request runs
+    runs-on: ubuntu-latest
+    concurrency: deploy-group    # only one deploy at a time
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_IO_DEPLOY_TOKEN }}
+    steps:
+      # Until the one-time Fly setup is done (README "Deploy"), skip with a
+      # notice rather than fail every push.
+      - name: Deploy token not configured
+        if: env.FLY_API_TOKEN == ''
+        run: echo "::notice title=Deploy skipped::FLY_IO_DEPLOY_TOKEN is not set — see README 'Deploy' for the one-time Fly.io setup."
+
+      - uses: actions/checkout@v4
+        if: env.FLY_API_TOKEN != ''
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: env.FLY_API_TOKEN != ''
+
+      - run: flyctl deploy --remote-only
+        if: env.FLY_API_TOKEN != ''

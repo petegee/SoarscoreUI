@@ -1,0 +1,261 @@
+# SoarscoreUI — Architecture
+
+The working reference for how SoarscoreUI is built. The decision and its
+alternatives are in [`ladr/ladr-0001-ui-architecture.md`](ladr/ladr-0001-ui-architecture.md);
+this document says how the decision plays out.
+
+## 1. What it is
+
+SoarscoreUI is the web UI for the **SoarScore2** scoring engine
+(`~/Source/SoarScore2`, `github.com/petegee/Soarscore2`). Organisers create
+and manage radio-control glider competitions. Scorers enter what they observed
+on their own phones as the day goes on. Everyone signed in sees results and
+current standings.
+
+The UI sits **beside** the proceedings, not in charge of them:
+
+- Scores may lag a round or two, or until lunchtime.
+- They are expected in as soon as practical, and certainly before the day
+  ends, so interim results and standings can be announced.
+- Nothing in the UI models what is flying now.
+
+## 2. System context
+
+```mermaid
+flowchart LR
+    subgraph Devices["People's own devices"]
+        ORG["💻 Organiser<br/>laptop or phone"]
+        SCO["📱 Scorers<br/>phones"]
+        VIEW["📱 Results viewers<br/>phones / screens"]
+    end
+
+    SPA["SoarscoreUI<br/>static SPA (React + TS)<br/>nginx on Fly.io"]
+    AUTH0["Auth0<br/>Authorization Code + PKCE"]
+    API["SoarScore2 API<br/>POST /&lt;verb&gt; · GET /&lt;query&gt;<br/>JWT bearer · CORS"]
+    STORE[("Event store<br/>SQLite / PostgreSQL")]
+
+    ORG & SCO & VIEW -- "loads app" --> SPA
+    ORG & SCO & VIEW -- "sign in" --> AUTH0
+    ORG & SCO & VIEW -- "HTTPS + bearer token<br/>(cross-origin)" --> API
+    API --> STORE
+```
+
+- **No SoarscoreUI backend.** The browser talks straight to the engine, and
+  the engine holds all state.
+- **Hosting.** The SPA is static files on Fly.io (`soarscore-ui`, region
+  `syd`, the same region as the engine).
+
+## 3. Laws
+
+These are the rules everything else follows (also in `CLAUDE.md`):
+
+1. **SoarScore2 is never edited from here.**
+2. **Pure client.** There is no backend of our own.
+3. **No score arithmetic in the client.**
+4. **No class-specific logic.**
+5. **Task-based UI:** one action, one intent command.
+6. **Never gate on time or order** (engine NFR-4).
+7. **The server is the source of truth.** Re-query after commands, and poll
+   live views.
+
+## 4. Areas, screens and the API
+
+One app, three areas. Who sees what comes from `GET /who-am-i` (roles) and
+each competition's capture policy, which is on `GET /competitions`.
+
+| Area | Who | Screens | Reads | Commands |
+|---|---|---|---|---|
+| **Organise** | `Organiser` role, which in v1 also holds the Contest Director's authority | Setup: competition, people, competitors, parameters, instruments, capture policy, teams and protection groups | `/class-definitions`, `/class-definition`, `/competitions`, `/competition`, `/people` | `/create-competition`, `/register-person`, `/register-competitor`, `/withdraw-competitor`, `/bind-parameter`, `/declare-instruments`, `/configure-capture-policy`, teams and protection commands |
+| | | Draw: generate or import, review, accept or reject | `/competition`, `/draw-matrix`, `/draw-diagnostics`, the draw command's `warnings` | `/draw-phase`, `/prescribe-draw`, `/accept-draw`, `/reject-draw` |
+| | | The day: outstanding scores, task-round lifecycle, corrections, penalties, reflights, rulings, tie-breaks | `/task-round-recording`, `/task-round-result`, `/competition-pending-tie-breaks`, `/entries`, `/competition-event-log` | `/complete-task-round`, `/reopen-task-round`, `/annul-task-round`, `/annul-entry`, `/record-entry-penalty`, `/record-competition-penalty`, `/append-reflight-group`, `/assign-group-spots`, `/record-reflight-ruling`, `/record-tie-break-outcome` |
+| | | Close | `/competition-result`, `/competition-team-result` | `/finalise-competition` |
+| | | People admin | `/people`, `/person` | `/grant-role`, `/revoke-role`, `/bind-identity` |
+| **Score** | Anyone the capture policy admits | Pick round → pick pilot (unrecorded ones flagged) → class-driven form → save → the engine's score for that entry as confirmation → next | `/competition`, `/class-definition`, `/entries`, `/task-round-recording`, `/task-round-result` | `/open-entry`, `/open-flight`, `/capture-measurement`, `/amend-measurement` |
+| **Results** | Anyone signed in | Current standings, per-round results, team standings, completeness markers | `/competition-result`, `/task-round-result`, `/task-round-recording`, `/competition-team-result`, `/competition-pending-tie-breaks` | none |
+
+Engine policy facts behind this table (`SoarScore2/src/Soarscore.Application/Auth/CommandPolicyTable.cs`):
+
+- **Capture policy governs four commands:** `open-entry`, `open-flight`,
+  `capture-measurement` and `amend-measurement`. So scorers can correct their
+  own entries.
+- **Every other command is Organiser-only.** That includes `annul-entry` and
+  `record-entry-penalty`, because they are rulings, not capture. Penalties
+  therefore live in Organise, not Score.
+- **Queries need any signed-in caller**, except `/people` (Organiser only) and
+  `/person` (self or Organiser).
+- **No configured capture policy means organisers only.** Scorers on their own
+  phones need `AnyRegisteredPerson` or an `AllowList` set on the competition.
+
+### Scorer flow
+
+The core v1 interaction:
+
+1. **Choose the competition**, defaulting to today's.
+2. **Choose the task-round.** Each shows how many entries are still
+   unrecorded, from `/task-round-recording`.
+3. **Choose the pilot**, by name. The list flags who is unrecorded and who has
+   metric gaps.
+4. **Fill in the form.** It is built from the task's metrics in the class
+   definition, with one row per flight for multi-flight tasks.
+5. **Save.** For a new entry this sends `open-entry` → `open-flight` (with an
+   explicit sequence) → one `capture-measurement` per metric. A changed value
+   on an existing measurement sends `amend-measurement` with a reason.
+6. **Confirm.** The engine's result for that entry (raw score and per-term
+   breakdown from `/task-round-result`) is shown, then the scorer moves to the
+   next pilot.
+
+## 5. Wire protocol (the engine's conventions)
+
+The authority is the engine's integrators guide
+(`SoarScore2/src/Soarscore.Api/wwwroot/integrators-guide.html`, also served at
+`/integrators-guide.html`) and `/openapi/v1.json`. The essentials:
+
+- **Commands** are `POST /<verb>` with a JSON body. **Queries** are
+  `GET /<query>` with query-string parameters only. Paths are kebab-case.
+- **IDs** are `{"value":"<guid>"}` in bodies and responses, and bare GUIDs in
+  query strings.
+- **JSON** uses camelCase, with enums as strings and nulls omitted. Measured
+  values carry their kind: `{"kind":"Number","number":412.3}` or
+  `{"kind":"Flag","flag":false}`.
+- **Ordinals:** `phaseOrdinal` is 0-based; `roundOrdinal` and
+  `taskRoundOrdinal` are 1-based.
+- **Success** is the bare value, or `{"value": …, "warnings": [{code, message}]}`.
+  Always unwrap generically and surface warnings.
+- **Failure** is an RFC 9457 ProblemDetails. `title` is a **stable code**;
+  branch on it, never on `detail`.
+  - Validation defects are in `extensions.defects`.
+  - Status mapping: `*.notFound` → 404; `auth.notAuthenticated` → 401;
+    `auth.forbidden` and `auth.capturePolicy.denied` → 403; event-store
+    conflicts → 409; anything else → 400.
+- **Concurrency.** `409 eventStore.concurrencyConflict` means refresh and
+  retry. Commands carry intent rather than state, so retrying is safe.
+- **Capture is first-value-only.** A second capture of the same metric fails
+  `captureMeasurement.alreadyCaptured`. Corrections are `/amend-measurement`
+  with `reason` and `by`; the original is preserved.
+- **Replay conflicts are adopted as already done:** `openEntry.alreadyOpen`,
+  `openFlight.duplicateSequence`, and `captureMeasurement.alreadyCaptured`
+  when the value is the same.
+- **Audit fields.** Ask the person for `reason` wherever the API requires one.
+  Fill `by` from `/who-am-i`, since the engine doesn't yet attribute actors.
+- **Score reads can refuse by design**, for example
+  `score.reflightRequiresRuling`. Show these as "waiting on a ruling", with a
+  link to the fix for organisers.
+- **`GET /people` requires a criterion.** It never runs without `?name=` or
+  `?email=`.
+
+## 6. Identity and authorisation
+
+**At runtime:**
+
+```text
+Auth0 login (PKCE, audience = engine API identifier, scopes openid profile email offline_access)
+  → POST /link-sign-in  body {} (get-or-create the Person for this identity)
+  → GET  /who-am-i      → { isAuthenticated, personId, roles[], name }
+```
+
+- **Roles** come from `/who-am-i` on every app start, never from the token.
+  Changes take effect on the next request.
+- **Navigation:**
+  - Organise is shown to `Organiser`.
+  - Score is shown for competitions whose capture policy admits the person
+    (organisers always pass).
+  - Results is shown to everyone signed in.
+- **Tokens** live in memory with refresh-token rotation (`@auth0/auth0-react`).
+  No token is ever persisted by our code.
+
+**In development**, the engine runs in `mock` auth mode and prints persona
+tokens (Organiser, Competitor, a no-role user) at startup. A development-only
+token source in the UI uses them. It must never reach a production build.
+
+## 7. Data fetching and state
+
+- **TanStack Query owns all server state.**
+  - Each GET is a query keyed by endpoint and parameters.
+  - Each command is a mutation that invalidates the keys it affects.
+- **Polling:**
+
+  | View | Interval |
+  |---|---|
+  | Standings and results on phones | 15–30 s |
+  | Standings on a big screen | 5 s |
+  | Organiser's outstanding-scores board | about 30 s |
+  | `GET /competition` | Never polled: it is the whole folded competition (about 50 KB at maximum scale) and is read per screen |
+
+- **Measured payloads** (20 pilots × 8 rounds of F5J, engine on SQLite,
+  timings measured locally):
+
+  | Read | Bytes | Server time |
+  |---|---|---|
+  | `/competition-result` | 2.8 KB | 18 ms |
+  | `/task-round-result` (one round) | 9.9 KB | 11 ms |
+  | `/task-round-recording` (one round) | 7.5 KB | 5 ms |
+  | `/class-definition` | 8.7 KB | 2 ms |
+  | `/competition` | 51 KB | 3 ms |
+  | `/entries` (whole competition) | 51 KB | 2 ms |
+
+- **Client state:**
+  - The URL holds where you are (typed TanStack Router parameters:
+    competition, task-round, pilot).
+  - Unsaved form input is drafted to local storage so a failed save or a
+    reload loses nothing.
+  - There is no other client store.
+
+## 8. Class-driven rendering
+
+Everything that varies by competition class comes from
+`GET /class-definition?contentHash=…`. The UI never branches on a class.
+
+| Class-definition field | Rendered as |
+|---|---|
+| `phases[].tasks[].metrics[]` (`name`, `kind`) | The capture form: `Number` is a numeric input, `Flag` is a checkbox. A metric may declare an assumed value (`whenNotRecorded`), so an absent observation is legitimate, not an error. |
+| Multi-flight tasks (hand-launch classes) | Flight rows, each opened with an explicit `sequence` so out-of-order typing keeps its label |
+| `parameters[]` | What the organiser binds (`/bind-parameter`) |
+| `penalties[]` (with `permittedScopes`) | The penalty pickers |
+| Reflight rules and tie-break ladder | Rendered as the engine reports them |
+
+**Class picker.** `GET /class-definitions?activeOnly=true` returns several
+versions of the same class. Group by name and designation, and offer the
+latest `publishedAt`.
+
+## 9. API client
+
+- **Generation.** Types come from the engine's `/openapi/v1.json` via
+  `openapi-typescript`, and calls go through `openapi-fetch`.
+- **Wrapper.** One thin layer owns:
+  - the bearer token;
+  - unwrapping the `{value, warnings}` envelope;
+  - mapping ProblemDetails to an `ApiError { status, code, detail, defects }`.
+- **Drift guard.** CI regenerates from the engine's document and fails on a
+  diff.
+- **Today's spec has gaps.** The engine document lacks response schemas and
+  types numbers as `number | string` (engine prerequisite 4). Until that
+  lands, response types are hand-written in one module and replaced by
+  generated ones afterwards.
+
+## 10. Testing
+
+- **Unit and component tests:** Vitest, Testing Library and MSW, in
+  `src/**/*.test.{ts,tsx}`.
+- **End to end:** Playwright against the **real** engine (SQLite, `mock`
+  auth), started from outside the SoarScore2 tree (see `README.md`). Planned:
+  `kanban/backlog/e2e-against-the-real-engine.md`.
+
+## 11. Build, deploy, configuration
+
+| Concern | How |
+|---|---|
+| Build | `npm run build` runs `tsc -b`, then `vite build`, giving static `dist/` |
+| Image | Multi-stage `Dockerfile`: Node build, then `nginx:alpine` serving `dist/` on port 8080. Hashed assets are cached for good; `index.html` is never cached. |
+| CI/CD | `.github/workflows/build-and-test.yml`: lint, build and test on every push and PR to `main`. On push, deploy with `flyctl deploy --remote-only`, skipped with a notice until the `FLY_IO_DEPLOY_TOKEN` secret exists. |
+| Configuration | Vite `VITE_*` variables, baked in at build time through `fly.toml` `[build.args]`: `VITE_API_BASE`, `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE`. Each is added by the story that first needs it. They are public values; no secret ever goes into the SPA. |
+| Local development | Vite dev server pinned to `http://localhost:5174` (`strictPort`). The engine runs locally in `mock` auth mode (see `README.md`). |
+
+## 12. Engine dependencies
+
+- **v1 is blocked on engine changes.** The live record is
+  [`../kanban/blocked/ss_engine-prerequisites.md`](../kanban/blocked/ss_engine-prerequisites.md),
+  with the evidence in
+  [`../SOARSCORE2-HANDOVER.md`](../SOARSCORE2-HANDOVER.md).
+- **Settled non-decisions** (no offline queue, no BFF, no run-control, no
+  anonymous standings) are in
+  [`../kanban/deferred-decisions.md`](../kanban/deferred-decisions.md).

@@ -1,0 +1,21 @@
+# fly.toml app configuration file for SoarscoreUI.
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+# The app name fixes the production origin (https://<app>.fly.dev), which the
+# SoarScore2 engine must list in SOARSCORE_CORS_ORIGINS — change both together.
+
+app = 'soarscore-ui'
+primary_region = 'syd'
+
+# [build.args]
+#   Public VITE_* values baked into the SPA at build time (VITE_API_BASE,
+#   VITE_AUTH0_*) arrive with kanban/backlog/sign-in-and-identity.md. Never
+#   put a secret here — everything in an SPA bundle is public.
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ['app']

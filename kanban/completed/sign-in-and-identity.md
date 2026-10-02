@@ -1,6 +1,6 @@
 # Story — Sign-in and identity
 
-**Status:** In progress, started 2026-10-02 · **Raised:** 2026-10-02 (LADR-0001)
+**Status:** Complete, built and verified 2026-10-02 · **Raised:** 2026-10-02 (LADR-0001)
 
 ## What
 
@@ -114,8 +114,10 @@ person who can see who they are and what roles they hold.
 
 ## Progress
 
-**WI-1 to WI-5 are built. WI-6 is verified locally and in the image**
-(2026-10-02). What remains is the deployed check in the acceptance below.
+**WI-1 to WI-5 are built. WI-6 is verified locally, in the image, and
+on the deployed site** (2026-10-02). Owner signed in on
+`https://soarscore-ui.fly.dev` and landed as `Organiser`, which exercises
+`POST /link-sign-in` (returning a `PersonId`) then `GET /who-am-i`.
 
 - **Tests:** `npm test` passes 42.
   - Config validation.
@@ -162,6 +164,9 @@ person who can see who they are and what roles they hold.
 Carried over from engine prerequisite 2, because only the UI can exercise
 them. Both are checked on the deployed site:
 
-- [ ] A brand-new Auth0 user's first `POST /link-sign-in` from SoarscoreUI
+- [x] A brand-new Auth0 user's first `POST /link-sign-in` from SoarscoreUI
   returns a `PersonId`.
-- [ ] A bootstrap organiser lands as `Organiser` (`GET /who-am-i`).
+- [x] A bootstrap organiser lands as `Organiser` (`GET /who-am-i`).
+
+Both checked on the deployed site 2026-10-02: owner sign-in showed name
+with the `Organiser` role.

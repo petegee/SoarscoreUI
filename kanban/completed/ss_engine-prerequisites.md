@@ -45,7 +45,7 @@ questions, are in `SOARSCORE2-HANDOVER.md`.
      any signed-in caller.
    - **Ask:** an authenticated, competition-scoped read of competitor ref,
      number, display name and withdrawn flag, with no contact details.
-   - [ ] A Competitor-role caller gets every competitor's display name for a
+   - [x] A Competitor-role caller gets every competitor's display name for a
      competition in one read, with no contact details.
 2. **Production auth that works with a real Auth0 tenant (blocker for go-live).**
    - **Problems:**
@@ -57,15 +57,16 @@ questions, are in `SOARSCORE2-HANDOVER.md`.
    - **Ask:** restore the checks, decide how the claims arrive (an Action, or
      `/userinfo` at sign-in), and configure the tenant and the production
      environment.
-   - [ ] Anonymous calls to the deployed engine get `401`.
+   - [x] Anonymous calls to the deployed engine get `401`.
    - [ ] A brand-new Auth0 user's first `/link-sign-in` from SoarscoreUI
-     returns a `PersonId`.
-   - [ ] The bootstrap organiser lands as `Organiser`.
+     returns a `PersonId`. *Moved to `sign-in-and-identity.md`: only the
+     UI can exercise it.*
+   - [ ] The bootstrap organiser lands as `Organiser`. *Moved likewise.*
 3. **CORS origins (blocker for deployed use).**
    - **Ask:** add `https://soarscore-ui.fly.dev` (the origin follows the `app`
      name in `fly.toml`) in production, and `http://localhost:5174` in the
      development example settings.
-   - [ ] Preflight and actual requests from both origins carry
+   - [x] Preflight and actual requests from both origins carry
      `Access-Control-Allow-Origin`.
 4. **Typed responses and strict numbers in `/openapi/v1.json` (do first).**
    - **Ask:**
@@ -75,12 +76,12 @@ questions, are in `SOARSCORE2-HANDOVER.md`.
      - `JsonNumberHandling.Strict`. This was verified to remove all 140
        `number | string` unions.
      - Document the `{value, warnings}` envelope.
-   - [ ] `openapi-typescript` gives typed `200` bodies for every endpoint and
+   - [x] `openapi-typescript` gives typed `200` bodies for every endpoint and
      no `number | string` unions.
 5. **`/link-sign-in` accepting an empty body (minor).**
    - **Problem:** with no body it returns `400`, although the guide says it
      takes none.
-   - [ ] Behaviour and docs agree.
+   - [x] Behaviour and docs agree.
 6. **Public read surface (later, only if anonymous viewers are wanted).**
    This is the existing SoarScore2 backlog story. Not needed for v1.
 7. **Superseded class-definition versions (later).**
@@ -103,8 +104,91 @@ Record what shipped (SoarScore2 story and commit) under each item here as it
 lands. Move this story to `completed/` once items 1–4 have landed and item 5
 is resolved either way.
 
+## What shipped
+
+All five items landed on 2026-10-02. The owner worked them as SoarScore2
+stories `kanban/completed/ui_*.md`, pushed them to `master` and deployed them
+to `soarscore2-quiet-shadow-5419`. The engine's CI was green at `be4899e`.
+
+"Verified" means observed from here on 2026-10-02. "Deployed" means against
+`https://soarscore2-quiet-shadow-5419.fly.dev`. "Local" means a local build of
+`be4899e` in `mock` mode: it was built outside the SoarScore2 tree, and no file
+in the tree changed. The local API document matches the deployed one except
+for its `servers` URL.
+
+- **Item 4, typed OpenAPI.** Story `ui_typed-openapi-responses.md`, commit
+  `bdeaba0`.
+  - **Shipped:**
+    - every endpoint declares a typed `200`, plus ProblemDetails for 400,
+      401, 403, 404, 409 and 500 (`EndpointRouteBuilderExtensions.cs`
+      `WithResults`);
+    - `JsonNumberHandling.Strict` (`Composition.cs:81`).
+  - **The `{value, warnings}` envelope is documented in code only, not in
+    OpenAPI.** Draw commands return it when they carry advisories; queries
+    never do. OpenAPI documents the bare shape, so clients accept both.
+  - **Verified, deployed document:**
+    - 60 operations, each with a typed `200` and problem responses;
+    - 204 schemas;
+    - `openapi-typescript` 7.13 generates no `number | string` unions.
+- **Item 1, names.** Story `ui_competition-roster-read.md`, commit `88d4d18`.
+  - **Shipped:** `GET /competition-roster?CompetitionRef=<guid>` returns
+    `CompetitionRosterView { competitionRef, entries[] }`.
+    - Each entry is `{ competitorRef, competitorNumber, name, withdrawn }`,
+      ordered by number.
+    - Any signed-in caller may read it. It carries no club, contact details
+      or identity links.
+    - A person missing from the read model reads "competitor #n".
+  - **Verified, local:**
+    - signed in as the Competitor persona, all three competitors' names come
+      back in one read, with no email, phone or home city anywhere in it;
+    - `/people` still answers `403`.
+- **Item 5, empty body.** Story `ui_link-sign-in-empty-body.md`, commit
+  `e005a0c`.
+  - **Shipped:** `MapBodilessCommand`. No body and `{}` both reach the
+    handler.
+  - **Verified, local:** `POST /link-sign-in` with no body returns `200` with
+    a `personId`.
+- **Item 3, CORS.** Story `ui_cors-for-soarscoreui-spa.md`, commit `139f056`.
+  - **Shipped:**
+    - the engine's `fly.toml` `SOARSCORE_CORS_ORIGINS` adds
+      `https://soarscore-ui.fly.dev`;
+    - the development example adds `http://localhost:5174`.
+  - **Verified:**
+    - deployed: a preflight and an actual request from
+      `https://soarscore-ui.fly.dev` both carry `Access-Control-Allow-Origin`;
+    - local: the same for `http://localhost:5174`.
+- **Item 2, production auth.** Story `ui_production-oidc-sign-in.md`, commit
+  `be4899e`.
+  - **Shipped:**
+    - both Production guards restored in `AuthSettings.cs`;
+    - `Soarscore__Auth__Mode = 'oidc'` in the engine's `fly.toml`;
+    - Domain, Audience and BootstrapOrganisers set as Fly secrets.
+  - **The claims gap closed with owner decision (ii), with no Auth0 Action.**
+    - When the token carries no email, `/link-sign-in` fetches
+      `https://{Domain}/userinfo` with the caller's token
+      (`OidcUserInfoProvider`).
+    - The email counts as verified only if `/userinfo` says so.
+    - An unreachable identity provider fails the sign-in as
+      `auth.signIn.identityLookupFailed` (`502`).
+  - **Verified, deployed:** anonymous `GET /who-am-i` answers
+    `401 auth.notAuthenticated`.
+  - **Tenant**, set up by the owner:
+    - domain `dev-do84ownglbybm3wq.us.auth0.com` (the discovery issuer
+      matches);
+    - API identifier `soarscore2-quiet-shadow-5419`;
+    - SPA client `nSkTZM8lFAFIeIEQtxdTCi3YmmylMz55`.
+
+    Auth0's `/authorize` accepts the client with both callback URLs and that
+    audience.
+
+Not done here:
+
+- Item 2's two sign-in checks need a real Auth0 user signing in through the
+  UI, so they became acceptance criteria of `sign-in-and-identity.md`.
+- Items 6 and 7 were not taken up. They stay "later" (hand-over §6 and §7).
+
 ## Acceptance
 
-- [ ] Items 1–4 have landed in SoarScore2 and are deployed.
-- [ ] Item 5 is resolved either way.
-- [ ] Each landed item is recorded here with its SoarScore2 story or commit.
+- [x] Items 1–4 have landed in SoarScore2 and are deployed.
+- [x] Item 5 is resolved: the engine accepts an empty body.
+- [x] Each landed item is recorded here with its SoarScore2 story and commit.

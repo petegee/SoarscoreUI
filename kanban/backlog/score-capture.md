@@ -30,10 +30,9 @@ rounds late, and must all be in before the day ends for interim results.
 
 ## Before starting
 
-- **Depends on:**
-  - `draw-review.md` (entries need an accepted draw);
-  - `blocked/ss_engine-prerequisites.md` item 1 for names, for scorers who
-    aren't organisers. Until then, show competitor numbers.
+- **Depends on** `draw-review.md`, because entries need an accepted draw.
+- **Names** come from `/competition-roster`, which any signed-in caller may
+  read (engine prerequisite 1, landed 2026-10-02).
 - Read integrators guide §4 (transcription pitfalls), §7.7 (amendments) and
   §8.3.
 - **Laws:**

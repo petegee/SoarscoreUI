@@ -26,12 +26,9 @@ CI regenerates the types and fails on drift.
 
 ## Before starting
 
-- **Depends on** `blocked/ss_engine-prerequisites.md` item 4 for *response*
-  types. Request types generate today.
-  - Until item 4 lands, hand-write the response views in one module that
-    item 4 deletes.
-  - The live document types every number as `number | string`. Normalise
-    that in one place, not per call site.
+- **Engine prerequisite 4 landed on 2026-10-02.** The deployed document types
+  every response and has no `number | string` unions, so nothing is
+  hand-written.
 - **Decide where CI gets the engine's document.** Either fetch it from a
   running instance (`/openapi/v1.json` is anonymous) or use a pinned snapshot
   committed here; the drift check compares against that.

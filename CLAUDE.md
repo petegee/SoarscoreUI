@@ -30,8 +30,9 @@ nginx on Fly.io.
 - Architecture: `docs/architecture.md`.
 - Decision record: `docs/ladr/ladr-0001-ui-architecture.md`.
 
-**Status:** green-field. Only a walking skeleton exists (2026-10-02). v1 is
-blocked on engine changes; see `kanban/blocked/ss_engine-prerequisites.md`.
+**Status:** early v1 build-out. `kanban/` shows what's done and what's next.
+The engine changes v1 needed landed on 2026-10-02
+(`kanban/completed/ss_engine-prerequisites.md`).
 
 ## Laws (breaking any of these is a design error, not a style choice)
 
@@ -155,7 +156,8 @@ inventories at `kanban/` root:
    - When the change lands, record what shipped in the story, then unblock
      the UI stories that waited on it.
    - `SOARSCORE2-HANDOVER.md` at the repo root is the first such hand-over
-     (2026-10-02), tracked by `kanban/blocked/ss_engine-prerequisites.md`.
+     (2026-10-02). It was tracked by `kanban/completed/ss_engine-prerequisites.md`
+     and all of it landed the same day.
 
 ### House-keeping
 

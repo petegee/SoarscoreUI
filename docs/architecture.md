@@ -70,8 +70,8 @@ each competition's capture policy, which is on `GET /competitions`.
 | | | The day: outstanding scores, task-round lifecycle, corrections, penalties, reflights, rulings, tie-breaks | `/task-round-recording`, `/task-round-result`, `/competition-pending-tie-breaks`, `/entries`, `/competition-event-log` | `/complete-task-round`, `/reopen-task-round`, `/annul-task-round`, `/annul-entry`, `/record-entry-penalty`, `/record-competition-penalty`, `/append-reflight-group`, `/assign-group-spots`, `/record-reflight-ruling`, `/record-tie-break-outcome` |
 | | | Close | `/competition-result`, `/competition-team-result` | `/finalise-competition` |
 | | | People admin | `/people`, `/person` | `/grant-role`, `/revoke-role`, `/bind-identity` |
-| **Score** | Anyone the capture policy admits | Pick round → pick pilot (unrecorded ones flagged) → class-driven form → save → the engine's score for that entry as confirmation → next | `/competition`, `/class-definition`, `/entries`, `/task-round-recording`, `/task-round-result` | `/open-entry`, `/open-flight`, `/capture-measurement`, `/amend-measurement` |
-| **Results** | Anyone signed in | Current standings, per-round results, team standings, completeness markers | `/competition-result`, `/task-round-result`, `/task-round-recording`, `/competition-team-result`, `/competition-pending-tie-breaks` | none |
+| **Score** | Anyone the capture policy admits | Pick round → pick pilot (unrecorded ones flagged) → class-driven form → save → the engine's score for that entry as confirmation → next | `/competition`, `/competition-roster`, `/class-definition`, `/entries`, `/task-round-recording`, `/task-round-result` | `/open-entry`, `/open-flight`, `/capture-measurement`, `/amend-measurement` |
+| **Results** | Anyone signed in | Current standings, per-round results, team standings, completeness markers | `/competition-result`, `/competition-roster`, `/task-round-result`, `/task-round-recording`, `/competition-team-result`, `/competition-pending-tie-breaks` | none |
 
 Engine policy facts behind this table (`SoarScore2/src/Soarscore.Application/Auth/CommandPolicyTable.cs`):
 
@@ -83,6 +83,10 @@ Engine policy facts behind this table (`SoarScore2/src/Soarscore.Application/Aut
   therefore live in Organise, not Score.
 - **Queries need any signed-in caller**, except `/people` (Organiser only) and
   `/person` (self or Organiser).
+- **Names come from `/competition-roster`.** It gives every signed-in caller
+  each competitor's number, display name and withdrawn flag, ordered by
+  number, with no contact details. It is how scorers and viewers turn
+  `competitorRef`s into names.
 - **No configured capture policy means organisers only.** Scorers on their own
   phones need `AnyRegisteredPerson` or an `AllowList` set on the competition.
 
@@ -121,9 +125,13 @@ The authority is the engine's integrators guide
   `taskRoundOrdinal` are 1-based.
 - **Success** is the bare value, or `{"value": …, "warnings": [{code, message}]}`.
   Always unwrap generically and surface warnings.
+  - Only commands with advisories (today, the draw commands) return the
+    envelope. Queries never do.
+  - OpenAPI documents only the bare shape.
 - **Failure** is an RFC 9457 ProblemDetails. `title` is a **stable code**;
   branch on it, never on `detail`.
-  - Validation defects are in `extensions.defects`.
+  - Validation defects are in a top-level `defects` array of
+    `{code, path, message}`.
   - Status mapping: `*.notFound` → 404; `auth.notAuthenticated` → 401;
     `auth.forbidden` and `auth.capturePolicy.denied` → 403; event-store
     conflicts → 409; anything else → 400.
@@ -149,7 +157,7 @@ The authority is the engine's integrators guide
 
 ```text
 Auth0 login (PKCE, audience = engine API identifier, scopes openid profile email offline_access)
-  → POST /link-sign-in  body {} (get-or-create the Person for this identity)
+  → POST /link-sign-in  no body (get-or-create the Person for this identity)
   → GET  /who-am-i      → { isAuthenticated, personId, roles[], name }
 ```
 
@@ -252,10 +260,14 @@ latest `publishedAt`.
 
 ## 12. Engine dependencies
 
-- **v1 is blocked on engine changes.** The live record is
-  [`../kanban/blocked/ss_engine-prerequisites.md`](../kanban/blocked/ss_engine-prerequisites.md),
-  with the evidence in
+- **The engine changes v1 needed landed on 2026-10-02.** They covered names
+  for non-organisers, production auth, CORS, typed OpenAPI and a bodiless
+  `/link-sign-in`. The record is
+  [`../kanban/completed/ss_engine-prerequisites.md`](../kanban/completed/ss_engine-prerequisites.md),
+  and the request as raised is
   [`../SOARSCORE2-HANDOVER.md`](../SOARSCORE2-HANDOVER.md).
+- **New engine needs** become `ss_` stories in `kanban/blocked/` (CLAUDE.md
+  law 1).
 - **Settled non-decisions** (no offline queue, no BFF, no run-control, no
   anonymous standings) are in
   [`../kanban/deferred-decisions.md`](../kanban/deferred-decisions.md).

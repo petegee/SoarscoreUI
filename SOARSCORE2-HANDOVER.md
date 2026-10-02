@@ -2,7 +2,12 @@
 
 **From:** SoarscoreUI (`~/Source/SoarscoreUI`, `github.com/petegee/SoarscoreUI`)
 · **Date:** 2026-10-02 · **Engine observed at:** `master` @ `843ef25`
-· **Tracked on the UI board as:** `SoarscoreUI/kanban/blocked/ss_engine-prerequisites.md`
+· **Tracked on the UI board as:** `SoarscoreUI/kanban/completed/ss_engine-prerequisites.md`
+
+> **Status: delivered.** Items 1–5 landed in SoarScore2 on 2026-10-02
+> (`bdeaba0`…`be4899e`) and are deployed. Items 6 and 7 stay "later". The
+> verified record is in `SoarscoreUI/kanban/completed/ss_engine-prerequisites.md`.
+> Read the rest of this document as the request as raised.
 
 ## For the SoarScore2 agent picking this up
 

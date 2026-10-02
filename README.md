@@ -18,10 +18,10 @@ backend of its own.
 | [`docs/architecture.md`](docs/architecture.md) | How the app is built |
 | [`docs/ladr/ladr-0001-ui-architecture.md`](docs/ladr/ladr-0001-ui-architecture.md) | The decision record |
 | [`CLAUDE.md`](CLAUDE.md) | Laws, ways of working, and the domain glossary |
-| [`SOARSCORE2-HANDOVER.md`](SOARSCORE2-HANDOVER.md) | Engine changes v1 depends on, handed to the SoarScore2 side |
+| [`SOARSCORE2-HANDOVER.md`](SOARSCORE2-HANDOVER.md) | The engine changes v1 needed, as handed to the SoarScore2 side. All of them landed on 2026-10-02. |
 
-**Status:** walking skeleton. v1 is blocked on engine changes (see the
-hand-over).
+**Status:** early v1 build-out. The board (`kanban/`) shows what's done and
+what's next.
 
 ## Running locally
 
@@ -46,7 +46,6 @@ cd "$ENGINE/bin/Soarscore.Api/debug" && \
   ASPNETCORE_ENVIRONMENT=Development \
   Soarscore__Auth__Mode=mock \
   ConnectionStrings__Soarscore="Data Source=$ENGINE/soarscore.db" \
-  Soarscore__Cors__Origins__1=http://localhost:5174 \
   dotnet Soarscore.Api.dll --urls http://localhost:5000
 ```
 
@@ -56,9 +55,11 @@ What to expect:
 - **Class definitions.** The engine seeds its class definitions on boot.
 - **API tools.** Swagger UI is at `http://localhost:5000/swagger` and the
   OpenAPI document at `/openapi/v1.json`.
-- **CORS.** `Soarscore__Cors__Origins__1` adds the UI's dev origin next to the
-  one in the engine's development settings. The configured array takes
-  precedence over the `SOARSCORE_CORS_ORIGINS` alias.
+- **CORS.** The engine's development example settings allow
+  `http://localhost:5174`. If your local `appsettings.Development.json`
+  predates that, add it to `Soarscore:Cors:Origins`, or append
+  `Soarscore__Cors__Origins__1=http://localhost:5174` to the command. The array
+  beats the `SOARSCORE_CORS_ORIGINS` alias.
 
 ### Checks (the same as CI)
 
@@ -93,9 +94,10 @@ instead of failing.
    fly tokens create deploy --app soarscore-ui | gh secret set FLY_IO_DEPLOY_TOKEN --repo petegee/SoarscoreUI
    ```
 
-3. **Allow the origin on the engine.** The SoarScore2 deployment must allow
-   the UI's origin in `SOARSCORE_CORS_ORIGINS`. That is engine-side, so it's
-   item 3 of the hand-over, not a change made from here.
+3. **The engine must allow the origin.** SoarScore2's deployment allows
+   `https://soarscore-ui.fly.dev` in `SOARSCORE_CORS_ORIGINS`. If you choose
+   another app name, that has to change on the engine side as well, along
+   with the SPA's Auth0 callback, logout and web-origin URLs.
 
 ## Board
 

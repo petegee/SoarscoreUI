@@ -25,8 +25,8 @@ exactly what the engine derives.
 
 ## Before starting
 
-- **Depends on** `blocked/ss_engine-prerequisites.md` item 1 for names. Until
-  then, show competitor numbers.
+- **Names** come from `/competition-roster`, which any signed-in caller may
+  read (engine prerequisite 1, landed 2026-10-02).
 - **Law 3 (no score arithmetic).** Render engine values as they arrive.
   Consider a lint rule that forbids arithmetic operators in the
   score-rendering module.

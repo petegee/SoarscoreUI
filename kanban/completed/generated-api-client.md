@@ -1,6 +1,6 @@
 # Story — Generated API client
 
-**Status:** In progress, started 2026-10-02 · **Raised:** 2026-10-02 (LADR-0001)
+**Status:** Complete, built and verified 2026-10-02 · **Raised:** 2026-10-02 (LADR-0001)
 
 ## What
 
@@ -34,7 +34,7 @@ CI regenerates the types and fails on drift.
   committed here; the drift check compares against that.
 - Read `docs/architecture.md` §5 (wire protocol) and §9.
 
-## Plan
+## Plan, as built
 
 **Decision: the document comes from the deployed engine.**
 - It is what the deployed UI talks to, and it is anonymous.
@@ -73,3 +73,28 @@ CI regenerates the types and fails on drift.
   - CI runs it in build-and-test, so drift blocks a deploy, and also daily
     on a schedule, so engine drift shows up even when the UI is idle.
 - **WI-5, docs.** `docs/architecture.md` §9 and the README.
+
+## Verification
+
+- **Tests:** `npm test` passes 12 tests, 11 of them for the client:
+  - the method, URL, query string, token and JSON body on the wire;
+  - both success shapes, and the bodiless `/link-sign-in`;
+  - a ProblemDetails with defects;
+  - a non-problem `502`;
+  - a network failure;
+  - a token failure propagating unchanged without calling the engine.
+- **Type checks:** `npm run build` (`tsc -b`) checks the type-level
+  assertions.
+  - Result types come from the document.
+  - Optional and absent parameters and bodies are accepted.
+  - A missing required parameter, a command used as a query, and a missing
+    command body are all rejected.
+  - Proven by a deliberately wrong assertion in a scratch file, which failed
+    `tsc` and was removed.
+- **Lint** is clean, including on the generated file.
+- **Drift guard:**
+  - `npm run api:check` exits `0` against the deployed engine;
+  - it exits `1` with the diff shown against a locally served copy of the
+    document with one schema property added.
+- **Same contract locally:** `src/api/schema.d.ts` from the deployed engine
+  is byte-identical to what a local build of SoarScore2 `be4899e` generates.

@@ -17,3 +17,10 @@ a story. See `CLAUDE.md`, "House-keeping".
       runs on the node20 runtime GitHub is retiring.
 
     Bump them deliberately.
+- [ ] The bundle is 498 kB (148 kB gzipped); about 230 kB of it is
+  `@auth0/auth0-spa-js`.
+  - It is acceptable for a first load that is then cached for good (hashed
+    assets are immutable).
+  - Revisit with route-level code splitting once
+    `app-shell-and-navigation.md` brings the router and the areas
+    (`in-progress/sign-in-and-identity.md`).

@@ -112,6 +112,51 @@ person who can see who they are and what roles they hold.
   - **deployed:** after the push, the owner's first real sign-in ticks the
     acceptance below.
 
+## Progress
+
+**WI-1 to WI-5 are built. WI-6 is verified locally and in the image**
+(2026-10-02). What remains is the deployed check in the acceptance below.
+
+- **Tests:** `npm test` passes 42.
+  - Config validation.
+  - Every screen state, using a fake auth source and the real engine client
+    over a fake `fetch`:
+    - link, then who-am-i, both carrying the bearer;
+    - an `auth.signIn.emailNotVerified` refusal, with sign-in again and
+      sign-out;
+    - automatic retries, then Try again, after a network failure;
+    - an Auth0 error;
+    - sign-out clearing the cache.
+  - The refusal explanations.
+  - The resume rule: once per load, a two-minute cooldown, no resume after
+    an identity-provider error.
+  - The development token source: its label, the token formats it accepts,
+    and staying signed in across a reload until sign-out.
+- **Build:** `npm run build` passes, and its bundle check finds no
+  development code. A development-mode build makes the check fail, naming
+  the `DevSession` chunk.
+- **Local, against SoarScore2 `be4899e` in `mock` mode, in a browser:**
+  - Tama signs in as `Competitor` and Pete as `Organiser`;
+  - the calls are `POST /link-sign-in`, then `GET /who-am-i`, with CORS
+    preflights passing;
+  - a reload stays signed in, and sign-out returns to the token form;
+  - there are no console errors.
+- **Auth0 mode, local:** Sign in takes the tab to
+  `dev-do84ownglbybm3wq.us.auth0.com`. The browser pane blocks that domain, so
+  the login page itself wasn't seen. A direct `/authorize` probe with this
+  client, both callback URLs, the audience and the scopes reaches Universal
+  Login; an unknown audience is refused.
+- **Engine in `oidc` mode, local:** with the development settings' mock
+  signing key blanked (README, "Signing in with Auth0 locally"), the engine
+  validates against the tenant's published keys rather than a pinned one.
+- **Production image:** built with `fly.toml`'s `[build.args]`.
+  - The bundle carries the engine URL, domain, client ID, audience and
+    scopes, and no development code.
+  - It renders the signed-out page with no console errors.
+  - Deep routes answer `200`.
+  - The bundle is 498 kB (148 kB gzipped). About 230 kB of that is
+    `@auth0/auth0-spa-js` (`kanban/tech-debt.md`).
+
 ## Acceptance
 
 Carried over from engine prerequisite 2, because only the UI can exercise

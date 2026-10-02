@@ -276,12 +276,29 @@ authoritative. Where they differ, the engine's glossary wins.
   scores. Options are organisers only (the default when unset), any
   registered person, or an allow-list. Organisers always pass.
 
+## Code conventions
+
+- **The engine is reached only through `useEngine()`**, which gives
+  `query(path, params)` and `command(path, body?)` (`src/api/client.ts`).
+  - Wire types come from `src/api/schema.d.ts`, generated from the engine's
+    OpenAPI document. Never hand-write one, and never edit the file.
+  - When the engine changes, run `npm run api:generate` and fix what `tsc`
+    flags. CI fails on drift.
+- **Branch on `ApiError.code`**, the engine's stable code, never on `detail`.
+- **Server state lives in TanStack Query.** `useSession()` gives the signed-in
+  person and their roles.
+- **Development-only code** loads behind `import.meta.env.DEV`.
+  `npm run build` fails if the development token source reaches `dist/`.
+
 ## Commands
 
 ```sh
 npm install
-npm run dev      # http://localhost:5174 (pinned, strictPort)
+cp .env.example .env   # local settings, git-ignored (README "Running locally")
+npm run dev            # http://localhost:5174 (pinned, strictPort)
 npm run lint
-npm run build    # tsc -b && vite build
-npm test         # vitest run
+npm run build          # tsc -b, vite build, then the bundle check
+npm test               # vitest run
+npm run api:generate   # regenerate src/api/schema.d.ts from the deployed engine (ENGINE_URL to override)
+npm run api:check      # CI's drift check: regenerate and fail on a diff
 ```

@@ -162,7 +162,11 @@ Auth0 login (PKCE, audience = engine API identifier, scopes openid profile email
 ```
 
 - **Roles** come from `/who-am-i` on every app start, never from the token.
-  Changes take effect on the next request.
+  Changes take effect on the next request. The UI refetches `/who-am-i` when
+  the window regains focus.
+- **Sign-in refusals** (`auth.signIn.*`, an expired session, no connection)
+  are explained in plain words, with the remedy that helps: try again, or
+  sign in afresh (`src/session/explain.ts`).
 - **Navigation:**
   - Organise is shown to `Organiser`.
   - Score is shown for competitions whose capture policy admits the person
@@ -170,10 +174,18 @@ Auth0 login (PKCE, audience = engine API identifier, scopes openid profile email
   - Results is shown to everyone signed in.
 - **Tokens** live in memory with refresh-token rotation (`@auth0/auth0-react`).
   No token is ever persisted by our code.
+  - A reload therefore ends the app's session, though Auth0's own session
+    lives on.
+  - A tab that was signed in goes back through Auth0 once, automatically,
+    usually without a password (`src/auth/resume.ts`). A two-minute cooldown
+    stops it looping.
 
 **In development**, the engine runs in `mock` auth mode and prints persona
-tokens (Organiser, Competitor, a no-role user) at startup. A development-only
-token source in the UI uses them. It must never reach a production build.
+tokens (Organiser, Competitor, a no-role user) at startup.
+- A development-only token source (`src/auth/DevSession.tsx`) takes one
+  pasted in.
+- It is loaded only when `import.meta.env.DEV`, and `npm run build` fails if
+  it reaches `dist/` (`scripts/check-bundle.mjs`).
 
 ## 7. Data fetching and state
 
@@ -266,7 +278,7 @@ latest `publishedAt`.
 | Build | `npm run build` runs `tsc -b`, then `vite build`, giving static `dist/` |
 | Image | Multi-stage `Dockerfile`: Node build, then `nginx:alpine` serving `dist/` on port 8080. Hashed assets are cached for good; `index.html` is never cached. |
 | CI/CD | `.github/workflows/build-and-test.yml`: lint, build and test on every push and PR to `main`. On push, deploy with `flyctl deploy --remote-only`, skipped with a notice until the `FLY_IO_DEPLOY_TOKEN` secret exists. |
-| Configuration | Vite `VITE_*` variables, baked in at build time through `fly.toml` `[build.args]`: `VITE_API_BASE`, `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE`. Each is added by the story that first needs it. They are public values; no secret ever goes into the SPA. |
+| Configuration | Vite `VITE_*` variables, baked in at build time: `VITE_API_BASE`, `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE`, and in development `VITE_AUTH_MODE` (`auth0`, or `mock` in development builds only). Production takes them from `fly.toml` `[build.args]`, passed through as Dockerfile `ARG`s. Development takes them from a git-ignored `.env`, copied from `.env.example`. `src/config.ts` validates them at startup and shows a configuration error rather than failing later. They are public values; no secret ever goes into the SPA. |
 | Local development | Vite dev server pinned to `http://localhost:5174` (`strictPort`). The engine runs locally in `mock` auth mode (see `README.md`). |
 
 ## 12. Engine dependencies

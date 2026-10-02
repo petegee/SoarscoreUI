@@ -29,8 +29,18 @@ what's next.
 
 ```sh
 npm install
-npm run dev        # http://localhost:5174 — the port is pinned (strictPort)
+cp .env.example .env   # local settings (git-ignored): the engine on :5000, development sign-in
+npm run dev            # http://localhost:5174, a pinned port (strictPort)
 ```
+
+`.env` holds public build-time values only (`VITE_*`). In production they come
+from `fly.toml` `[build.args]`.
+
+**Signing in.** With the defaults, the app asks for a **persona token**. Paste
+one of the tokens the engine prints at startup in `mock` mode (below). This
+development sign-in exists only in development builds; `npm run build` fails
+if it reaches a production bundle. To use the real Auth0 tenant instead, see
+"Signing in with Auth0 locally".
 
 ### The engine
 
@@ -61,6 +71,30 @@ What to expect:
   `Soarscore__Cors__Origins__1=http://localhost:5174` to the command. The array
   beats the `SOARSCORE_CORS_ORIGINS` alias.
 
+### Signing in with Auth0 locally
+
+1. **Switch the UI to Auth0.** Set `VITE_AUTH_MODE=auth0` in `.env`.
+2. **Run the engine in `oidc` mode** against the same tenant. The deployed
+   engine won't take calls from `localhost`, because CORS allows only the
+   deployed UI.
+
+```sh
+cd "$ENGINE/bin/Soarscore.Api/debug" && \
+  ASPNETCORE_ENVIRONMENT=Development \
+  Soarscore__Auth__Mode=oidc \
+  Soarscore__Auth__Domain=dev-do84ownglbybm3wq.us.auth0.com \
+  Soarscore__Auth__Audience=soarscore2-quiet-shadow-5419 \
+  Soarscore__Auth__Mock__SigningKey= \
+  ConnectionStrings__Soarscore="Data Source=$ENGINE/soarscore.db" \
+  dotnet Soarscore.Api.dll --urls http://localhost:5000
+```
+
+- **Why the signing key is blanked.** The development settings carry a mock
+  signing key. Under `oidc` the engine would pin tokens to that key and reject
+  Auth0's. With the key blank, it fetches the tenant's keys instead.
+- **Becoming an organiser.** To land as `Organiser` on first sign-in, add
+  `Soarscore__Auth__BootstrapOrganisers__0=<your verified email>`.
+
 ### Checks (the same as CI)
 
 ```sh
@@ -85,9 +119,12 @@ serves. Regenerate, fix whatever the compiler then flags, and commit.
 
 ## Deploy
 
-GitHub Actions (`.github/workflows/build-and-test.yml`) runs lint, build and
-test on every push and PR to `main`. Pushes then deploy to Fly.io with
-`flyctl deploy --remote-only`.
+GitHub Actions (`.github/workflows/build-and-test.yml`) runs lint, build, test
+and the API drift check on every push and PR to `main`, and once a day.
+
+Pushes then deploy to Fly.io with `flyctl deploy --remote-only`. The image is
+built with `fly.toml`'s `[build.args]`: the engine's URL and the Auth0 SPA
+settings, all public values.
 
 Until the one-time setup below is done, the deploy job skips with a notice
 instead of failing.

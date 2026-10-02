@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Daily, so engine contract drift shows up even while the UI is idle
+  # (kanban generated-api-client.md WI-4). Scheduled runs never deploy.
+  schedule:
+    - cron: '17 18 * * *'
+  workflow_dispatch:
 
 jobs:
   build-and-test:
@@ -31,6 +36,12 @@ jobs:
 
       - name: Test
         run: npm test
+
+      # The committed src/api/schema.d.ts must match what the deployed engine
+      # serves. On a diff: run `npm run api:generate`, fix what the compiler
+      # flags, and commit.
+      - name: API types match the deployed engine
+        run: npm run api:check
 
   deploy:
     name: Deploy app

@@ -67,7 +67,21 @@ What to expect:
 npm run lint
 npm run build      # tsc -b && vite build
 npm test           # vitest run
+npm run api:check  # the committed API types match the deployed engine
 ```
+
+### API types
+
+The engine's wire types are generated, never hand-written.
+`src/api/schema.d.ts` comes from the deployed engine's OpenAPI document:
+
+```sh
+npm run api:generate                                    # from the deployed engine
+ENGINE_URL=http://localhost:5000 npm run api:generate   # from a local one
+```
+
+CI fails when the committed file differs from what the deployed engine
+serves. Regenerate, fix whatever the compiler then flags, and commit.
 
 ## Deploy
 

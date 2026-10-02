@@ -227,18 +227,29 @@ latest `publishedAt`.
 
 ## 9. API client
 
-- **Generation.** Types come from the engine's `/openapi/v1.json` via
-  `openapi-typescript`, and calls go through `openapi-fetch`.
-- **Wrapper.** One thin layer owns:
-  - the bearer token;
-  - unwrapping the `{value, warnings}` envelope;
-  - mapping ProblemDetails to an `ApiError { status, code, detail, defects }`.
-- **Drift guard.** CI regenerates from the engine's document and fails on a
-  diff.
-- **Today's spec has gaps.** The engine document lacks response schemas and
-  types numbers as `number | string` (engine prerequisite 4). Until that
-  lands, response types are hand-written in one module and replaced by
-  generated ones afterwards.
+- **Generation.**
+  - `npm run api:generate` runs `openapi-typescript` against the **deployed**
+    engine's `/openapi/v1.json`. Set `ENGINE_URL` for another engine.
+  - It writes `src/api/schema.d.ts`, which is committed, so a diff of it is a
+    diff of the engine's contract.
+- **Wrapper.** `src/api/client.ts` is the only way screens call the engine,
+  through `openapi-fetch`. `createEngineClient({ baseUrl, getToken })` gives:
+  - `query(path, params)`, which resolves to the typed `200` body;
+  - `command(path, body?)`, which resolves to `{ value, warnings }` from
+    either success shape.
+  - Its signatures come from the document, so a wrong path, parameter or body
+    fails `tsc`.
+  - `Schema<'Name'>` names a generated schema.
+- **Failures** reject with an `ApiError { status, code, detail, defects }`
+  (`src/api/errors.ts`). `code` is one of:
+  - the engine's stable code;
+  - `http.<status>` for an error body that isn't a ProblemDetails;
+  - `network.unreachable` (status `0`) when nothing came back.
+
+  A failure to get a token propagates unchanged.
+- **Drift guard.** `npm run api:check` regenerates and fails on a diff. CI
+  runs it on every push and PR, so drift blocks a deploy, and daily, so
+  engine drift shows up while the UI is idle.
 
 ## 10. Testing
 

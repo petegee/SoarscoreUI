@@ -1,6 +1,7 @@
 # SS Story — SoarScore2 prerequisites for SoarscoreUI v1
 
-**Status:** Blocked, waiting on SoarScore2 · **Raised:** 2026-10-02
+**Status:** Complete 2026-10-02: items 1–5 landed in SoarScore2 and are
+deployed (see "What shipped") · **Raised:** 2026-10-02
 (`docs/ladr/ladr-0001-ui-architecture.md`, by owner instruction, `ss_` prefix)
 · **Hand-over packet:** `SOARSCORE2-HANDOVER.md` (repo root)
 

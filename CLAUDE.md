@@ -286,7 +286,15 @@ authoritative. Where they differ, the engine's glossary wins.
     flags. CI fails on drift.
 - **Branch on `ApiError.code`**, the engine's stable code, never on `detail`.
 - **Server state lives in TanStack Query.** `useSession()` gives the signed-in
-  person and their roles.
+  person and their roles. Under the routes, `usePerson()` gives the person
+  directly.
+- **Screens use Mantine; URLs live in `src/router.tsx`** (TanStack Router,
+  typed).
+  - Link with the router-aware Mantine links in `src/shell/links.tsx`.
+  - Phone first: check every screen at 375 px wide.
+- **What a person may see is decided in `src/shell/access.ts`.** It mirrors
+  the engine's policies, and is used only to show or hide. The engine
+  authorises every call, so its refusal (`auth.*`) must still be handled.
 - **Development-only code** loads behind `import.meta.env.DEV`.
   `npm run build` fails if the development token source reaches `dist/`.
 

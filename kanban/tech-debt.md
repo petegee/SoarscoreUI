@@ -17,10 +17,26 @@ a story. See `CLAUDE.md`, "House-keeping".
       runs on the node20 runtime GitHub is retiring.
 
     Bump them deliberately.
-- [ ] The bundle is 498 kB (148 kB gzipped); about 230 kB of it is
-  `@auth0/auth0-spa-js`.
-  - It is acceptable for a first load that is then cached for good (hashed
-    assets are immutable).
-  - Revisit with route-level code splitting once
-    `app-shell-and-navigation.md` brings the router and the areas
-    (`in-progress/sign-in-and-identity.md`).
+- [ ] The bundle is large for phones.
+  - **Sizes** (2026-10-03, after `app-shell-and-navigation.md`): JavaScript
+    767 kB (233 kB gzipped) and CSS 234 kB (34 kB gzipped).
+  - **By source map:** `@auth0/auth0-react` with its bundled SPA SDK is
+    224 kB, `react-dom` 203 kB, `@mantine/core` 126 kB, TanStack Router 63 kB
+    and Query 30 kB. The app's own code is 18 kB.
+  - **Acceptable for now.** It's a first load, after which hashed assets are
+    cached for good. Vite's ">500 kB chunk" warning stays on as the reminder.
+  - **Options, roughly by payoff:**
+    - lazy routes for each area as it grows (split area code out of the
+      start-up chunk);
+    - Mantine's per-component CSS instead of `styles.css`;
+    - a smaller OIDC client in place of the Auth0 SDK. That changes LADR-0001,
+      so it needs the owner.
+  - First raised by `completed/sign-in-and-identity.md` at 498 kB.
+- [ ] The generated ID types have an optional `value`.
+  - The engine's OpenAPI document doesn't mark `value` as required on its id
+    schemas (`CompetitionId`, `PersonId`, …), so `src/api/schema.d.ts` gives
+    `{ value?: string }`. The UI falls back (`competition.id.value ?? ''`)
+    where an id must be a string.
+  - The engine always sends `value`. If the fallbacks spread, raise an `ss_`
+    story asking the engine to mark id `value` as required
+    (`app-shell-and-navigation.md`).

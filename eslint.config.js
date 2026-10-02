@@ -19,5 +19,9 @@ export default tseslint.config([
       ecmaVersion: 2022,
       globals: globals.browser,
     },
+    rules: {
+      // TanStack Router's createLink returns a component (src/shell/links.tsx).
+      'react-refresh/only-export-components': ['error', { extraHOCs: ['createLink'] }],
+    },
   },
 ])

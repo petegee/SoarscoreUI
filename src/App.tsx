@@ -1,35 +1,46 @@
-// The signed-in landing (kanban/in-progress/sign-in-and-identity.md WI-4).
-// It uses plain markup until backlog/app-shell-and-navigation.md brings the
-// UI kit and the areas.
+// Signing in, then the app (kanban/completed/sign-in-and-identity.md WI-4;
+// kanban/in-progress/app-shell-and-navigation.md WI-3). Until the engine says
+// who the person is, the sign-in screens show. After that, the routes do.
 
-import { useQueryClient } from '@tanstack/react-query'
+import { Alert, Button, Container, Group, Loader, Stack, Text, Title } from '@mantine/core'
+import { RouterProvider } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { useAuth } from './auth/auth'
+import type { AppRouter } from './router'
 import { explainSignInFailure } from './session/explain'
-import { useSession, type Person } from './session/useSession'
+import { PersonContext, useSignOut } from './session/person'
+import { useSession } from './session/useSession'
 
-export default function App() {
+export default function App({ router }: { router: AppRouter }) {
   const auth = useAuth()
   const session = useSession()
-  const queryClient = useQueryClient()
+  const signOut = useSignOut()
 
-  function signOut() {
-    queryClient.clear()
-    auth.signOut()
+  if (session.state === 'signedIn') {
+    return (
+      <PersonContext value={session.person}>
+        <RouterProvider router={router} />
+      </PersonContext>
+    )
   }
 
   return (
-    <main>
-      <h1>SoarscoreUI</h1>
-      {session.state === 'signingIn' && <p role="status">Signing in…</p>}
+    <SignInFrame>
+      {session.state === 'signingIn' && (
+        <Group gap="xs" role="status">
+          <Loader size="sm" />
+          <Text>Signing in…</Text>
+        </Group>
+      )}
       {session.state === 'signedOut' && (
         <>
-          <p>
+          <Text>
             Competition management, score capture and current standings for the SoarScore2 scoring
             engine.
-          </p>
-          <button type="button" onClick={auth.signIn}>
+          </Text>
+          <Button onClick={auth.signIn} size="md">
             Sign in
-          </button>
+          </Button>
         </>
       )}
       {session.state === 'failed' && (
@@ -40,24 +51,18 @@ export default function App() {
           onSignOut={signOut}
         />
       )}
-      {session.state === 'signedIn' && <SignedIn person={session.person} onSignOut={signOut} />}
-    </main>
+    </SignInFrame>
   )
 }
 
-function SignedIn({ person, onSignOut }: { person: Person; onSignOut: () => void }) {
+function SignInFrame({ children }: { children: ReactNode }) {
   return (
-    <>
-      <p>
-        Signed in as <strong>{person.name ?? 'you'}</strong>
-        {' · '}
-        {person.roles.length > 0 ? person.roles.join(', ') : 'no role yet'}
-      </p>
-      <button type="button" onClick={onSignOut}>
-        Sign out
-      </button>
-      <p>The competition screens are on their way.</p>
-    </>
+    <Container size="xs" py="xl">
+      <Stack gap="md" align="flex-start">
+        <Title order={1}>SoarscoreUI</Title>
+        {children}
+      </Stack>
+    </Container>
   )
 }
 
@@ -75,22 +80,19 @@ function SignInFailed({
   const { message, remedy } = explainSignInFailure(error)
   return (
     <>
-      <div role="alert">
-        <h2>Couldn't sign you in</h2>
-        <p>{message}</p>
-      </div>
-      {remedy === 'retry' ? (
-        <button type="button" onClick={onRetry}>
-          Try again
-        </button>
-      ) : (
-        <button type="button" onClick={onSignIn}>
-          Sign in again
-        </button>
-      )}{' '}
-      <button type="button" onClick={onSignOut}>
-        Sign out
-      </button>
+      <Alert color="red" title="Couldn't sign you in" w="100%">
+        {message}
+      </Alert>
+      <Group gap="sm">
+        {remedy === 'retry' ? (
+          <Button onClick={onRetry}>Try again</Button>
+        ) : (
+          <Button onClick={onSignIn}>Sign in again</Button>
+        )}
+        <Button variant="default" onClick={onSignOut}>
+          Sign out
+        </Button>
+      </Group>
     </>
   )
 }

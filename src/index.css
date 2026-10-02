@@ -1,38 +1,12 @@
-:root {
-  color-scheme: light dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
-}
+/* Mantine styles everything React renders (main.tsx). This file covers only
+   the configuration error page, which is plain DOM written before React
+   starts. */
 
-body {
-  margin: 0;
-}
-
-main {
+.config-error-page {
   max-width: 48rem;
   margin: 0 auto;
   padding: 1.5rem 1rem;
-}
-
-/* Plain styling until app-shell-and-navigation brings the UI kit. */
-button {
-  font: inherit;
-  min-height: 2.75rem; /* a comfortable tap target on a phone */
-  padding: 0 1rem;
-}
-
-textarea {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  margin: 0.25rem 0 0.75rem;
-  font-family: ui-monospace, monospace;
-}
-
-[role='alert'] {
-  border-left: 4px solid #b3261e;
-  padding: 0.25rem 1rem;
-  margin-bottom: 1rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 .config-error {

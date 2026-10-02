@@ -1,3 +1,6 @@
+import '@mantine/core/styles.css'
+import './index.css'
+import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -5,7 +8,7 @@ import App from './App'
 import { EngineProvider } from './api/EngineProvider'
 import { AuthSession } from './auth/AuthSession'
 import { readConfig, type AppConfig } from './config'
-import './index.css'
+import { createAppRouter } from './router'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
@@ -19,16 +22,19 @@ try {
 }
 
 const queryClient = new QueryClient()
+const router = createAppRouter()
 
 createRoot(root).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AuthSession auth={config.auth}>
-        <EngineProvider baseUrl={config.apiBase}>
-          <App />
-        </EngineProvider>
-      </AuthSession>
-    </QueryClientProvider>
+    <MantineProvider defaultColorScheme="auto">
+      <QueryClientProvider client={queryClient}>
+        <AuthSession auth={config.auth}>
+          <EngineProvider baseUrl={config.apiBase}>
+            <App router={router} />
+          </EngineProvider>
+        </AuthSession>
+      </QueryClientProvider>
+    </MantineProvider>
   </StrictMode>,
 )
 
@@ -40,6 +46,7 @@ function showConfigError(container: HTMLElement, error: unknown) {
   detail.className = 'config-error'
   detail.textContent = error instanceof Error ? error.message : String(error)
   const main = document.createElement('main')
+  main.className = 'config-error-page'
   main.append(heading, detail)
   container.replaceChildren(main)
 }

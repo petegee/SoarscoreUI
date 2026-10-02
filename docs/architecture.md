@@ -63,6 +63,18 @@ These are the rules everything else follows (also in `CLAUDE.md`):
 One app, three areas. Who sees what comes from `GET /who-am-i` (roles) and
 each competition's capture policy, which is on `GET /competitions`.
 
+**URLs** (`src/router.tsx`, TanStack Router, typed):
+
+| URL | What |
+|---|---|
+| `/` | Every competition: today's first, then upcoming, then past. Each offers the areas the person may use. |
+| `/competitions/$competitionId` | Opens `…/results`, the area everyone may use |
+| `/competitions/$competitionId/score`, `/results`, `/organise` | A competition's areas |
+| `/organise` | The organiser's work that isn't tied to one competition: creating competitions, people |
+
+The layout (`src/shell/Shell.tsx`) is a Mantine `AppShell`, phone first. On a
+phone the navigation folds behind a menu button.
+
 | Area | Who | Screens | Reads | Commands |
 |---|---|---|---|---|
 | **Organise** | `Organiser` role, which in v1 also holds the Contest Director's authority | Setup: competition, people, competitors, parameters, instruments, capture policy, teams and protection groups | `/class-definitions`, `/class-definition`, `/competitions`, `/competition`, `/people` | `/create-competition`, `/register-person`, `/register-competitor`, `/withdraw-competitor`, `/bind-parameter`, `/declare-instruments`, `/configure-capture-policy`, teams and protection commands |
@@ -167,11 +179,16 @@ Auth0 login (PKCE, audience = engine API identifier, scopes openid profile email
 - **Sign-in refusals** (`auth.signIn.*`, an expired session, no connection)
   are explained in plain words, with the remedy that helps: try again, or
   sign in afresh (`src/session/explain.ts`).
-- **Navigation:**
+- **Navigation** (`src/shell/access.ts`):
   - Organise is shown to `Organiser`.
   - Score is shown for competitions whose capture policy admits the person
     (organisers always pass).
   - Results is shown to everyone signed in.
+
+  The capture rule mirrors the engine's own (D10, `CapturePolicyPolicy.cs`)
+  step for step. It only decides what to show: the engine still authorises
+  every call. An area reached by its URL that the person may not use
+  explains why instead of opening.
 - **Tokens** live in memory with refresh-token rotation (`@auth0/auth0-react`).
   No token is ever persisted by our code.
   - A reload therefore ends the app's session, though Auth0's own session

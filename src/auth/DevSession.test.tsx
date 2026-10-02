@@ -1,3 +1,4 @@
+import { MantineProvider } from '@mantine/core'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect, useState } from 'react'
@@ -24,9 +25,11 @@ function Probe() {
 
 function renderSession() {
   return render(
-    <DevSession>
-      <Probe />
-    </DevSession>,
+    <MantineProvider env="test">
+      <DevSession>
+        <Probe />
+      </DevSession>
+    </MantineProvider>,
   )
 }
 

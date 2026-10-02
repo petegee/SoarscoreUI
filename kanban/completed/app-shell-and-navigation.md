@@ -1,6 +1,6 @@
 # Story — App shell and role-aware navigation
 
-**Status:** In progress, started 2026-10-03 · **Raised:** 2026-10-02 (split from
+**Status:** Complete, built and verified 2026-10-03 · **Raised:** 2026-10-02 (split from
 `sign-in-and-identity.md`, which had no areas to navigate to)
 
 ## What
@@ -29,7 +29,7 @@ token (`docs/architecture.md` §6).
 - **Laws 5 and 6:** navigation never gates on time or order. It hides only
   what policy refuses.
 
-## Plan
+## Plan, as built
 
 **Who sees what, mirroring the engine.**
 - `canScore` follows the engine's capture rule (D10,
@@ -91,3 +91,43 @@ token (`docs/architecture.md` §6).
 
 **Out of scope:** installing the app to a phone's home screen
 (`backlog/installable-app.md`).
+
+## Verification
+
+- **Tests:** `npm test` passes 63. New ones cover:
+  - the access rules, case by case against the engine's D10;
+  - navigation and area links for an organiser, and for a competitor under
+    each policy;
+  - refusals reached by URL (Score, a competition's Organise, `/organise`);
+  - a missing competition and a missing page;
+  - a failed competitions load, then retry;
+  - ordering, with dates still correct under `TZ=America/Los_Angeles`.
+
+  The sign-in tests now run through the shell.
+- **Build:**
+  - `npm run build` passes, and its bundle check finds no development code;
+  - lint is clean, and `api:check` is clean;
+  - the bundle measured by source map is recorded in `kanban/tech-debt.md`.
+- **In a browser, against a local engine at SoarScore2 `be4899e` in `mock`
+  mode** (started with the README's command as written), with four
+  competitions:
+  - no policy, today;
+  - `AnyRegisteredPerson`, today;
+  - `AllowList` naming Tama, upcoming;
+  - `OrganisersOnly`, past.
+
+  What was checked:
+  - **Tama (Competitor), 375 px wide:**
+    - Score shows on the open and allow-list competitions only;
+    - the menu button opens the navigation (no Organise) and choosing a link
+      closes it;
+    - a competition's page shows the Score placeholder;
+    - the no-policy competition's Score URL and `/organise` both explain the
+      refusal;
+    - sign-out works from the person menu.
+  - **Pete (Organiser), 1280 px wide:**
+    - every competition offers Score, Results and Organise, in the order
+      today, upcoming, past;
+    - the sidebar shows Organise;
+    - signing in returned him to the page he was on.
+  - No console errors.

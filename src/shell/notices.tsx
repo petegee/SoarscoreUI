@@ -37,6 +37,15 @@ export function Refused({ title, children }: { title: string; children: ReactNod
   )
 }
 
+/** What a non-organiser sees on an organiser's page reached by its URL. */
+export function OrganisersOnly() {
+  return (
+    <Refused title="Organising is for organisers">
+      Ask an organiser to give you the Organiser role if you should have it.
+    </Refused>
+  )
+}
+
 /** Stands in for an area whose screens haven't been built yet. */
 export function ComingSoon({ title, children }: { title: string; children: ReactNode }) {
   return (

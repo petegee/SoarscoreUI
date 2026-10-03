@@ -70,7 +70,11 @@ each competition's capture policy, which is on `GET /competitions`.
 | `/` | Every competition: today's first, then upcoming, then past. Each offers the areas the person may use. |
 | `/competitions/$competitionId` | Opens `…/results`, the area everyone may use |
 | `/competitions/$competitionId/score`, `/results`, `/organise` | A competition's areas |
-| `/organise` | The organiser's work that isn't tied to one competition: creating competitions, people |
+| `/organise` | The organiser's work that isn't tied to one competition: a new competition, and the people search |
+| `/organise/new-competition` | Creating a competition, then opening its setup |
+
+The organiser's screens (`src/organise/`) load lazily on first use, because
+most people never open them.
 
 The layout (`src/shell/Shell.tsx`) is a Mantine `AppShell`, phone first. On a
 phone the navigation folds behind a menu button.

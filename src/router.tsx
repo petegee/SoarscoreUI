@@ -6,15 +6,11 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router'
-import {
-  CompetitionOrganisePage,
-  OrganisePage,
-  ResultsPage,
-  ScorePage,
-} from './areas/AreaPages'
+import { ResultsPage, ScorePage } from './areas/AreaPages'
 import { CompetitionLayout } from './competitions/CompetitionLayout'
 import { CompetitionsPage } from './competitions/CompetitionsPage'
 import { NotFound } from './shell/NotFound'
@@ -55,16 +51,24 @@ const resultsRoute = createRoute({
   component: ResultsPage,
 })
 
+// The organiser's screens load on first use: most people never need them
+// (kanban/tech-debt.md, bundle size).
 const competitionOrganiseRoute = createRoute({
   getParentRoute: () => competitionRoute,
   path: 'organise',
-  component: CompetitionOrganisePage,
+  component: lazyRouteComponent(() => import('./organise/CompetitionSetupPage'), 'CompetitionSetupPage'),
 })
 
 const organiseRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'organise',
-  component: OrganisePage,
+  component: lazyRouteComponent(() => import('./organise/OrganiseHome'), 'OrganiseHome'),
+})
+
+const newCompetitionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'organise/new-competition',
+  component: lazyRouteComponent(() => import('./organise/NewCompetitionPage'), 'NewCompetitionPage'),
 })
 
 const routeTree = rootRoute.addChildren([
@@ -76,6 +80,7 @@ const routeTree = rootRoute.addChildren([
     competitionOrganiseRoute,
   ]),
   organiseRoute,
+  newCompetitionRoute,
 ])
 
 /** The router. Tests pass a memory history; the app uses the browser's. */

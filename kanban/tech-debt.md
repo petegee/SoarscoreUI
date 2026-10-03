@@ -27,7 +27,9 @@ a story. See `CLAUDE.md`, "House-keeping".
     cached for good. Vite's ">500 kB chunk" warning stays on as the reminder.
   - **Options, roughly by payoff:**
     - lazy routes for each area as it grows (split area code out of the
-      start-up chunk);
+      start-up chunk). Started by `competition-setup.md`: the organiser's
+      screens load on first use, which keeps about 66 kB (22 kB gzipped) out of the
+      start-up chunk;
     - Mantine's per-component CSS instead of `styles.css`;
     - a smaller OIDC client in place of the Auth0 SDK. That changes LADR-0001,
       so it needs the owner.

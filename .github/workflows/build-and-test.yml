@@ -13,7 +13,7 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     steps:
       - name: Checkout
@@ -47,7 +47,7 @@ jobs:
     name: Deploy app
     needs: build-and-test
     if: github.event_name == 'push'    # never deploy from pull_request runs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     concurrency: deploy-group    # only one deploy at a time
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_IO_DEPLOY_TOKEN }}

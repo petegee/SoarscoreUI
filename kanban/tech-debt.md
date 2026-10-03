@@ -30,7 +30,10 @@ a story. See `CLAUDE.md`, "House-keeping".
       start-up chunk). Started by `competition-setup.md`: the organiser's
       screens load on first use, which keeps about 66 kB (22 kB gzipped) out of the
       start-up chunk. `draw-review.md` added its page the same way (47 kB,
-      17 kB gzipped), leaving the start-up chunk at 770 kB;
+      17 kB gzipped), leaving the start-up chunk at 770 kB. `score-capture.md`
+      added the Score pages the same way (the pilot page 18.5 kB); Rolldown
+      now splits start-up into a 662 kB entry and a 110 kB shared chunk,
+      772 kB together;
     - Mantine's per-component CSS instead of `styles.css`;
     - a smaller OIDC client in place of the Auth0 SDK. That changes LADR-0001,
       so it needs the owner.
@@ -43,3 +46,20 @@ a story. See `CLAUDE.md`, "House-keeping".
   - The engine always sends `value`. If the fallbacks spread, raise an `ss_`
     story asking the engine to mark id `value` as required
     (`app-shell-and-navigation.md`).
+- [ ] The Score area hasn't been checked in a browser.
+  - `score-capture.md` was verified by tests and by driving its capture code
+    against the local engine, but its screens weren't opened at 375 px: the
+    session couldn't sign the dev UI in.
+  - Check: choose a task-round and pilot, save, see the result, reload with a
+    draft, correct a value, as Pete and as Tama, with the console clean.
+- [ ] A replayed capture is adopted on this device's word.
+  - `captureMeasurement.alreadyCaptured` is adopted as done when this device
+    sent the same value before (`src/score/capture.ts` `saveFlights`). The
+    engine can't yet say what it stored, so a different value another device
+    captured between a lost send and its retry would be taken as ours.
+  - Discharged by `blocked/ss_entry-measurements-read.md`: compare with the
+    stored value instead.
+- [ ] One recording read per task-round on the Score list.
+  - `src/score/ScoreHome.tsx` polls `/task-round-recording` for every
+    task-round every 30 s (8 rounds: 8 reads of about 7.5 kB). Fine at club
+    scale; a competition-wide recording read in the engine would make it one.

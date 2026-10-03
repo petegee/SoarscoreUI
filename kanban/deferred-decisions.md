@@ -34,7 +34,9 @@ and delete it from here, carrying the reasoning across.
   - Feasible later without engine changes: capture replays collide with
     stable codes (`openEntry.alreadyOpen`, `openFlight.duplicateSequence`,
     `captureMeasurement.alreadyCaptured`), so an outbox could adopt them as
-    already done.
+    already done. `score-capture.md` already does this for a retried save:
+    each step is journalled in the draft and replays are adopted
+    (`src/score/capture.ts`); an outbox would add sending without the scorer.
 - **No C# / Blazor UI.** **Decided 2026-10-02** (owner).
 
 ## Product scope

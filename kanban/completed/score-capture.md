@@ -1,6 +1,6 @@
 # Story — Score capture (Score)
 
-**Status:** In progress, taken 2026-10-03 · **Raised:** 2026-10-02 (LADR-0001)
+**Status:** Complete, built 2026-10-03; browser check at 375 px outstanding (see Verification) · **Raised:** 2026-10-02 (LADR-0001)
 
 ## What
 
@@ -42,7 +42,7 @@ rounds late, and must all be in before the day ends for interim results.
 - **Who can do what:** scorers may capture and amend. Penalties and
   annulments are organiser-only, so they don't belong in this area.
 
-## Plan
+## Plan, as built
 
 **Scope.** The scorer's flow end to end: choose a task-round, choose a pilot,
 fill in the class-driven form, save with the capture composite, see the
@@ -183,3 +183,90 @@ mode):
 - **WI-12, verify and ship.** At 375 px against the local engine, as Pete and
   as Tama with the capture policy opened: choose, capture, confirm, reload a
   draft, amend, replay a save; then deploy.
+
+**Added while building:**
+- **The engine's `rawScore` is the normalised score.** On
+  `/task-round-result`, `rawScore` is the score after normalising within the
+  group (1000 for the group's winner) and `preNormalisationScore` is the
+  flight's own score (`ScoreTaskRound.cs` doc comment on
+  `CompetitorTaskResultView`). Found against the real engine, not the plan's
+  reading of the field names. The confirmation shows "Score 1000 · before
+  normalising in the group 514.5", and says it is provisional.
+- **A closed task-round or a withdrawn pilot refuses only a new entry.**
+  `open-flight`, `capture-measurement` and `amend-measurement` don't check
+  either (their handlers in `src/Soarscore.Application/Commands/Entries/`), so a
+  pilot already entered keeps the form for missing values and corrections
+  (law 6).
+- **The form isn't held back while the entry is looked up.** A save finds the
+  entry itself (`openEntry.alreadyOpen`), and unmounting the form mid-save would
+  lose its outcome.
+- **A refused capture is forgotten in the journal.** When another device's
+  value stops a capture, this device's send is struck from the journal, so a
+  retry isn't taken for a replay of it.
+- **Plain words for a refused score read** (`score.reflightRequiresRuling` and
+  the other `score.*` codes) on the confirmation.
+- **Startup.** The Score pages are lazy chunks: the pilot page 18.5 kB (6.3 kB
+  gzipped), the two lists 2–3 kB each, the shared capture code 11 kB.
+
+## Verification
+
+- **Tests:** `npm test` passes 107. Seventeen new ones in
+  `src/score/score.test.tsx` cover:
+  - task-rounds with unrecorded and missing-value counts, and a completed one
+    marked;
+  - "draw waiting to be accepted", with no recording read;
+  - pilots flagged not recorded, missing values (by flight) and withdrawn;
+  - a new pilot saved with the exact four command bodies, then the engine's
+    result and the next unrecorded pilot;
+  - a flag sent only when chosen, an assumed value never captured;
+  - flights numbered as typed (1 and 3), not by position;
+  - input checked before anything is sent;
+  - a pilot already entered offered only the missing values;
+  - a closed task-round refusing a new pilot, with the reason;
+  - Tama, a Competitor, saving under `AnyRegisteredPerson`;
+  - `auth.capturePolicy.denied` explained;
+  - a refused score read explained;
+  - a draft kept across a reload, and discarded;
+  - a lost capture response resumed after a reload, the replay adopted, the
+    entry and flight not asked for twice;
+  - a lost open-entry response resolved through `/entries`;
+  - another device's value reported as already recorded, then corrected with a
+    reason and `by`, with the exact amendment body;
+  - a missing reason caught, and `amendMeasurement.notCaptured` explained.
+
+  `src/test/fakeEngine.ts` gained entries, flights and measurements, the four
+  capture routes and three reads with the engine's refusal codes, and a way to
+  lose a response after the command applied. `src/shell/navigation.test.tsx`
+  now checks only that Score opens.
+- **Build:** `npm run build` passes; its bundle check finds no development code
+  across 20 files. Start-up is the 662 kB entry chunk plus a 110 kB chunk
+  Rolldown now splits out of it (772 kB, 237 kB gzipped, against 770 kB
+  before). Lint is clean.
+- **Against the local engine** (SoarScore2 `be4899e`, `mock` mode), the UI's
+  own capture code (`saveFlights`, `findOriginalEntry`, `pilotStatus` and the
+  generated client) was driven from a scratch Vitest file outside the repo, as
+  **Tama** (Competitor role only), after setting "Draw day" and
+  "Hand-launch day" to `AnyRegisteredPerson` and accepting the
+  "Hand-launch day" draw:
+  1. **"Draw day" (F5J), round 2, #2 Ana:** flight time 498.6, start height
+     75, landing 2.4 saved with nothing refused.
+  2. **Every response lost:** a fresh attempt knowing only what it sent got
+     `openEntry.alreadyOpen`, found the same entry through `/entries`, and
+     adopted `openFlight.duplicateSequence` and three
+     `captureMeasurement.alreadyCaptured` as done.
+  3. **Another device, flight time 512:** reported as already recorded, not
+     adopted.
+  4. **Amended** flight time to 512 with a reason, by Tama. The result read
+     Valid, score 1000, before normalising 514.5, with terms flight time
+     512 → 512, start height 75 → −37.5, landing 2.4 → 40.
+  5. **"Hand-launch day" (F3K), round 1 (Last flight):** flights typed as 3
+     then 1 were opened with those numbers; the engine scored flight 3, the
+     last by label, at 88.
+  6. **Round 2 (All up, last down, `launches.C` = 3):** a fourth launch was
+     refused `openFlight.maxLaunchesExceeded`.
+  7. Before the policy change, Tama's capture was refused
+     `auth.capturePolicy.denied`.
+- **Not verified in a browser.** Signing the dev UI in needs a persona token
+  pasted in, and reading one was refused by this session's permissions. The
+  screens at 375 px, a draft surviving a real reload, and the console are
+  unchecked (`tech-debt.md`).

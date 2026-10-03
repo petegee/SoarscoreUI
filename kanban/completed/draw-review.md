@@ -1,6 +1,6 @@
 # Story — Draw review (Organise)
 
-**Status:** In progress (2026-10-03) · **Raised:** 2026-10-02 (LADR-0001)
+**Status:** Complete, built and verified 2026-10-03 · **Raised:** 2026-10-02 (LADR-0001)
 
 ## What
 
@@ -28,7 +28,7 @@
   - a redraw needs no other edit.
 - `/competition` is large, so read it per screen and never poll it.
 
-## Plan
+## Plan, as built
 
 **Scope.** This story is the draw a club needs before flying with phones:
 generate it, review it, and accept or reject it. **Importing a paper draw**
@@ -112,3 +112,61 @@ fact, not running one live.
   - `rejectDraw.entriesExist` and `drawPhase.parameterUnbound` explained.
 - **WI-7, verify and ship.** Draw, review, reject, redraw and accept in a
   browser against a local engine, at 375 px, then deploy.
+
+**Added while building:**
+- **Fairness rows.** The engine fills `/draw-matrix` `distribution` with every
+  meeting count from 0 up. The table shows only the counts some pair has.
+- **Plain words for a repeated task.** `drawPhase.taskSelectionNotDistinct`
+  gets the UI's own wording.
+- **Confirmation boxes.** These are Mantine `Alert`s given `role="group"`. An
+  `Alert` defaults to `role="alert"`, which would announce a prompt as an
+  error.
+
+## Verification
+
+- **Tests:** `npm test` passes 90. Twelve new ones in
+  `src/organise/draw.test.tsx` cover:
+  - a fixed-task class drawn in one command with no `taskRefs`;
+  - a catalogue class asking for a task per round, with the Draw button
+    disabled until each round has one;
+  - warnings shown from the phase;
+  - `drawPhase.parameterUnbound` explained;
+  - the fairness summary and table;
+  - no diagnostics read when no protection groups exist;
+  - protected pairs named;
+  - accepting only after confirming, then entries closed on the setup page;
+  - rejecting with a required reason, then the form back, with the exact
+    body checked;
+  - `rejectDraw.entriesExist` explained;
+  - the setup page linking to the draw;
+  - organisers only.
+
+  `src/test/fakeEngine.ts` gained draw state, the four draw routes and the
+  engine's refusal codes.
+- **Build:**
+  - `npm run build` passes, and its bundle check finds no development code
+    across 11 files;
+  - the start-up chunk is unchanged at 770 kB (234 kB gzipped);
+  - the Draw page is a lazy chunk of 47 kB (17 kB gzipped);
+  - lint is clean.
+- **In a browser at 375 px, as Pete, against a local engine at SoarScore2
+  `be4899e` in `mock` mode:**
+  1. **"Draw day" (F5J, 7 competitors).**
+     - Drew 4 rounds. The form said "Every round flies Duration" and asked for
+       no tasks.
+     - Fairness read "meets 4 times… 4.0 on average" with one row (4 meetings,
+       21 pairs), the zero rows hidden. "Kept apart" said no protection groups
+       are set up. The groups were listed per round.
+     - Rejected with a reason, and the form came back.
+     - Redrew 5 rounds and accepted after confirming. The badge read
+       "Accepted".
+     - The setup page, reloaded, showed "Entries are closed" and "Accepted.
+       Scores can be entered."
+  2. **"Hand-launch day" (F3K, `ChooseFromCatalogue`, distinct tasks).**
+     - Two rounds offered two task pickers.
+     - The same task twice was refused by the engine, and its message was
+       shown. That code now has the UI's own wording.
+     - Last flight then All up, last down drew, and the rounds were labelled
+       with those task names.
+
+  The console was clean throughout.

@@ -29,7 +29,8 @@ a story. See `CLAUDE.md`, "House-keeping".
     - lazy routes for each area as it grows (split area code out of the
       start-up chunk). Started by `competition-setup.md`: the organiser's
       screens load on first use, which keeps about 66 kB (22 kB gzipped) out of the
-      start-up chunk;
+      start-up chunk. `draw-review.md` added its page the same way (47 kB,
+      17 kB gzipped), leaving the start-up chunk at 770 kB;
     - Mantine's per-component CSS instead of `styles.css`;
     - a smaller OIDC client in place of the Auth0 SDK. That changes LADR-0001,
       so it needs the owner.

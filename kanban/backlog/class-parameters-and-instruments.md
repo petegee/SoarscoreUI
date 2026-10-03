@@ -36,3 +36,6 @@ correctly.
 - Read the class model in `src/api/schema.d.ts`: `Parameter`,
   `ParameterBindingPoint`, `MeasuredValue`, `DeclaredInstrument` and
   `ReadingScale`.
+- **The draw waits on some of these.** A group-size parameter with no value
+  refuses `/draw-phase` (`drawPhase.parameterUnbound`). `draw-review.md`
+  explains that refusal and points here.

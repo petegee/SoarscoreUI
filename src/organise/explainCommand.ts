@@ -20,6 +20,23 @@ export function explainCommandFailure(error: unknown): string {
       return 'The draw has been accepted, so no one else can be entered.'
     case 'competition.competitor.alreadyRegistered':
       return "They're already entered in this competition."
+    case 'drawPhase.alreadyDrawn':
+      return 'A draw already exists. Reject it before drawing again.'
+    case 'drawPhase.fieldEmpty':
+      return 'No one is entered, so there is no one to draw.'
+    case 'drawPhase.parameterUnbound':
+      return `The class needs a value chosen before it can be drawn. ${error.detail ?? ''}`.trim()
+    case 'drawPhase.taskSelectionNotDistinct':
+      return 'This class needs a different task every round. Change the repeated ones.'
+    case 'acceptDraw.alreadyAccepted':
+      return 'This draw has already been accepted.'
+    case 'acceptDraw.noDrawnPhase':
+    case 'rejectDraw.noDrawnPhase':
+      return 'There is no draw any more. Look again.'
+    case 'rejectDraw.reasonRequired':
+      return 'Say why you are rejecting the draw.'
+    case 'rejectDraw.entriesExist':
+      return 'Scores have already been entered against this draw, so it can no longer be rejected.'
     default:
       return error.detail ?? `SoarScore refused this (${error.code}).`
   }

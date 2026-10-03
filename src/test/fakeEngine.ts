@@ -20,6 +20,13 @@ interface FakeCompetitor {
   withdrawnAt: string | null
 }
 
+/** A drawn phase: per round, its task and its groups of competitor ids. */
+export interface FakePhase {
+  status: 'drawn' | 'accepted'
+  rounds: { taskRef: string; groups: string[][] }[]
+  warnings?: { code: string; message: string }[]
+}
+
 export interface FakeCompetition {
   id: string
   name: string
@@ -27,9 +34,40 @@ export interface FakeCompetition {
   startDate?: string
   endDate?: string
   className?: string
+  /** Shorthand for an accepted phase with no rounds. */
   drawAccepted?: boolean
+  phase?: FakePhase | null
+  /** The class's draw: one fixed task (the default), or a task chosen per round. */
+  classPhase?: FakeClassPhase
+  /** Warnings the next /draw-phase comes back with. */
+  drawWarnings?: { code: string; message: string }[]
+  /** Refuse /draw-phase as an unbound group-size parameter would. */
+  parameterUnbound?: boolean
+  /** Scores exist against the draw, so /reject-draw is refused. */
+  entriesExist?: boolean
+  protectionGroups?: { id: { value: string }; name: string }[]
+  violations?: { roundOrdinal: number; groupOrdinal: number; competitorA: string; competitorB: string }[]
   capturePolicy?: { mode: string; capturers: { value: string }[] } | null
   competitors?: FakeCompetitor[]
+}
+
+export interface FakeClassPhase {
+  tasks: { code: string; name: string }[]
+  rounds?: { kind: 'FixedSequence' | 'ChooseFromCatalogue'; requireDistinctTaskPerRound?: boolean; maxRounds?: number }
+}
+
+export const FIXED_TASK: FakeClassPhase = {
+  tasks: [{ code: 'F5J', name: 'Thermal duration' }],
+  rounds: { kind: 'FixedSequence', maxRounds: 20 },
+}
+
+export const TASK_CATALOGUE: FakeClassPhase = {
+  tasks: [
+    { code: 'A', name: 'Last flight' },
+    { code: 'B', name: 'Next to last flight' },
+    { code: 'C', name: 'All up, last down' },
+  ],
+  rounds: { kind: 'ChooseFromCatalogue', requireDistinctTaskPerRound: false },
 }
 
 export interface Call {
@@ -82,7 +120,12 @@ export class FakeEngine {
   ) {
     this.me = me
     this.people = [me, ...people]
-    this.competitions = competitions.map((c) => ({ competitors: [], capturePolicy: null, ...c }))
+    this.competitions = competitions.map((c) => ({
+      competitors: [],
+      capturePolicy: null,
+      phase: c.drawAccepted ? { status: 'accepted', rounds: [] } : null,
+      ...c,
+    }))
   }
 
   /** The commands sent after sign-in, in order, as `METHOD /path`. */
@@ -140,6 +183,56 @@ export class FakeEngine {
           c.capturePolicy = body.policy
           return json({ value: c.id })
         })
+      case 'POST /draw-phase':
+        return this.withCompetition(body.competitionId.value, (c) => this.drawPhase(c, body))
+      case 'POST /accept-draw':
+        return this.withCompetition(body.competitionId.value, (c) => {
+          if (!c.phase) return refuse('acceptDraw.noDrawnPhase')
+          if (c.phase.status === 'accepted') return refuse('acceptDraw.alreadyAccepted')
+          c.phase.status = 'accepted'
+          return json({ value: c.id })
+        })
+      case 'POST /reject-draw':
+        return this.withCompetition(body.competitionRef.value, (c) => {
+          if (!c.phase) return refuse('rejectDraw.noDrawnPhase')
+          if (!body.reason?.trim()) return refuse('rejectDraw.reasonRequired')
+          if (c.entriesExist) return refuse('rejectDraw.entriesExist')
+          c.phase = null
+          return json({ value: c.id })
+        })
+      case 'GET /draw-matrix':
+        return this.withCompetition(query.CompetitionRef, (c) =>
+          c.phase
+            ? json({
+                competitionRef: { value: c.id },
+                pilots: [],
+                groups: [],
+                entries: [],
+                distribution: [
+                  { meetings: 0, count: 0 },
+                  { meetings: 1, count: 4 },
+                  { meetings: 2, count: 1 },
+                ],
+                minMeetings: 0,
+                maxMeetings: 2,
+                meanMeetings: 1,
+                meanAbsoluteDeviation: 0.33,
+              })
+            : refuse('drawMatrix.phaseNotFound', 404),
+        )
+      case 'GET /draw-diagnostics':
+        return this.withCompetition(query.CompetitionRef, (c) =>
+          json({
+            violations: (c.violations ?? []).map((v) => ({
+              phaseOrdinal: 0,
+              roundOrdinal: v.roundOrdinal,
+              taskRoundOrdinal: 1,
+              groupOrdinal: v.groupOrdinal,
+              competitorA: { value: v.competitorA },
+              competitorB: { value: v.competitorB },
+            })),
+          }),
+        )
       default:
         return json({ title: 'test.unexpectedCall', status: 500 }, 500)
     }
@@ -165,7 +258,7 @@ export class FakeEngine {
       endDate: c.endDate ?? '2026-10-03',
       className: c.className ?? CLASSES[0].name,
       classContentHash: CLASSES[0].contentHash,
-      state: c.drawAccepted ? 'accepted' : 'created',
+      state: c.phase?.status === 'accepted' ? 'accepted' : 'created',
       capturePolicy: c.capturePolicy ?? null,
     }
   }
@@ -181,9 +274,60 @@ export class FakeEngine {
         registeredAt: '2026-10-01T00:00:00Z',
         withdrawnAt: k.withdrawnAt,
       })),
-      phases: c.drawAccepted ? [{ ordinal: 0, draw: { status: 'accepted' }, rounds: [] }] : [],
+      phases: c.phase ? [this.phaseRecord(c.phase)] : [],
+      adoptedRules: { definition: { phases: [c.classPhase ?? FIXED_TASK] } },
+      protectionGroups: c.protectionGroups ?? [],
       capturePolicy: c.capturePolicy ?? null,
     }
+  }
+
+  private phaseRecord(phase: FakePhase) {
+    return {
+      type: 'Preliminary',
+      ordinal: 0,
+      draw: { createdAt: '2026-10-03T01:00:00Z', status: phase.status },
+      warnings: phase.warnings ?? [],
+      rounds: phase.rounds.map((round, r) => ({
+        ordinal: r + 1,
+        taskRounds: [
+          {
+            ordinal: 1,
+            state: 'Drawn',
+            taskRef: round.taskRef,
+            groups: round.groups.map((members, g) => ({
+              id: { value: `g-${r + 1}-${g + 1}` },
+              ordinal: g + 1,
+              competitorRefs: members.map((value) => ({ value })),
+            })),
+          },
+        ],
+      })),
+    }
+  }
+
+  // Groups of two, the field rotated one place each round. Not the engine's
+  // generator: just a draw a test can predict.
+  private drawPhase(c: FakeCompetition, body: { rounds: number; taskRefs?: string[] }): Response {
+    if (c.phase) return refuse('drawPhase.alreadyDrawn')
+    if (c.parameterUnbound) {
+      return refuse('drawPhase.parameterUnbound', 400, "Round 1 ('F5J'): parameter 'groupSize' has no value.")
+    }
+    const chooses = (c.classPhase ?? FIXED_TASK).rounds?.kind === 'ChooseFromCatalogue'
+    if (!chooses && body.taskRefs?.length) return refuse('drawPhase.taskSelectionNotPermitted')
+    if (chooses && body.taskRefs?.length !== body.rounds) return refuse('drawPhase.taskSelectionCountMismatch')
+    const field = c.competitors!.filter((k) => !k.withdrawnAt).map((k) => k.id)
+    if (field.length === 0) return refuse('drawPhase.fieldEmpty')
+    c.phase = {
+      status: 'drawn',
+      warnings: c.drawWarnings,
+      rounds: Array.from({ length: body.rounds }, (_, r) => {
+        const order = [...field.slice(r % field.length), ...field.slice(0, r % field.length)]
+        const groups: string[][] = []
+        for (let i = 0; i < order.length; i += 2) groups.push(order.slice(i, i + 2))
+        return { taskRef: chooses ? body.taskRefs![r] : (c.classPhase ?? FIXED_TASK).tasks[0].code, groups }
+      }),
+    }
+    return c.drawWarnings?.length ? json({ value: { value: c.id }, warnings: c.drawWarnings }) : json({ value: c.id })
   }
 
   private roster(c: FakeCompetition) {
@@ -262,7 +406,7 @@ export class FakeEngine {
   }
 
   private registerCompetitor(c: FakeCompetition, body: { personId: { value: string } }): Response {
-    if (c.drawAccepted) {
+    if (c.phase?.status === 'accepted') {
       return json({ title: 'competition.field.frozen', status: 400, detail: 'The field is frozen.' }, 400)
     }
     if (c.competitors!.some((k) => k.personId === body.personId.value)) {
@@ -277,4 +421,8 @@ export class FakeEngine {
     c.competitors!.push(competitor)
     return json({ value: competitor.id })
   }
+}
+
+function refuse(code: string, status = 400, detail?: string): Response {
+  return json({ title: code, status, detail }, status)
 }

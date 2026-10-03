@@ -17,6 +17,8 @@ export const keys = {
   peopleSearch: (criterion: PeopleCriterion) => ['people', criterion] as const,
   person: (personId: string) => ['person', personId] as const,
   classDefinitions: ['class-definitions'] as const,
+  drawMatrix: (competitionId: string) => ['draw-matrix', competitionId] as const,
+  drawDiagnostics: (competitionId: string) => ['draw-diagnostics', competitionId] as const,
 }
 
 /** The competition's full record: competitors, phases, capture policy and the rest. */
@@ -63,6 +65,29 @@ export function useClassDefinitions() {
     queryKey: keys.classDefinitions,
     queryFn: () => engine.query('/class-definitions', { ActiveOnly: true }),
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+/**
+ * How often each pair of competitors meets in the live draw, with the engine's
+ * own summary figures (kanban/in-progress/draw-review.md WI-1). Read only
+ * while a phase exists.
+ */
+export function useDrawMatrix(competitionId: string) {
+  const engine = useEngine()
+  return useQuery({
+    queryKey: keys.drawMatrix(competitionId),
+    queryFn: () => engine.query('/draw-matrix', { CompetitionRef: competitionId }),
+  })
+}
+
+/** Protected pairs the live draw puts in the same group. Read only while a phase exists and protects someone. */
+export function useDrawDiagnostics(competitionId: string, enabled: boolean) {
+  const engine = useEngine()
+  return useQuery({
+    queryKey: keys.drawDiagnostics(competitionId),
+    queryFn: () => engine.query('/draw-diagnostics', { CompetitionRef: competitionId }),
+    enabled,
   })
 }
 
@@ -119,5 +144,46 @@ export function useConfigureCapturePolicy(competitionId: string) {
       engine.command('/configure-capture-policy', { competitionRef: { value: competitionId }, policy }),
     // The competition list carries the policy too: it decides who sees Score.
     onSuccess: () => refetch(keys.competition(competitionId), keys.competitions),
+  })
+}
+
+// The draw (kanban/in-progress/draw-review.md WI-1). Each re-reads the
+// competition, the list (its summary state follows the draw) and the draw's
+// reviews, which describe whatever phase is now live.
+function drawKeys(competitionId: string): QueryKey[] {
+  return [
+    keys.competition(competitionId),
+    keys.competitions,
+    keys.drawMatrix(competitionId),
+    keys.drawDiagnostics(competitionId),
+  ]
+}
+
+export function useDrawPhase(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: ({ rounds, taskRefs }: { rounds: number; taskRefs?: string[] }) =>
+      engine.command('/draw-phase', { competitionId: { value: competitionId }, rounds, taskRefs }),
+    onSuccess: () => refetch(...drawKeys(competitionId)),
+  })
+}
+
+export function useAcceptDraw(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: () => engine.command('/accept-draw', { competitionId: { value: competitionId } }),
+    onSuccess: () => refetch(...drawKeys(competitionId)),
+  })
+}
+
+export function useRejectDraw(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (reason: string) =>
+      engine.command('/reject-draw', { competitionRef: { value: competitionId }, reason }),
+    onSuccess: () => refetch(...drawKeys(competitionId)),
   })
 }

@@ -59,6 +59,12 @@ const competitionOrganiseRoute = createRoute({
   component: lazyRouteComponent(() => import('./organise/CompetitionSetupPage'), 'CompetitionSetupPage'),
 })
 
+const competitionDrawRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'organise/draw',
+  component: lazyRouteComponent(() => import('./organise/DrawPage'), 'DrawPage'),
+})
+
 const organiseRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'organise',
@@ -78,6 +84,7 @@ const routeTree = rootRoute.addChildren([
     scoreRoute,
     resultsRoute,
     competitionOrganiseRoute,
+    competitionDrawRoute,
   ]),
   organiseRoute,
   newCompetitionRoute,

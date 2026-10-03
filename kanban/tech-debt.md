@@ -52,6 +52,17 @@ a story. See `CLAUDE.md`, "House-keeping".
     session couldn't sign the dev UI in.
   - Check: choose a task-round and pilot, save, see the result, reload with a
     draft, correct a value, as Pete and as Tama, with the console clean.
+  - **Checked as Pete 2026-10-03** (`in-progress/recorded-values-on-capture.md`,
+    "Browser check"): all of the above at 375 px against the local engine.
+    Still open: the same as Tama (a Competitor admitted by capture policy),
+    which needs Tama's persona token pasted into the dev sign-in.
+- [ ] Engine scores are shown with every digit.
+  - `src/score/EntryResult.tsx` renders `rawScore` as it arrives, so a pilot
+    sees `979.1873141724479`. Rounding for display isn't score arithmetic,
+    but the engine declares no display precision and the UI mustn't pick a
+    class-specific one (law 4).
+  - Settle before `results-and-standings.md`, which renders many more: a
+    UI-wide display rule, or an `ss_` story asking the engine for one.
 - [x] A replayed capture is adopted on this device's word.
   - `captureMeasurement.alreadyCaptured` is adopted as done when this device
     sent the same value before (`src/score/capture.ts` `saveFlights`). The

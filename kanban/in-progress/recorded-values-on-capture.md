@@ -46,3 +46,29 @@ uses it to:
 - **`docs/architecture.md` §5** says a replay is adopted "when the value is
   the same". This story makes that true, but the rounding caveat above may
   call for an owner-approved wording change there.
+
+## Browser check (2026-10-03)
+
+Run against the local engine (SoarScore2 `50a3e72`, mock auth) with the dev
+UI at 375 × 812, signed in as Pete (Organiser). The console showed no errors,
+and the page never scrolled sideways.
+
+- **Recorded values, with history.** On Draw day, Round 1, Hemi showed each
+  measurement with its current value. Flight time read "Was 498 — Mis-keyed
+  by Tama."
+- **Correct from what is shown.** "Correct" beside Landing distance opened
+  the amendment form prefilled with flight 1, landing distance, 2.4. Submitting
+  4.2 with a reason gave "Was 2.4 — Digits swapped (browser check) by Pete",
+  and the engine's result re-read straight away (landing points 40 → 30).
+- **Fresh capture.** Saving Ana's flight 1 (480.4 s, 62 m, 1.5 m) said
+  "Saved". The recorded value came back as **480**, so the engine's rounding
+  is visible: the reason replays are also adopted on this phone's journal.
+- **Flight numbers from the entry.** On Hand-launch day, Hemi's entry listed
+  flights 1 and 3. "Add a flight" suggested 4. A typed draft (77 s) survived
+  a reload ("Unsaved entry restored"), saved, and "Last flight" then scored
+  flight 4.
+- **Not run:** the same as Tama (no token in hand), and the
+  `alreadyCaptured` replay and multiple-`Original` paths. A browser can't
+  produce those on demand; `src/score/score.test.tsx` covers them.
+- **Found:** scores render with every digit (`979.1873141724479`). Logged in
+  `tech-debt.md`, out of this story's scope.

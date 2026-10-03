@@ -15,7 +15,8 @@ The organiser's view of the day as it unfolds:
   - annul an entry;
   - entry and competition penalties;
   - reflights: append a reflight group, assign spots, open Entitled/Filler
-    entries;
+    entries, and capture onto them (`score-capture.md` captures only the
+    competitor's `Original` entry);
   - reflight rulings;
   - tie-break outcomes.
 - **Finalise** the competition.

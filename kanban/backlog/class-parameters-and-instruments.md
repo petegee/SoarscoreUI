@@ -21,6 +21,11 @@ definition and never from the class name (law 4).
   force (a landing tape's marks map to distance readings). An empty set is
   valid for distance-only classes. Changes afterwards go through
   `/correct-instrument-declaration` with a reason.
+- **Readings on an instrument in the scorer's form.** Once instruments are
+  declared, a landing can be captured as a mark on a named tape
+  (`instrument` on `/capture-measurement` and `/amend-measurement`; refused
+  `captureMeasurement.readingNotOnScale` off the tape's reading set).
+  `score-capture.md` sends plain distances, with no instrument.
 
 ## Why it matters
 

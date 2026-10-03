@@ -1,6 +1,6 @@
 # Story — Competition setup (Organise)
 
-**Status:** In progress, started 2026-10-03 · **Raised:** 2026-10-02 (LADR-0001)
+**Status:** Complete, built and verified 2026-10-03 · **Raised:** 2026-10-02 (LADR-0001)
 
 ## What
 
@@ -31,7 +31,7 @@ enter scores.
   - protection-group edits are refused while a live draw exists.
 - Parameters and instruments come from the class definition only (law 4).
 
-## Plan
+## Plan, as built
 
 **Scope.** This story is what a club needs before a draw:
 - the competition itself;
@@ -102,3 +102,48 @@ Two parts of What became their own stories:
   - the policy round trip.
 - **WI-7, verify and ship:** set up a competition end to end in a browser
   against a local engine, at phone width, then deploy.
+
+**Added while building:** the organiser's screens load lazily, through
+TanStack Router `lazyRouteComponent`. That keeps the start-up chunk where it
+was (`kanban/tech-debt.md`, bundle size).
+
+## Verification
+
+- **Tests:** `npm test` passes 78. New ones cover:
+  - the class picker's grouping;
+  - creating a competition, then landing in its setup;
+  - earlier class versions offered under their own heading;
+  - organisers only;
+  - the field listed by number and name;
+  - entering a person found by name;
+  - registering someone new, then entering them, as two commands in that
+    order (the exact `/register-person` body is checked);
+  - a duplicate email explained in the UI's own words;
+  - withdrawing only after confirming;
+  - entries closed after an accepted draw, with withdrawal still open;
+  - the unset policy starting on "anyone registered" and saving in one
+    command;
+  - an allow-list saved, and a saved one named from the roster and
+    `/person`;
+  - the organiser home.
+
+  They run against a small stateful fake engine (`src/test/fakeEngine.ts`)
+  that answers with the engine's own codes.
+- **Build:**
+  - `npm run build` passes, and its bundle check finds no development code
+    across 7 files;
+  - the start-up chunk is unchanged at 770 kB (234 kB gzipped); the
+    organiser's chunks add about 66 kB (22 kB gzipped) on first use;
+  - lint is clean, and `api:check` is clean.
+- **In a browser at 375 px, as Pete, against a local engine at SoarScore2
+  `be4899e` in `mock` mode:**
+  1. created "Autumn cup" (F5J) and landed in its setup;
+  2. entered Tama, found by name;
+  3. searched "Kiri Rawiri", found no one, registered her, then entered her
+     (#2);
+  4. withdrew Tama after confirming, giving "1 entered, 1 withdrawn";
+  5. saved "Anyone registered" ("Not chosen yet" cleared, then "Saved.").
+
+  A reload showed the same state, read back from the engine. A fresh tab had
+  a clean console; the one error seen in the working tab came from
+  hot-reloading during the edits.

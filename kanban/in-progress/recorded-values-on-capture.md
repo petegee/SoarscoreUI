@@ -1,6 +1,6 @@
 # Story — Recorded values on capture (Score)
 
-**Status:** Backlog · **Raised:** 2026-10-03 (follow-up to `score-capture.md`,
+**Status:** In progress (2026-10-03) · **Raised:** 2026-10-03 (follow-up to `score-capture.md`,
 unblocked by `completed/ss_entry-measurements-read.md`)
 
 ## What

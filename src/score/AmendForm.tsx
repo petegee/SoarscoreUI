@@ -1,0 +1,168 @@
+// Correcting a recorded value (kanban/in-progress/score-capture.md WI-9).
+// Capture is first-value-only, so a correction is one `amend-measurement`
+// with a reason, kept beside the original. `by` is the signed-in person's
+// name from /who-am-i, asked for only when SoarScore has none.
+
+import { Alert, Button, NativeSelect, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
+import { useState } from 'react'
+import { formatValue, metricLabel, metricName, parseSequence, toMeasured, type SaveTarget, type TaskDefinition } from './capture'
+import { MetricInput } from './CaptureForm'
+import { blankAmend, type AmendDraft, type Draft } from './draft'
+import { explainCaptureFailure } from './explainCapture'
+import { useAmendMeasurement } from './queries'
+
+export function AmendForm({
+  task,
+  target,
+  entryId,
+  draft,
+  update,
+  personName,
+}: {
+  task: TaskDefinition
+  target: SaveTarget
+  entryId: string
+  draft: Draft
+  update: (change: (draft: Draft) => Draft) => void
+  personName: string | null
+}) {
+  const amend = useAmendMeasurement()
+  const [problem, setProblem] = useState<string>()
+  const [done, setDone] = useState<string>()
+  const form = draft.amend
+
+  if (!form) {
+    return (
+      <Stack gap="xs" align="flex-start">
+        {done && (
+          <Alert color="green" role="group" title="Corrected" w="100%">
+            {done}
+          </Alert>
+        )}
+        <Button
+          variant="subtle"
+          onClick={() => {
+            setDone(undefined)
+            update((d) => ({ ...d, amend: blankAmend(task) }))
+          }}
+        >
+          Correct a recorded value…
+        </Button>
+      </Stack>
+    )
+  }
+
+  const metric = task.metrics.find((m) => m.name === form.metric) ?? task.metrics[0]
+  const set = (change: Partial<AmendDraft>) =>
+    update((d) => ({ ...d, amend: { ...(d.amend ?? blankAmend(task)), ...change } }))
+
+  const submit = () => {
+    const sequence = parseSequence(form.sequence)
+    const newValue = metric ? toMeasured(metric, form.value) : undefined
+    const by = (personName ?? form.by).trim()
+    if (sequence === undefined) return setProblem('Which flight? Give its number: 1, 2, 3…')
+    if (!newValue || newValue === 'invalid') return setProblem('Give the correct value.')
+    if (!form.reason.trim()) return setProblem('Say why the value is being corrected.')
+    if (!by) return setProblem('Say who is making the correction.')
+    setProblem(undefined)
+    amend.mutate(
+      {
+        target,
+        body: {
+          entryRef: { value: entryId },
+          flightSequence: sequence,
+          metric: metric.name,
+          newValue,
+          reason: form.reason.trim(),
+          by,
+          changeInstrument: false,
+        },
+      },
+      {
+        onSuccess: () => {
+          setDone(`Flight ${sequence}, ${metricName(metric.name).toLowerCase()} is now ${formatValue(newValue)}.`)
+          update((d) => ({ ...d, amend: undefined }))
+        },
+      },
+    )
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        submit()
+      }}
+    >
+      <Stack gap="sm">
+        <Title order={3} size="h4">
+          Correct a recorded value
+        </Title>
+        <Text size="sm" c="dimmed">
+          The value first recorded is kept with the correction and its reason.
+        </Text>
+        <TextInput
+          label="Flight number"
+          inputMode="numeric"
+          w={120}
+          value={form.sequence}
+          onChange={(event) => set({ sequence: event.currentTarget.value })}
+        />
+        <NativeSelect
+          label="Measurement"
+          value={metric?.name ?? ''}
+          data={task.metrics.map((m) => ({ value: m.name, label: metricLabel(m) }))}
+          onChange={(event) => set({ metric: event.currentTarget.value, value: '' })}
+        />
+        {metric && (
+          <MetricInput
+            metric={metric}
+            label="Correct value"
+            required
+            value={form.value}
+            onChange={(value) => set({ value })}
+          />
+        )}
+        <Textarea
+          label="Why"
+          description="Kept with the correction"
+          withAsterisk
+          autosize
+          minRows={2}
+          value={form.reason}
+          onChange={(event) => set({ reason: event.currentTarget.value })}
+        />
+        {personName ? (
+          <Text size="sm" c="dimmed">
+            Recorded as corrected by {personName}.
+          </Text>
+        ) : (
+          <TextInput
+            label="Your name"
+            withAsterisk
+            value={form.by}
+            onChange={(event) => set({ by: event.currentTarget.value })}
+          />
+        )}
+        {problem && (
+          <Alert color="red" role="alert">
+            {problem}
+          </Alert>
+        )}
+        {amend.isError && (
+          <Alert color="red" role="alert" title="Not corrected">
+            {explainCaptureFailure(amend.error)}
+          </Alert>
+        )}
+        <Stack gap="xs" align="flex-start">
+          <Button type="submit" loading={amend.isPending}>
+            Correct it
+          </Button>
+          <Button variant="subtle" color="gray" onClick={() => update((d) => ({ ...d, amend: undefined }))}>
+            Cancel
+          </Button>
+        </Stack>
+      </Stack>
+    </form>
+  )
+}

@@ -117,7 +117,7 @@ mode):
   engine's fold into the client (law 7). Hence the `ss_` story.
 - **`/task-round-result`** (filterable by `GroupRef`) gives each competitor's
   `state` (`Valid`/`NoResult`), `rawScore`, `preNormalisationScore`,
-  `awaitingCapture` and per-flight terms. Normalised points are not on it.
+  `awaitingCapture` and per-flight terms.
   Score reads can refuse by design (`score.reflightRequiresRuling` and
   others, integrators guide §7.10).
 
@@ -167,8 +167,8 @@ mode):
   reload or a failed save loses nothing. A complete save clears them. Storage
   that throws or is empty never breaks the form.
 - **WI-8, confirm.** After a save, the pilot's result from
-  `/task-round-result`: valid or no result, the raw score (and the score
-  after penalties where the engine's differs), what scoring still waits on,
+  `/task-round-result`: valid or no result, the engine's scores, what scoring
+  still waits on,
   and each selected flight's terms as the engine reports them. A refused score
   read is explained, not shown as a crash. Then on to the next unrecorded
   pilot.

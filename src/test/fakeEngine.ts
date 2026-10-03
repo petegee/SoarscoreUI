@@ -23,8 +23,36 @@ interface FakeCompetitor {
 /** A drawn phase: per round, its task and its groups of competitor ids. */
 export interface FakePhase {
   status: 'drawn' | 'accepted'
-  rounds: { taskRef: string; groups: string[][] }[]
+  rounds: { taskRef: string; groups: string[][]; state?: 'Drawn' | 'Complete' | 'Annulled' }[]
   warnings?: { code: string; message: string }[]
+}
+
+type Value = { kind: 'Number' | 'Flag'; number?: number | null; flag?: boolean | null }
+
+/** An entry: one competitor's turn in a group of a task-round (round ordinal, task-round 1). */
+export interface FakeEntry {
+  id: string
+  round: number
+  groupId: string
+  competitorId: string
+  role: 'Original' | 'Entitled' | 'Filler'
+  annulled?: boolean
+  flights: { sequence: number; measurements: Record<string, Value>; amendments?: unknown[] }[]
+}
+
+export interface FakeMetric {
+  name: string
+  kind: 'Number' | 'Flag'
+  unit?: string | null
+  whenNotRecorded?: Value | null
+}
+
+export interface FakeTask {
+  code: string
+  name: string
+  metrics?: FakeMetric[]
+  flights?: { $kind: string; count?: number }
+  maxLaunches?: number | null
 }
 
 export interface FakeCompetition {
@@ -43,29 +71,44 @@ export interface FakeCompetition {
   drawWarnings?: { code: string; message: string }[]
   /** Refuse /draw-phase as an unbound group-size parameter would. */
   parameterUnbound?: boolean
+  /** A score read refused by design, such as `score.reflightRequiresRuling`. */
+  scoreRefusal?: string
   /** Scores exist against the draw, so /reject-draw is refused. */
   entriesExist?: boolean
   protectionGroups?: { id: { value: string }; name: string }[]
   violations?: { roundOrdinal: number; groupOrdinal: number; competitorA: string; competitorB: string }[]
   capturePolicy?: { mode: string; capturers: { value: string }[] } | null
   competitors?: FakeCompetitor[]
+  entries?: FakeEntry[]
 }
 
 export interface FakeClassPhase {
-  tasks: { code: string; name: string }[]
+  tasks: FakeTask[]
   rounds?: { kind: 'FixedSequence' | 'ChooseFromCatalogue'; requireDistinctTaskPerRound?: boolean; maxRounds?: number }
 }
 
+export const DURATION_METRICS: FakeMetric[] = [
+  { name: 'flightTime', kind: 'Number', unit: 's' },
+  { name: 'landingDistance', kind: 'Number', unit: 'm' },
+  { name: 'overflySeconds', kind: 'Number', unit: 's', whenNotRecorded: { kind: 'Number', number: 0 } },
+  { name: 'touchedByCompetitor', kind: 'Flag', whenNotRecorded: { kind: 'Flag', flag: false } },
+]
+
 export const FIXED_TASK: FakeClassPhase = {
-  tasks: [{ code: 'F5J', name: 'Thermal duration' }],
+  tasks: [{ code: 'F5J', name: 'Thermal duration', metrics: DURATION_METRICS }],
   rounds: { kind: 'FixedSequence', maxRounds: 20 },
 }
 
+const HAND_LAUNCH_METRICS: FakeMetric[] = [
+  { name: 'flightTime', kind: 'Number', unit: 's' },
+  { name: 'landedWithinWindow', kind: 'Flag', whenNotRecorded: { kind: 'Flag', flag: true } },
+]
+
 export const TASK_CATALOGUE: FakeClassPhase = {
   tasks: [
-    { code: 'A', name: 'Last flight' },
-    { code: 'B', name: 'Next to last flight' },
-    { code: 'C', name: 'All up, last down' },
+    { code: 'A', name: 'Last flight', metrics: HAND_LAUNCH_METRICS },
+    { code: 'B', name: 'Next to last flight', metrics: HAND_LAUNCH_METRICS, flights: { $kind: 'lastN', count: 2 } },
+    { code: 'C', name: 'All up, last down', metrics: HAND_LAUNCH_METRICS, flights: { $kind: 'all' }, maxLaunches: 3 },
   ],
   rounds: { kind: 'ChooseFromCatalogue', requireDistinctTaskPerRound: false },
 }
@@ -112,6 +155,8 @@ export class FakeEngine {
   readonly people: FakePerson[]
   readonly competitions: FakeCompetition[]
   private readonly me: FakePerson
+  /** Commands whose next response is lost after the engine applied them, as a dropped connection would. */
+  readonly loseNextResponse = new Set<string>()
   private nextId = 100 // clear of the ids tests give their fixtures
 
   constructor(
@@ -123,6 +168,7 @@ export class FakeEngine {
     this.competitions = competitions.map((c) => ({
       competitors: [],
       capturePolicy: null,
+      entries: [],
       phase: c.drawAccepted ? { status: 'accepted', rounds: [] } : null,
       ...c,
     }))
@@ -233,9 +279,254 @@ export class FakeEngine {
             })),
           }),
         )
+      case 'POST /open-entry':
+        return this.lose('/open-entry', this.withCompetition(body.competitionRef.value, (c) => this.openEntry(c, body)))
+      case 'POST /open-flight':
+        return this.lose('/open-flight', this.withEntry(body.entryRef.value, (c, e) => this.openFlight(c, e, body)))
+      case 'POST /capture-measurement':
+        return this.lose(
+          '/capture-measurement',
+          this.withEntry(body.entryRef.value, (c, e) => this.capture(c, e, body)),
+        )
+      case 'POST /amend-measurement':
+        return this.withEntry(body.entryRef.value, (c, e) => this.amend(c, e, body))
+      case 'GET /entries':
+        return this.withCompetition(query.CompetitionRef, (c) =>
+          json(
+            c.entries!
+              .filter(
+                (e) =>
+                  (!query.RoundOrdinal || e.round === Number(query.RoundOrdinal)) &&
+                  (!query.CompetitorRef || e.competitorId === query.CompetitorRef),
+              )
+              .map((e) => ({
+                id: { value: e.id },
+                competitionRef: { value: c.id },
+                phaseOrdinal: 0,
+                roundOrdinal: e.round,
+                taskRoundOrdinal: 1,
+                groupRef: { value: e.groupId },
+                competitorRef: { value: e.competitorId },
+                role: e.role,
+              })),
+          ),
+        )
+      case 'GET /task-round-recording':
+        return this.withCompetition(query.CompetitionRef, (c) => this.recording(c, Number(query.RoundOrdinal)))
+      case 'GET /task-round-result':
+        return this.withCompetition(query.CompetitionRef, (c) =>
+          this.result(c, Number(query.RoundOrdinal), query.GroupRef),
+        )
       default:
         return json({ title: 'test.unexpectedCall', status: 500 }, 500)
     }
+  }
+
+  // ---- Capture ---------------------------------------------------------------
+
+  /** The entry's flight as the engine holds it, for assertions. */
+  measurement(entryId: string, sequence: number, metric: string): Value | undefined {
+    for (const c of this.competitions) {
+      const entry = c.entries!.find((e) => e.id === entryId)
+      if (entry) return entry.flights.find((f) => f.sequence === sequence)?.measurements[metric]
+    }
+    return undefined
+  }
+
+  private lose(path: string, response: Response): Response {
+    if (response.ok && this.loseNextResponse.delete(path)) throw new TypeError('Failed to fetch')
+    return response
+  }
+
+  private admitted(c: FakeCompetition): boolean {
+    if (this.me.roles.includes('Organiser')) return true
+    const policy = c.capturePolicy
+    if (!policy || policy.mode === 'OrganisersOnly') return false
+    if (policy.mode === 'AnyRegisteredPerson') return true
+    return policy.capturers.some((p) => p.value === this.me.id)
+  }
+
+  private task(c: FakeCompetition, round: number): FakeTask {
+    const taskRef = c.phase!.rounds[round - 1].taskRef
+    return (c.classPhase ?? FIXED_TASK).tasks.find((t) => t.code === taskRef)!
+  }
+
+  private withEntry(id: string, then: (c: FakeCompetition, e: FakeEntry) => Response): Response {
+    for (const c of this.competitions) {
+      const entry = c.entries!.find((e) => e.id === id)
+      if (entry) {
+        if (!this.admitted(c)) return refuse('auth.capturePolicy.denied', 403)
+        if (entry.annulled) return refuse('entry.annulled')
+        return then(c, entry)
+      }
+    }
+    return refuse('entry.notFound', 404)
+  }
+
+  private openEntry(
+    c: FakeCompetition,
+    body: { roundOrdinal: number; groupRef: { value: string }; competitorRef: { value: string } },
+  ): Response {
+    if (!this.admitted(c)) return refuse('auth.capturePolicy.denied', 403)
+    if (!c.phase) return refuse('openEntry.phaseNotDrawn')
+    if (c.phase.status !== 'accepted') return refuse('entry.drawNotAccepted')
+    const round = c.phase.rounds[body.roundOrdinal - 1]
+    if (!round) return refuse('openEntry.roundNotFound')
+    const g = Number(body.groupRef.value.split('-')[2]) - 1
+    const group = round.groups[g]
+    if (!group) return refuse('openEntry.groupNotFound')
+    if (round.state === 'Complete' || round.state === 'Annulled') return refuse('openEntry.taskRoundClosed')
+    if (!group.includes(body.competitorRef.value)) return refuse('openEntry.competitorNotDrawn')
+    if (c.competitors!.find((k) => k.id === body.competitorRef.value)?.withdrawnAt) {
+      return refuse('openEntry.competitorWithdrawn')
+    }
+    const live = c.entries!.find(
+      (e) => e.round === body.roundOrdinal && e.competitorId === body.competitorRef.value && !e.annulled,
+    )
+    if (live) return refuse('openEntry.alreadyOpen', 400, 'An entry is already open for this competitor in this task-round.')
+    const entry: FakeEntry = {
+      id: this.id('e'),
+      round: body.roundOrdinal,
+      groupId: body.groupRef.value,
+      competitorId: body.competitorRef.value,
+      role: 'Original',
+      flights: [],
+    }
+    c.entries!.push(entry)
+    return json({ value: entry.id })
+  }
+
+  private openFlight(c: FakeCompetition, e: FakeEntry, body: { sequence: number }): Response {
+    if (body.sequence < 1) return refuse('openFlight.sequenceNotPositive')
+    if (e.flights.some((f) => f.sequence === body.sequence)) {
+      return refuse('openFlight.duplicateSequence', 400, `Launch ${body.sequence} has already been opened.`)
+    }
+    const max = this.task(c, e.round).maxLaunches
+    if (max && e.flights.length >= max) return refuse('openFlight.maxLaunchesExceeded')
+    e.flights.push({ sequence: body.sequence, measurements: {} })
+    e.flights.sort((a, b) => a.sequence - b.sequence)
+    return json({ value: e.id })
+  }
+
+  private capture(c: FakeCompetition, e: FakeEntry, body: { flightSequence: number; metric: string; value: Value }) {
+    const flight = e.flights.find((f) => f.sequence === body.flightSequence)
+    if (!flight) return refuse('captureMeasurement.flightNotFound')
+    const metric = (this.task(c, e.round).metrics ?? []).find((m) => m.name === body.metric)
+    if (!metric) return refuse('captureMeasurement.metricNotDeclared')
+    if (metric.kind !== body.value.kind) return refuse('captureMeasurement.kindMismatch')
+    if (flight.measurements[body.metric]) return refuse('captureMeasurement.alreadyCaptured')
+    flight.measurements[body.metric] = body.value
+    return json({ value: e.id })
+  }
+
+  private amend(
+    _c: FakeCompetition,
+    e: FakeEntry,
+    body: { flightSequence: number; metric: string; newValue: Value; reason: string; by: string },
+  ) {
+    const flight = e.flights.find((f) => f.sequence === body.flightSequence)
+    if (!flight) return refuse('amendMeasurement.flightNotFound')
+    if (!flight.measurements[body.metric]) return refuse('amendMeasurement.notCaptured')
+    if (!body.reason?.trim()) return refuse('amendMeasurement.reasonRequired')
+    if (!body.by?.trim()) return refuse('amendMeasurement.byRequired')
+    flight.measurements[body.metric] = body.newValue
+    flight.amendments = [...(flight.amendments ?? []), body]
+    return json({ value: e.id })
+  }
+
+  private recording(c: FakeCompetition, round: number): Response {
+    const drawn = c.phase?.rounds[round - 1]
+    if (!drawn) return refuse('taskRoundRecording.taskRoundNotFound', 404)
+    const metrics = this.task(c, round).metrics ?? []
+    const live = c.entries!.filter((e) => e.round === round && !e.annulled)
+    return json({
+      competitionRef: { value: c.id },
+      phaseOrdinal: 0,
+      roundOrdinal: round,
+      taskRoundOrdinal: 1,
+      taskRef: drawn.taskRef,
+      metrics: metrics.map((m) => ({ name: m.name, whenNotRecorded: m.whenNotRecorded ?? null })),
+      groups: drawn.groups.map((members, g) => {
+        const groupId = `g-${round}-${g + 1}`
+        const expected = members.filter((id) => !c.competitors!.find((k) => k.id === id)?.withdrawnAt)
+        const entries = live.filter((e) => e.groupId === groupId)
+        const ids = (list: string[]) => list.map((value) => ({ value }))
+        return {
+          groupRef: { value: groupId },
+          ordinal: g + 1,
+          expectedCompetitorRefs: ids(expected),
+          notRecordedCompetitorRefs: ids(expected.filter((id) => !entries.some((e) => e.competitorId === id))),
+          recordedWithoutFlightCompetitorRefs: ids(
+            expected.filter((id) => entries.some((e) => e.competitorId === id && e.flights.length === 0)),
+          ),
+          metricGaps: entries
+            .map((e) => ({
+              entryRef: { value: e.id },
+              competitorRef: { value: e.competitorId },
+              role: e.role,
+              flights: e.flights
+                .map((f) => {
+                  const missing = metrics.filter((m) => !f.measurements[m.name])
+                  return {
+                    sequence: f.sequence,
+                    missingMetrics: missing.map((m) => m.name),
+                    awaitingCapture: missing.filter((m) => !m.whenNotRecorded).map((m) => m.name),
+                  }
+                })
+                .filter((f) => f.missingMetrics.length > 0),
+            }))
+            .filter((e) => e.flights.length > 0),
+          spots: [],
+        }
+      }),
+    })
+  }
+
+  // Not the engine's scoring: a stand-in a test can predict. A flight scores
+  // its number metrics' sum; the entry scores its last flight, and every valid
+  // entry normalises to 1000.
+  private result(c: FakeCompetition, round: number, groupId: string | undefined): Response {
+    const drawn = c.phase?.rounds[round - 1]
+    if (!drawn) return refuse('scoreTaskRound.taskRoundNotFound', 404)
+    if (c.scoreRefusal) return refuse(c.scoreRefusal)
+    const metrics = this.task(c, round).metrics ?? []
+    const groups = drawn.groups
+      .map((_, g) => `g-${round}-${g + 1}`)
+      .filter((id) => !groupId || id === groupId)
+    return json(
+      groups.map((id) => ({
+        groupRef: { value: id },
+        winnerRef: null,
+        validCount: 0,
+        isAnnulled: false,
+        results: c.entries!
+          .filter((e) => e.round === round && e.groupId === id && !e.annulled)
+          .map((e) => {
+            const last = e.flights.at(-1)
+            const awaiting = last
+              ? metrics
+                  .filter((m) => !m.whenNotRecorded && !last.measurements[m.name])
+                  .map((m) => ({ flightSequence: last.sequence, awaitedMetric: m.name }))
+              : []
+            const terms = last
+              ? Object.entries(last.measurements)
+                  .filter(([, v]) => v.kind === 'Number')
+                  .map(([metric, v], i) => ({ termIndex: i, metricRef: metric, metricConsumed: v.number, points: v.number }))
+              : []
+            const raw = terms.reduce((sum, term) => sum + (term.points ?? 0), 0)
+            return {
+              competitorRef: { value: e.competitorId },
+              role: e.role,
+              state: last && awaiting.length === 0 ? 'Valid' : 'NoResult',
+              rawScore: awaiting.length === 0 ? 1000 : 0,
+              preNormalisationScore: awaiting.length === 0 ? raw : 0,
+              awaitingCapture: awaiting,
+              flights: last && awaiting.length === 0 ? [{ sequence: last.sequence, terms }] : [],
+              warnings: [],
+            }
+          }),
+      })),
+    )
   }
 
   private id(prefix: string): string {
@@ -275,9 +566,23 @@ export class FakeEngine {
         withdrawnAt: k.withdrawnAt,
       })),
       phases: c.phase ? [this.phaseRecord(c.phase)] : [],
-      adoptedRules: { definition: { phases: [c.classPhase ?? FIXED_TASK] } },
+      adoptedRules: { definition: { phases: [this.classPhaseRecord(c.classPhase ?? FIXED_TASK)] } },
       protectionGroups: c.protectionGroups ?? [],
       capturePolicy: c.capturePolicy ?? null,
+    }
+  }
+
+  private classPhaseRecord(phase: FakeClassPhase) {
+    return {
+      ...phase,
+      tasks: phase.tasks.map((task) => ({
+        code: task.code,
+        name: task.name,
+        metrics: (task.metrics ?? []).map((m) => ({ unit: null, whenNotRecorded: null, declaredBeforeLaunch: false, ...m })),
+        flights: task.flights ?? { $kind: 'last' },
+        timing: { kind: 'Fixed', workingTime: 600, maxLaunches: task.maxLaunches ?? null },
+        score: [],
+      })),
     }
   }
 
@@ -292,7 +597,7 @@ export class FakeEngine {
         taskRounds: [
           {
             ordinal: 1,
-            state: 'Drawn',
+            state: round.state ?? 'Drawn',
             taskRef: round.taskRef,
             groups: round.groups.map((members, g) => ({
               id: { value: `g-${r + 1}-${g + 1}` },

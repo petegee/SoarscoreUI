@@ -10,7 +10,7 @@ import {
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router'
-import { ResultsPage, ScorePage } from './areas/AreaPages'
+import { ResultsPage } from './areas/AreaPages'
 import { CompetitionLayout } from './competitions/CompetitionLayout'
 import { CompetitionsPage } from './competitions/CompetitionsPage'
 import { NotFound } from './shell/NotFound'
@@ -39,10 +39,24 @@ const competitionIndexRoute = createRoute({
   },
 })
 
+// Entering scores loads on first use too (kanban/in-progress/score-capture.md
+// WI-2): choose a task-round, then a pilot, then fill in the form.
 const scoreRoute = createRoute({
   getParentRoute: () => competitionRoute,
   path: 'score',
-  component: ScorePage,
+  component: lazyRouteComponent(() => import('./score/ScoreHome'), 'ScoreHome'),
+})
+
+const scoreTaskRoundRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'score/$phase/$round/$taskRound',
+  component: lazyRouteComponent(() => import('./score/TaskRoundPage'), 'TaskRoundPage'),
+})
+
+const scorePilotRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'score/$phase/$round/$taskRound/$competitorId',
+  component: lazyRouteComponent(() => import('./score/PilotPage'), 'PilotPage'),
 })
 
 const resultsRoute = createRoute({
@@ -82,6 +96,8 @@ const routeTree = rootRoute.addChildren([
   competitionRoute.addChildren([
     competitionIndexRoute,
     scoreRoute,
+    scoreTaskRoundRoute,
+    scorePilotRoute,
     resultsRoute,
     competitionOrganiseRoute,
     competitionDrawRoute,

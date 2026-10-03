@@ -108,7 +108,8 @@ describe('navigation', () => {
 
     await userEvent.click(areas.getByRole('link', { name: 'Score' }))
 
-    expect(await screen.findByRole('heading', { name: 'Score' })).toBeInTheDocument()
+    // The Score area itself is src/score/score.test.tsx's business.
+    expect(await areas.findByRole('link', { name: 'Score', current: 'page' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/competitions/c-taupo/score')
   })
 

@@ -57,7 +57,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     sent the same value before (`src/score/capture.ts` `saveFlights`). The
     engine can't yet say what it stored, so a different value another device
     captured between a lost send and its retry would be taken as ours.
-  - Discharged by `blocked/ss_entry-measurements-read.md`: compare with the
+  - Discharged by `backlog/recorded-values-on-capture.md` (engine side landed, `completed/ss_entry-measurements-read.md`): compare with the
     stored value instead.
 - [ ] One recording read per task-round on the Score list.
   - `src/score/ScoreHome.tsx` polls `/task-round-recording` for every

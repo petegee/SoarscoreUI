@@ -1,6 +1,6 @@
 # SS Story — A read of one entry's flights and measurements
 
-**Status:** Blocked on SoarScore2 · **Raised:** 2026-10-03 (`score-capture.md`)
+**Status:** Complete: landed in SoarScore2 2026-10-03, not yet deployed · **Raised:** 2026-10-03 (`score-capture.md`)
 
 ## What
 
@@ -144,11 +144,49 @@ which the pilot list could read once.
 
 ### Acceptance
 
-- [ ] A scorer admitted by the capture policy, without the Organiser role,
+- [x] A scorer admitted by the capture policy, without the Organiser role,
   reads one entry's flights and measurements with current values and
   amendments, in one call.
-- [ ] A fully recorded flight appears, with its sequence.
-- [ ] An amended measurement shows its current value and its amendment
+- [x] A fully recorded flight appears, with its sequence.
+- [x] An amended measurement shows its current value and its amendment
   (reason, by, at).
-- [ ] The read says whether the entry is annulled.
-- [ ] `/openapi/v1.json` types the response.
+- [x] The read says whether the entry is annulled.
+- [x] `/openapi/v1.json` types the response (`MapQuery<GetEntry, EntryView>`;
+  to confirm on the deployed document).
+
+## What shipped
+
+Read in the SoarScore2 working tree on 2026-10-03, after the owner reported
+the change landed. The deployed engine
+(`soarscore2-quiet-shadow-5419`) didn't serve it yet: its `/openapi/v1.json`
+had no `/entry`.
+
+- **`GET /entry?Id=<entryGuid>`**, `AuthenticatedPolicy`
+  (`src/Soarscore.Api/Queries/Queries.cs:31`,
+  `src/Soarscore.Application/Auth/CommandPolicyTable.cs:103`). It folds the
+  entry stream (`src/Soarscore.Application/Queries/Entries/GetEntry.cs`).
+- **`EntryView`** has these fields:
+  - `id`, `competitionRef`, the phase, round and task-round ordinals,
+    `groupRef`, `competitorRef` and `role`;
+  - `countsForRoundOrdinal`, `reason` and `annulment` (`reason`, `by` and
+    `at`, or null);
+  - `flights`, in sequence order and including empty flights. Each holds
+    `measurements` in capture order:
+    - `metric`;
+    - `value`, the current value after amendments (latest by `at`);
+    - `original`, the value first captured;
+    - `instrument`, as it stands after any amendment;
+    - `capturedAt`;
+    - `amendments`, in stream order.
+- **Design questions, as settled:**
+  1. **One entry, by id.** There's no read per task-round.
+  2. **`annulment` is on the view.** A client tells a live entry from an
+     annulled one by reading each entry `/entries` lists. `EntrySummary` is
+     unchanged.
+  3. **`openEntry.alreadyOpen` still carries no entry id**
+     (`OpenEntry.cs:130`). The client finds the entry through `/entries`,
+     then `/entry`.
+  4. **Any signed-in caller may read it**, the same as every other query.
+- **Unblocks** `backlog/recorded-values-on-capture.md`, the UI follow-up this
+  story named. It waits only for the deployed engine to serve `/entry`, so
+  `npm run api:generate` can type it.

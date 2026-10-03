@@ -21,6 +21,7 @@ const ref = (r: TaskRoundRef) => [r.competitionId, r.phaseOrdinal, r.roundOrdina
 export const scoreKeys = {
   recording: (r: TaskRoundRef) => ['task-round-recording', ...ref(r)] as const,
   entry: (r: TaskRoundRef, competitorId: string) => ['entries', ...ref(r), competitorId] as const,
+  entryView: (entryId: string) => ['entry', entryId] as const,
   result: (r: TaskRoundRef, groupId: string) => ['task-round-result', ...ref(r), groupId] as const,
 }
 
@@ -58,6 +59,16 @@ export function useOriginalEntry(r: TaskRoundRef, competitorId: string, enabled:
   })
 }
 
+/** One entry's flights and measurements as SoarScore holds them, for showing what is recorded. */
+export function useEntryView(entryId: string | undefined, enabled: boolean) {
+  const engine = useEngine()
+  return useQuery({
+    queryKey: scoreKeys.entryView(entryId ?? ''),
+    queryFn: () => engine.query('/entry', { Id: entryId! }),
+    enabled: enabled && entryId !== undefined,
+  })
+}
+
 /** The engine's scores for one group of a task-round. */
 export function useGroupResult(r: TaskRoundRef, groupId: string, enabled: boolean) {
   const engine = useEngine()
@@ -78,8 +89,9 @@ export function useGroupResult(r: TaskRoundRef, groupId: string, enabled: boolea
 
 /**
  * Re-reads everything a capture touches: the task-round's recording, the
- * pilot's entry and the group's result (law 7). Run whether the command
- * succeeded or not: a failure part-way still changed something.
+ * pilot's entry and its recorded values, and the group's result (law 7). Run
+ * whether the command succeeded or not: a failure part-way still changed
+ * something.
  */
 function useRefetchCapture() {
   const queryClient = useQueryClient()
@@ -87,6 +99,9 @@ function useRefetchCapture() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: scoreKeys.recording(target) }),
       queryClient.invalidateQueries({ queryKey: scoreKeys.entry(target, target.competitorId) }),
+      ...(target.entryId
+        ? [queryClient.invalidateQueries({ queryKey: scoreKeys.entryView(target.entryId) })]
+        : []),
       queryClient.invalidateQueries({ queryKey: scoreKeys.result(target, target.groupId) }),
     ])
 }

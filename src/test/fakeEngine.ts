@@ -37,7 +37,17 @@ export interface FakeEntry {
   competitorId: string
   role: 'Original' | 'Entitled' | 'Filler'
   annulled?: boolean
-  flights: { sequence: number; measurements: Record<string, Value>; amendments?: unknown[] }[]
+  flights: {
+    sequence: number
+    measurements: Record<string, Value>
+    originals?: Record<string, Value>
+    instruments?: Record<string, string | null>
+    capturedAts?: Record<string, string>
+    measurementAmendments?: Record<
+      string,
+      { newValue: Value; instrument: string | null; reason: string; by: string; at: string }[]
+    >
+  }[]
 }
 
 export interface FakeMetric {
@@ -311,6 +321,8 @@ export class FakeEngine {
               })),
           ),
         )
+      case 'GET /entry':
+        return this.entryView(query.Id)
       case 'GET /task-round-recording':
         return this.withCompetition(query.CompetitionRef, (c) => this.recording(c, Number(query.RoundOrdinal)))
       case 'GET /task-round-result':
@@ -416,6 +428,9 @@ export class FakeEngine {
     if (metric.kind !== body.value.kind) return refuse('captureMeasurement.kindMismatch')
     if (flight.measurements[body.metric]) return refuse('captureMeasurement.alreadyCaptured')
     flight.measurements[body.metric] = body.value
+    flight.originals = { ...flight.originals, [body.metric]: body.value }
+    flight.capturedAts = { ...flight.capturedAts, [body.metric]: '2026-10-03T01:00:00Z' }
+    flight.instruments = { ...flight.instruments, [body.metric]: null }
     return json({ value: e.id })
   }
 
@@ -430,8 +445,54 @@ export class FakeEngine {
     if (!body.reason?.trim()) return refuse('amendMeasurement.reasonRequired')
     if (!body.by?.trim()) return refuse('amendMeasurement.byRequired')
     flight.measurements[body.metric] = body.newValue
-    flight.amendments = [...(flight.amendments ?? []), body]
+    const amendment = {
+      newValue: body.newValue,
+      instrument: flight.instruments?.[body.metric] ?? null,
+      reason: body.reason,
+      by: body.by,
+      at: '2026-10-03T02:00:00Z',
+    }
+    flight.measurementAmendments = {
+      ...flight.measurementAmendments,
+      [body.metric]: [...(flight.measurementAmendments?.[body.metric] ?? []), amendment],
+    }
     return json({ value: e.id })
+  }
+
+  private entryView(id: string): Response {
+    for (const c of this.competitions) {
+      const entry = c.entries!.find((e) => e.id === id)
+      if (!entry) continue
+      return json({
+        id: { value: entry.id },
+        competitionRef: { value: c.id },
+        phaseOrdinal: 0,
+        roundOrdinal: entry.round,
+        taskRoundOrdinal: 1,
+        groupRef: { value: entry.groupId },
+        competitorRef: { value: entry.competitorId },
+        role: entry.role,
+        countsForRoundOrdinal: null,
+        reason: null,
+        annulment: entry.annulled
+          ? { reason: 'Reflown under protest', by: 'Organiser', at: '2026-10-03T03:00:00Z' }
+          : null,
+        flights: [...entry.flights]
+          .sort((a, b) => a.sequence - b.sequence)
+          .map((flight) => ({
+            sequence: flight.sequence,
+            measurements: Object.entries(flight.measurements).map(([metric, value]) => ({
+              metric,
+              value,
+              original: flight.originals?.[metric] ?? value,
+              instrument: flight.instruments?.[metric] ?? null,
+              capturedAt: flight.capturedAts?.[metric] ?? '2026-10-03T01:00:00Z',
+              amendments: flight.measurementAmendments?.[metric] ?? [],
+            })),
+          })),
+      })
+    }
+    return refuse('entry.notFound', 404)
   }
 
   private recording(c: FakeCompetition, round: number): Response {

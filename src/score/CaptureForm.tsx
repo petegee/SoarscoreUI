@@ -178,16 +178,21 @@ export function CaptureForm({
               SoarScore already holds a value for these, so they weren't saved. The rest was. To change
               one, correct it.
             </Text>
-            {already.map((a) => (
-              <Group key={captureKey(a.sequence, a.metric)} gap="xs" justify="space-between">
-                <Text size="sm">
-                  Flight {a.sequence}, {metricName(a.metric).toLowerCase()}
-                </Text>
-                <Button size="xs" variant="light" onClick={() => onCorrect(a, a.typed)}>
-                  Correct it to {formatValue(a.value)}
-                </Button>
-              </Group>
-            ))}
+            {already.map((a) => {
+              const last = a.amendments[a.amendments.length - 1]
+              return (
+                <Group key={captureKey(a.sequence, a.metric)} gap="xs" justify="space-between">
+                  <Text size="sm">
+                    Flight {a.sequence}, {metricName(a.metric).toLowerCase()}: SoarScore has{' '}
+                    <strong>{formatValue(a.value)}</strong>
+                    {last && ` — ${last.reason} by ${last.by}`}
+                  </Text>
+                  <Button size="xs" variant="light" onClick={() => onCorrect(a, a.typed)}>
+                    Correct it to {a.typed || formatValue(a.sentValue)}
+                  </Button>
+                </Group>
+              )
+            })}
           </Stack>
         </Alert>
       )}

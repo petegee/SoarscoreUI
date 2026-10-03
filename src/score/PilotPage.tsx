@@ -22,10 +22,12 @@ import {
   groupOf,
   initialFlightCount,
   isClosed,
+  measuredToTyped,
   rowKey,
   taskDefinition,
   taskRoundLabel,
   type FlightRow,
+  type MeasuredValue,
   type SaveTarget,
   type TaskDefinition,
   type TaskRoundRef,
@@ -33,7 +35,8 @@ import {
 import { CaptureForm } from './CaptureForm'
 import { clearDraft, draftKey, type Draft } from './draft'
 import { EntryResult } from './EntryResult'
-import { useGroupResult, useOriginalEntry, useRecording } from './queries'
+import { useEntryView, useGroupResult, useOriginalEntry, useRecording } from './queries'
+import { RecordedValues } from './RecordedValues'
 import { ScoreGate } from './ScoreGate'
 import { gapsOf, nextNotRecorded, pilotStatus, statusLabel } from './status'
 import { useDraft } from './useDraft'
@@ -121,6 +124,7 @@ function PilotLoaded({
   const mayHaveEntry = status.kind !== 'notRecorded'
   const entry = useOriginalEntry(at, competitorId, mayHaveEntry && !entryFromGaps)
   const entryId = entryFromGaps ?? (mayHaveEntry ? (entry.data ?? undefined) : undefined)
+  const entryView = useEntryView(entryId, entryId !== undefined)
   const result = useGroupResult(at, group.id.value ?? '', entryId !== undefined)
   const [generation, setGeneration] = useState(0)
   const [saved, setSaved] = useState(false)
@@ -174,12 +178,16 @@ function PilotLoaded({
             : undefined
 
   const target: SaveTarget = { ...at, groupId: group.id.value ?? '', competitorId, entryId }
-  const knownSequences = [
-    ...gaps.flatMap((g) => g.flights.map((f) => f.sequence)),
-    ...(result.data ?? []).flatMap((g) =>
-      g.results.filter((r) => r.competitorRef.value === competitorId).flatMap((r) => r.flights.map((f) => f.sequence)),
-    ),
-  ]
+  // Flight numbers already used come from the entry itself; the gap and
+  // result views only fill in while it loads.
+  const knownSequences = entryView.data
+    ? entryView.data.flights.map((f) => f.sequence)
+    : [
+        ...gaps.flatMap((g) => g.flights.map((f) => f.sequence)),
+        ...(result.data ?? []).flatMap((g) =>
+          g.results.filter((r) => r.competitorRef.value === competitorId).flatMap((r) => r.flights.map((f) => f.sequence)),
+        ),
+      ]
 
   return (
     <Stack gap="md">
@@ -226,6 +234,7 @@ function PilotLoaded({
           entered={mayHaveEntry}
           gaps={gaps}
           knownSequences={knownSequences}
+          entryView={entryView.data}
           onSaved={() => {
             setSaved(true)
             setGeneration((g) => g + 1)
@@ -243,6 +252,7 @@ function PilotWork({
   entered,
   gaps,
   knownSequences,
+  entryView,
   onSaved,
 }: {
   target: SaveTarget
@@ -251,6 +261,7 @@ function PilotWork({
   entered: boolean
   gaps: Schema<'EntryGapsView'>[]
   knownSequences: number[]
+  entryView: Schema<'EntryView'> | undefined
   onSaved: () => void
 }) {
   const person = usePerson()
@@ -258,8 +269,15 @@ function PilotWork({
   const initial = useCallback((): Draft => ({ rows: initialRows(task, entered, gaps), journal: emptyJournal() }), [task, entered, gaps])
   const { draft, restored, update, discard } = useDraft(draftKey(target, target.competitorId), initial)
 
+  const correctRecorded = (sequence: number, metric: string, current: MeasuredValue) =>
+    update((d) => ({
+      ...d,
+      amend: { sequence: String(sequence), metric, value: measuredToTyped(current), reason: '', by: '' },
+    }))
+
   return (
     <Stack gap="lg">
+      {entryView && <RecordedValues entry={entryView} task={task} onCorrect={correctRecorded} />}
       <CaptureForm
         task={task}
         target={target}

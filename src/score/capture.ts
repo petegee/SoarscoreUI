@@ -250,7 +250,31 @@ export const captureKey = (sequence: number, metric: string) => `${sequence}:${m
 export interface AlreadyRecorded {
   sequence: number
   metric: string
+  /** What SoarScore holds (never what this phone typed). */
   value: MeasuredValue
+  instrument: string | null
+  capturedAt: string
+  amendments: Schema<'Amendment'>[]
+  /** What this save attempted, for offering the correction. */
+  sentValue: MeasuredValue
+}
+
+/** Whether a sent value matches what SoarScore holds: kind, number/flag and instrument, exact. */
+export function valuesEqual(
+  sent: MeasuredValue,
+  stored: MeasuredValue,
+  sentInstrument: string | null = null,
+  storedInstrument: string | null = null,
+): boolean {
+  if (sent.kind !== stored.kind) return false
+  if (sent.kind === 'Flag' ? sent.flag !== stored.flag : sent.number !== stored.number) return false
+  return (sentInstrument ?? null) === (storedInstrument ?? null)
+}
+
+/** A stored value back to what the form types: a number as typed, a flag as yes/no. */
+export function measuredToTyped(value: MeasuredValue): string {
+  if (value.kind === 'Flag') return value.flag ? 'yes' : 'no'
+  return String(value.number ?? '')
 }
 
 export interface SaveTarget extends TaskRoundRef {
@@ -266,8 +290,9 @@ export interface SaveTarget extends TaskRoundRef {
  * `record` before the next is sent. Replays are adopted as done
  * (docs/architecture.md §5): `openEntry.alreadyOpen`,
  * `openFlight.duplicateSequence`, and `captureMeasurement.alreadyCaptured`
- * when this device sent the same value for it before. Any other refusal stops
- * the save and is thrown.
+ * when SoarScore holds the value sent, or when this phone sent it before
+ * (the engine stores a rounded value the UI must not compute). Any other
+ * refusal stops the save and is thrown.
  */
 export async function saveFlights(
   engine: EngineClient,
@@ -308,21 +333,43 @@ export async function saveFlights(
         await engine.command('/capture-measurement', { entryRef, flightSequence: flight.sequence, metric, value })
       } catch (error) {
         if (!isApiError(error, 'captureMeasurement.alreadyCaptured')) throw error
-        if (sentBefore !== token) {
-          // Someone else's value: forget this send, so a retry isn't taken
-          // for a replay of it.
-          const sent = { ...journal.sent }
-          if (sentBefore === undefined) delete sent[key]
-          else sent[key] = sentBefore
-          update({ ...journal, sent })
-          already.push({ sequence: flight.sequence, metric, value })
+        const stored = await readStored(engine, journal.entryId!)
+        const found = stored?.flights
+          .find((f) => f.sequence === flight.sequence)
+          ?.measurements.find((m) => m.metric === metric)
+        if (sentBefore === token || (found && valuesEqual(value, found.value, null, found.instrument ?? null))) {
+          update({ ...journal, captured: { ...journal.captured, [key]: token } })
           continue
         }
+        // Someone else's value: forget this send, so a retry isn't taken
+        // for a replay of it.
+        const sent = { ...journal.sent }
+        if (sentBefore === undefined) delete sent[key]
+        else sent[key] = sentBefore
+        update({ ...journal, sent })
+        already.push({
+          sequence: flight.sequence,
+          metric,
+          value: found?.value ?? value,
+          instrument: found?.instrument ?? null,
+          capturedAt: found?.capturedAt ?? '',
+          amendments: found ? [...found.amendments] : [],
+          sentValue: value,
+        })
+        continue
       }
       update({ ...journal, captured: { ...journal.captured, [key]: token } })
     }
   }
   return already
+}
+
+async function readStored(engine: EngineClient, entryId: string): Promise<Schema<'EntryView'> | undefined> {
+  try {
+    return await engine.query('/entry', { Id: entryId })
+  } catch {
+    return undefined
+  }
 }
 
 async function openEntry(engine: EngineClient, target: SaveTarget): Promise<string> {
@@ -346,9 +393,10 @@ async function openEntry(engine: EngineClient, target: SaveTarget): Promise<stri
 }
 
 /**
- * The competitor's `Original` entry in the task-round. `/entries` can't tell
- * a live entry from an annulled one, so more than one is ambiguous and
- * answers nothing (kanban/blocked/ss_entry-measurements-read.md).
+ * The competitor's `Original` entry in the task-round: the live one.
+ * `/entries` can't tell a live entry from an annulled one, so where it lists
+ * more than one each is read with `/entry` and the one with no annulment is
+ * taken. Zero or more than one live entry answers nothing.
  */
 export async function findOriginalEntry(
   engine: EngineClient,
@@ -362,5 +410,18 @@ export async function findOriginalEntry(
     CompetitorRef: target.competitorId,
   })
   const originals = entries.filter((entry) => entry.role === 'Original')
-  return originals.length === 1 ? originals[0].id.value : undefined
+  if (originals.length === 0) return undefined
+  if (originals.length === 1) return originals[0].id.value
+  const live: string[] = []
+  for (const entry of originals) {
+    const id = entry.id.value
+    if (!id) continue
+    try {
+      const view = await engine.query('/entry', { Id: id })
+      if (!view.annulment) live.push(id)
+    } catch {
+      // An unreadable entry can't prove it is live; it keeps the answer ambiguous.
+    }
+  }
+  return live.length === 1 ? live[0] : undefined
 }

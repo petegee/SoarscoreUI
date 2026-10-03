@@ -52,13 +52,18 @@ a story. See `CLAUDE.md`, "House-keeping".
     session couldn't sign the dev UI in.
   - Check: choose a task-round and pilot, save, see the result, reload with a
     draft, correct a value, as Pete and as Tama, with the console clean.
-- [ ] A replayed capture is adopted on this device's word.
+- [x] A replayed capture is adopted on this device's word.
   - `captureMeasurement.alreadyCaptured` is adopted as done when this device
     sent the same value before (`src/score/capture.ts` `saveFlights`). The
     engine can't yet say what it stored, so a different value another device
     captured between a lost send and its retry would be taken as ours.
   - Discharged by `backlog/recorded-values-on-capture.md` (engine side landed, `completed/ss_entry-measurements-read.md`): compare with the
     stored value instead.
+  - **Discharged 2026-10-03** (`in-progress/recorded-values-on-capture.md`):
+    `saveFlights` reads `/entry` on `alreadyCaptured` and adopts only when the
+    stored value matches (kind, number/flag, instrument) or the journal shows
+    this phone sent it (covers engine rounding); otherwise the stored value is
+    reported with its correction history and a way to correct it.
 - [ ] One recording read per task-round on the Score list.
   - `src/score/ScoreHome.tsx` polls `/task-round-recording` for every
     task-round every 30 s (8 rounds: 8 reads of about 7.5 kB). Fine at club

@@ -407,3 +407,130 @@ describe('correcting a value', () => {
     expect(await screen.findByText(/Nothing has been recorded for that yet/)).toBeInTheDocument()
   })
 })
+
+describe('recorded values', () => {
+  it('shows what SoarScore holds, with the correction and its reason', async () => {
+    const fake = engine()
+    fake.competitions[0].entries!.push({
+      id: 'e-1',
+      round: 1,
+      groupId: 'g-1-1',
+      competitorId: 'k-tama',
+      role: 'Original',
+      flights: [
+        {
+          sequence: 1,
+          measurements: { flightTime: { kind: 'Number', number: 512 } },
+          originals: { flightTime: { kind: 'Number', number: 215 } },
+          capturedAts: { flightTime: '2026-10-03T01:00:00Z' },
+          measurementAmendments: {
+            flightTime: [
+              {
+                newValue: { kind: 'Number', number: 512 },
+                instrument: null,
+                reason: 'Mis-keyed',
+                by: 'Pete',
+                at: '2026-10-03T02:00:00Z',
+              },
+            ],
+          },
+        },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const recorded = within(await screen.findByRole('group', { name: 'Recorded flight 1' }))
+    expect(recorded.getByText('512')).toBeInTheDocument()
+    expect(recorded.getByText(/Was 215 — Mis-keyed by Pete/)).toBeInTheDocument()
+
+    await userEvent.click(recorded.getByRole('button', { name: 'Correct' }))
+    expect(await screen.findByRole('textbox', { name: 'Correct value' })).toHaveValue('512')
+  })
+
+  it('reports the stored value when another scorer got there first', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '512')
+
+    fake.competitions[0].entries!.push({
+      id: 'e-1',
+      round: 1,
+      groupId: 'g-1-1',
+      competitorId: 'k-tama',
+      role: 'Original',
+      flights: [{ sequence: 1, measurements: { flightTime: { kind: 'Number', number: 215 } } }],
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const panel = within(await screen.findByRole('group', { name: 'Already recorded' }))
+    expect(panel.getByText('215')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Correct it to 512' })).toBeInTheDocument()
+  })
+
+  it('adopts a replay when SoarScore already holds the same value', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '4')
+
+    // Another phone captures the same missing value first.
+    fake.competitions[0].entries!.push({
+      id: 'e-1',
+      round: 1,
+      groupId: 'g-1-1',
+      competitorId: 'k-tama',
+      role: 'Original',
+      flights: [
+        {
+          sequence: 1,
+          measurements: {
+            flightTime: { kind: 'Number', number: 400 },
+            landingDistance: { kind: 'Number', number: 4 },
+          },
+        },
+      ],
+    })
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '400')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
+    expect(screen.queryByText('Already recorded')).not.toBeInTheDocument()
+  })
+
+  it('opens the live entry where more than one Original entry exists', async () => {
+    const fake = engine()
+    fake.competitions[0].entries!.push(
+      {
+        id: 'e-1',
+        round: 1,
+        groupId: 'g-1-1',
+        competitorId: 'k-tama',
+        role: 'Original',
+        annulled: true,
+        flights: [],
+      },
+      {
+        id: 'e-2',
+        round: 1,
+        groupId: 'g-1-1',
+        competitorId: 'k-tama',
+        role: 'Original',
+        flights: [],
+      },
+    )
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument()
+    expect(screen.queryByText(/more than one entry/)).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add a flight' }))
+    const flight = within(screen.getByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '300')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
+    expect(fake.measurement('e-2', 1, 'flightTime')).toEqual({ kind: 'Number', number: 300 })
+    expect(fake.measurement('e-1', 1, 'flightTime')).toBeUndefined()
+  })
+})

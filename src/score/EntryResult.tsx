@@ -1,9 +1,11 @@
 // The engine's result for a pilot's entry, as confirmation
 // (kanban/in-progress/score-capture.md WI-8). Every figure is the engine's,
-// shown as it arrives (law 3): nothing here adds, scales or compares scores.
+// shown by the UI-wide display rule (law 3): nothing here adds, scales or
+// compares scores.
 
 import { Alert, Badge, Card, Group, Loader, Stack, Table, Text } from '@mantine/core'
 import type { Schema } from '../api/client'
+import { formatScore } from '../shell/formatScore'
 import { metricName, type TaskRoundRef } from './capture'
 import { explainScoreReadFailure } from './explainCapture'
 import { useGroupResult } from './queries'
@@ -74,8 +76,8 @@ function ResultCard({ result }: { result: Result }) {
             before normalising is `preNormalisationScore`. */}
         {result.state === 'Valid' && (
           <Text size="sm">
-            Score <strong>{result.rawScore}</strong> · before normalising in the group{' '}
-            <strong>{result.preNormalisationScore}</strong>
+            Score <strong>{formatScore(result.rawScore)}</strong> · before normalising in the group{' '}
+            <strong>{formatScore(result.preNormalisationScore)}</strong>
           </Text>
         )}
 
@@ -108,7 +110,7 @@ function ResultCard({ result }: { result: Result }) {
                   <Table.Tr key={term.termIndex}>
                     <Table.Td>{term.metricRef ? metricName(term.metricRef) : `Term ${term.termIndex + 1}`}</Table.Td>
                     <Table.Td ta="right">{term.metricRef ? term.metricConsumed : ''}</Table.Td>
-                    <Table.Td ta="right">{term.points}</Table.Td>
+                    <Table.Td ta="right">{formatScore(term.points)}</Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>

@@ -1,4 +1,4 @@
-import { Alert, Button, Center, Loader, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Center, Loader, Stack, Text } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { explainLoadFailure } from './explainLoad'
 
@@ -43,17 +43,5 @@ export function OrganisersOnly() {
     <Refused title="Organising is for organisers">
       Ask an organiser to give you the Organiser role if you should have it.
     </Refused>
-  )
-}
-
-/** Stands in for an area whose screens haven't been built yet. */
-export function ComingSoon({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Stack gap="xs">
-      <Title order={2} size="h3">
-        {title}
-      </Title>
-      <Text c="dimmed">{children}</Text>
-    </Stack>
   )
 }

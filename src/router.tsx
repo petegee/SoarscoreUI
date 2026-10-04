@@ -10,7 +10,6 @@ import {
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router'
-import { ResultsPage } from './areas/AreaPages'
 import { CompetitionLayout } from './competitions/CompetitionLayout'
 import { CompetitionsPage } from './competitions/CompetitionsPage'
 import { NotFound } from './shell/NotFound'
@@ -59,10 +58,18 @@ const scorePilotRoute = createRoute({
   component: lazyRouteComponent(() => import('./score/PilotPage'), 'PilotPage'),
 })
 
+// Results load on first use as well (kanban/in-progress/results-and-standings.md
+// WI-3): the standings, then one task-round's results.
 const resultsRoute = createRoute({
   getParentRoute: () => competitionRoute,
   path: 'results',
-  component: ResultsPage,
+  component: lazyRouteComponent(() => import('./results/ResultsHome'), 'ResultsHome'),
+})
+
+const resultsTaskRoundRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'results/$phase/$round/$taskRound',
+  component: lazyRouteComponent(() => import('./results/TaskRoundResultsPage'), 'TaskRoundResultsPage'),
 })
 
 // The organiser's screens load on first use: most people never need them
@@ -99,6 +106,7 @@ const routeTree = rootRoute.addChildren([
     scoreTaskRoundRoute,
     scorePilotRoute,
     resultsRoute,
+    resultsTaskRoundRoute,
     competitionOrganiseRoute,
     competitionDrawRoute,
   ]),

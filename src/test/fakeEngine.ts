@@ -83,6 +83,14 @@ export interface FakeCompetition {
   parameterUnbound?: boolean
   /** A score read refused by design, such as `score.reflightRequiresRuling`. */
   scoreRefusal?: string
+  /** What /competition-result gives. The test supplies the engine's numbers; the fake derives nothing. */
+  standings?: { competitorId: string; score: number; placing: number | null; disqualified?: boolean }[]
+  /** Ties waiting to be settled, for /competition-pending-tie-breaks; `directive` is its `$kind`. */
+  pendingTies?: { competitorIds: string[]; sharedPlace: number; directive: string }[]
+  /** /competition-team-result, as the engine gives it. */
+  teamStandings?: { derived: unknown; declared: unknown }
+  /** The finalisations /competition lists. */
+  finalisations?: unknown[]
   /** Scores exist against the draw, so /reject-draw is refused. */
   entriesExist?: boolean
   protectionGroups?: { id: { value: string }; name: string }[]
@@ -325,6 +333,36 @@ export class FakeEngine {
         return this.entryView(query.Id)
       case 'GET /task-round-recording':
         return this.withCompetition(query.CompetitionRef, (c) => this.recording(c, Number(query.RoundOrdinal)))
+      case 'GET /competition-result':
+        return this.withCompetition(query.CompetitionRef, (c) =>
+          c.scoreRefusal
+            ? refuse(c.scoreRefusal, 400, 'Task-round 0.1.1 needs a reflight ruling.')
+            : json({
+                scores: (c.standings ?? []).map((s) => ({
+                  competitorRef: { value: s.competitorId },
+                  score: s.score,
+                  disqualified: s.disqualified ?? false,
+                  placing: s.placing,
+                })),
+              }),
+        )
+      case 'GET /competition-pending-tie-breaks':
+        return this.withCompetition(query.CompetitionRef, (c) =>
+          c.scoreRefusal
+            ? refuse(c.scoreRefusal)
+            : json({
+                ties: (c.pendingTies ?? []).map((t) => ({
+                  phaseOrdinal: 0,
+                  competitorRefs: t.competitorIds.map((value) => ({ value })),
+                  sharedPlace: t.sharedPlace,
+                  directive: { $kind: t.directive },
+                })),
+              }),
+        )
+      case 'GET /competition-team-result':
+        return this.withCompetition(query.CompetitionRef, (c) =>
+          json(c.teamStandings ?? { derived: null, declared: null }),
+        )
       case 'GET /task-round-result':
         return this.withCompetition(query.CompetitionRef, (c) =>
           this.result(c, Number(query.RoundOrdinal), query.GroupRef),
@@ -545,7 +583,7 @@ export class FakeEngine {
 
   // Not the engine's scoring: a stand-in a test can predict. A flight scores
   // its number metrics' sum; the entry scores its last flight, and every valid
-  // entry normalises to 1000.
+  // entry normalises to 1000. The group's winner is its first valid entry.
   private result(c: FakeCompetition, round: number, groupId: string | undefined): Response {
     const drawn = c.phase?.rounds[round - 1]
     if (!drawn) return refuse('scoreTaskRound.taskRoundNotFound', 404)
@@ -554,40 +592,44 @@ export class FakeEngine {
     const groups = drawn.groups
       .map((_, g) => `g-${round}-${g + 1}`)
       .filter((id) => !groupId || id === groupId)
-    return json(
-      groups.map((id) => ({
-        groupRef: { value: id },
-        winnerRef: null,
-        validCount: 0,
-        isAnnulled: false,
-        results: c.entries!
-          .filter((e) => e.round === round && e.groupId === id && !e.annulled)
-          .map((e) => {
-            const last = e.flights.at(-1)
-            const awaiting = last
-              ? metrics
-                  .filter((m) => !m.whenNotRecorded && !last.measurements[m.name])
-                  .map((m) => ({ flightSequence: last.sequence, awaitedMetric: m.name }))
-              : []
-            const terms = last
-              ? Object.entries(last.measurements)
-                  .filter(([, v]) => v.kind === 'Number')
-                  .map(([metric, v], i) => ({ termIndex: i, metricRef: metric, metricConsumed: v.number, points: v.number }))
-              : []
-            const raw = terms.reduce((sum, term) => sum + (term.points ?? 0), 0)
-            return {
-              competitorRef: { value: e.competitorId },
-              role: e.role,
-              state: last && awaiting.length === 0 ? 'Valid' : 'NoResult',
-              rawScore: awaiting.length === 0 ? 1000 : 0,
-              preNormalisationScore: awaiting.length === 0 ? raw : 0,
-              awaitingCapture: awaiting,
-              flights: last && awaiting.length === 0 ? [{ sequence: last.sequence, terms }] : [],
-              warnings: [],
-            }
-          }),
-      })),
-    )
+    return json(groups.map((id) => this.groupResult(c, round, id, metrics)))
+  }
+
+  private groupResult(c: FakeCompetition, round: number, id: string, metrics: FakeMetric[]) {
+    const results = c.entries!
+      .filter((e) => e.round === round && e.groupId === id && !e.annulled)
+      .map((e) => {
+        const last = e.flights.at(-1)
+        const awaiting = last
+          ? metrics
+              .filter((m) => !m.whenNotRecorded && !last.measurements[m.name])
+              .map((m) => ({ flightSequence: last.sequence, awaitedMetric: m.name }))
+          : []
+        const terms = last
+          ? Object.entries(last.measurements)
+              .filter(([, v]) => v.kind === 'Number')
+              .map(([metric, v], i) => ({ termIndex: i, metricRef: metric, metricConsumed: v.number, points: v.number }))
+          : []
+        const raw = terms.reduce((sum, term) => sum + (term.points ?? 0), 0)
+        return {
+          competitorRef: { value: e.competitorId },
+          role: e.role,
+          state: last && awaiting.length === 0 ? 'Valid' : 'NoResult',
+          rawScore: awaiting.length === 0 ? 1000 : 0,
+          preNormalisationScore: awaiting.length === 0 ? raw : 0,
+          awaitingCapture: awaiting,
+          flights: last && awaiting.length === 0 ? [{ sequence: last.sequence, terms }] : [],
+          warnings: [],
+        }
+      })
+    const winner = results.find((r) => r.state === 'Valid')
+    return {
+      groupRef: { value: id },
+      winnerRef: winner ? winner.competitorRef : null,
+      validCount: results.filter((r) => r.state === 'Valid').length,
+      isAnnulled: false,
+      results,
+    }
   }
 
   private id(prefix: string): string {
@@ -630,6 +672,7 @@ export class FakeEngine {
       adoptedRules: { definition: { phases: [this.classPhaseRecord(c.classPhase ?? FIXED_TASK)] } },
       protectionGroups: c.protectionGroups ?? [],
       capturePolicy: c.capturePolicy ?? null,
+      finalisations: c.finalisations ?? [],
     }
   }
 

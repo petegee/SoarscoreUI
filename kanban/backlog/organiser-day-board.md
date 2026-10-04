@@ -34,3 +34,7 @@ interventions that change results and the act that freezes them.
   whenever the fact is known, including after completion or finalisation.
 - `reason` is required wherever the API asks for it; fill `by` from
   `/who-am-i`.
+- **Re-point Results' fix link.** A refused score read sends organisers to
+  the Organise page (`src/results/RefusalNotice.tsx`; `tech-debt.md`). Link
+  each refusal to the screen this story builds for it: a reflight ruling,
+  annulling an entry, re-recording a penalty.

@@ -33,7 +33,8 @@ a story. See `CLAUDE.md`, "House-keeping".
       17 kB gzipped), leaving the start-up chunk at 770 kB. `score-capture.md`
       added the Score pages the same way (the pilot page 18.5 kB); Rolldown
       now splits start-up into a 662 kB entry and a 110 kB shared chunk,
-      772 kB together;
+      772 kB together. `results-and-standings.md` made Results lazy too
+      (about 11 kB), so the start-up chunk stayed at 663 kB;
     - Mantine's per-component CSS instead of `styles.css`;
     - a smaller OIDC client in place of the Auth0 SDK. That changes LADR-0001,
       so it needs the owner.
@@ -56,13 +57,17 @@ a story. See `CLAUDE.md`, "House-keeping".
     "Browser check"): all of the above at 375 px against the local engine.
   - **Checked as Tama 2026-10-04**: capture, correction and the capture-policy
     refusal (same story, "Browser check"). Discharged.
-- [ ] Engine scores are shown with every digit.
+- [x] Engine scores are shown with every digit.
   - `src/score/EntryResult.tsx` renders `rawScore` as it arrives, so a pilot
     sees `979.1873141724479`. Rounding for display isn't score arithmetic,
     but the engine declares no display precision and the UI mustn't pick a
     class-specific one (law 4).
   - Settle before `results-and-standings.md`, which renders many more: a
     UI-wide display rule, or an `ss_` story asking the engine for one.
+  - **Discharged 2026-10-04** (`completed/results-and-standings.md` D1, owner's
+    choice): a UI-wide display rule, `src/shell/formatScore.ts`, at most 2
+    decimals and never padded, used by Results and `EntryResult.tsx`
+    (`docs/architecture.md` §8, "Showing scores").
 - [x] A replayed capture is adopted on this device's word.
   - `captureMeasurement.alreadyCaptured` is adopted as done when this device
     sent the same value before (`src/score/capture.ts` `saveFlights`). The
@@ -79,3 +84,13 @@ a story. See `CLAUDE.md`, "House-keeping".
   - `src/score/ScoreHome.tsx` polls `/task-round-recording` for every
     task-round every 30 s (8 rounds: 8 reads of about 7.5 kB). Fine at club
     scale; a competition-wide recording read in the engine would make it one.
+  - Results' Rounds list (`src/results/ResultsHome.tsx`) does the same every
+    20 s, and every 5 s on a big screen: 8 reads every 5 s for one screen
+    (`completed/results-and-standings.md`).
+- [ ] Results' refusal notice sends organisers to Organise, not to the fix.
+  - A score read refused by design (`score.reflightRequiresRuling` and the
+    rest) tells an organiser what to do and links to the competition's
+    Organise page (`src/results/RefusalNotice.tsx`). The screens that record
+    rulings, annul entries and re-record penalties don't exist yet.
+  - Re-point the link at each fix when `organiser-day-board.md` builds it
+    (`completed/results-and-standings.md` D5).

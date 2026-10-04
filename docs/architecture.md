@@ -70,11 +70,13 @@ each competition's capture policy, which is on `GET /competitions`.
 | `/` | Every competition: today's first, then upcoming, then past. Each offers the areas the person may use. |
 | `/competitions/$competitionId` | Opens `…/results`, the area everyone may use |
 | `/competitions/$competitionId/score`, `/results`, `/organise` | A competition's areas |
+| `/competitions/$competitionId/results/$phase/$round/$taskRound` | One task-round's results, group by group |
 | `/organise` | The organiser's work that isn't tied to one competition: a new competition, and the people search |
 | `/organise/new-competition` | Creating a competition, then opening its setup |
 
-The organiser's screens (`src/organise/`) load lazily on first use, because
-most people never open them.
+Each area's screens (`src/organise/`, `src/score/`, `src/results/`) load
+lazily on first use, so the start-up bundle carries only the shell and the
+competition list.
 
 The layout (`src/shell/Shell.tsx`) is a Mantine `AppShell`, phone first. On a
 phone the navigation folds behind a menu button.
@@ -87,7 +89,7 @@ phone the navigation folds behind a menu button.
 | | | Close | `/competition-result`, `/competition-team-result` | `/finalise-competition` |
 | | | People admin | `/people`, `/person` | `/grant-role`, `/revoke-role`, `/bind-identity` |
 | **Score** | Anyone the capture policy admits | Pick round → pick pilot (unrecorded ones flagged) → class-driven form → save → the engine's score for that entry as confirmation → next | `/competition`, `/competition-roster`, `/class-definition`, `/entries`, `/task-round-recording`, `/task-round-result` | `/open-entry`, `/open-flight`, `/capture-measurement`, `/amend-measurement` |
-| **Results** | Anyone signed in | Current standings, per-round results, team standings, completeness markers | `/competition-result`, `/competition-roster`, `/task-round-result`, `/task-round-recording`, `/competition-team-result`, `/competition-pending-tie-breaks` | none |
+| **Results** | Anyone signed in | Current standings, per-round results, team standings, completeness markers, declared results beside derived ones after finalisation | `/competition-result`, `/competition-roster`, `/competition` (finalisations), `/task-round-result`, `/task-round-recording`, `/competition-team-result`, `/competition-pending-tie-breaks` | none |
 
 Engine policy facts behind this table (`SoarScore2/src/Soarscore.Application/Auth/CommandPolicyTable.cs`):
 
@@ -221,10 +223,13 @@ tokens (Organiser, Competitor, a no-role user) at startup.
 
   | View | Interval |
   |---|---|
-  | Standings and results on phones | 15–30 s |
-  | Standings on a big screen | 5 s |
+  | Standings and results on phones and laptops | 20 s |
+  | Standings and results on a big screen (a viewport at least 75em, 1200 px, wide) | 5 s |
   | Organiser's outstanding-scores board | about 30 s |
   | `GET /competition` | Never polled: it is the whole folded competition (about 50 KB at maximum scale) and is read per screen |
+
+  A hidden tab doesn't poll (TanStack Query's default), and catches up when
+  it is shown again.
 
 - **Measured payloads** (20 pilots × 8 rounds of F5J, engine on SQLite,
   timings measured locally):
@@ -261,6 +266,20 @@ Everything that varies by competition class comes from
 **Class picker.** `GET /class-definitions?activeOnly=true` returns several
 versions of the same class. Group by name and designation, and offer the
 latest `publishedAt`.
+
+**Showing scores** (owner decision, 2026-10-04). The engine declares no
+display precision and sends up to 28 significant digits. Every score, total
+and score term is shown through `src/shell/formatScore.ts`: at most 2
+decimals, never padded, no thousands separator (`1979.1873…` reads
+`1979.19`; `1000` stays `1000`; an engine-rounded `987.3` stays `987.3`).
+- It is display only. Placings, and every comparison, stay the engine's
+  (law 3).
+- It is the same rule for every class (law 4).
+- Measured values are shown as recorded.
+
+Law 3 is also enforced by a lint rule (`eslint.config.js`): code under
+`src/results/` may not use arithmetic operators, `Math`, `reduce` or
+`toFixed`.
 
 ## 9. API client
 

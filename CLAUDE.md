@@ -310,3 +310,23 @@ npm test               # vitest run
 npm run api:generate   # regenerate src/api/schema.d.ts from the deployed engine (ENGINE_URL to override)
 npm run api:check      # CI's drift check: regenerate and fail on a diff
 ```
+
+### Browser checks against the local engine
+
+Run the engine yourself, in the background, with its log at a fixed path (the
+README's command; build output and database stay in `~/.cache`, law 1):
+
+```sh
+ENGINE="$HOME/.cache/soarscore-engine"; cd "$ENGINE/bin/Soarscore.Api/debug" && ASPNETCORE_ENVIRONMENT=Development Soarscore__Auth__Mode=mock Soarscore__Cors__Origins__1=http://localhost:5174 ConnectionStrings__Soarscore="Data Source=$ENGINE/soarscore.db" dotnet Soarscore.Api.dll --urls http://localhost:5000 > "$ENGINE/engine.log" 2>&1
+```
+
+- **Rebuild first** if SoarScore2 has moved on (the README's `dotnet build
+  … --artifacts-path`).
+- **Persona tokens** (Pete = Organiser, Tama = Competitor, FieldRig = no
+  role) are in that log. Read one only with
+  `grep 'Mock persona "Tama"' /home/pete/.cache/soarscore-engine/engine.log`
+  (the owner's local allow rule matches exactly `grep * <that absolute
+  path>`; `~` won't match it), and paste it
+  into the dev sign-in. Never repeat a token in chat or commit one.
+- **The UI** is the `dev` configuration in `.claude/launch.json`
+  (preview_start). Check at 375 px, and reset the viewport afterwards.

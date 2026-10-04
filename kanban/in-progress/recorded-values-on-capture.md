@@ -67,8 +67,22 @@ and the page never scrolled sideways.
   flights 1 and 3. "Add a flight" suggested 4. A typed draft (77 s) survived
   a reload ("Unsaved entry restored"), saved, and "Last flight" then scored
   flight 4.
-- **Not run:** the same as Tama (no token in hand), and the
-  `alreadyCaptured` replay and multiple-`Original` paths. A browser can't
+- **Not run:** the `alreadyCaptured` replay and multiple-`Original` paths. A browser can't
   produce those on demand; `src/score/score.test.tsx` covers them.
 - **Found:** scores render with every digit (`979.1873141724479`). Logged in
   `tech-debt.md`, out of this story's scope.
+
+### As Tama (2026-10-04)
+
+Tama is a Competitor with no role beyond that. Same engine and UI; the
+console showed no errors, and nothing scrolled sideways at 375 px.
+
+- **What Tama is offered.** The competition list shows no Organise links.
+  It shows no Score link on Roster check (organisers only) or Spring open,
+  and opening Roster check's Score page by URL says "You can't enter scores
+  for this competition", naming the policy.
+- **Capture.** On Draw day, Round 1, Rawiri's flight 1 (455 s, 70 m, 3 m)
+  saved, and the engine's result showed.
+- **Correct.** Tama corrected start height 70 → 72 from the recorded value:
+  "Was 70 — Read the altimeter again (browser check) by Tama", and the
+  result re-read. The page offers no penalty or annul controls.

@@ -46,7 +46,7 @@ a story. See `CLAUDE.md`, "House-keeping".
   - The engine always sends `value`. If the fallbacks spread, raise an `ss_`
     story asking the engine to mark id `value` as required
     (`app-shell-and-navigation.md`).
-- [ ] The Score area hasn't been checked in a browser.
+- [x] The Score area hasn't been checked in a browser.
   - `score-capture.md` was verified by tests and by driving its capture code
     against the local engine, but its screens weren't opened at 375 px: the
     session couldn't sign the dev UI in.
@@ -54,8 +54,8 @@ a story. See `CLAUDE.md`, "House-keeping".
     draft, correct a value, as Pete and as Tama, with the console clean.
   - **Checked as Pete 2026-10-03** (`in-progress/recorded-values-on-capture.md`,
     "Browser check"): all of the above at 375 px against the local engine.
-    Still open: the same as Tama (a Competitor admitted by capture policy),
-    which needs Tama's persona token pasted into the dev sign-in.
+  - **Checked as Tama 2026-10-04**: capture, correction and the capture-policy
+    refusal (same story, "Browser check"). Discharged.
 - [ ] Engine scores are shown with every digit.
   - `src/score/EntryResult.tsx` renders `rawScore` as it arrives, so a pilot
     sees `979.1873141724479`. Rounding for display isn't score arithmetic,

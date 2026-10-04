@@ -1,6 +1,6 @@
 # Story — Results and current standings (Results)
 
-**Status:** In progress (2026-10-04) · **Raised:** 2026-10-02 (LADR-0001)
+**Status:** Complete (2026-10-04) · **Raised:** 2026-10-02 (LADR-0001)
 
 ## What
 
@@ -33,7 +33,7 @@ exactly what the engine derives.
 - After finalisation, show any gap between derived and declared results.
   Never reconcile them (integrators guide §8.3).
 
-## Plan
+## Plan, as built
 
 **Scope.** The Results area end to end, for anyone signed in: the current
 standings, how much of each task-round is recorded, each task-round's
@@ -139,3 +139,69 @@ against the local engine in `mock` mode):
   reads in `src/test/fakeEngine.ts`.
 - **WI-13, docs.** `docs/architecture.md`: the results route, what a big
   screen is, and the display rule (owner-approved with D1).
+
+## What shipped
+
+Built in `abc4569`; checked in a browser 2026-10-04 (below).
+
+- **Display rule (WI-1):** `src/shell/formatScore.ts`, used by every Results
+  figure and by `src/score/EntryResult.tsx` (scores and term points; measured
+  values stay as recorded).
+- **Reads (WI-2):** `src/results/queries.ts`. A refusal (any 4xx) isn't
+  retried; the next poll asks again.
+- **Routes (WI-3):** `results` and `results/$phase/$round/$taskRound`, lazy
+  (`src/router.tsx`). The stand-in `src/areas/AreaPages.tsx` and
+  `ComingSoon` are gone.
+- **Standings, ties, teams, finalisation (WI-4, WI-7 to WI-9):**
+  `src/results/ResultsHome.tsx`, with the rows built in
+  `src/results/standings.ts`. When the latest poll fails the last answer
+  stays, saying when it is from.
+- **Completeness (WI-5):** the Rounds list on the same page.
+- **A task-round's results (WI-6):** `src/results/TaskRoundResultsPage.tsx`.
+- **Refusals (WI-10):** `src/results/refusals.ts` and `RefusalNotice.tsx`.
+- **Lint rule (WI-11):** `eslint.config.js`, over `src/results/**` (tests
+  aside): no arithmetic operators, sign changes, `++`/`--`, `Math`,
+  `reduce` or `toFixed`.
+- **Tests (WI-12):** `src/results/results.test.tsx` (19) and
+  `src/shell/formatScore.test.ts` (2), backed by `/competition-result`,
+  `/competition-pending-tie-breaks`, `/competition-team-result` and
+  finalisations in `src/test/fakeEngine.ts`. 132 tests in all.
+- **Docs (WI-13):** `docs/architecture.md` §4 (the route, lazy areas, the
+  finalisation read), §7 (20 s, 5 s on a big screen, hidden tabs) and §8
+  ("Showing scores", and the lint rule).
+- **Debt:** discharged "Engine scores are shown with every digit"; extended
+  "One recording read per task-round" to the Rounds list; raised "Results'
+  refusal notice sends organisers to Organise, not to the fix", also noted in
+  `backlog/organiser-day-board.md`.
+
+## Browser check (2026-10-04)
+
+Run against the local engine (mock auth) with the dev UI. The page never
+scrolled sideways at 375 px.
+
+- **As Pete, Draw day, 375 px.** Standings read 1 Ana 1979.19, =2 Hemi and
+  Tui 1000, 4 Rawiri 909.81, then Moana, Sione and Lena "No result yet",
+  marked Provisional. Rounds listed 1 to 5 ("4 of 7 not recorded yet" for
+  Round 1). Round 1's results kept draw order (Hemi, Ana, Rawiri, then four
+  not recorded), with raw and score (504.5 → 1000, Hemi marked winner).
+- **Finalisation, on real payloads.** A new local competition, "Finalised
+  cup" (4 F5J rounds, 4 pilots, each round completed), was finalised with a
+  four-way shared first, then one flight time was amended. The page said
+  "Finalised 4 Oct 2026, 16:04 by Pete", "4 pilots' results differ from what
+  was declared", and each row showed "Declared =1 with 3691.77" beside its
+  new place and score. An earlier attempt with one round, "Finalised day",
+  was refused (`finalise.notEnoughRounds`: F5J needs 4) and stays in the
+  local database unfinalised.
+- **Found and fixed:**
+  - after finalisation the engine sends team `declared: []`, not null, which
+    showed an empty Teams section. Now hidden, with a test;
+  - a Badge inside a `<p>` (a React nesting error in the console). Fixed;
+    the console showed no new errors after.
+- **As Tama** (Competitor): the competition offered Results only; the
+  standings and Round 1's results loaded, every read 200.
+- **Polling:** at 1280 px the big-screen query matched. The pane was hidden,
+  and a hidden tab doesn't poll, so no reads were seen in 12 s. That is the
+  designed behaviour; the 20 s and 5 s intervals are covered by tests.
+- **Not run:** a refusal by design and a pending tie-break. The local data
+  has neither, and making a `score.reflightRequiresRuling` needs reflights in
+  a class silent on them. `results.test.tsx` covers both.

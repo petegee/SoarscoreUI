@@ -1,5 +1,5 @@
 // What SoarScore holds for one entry, value by value
-// (kanban/in-progress/recorded-values-on-capture.md). Every figure is the
+// (kanban/completed/recorded-values-on-capture.md). Every figure is the
 // engine's, shown as it arrives (law 3): nothing here adds or compares.
 
 import { Button, Card, Group, Stack, Text, Title } from '@mantine/core'

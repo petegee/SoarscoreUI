@@ -158,7 +158,11 @@ The authority is the engine's integrators guide
   with `reason` and `by`; the original is preserved.
 - **Replay conflicts are adopted as already done:** `openEntry.alreadyOpen`,
   `openFlight.duplicateSequence`, and `captureMeasurement.alreadyCaptured`
-  when the value is the same.
+  when `GET /entry` shows the stored value is the one sent, or this phone's
+  save journal shows it sent that capture before. The second case is there
+  because the engine rounds what it stores (480.4 s was kept as 480), and the
+  UI doesn't compute that rounding. Otherwise the stored value is shown,
+  with the way to correct it.
 - **Audit fields.** Ask the person for `reason` wherever the API requires one.
   Fill `by` from `/who-am-i`, since the engine doesn't yet attribute actors.
 - **Score reads can refuse by design**, for example

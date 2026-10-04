@@ -52,7 +52,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     session couldn't sign the dev UI in.
   - Check: choose a task-round and pilot, save, see the result, reload with a
     draft, correct a value, as Pete and as Tama, with the console clean.
-  - **Checked as Pete 2026-10-03** (`in-progress/recorded-values-on-capture.md`,
+  - **Checked as Pete 2026-10-03** (`completed/recorded-values-on-capture.md`,
     "Browser check"): all of the above at 375 px against the local engine.
   - **Checked as Tama 2026-10-04**: capture, correction and the capture-policy
     refusal (same story, "Browser check"). Discharged.
@@ -68,9 +68,9 @@ a story. See `CLAUDE.md`, "House-keeping".
     sent the same value before (`src/score/capture.ts` `saveFlights`). The
     engine can't yet say what it stored, so a different value another device
     captured between a lost send and its retry would be taken as ours.
-  - Discharged by `backlog/recorded-values-on-capture.md` (engine side landed, `completed/ss_entry-measurements-read.md`): compare with the
+  - Discharged by `completed/recorded-values-on-capture.md` (engine side landed, `completed/ss_entry-measurements-read.md`): compare with the
     stored value instead.
-  - **Discharged 2026-10-03** (`in-progress/recorded-values-on-capture.md`):
+  - **Discharged 2026-10-03** (`completed/recorded-values-on-capture.md`):
     `saveFlights` reads `/entry` on `alreadyCaptured` and adopts only when the
     stored value matches (kind, number/flag, instrument) or the journal shows
     this phone sent it (covers engine rounding); otherwise the stored value is

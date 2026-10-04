@@ -1,6 +1,6 @@
 # Story — Recorded values on capture (Score)
 
-**Status:** In progress (2026-10-03) · **Raised:** 2026-10-03 (follow-up to `score-capture.md`,
+**Status:** Complete (2026-10-04) · **Raised:** 2026-10-03 (follow-up to `score-capture.md`,
 unblocked by `completed/ss_entry-measurements-read.md`)
 
 ## What
@@ -46,6 +46,33 @@ uses it to:
 - **`docs/architecture.md` §5** says a replay is adopted "when the value is
   the same". This story makes that true, but the rounding caveat above may
   call for an owner-approved wording change there.
+
+## What shipped
+
+Built in `cf15e4d`; checked in a browser 2026-10-03/04 (below).
+
+- **`GET /entry` read:** `src/score/queries.ts`. Types are generated
+  (`src/api/schema.d.ts`), and CI's `api:check` passes against the deployed
+  engine.
+- **Recorded values:** `src/score/RecordedValues.tsx` lists each flight's
+  measurements with the current value, and a corrected one with its
+  original, reason and who. "Correct" opens the amendment form
+  (`src/score/CaptureForm.tsx`) prefilled with that flight, measurement and
+  value. Flight numbers in use come from the entry (`src/score/PilotPage.tsx`).
+- **Replays:** `saveFlights` (`src/score/capture.ts`) reads `/entry` on
+  `captureMeasurement.alreadyCaptured`. It adopts the capture when the stored
+  value matches (kind, number or flag, instrument) or the journal shows this
+  phone sent it; otherwise it reports the stored value and its history.
+- **Live entry:** where `/entries` lists several `Original` entries, each is
+  read with `/entry` and the one with no annulment is taken. An unreadable
+  one leaves the answer ambiguous.
+- **Tests:** `src/score/score.test.tsx`, backed by `/entry` in
+  `src/test/fakeEngine.ts`.
+- **Docs:** `docs/architecture.md` §5 now says when a replay is adopted,
+  including the journal case and why (owner-approved, 2026-10-04).
+- **Debt:** discharged "A replayed capture is adopted on this device's word"
+  and "The Score area hasn't been checked in a browser". Raised "Engine
+  scores are shown with every digit".
 
 ## Browser check (2026-10-03)
 

@@ -13,6 +13,7 @@ import {
   Select,
   SimpleGrid,
   Stack,
+  Switch,
   Text,
   TextInput,
   Title,
@@ -44,10 +45,11 @@ export function CompetitionsPage() {
   const [filters, setFilters] = useState<CompetitionFilters>(NO_FILTERS)
   const [page, setPage] = useState(1)
 
+  const organiserId = person.personId?.value
   const ordered = useMemo(() => {
-    const visible = filterCompetitions(competitions.data ?? [], filters)
+    const visible = filterCompetitions(competitions.data ?? [], filters, organiserId)
     return orderCompetitions(visible)
-  }, [competitions.data, filters])
+  }, [competitions.data, filters, organiserId])
 
   // Filtering can shrink the list under the page being read; the clamp keeps
   // the page honest without an extra state.
@@ -162,11 +164,18 @@ function FilterBar({
           onChange={(value) => set({ className: value ?? '' })}
         />
       </SimpleGrid>
-      {filtersActive(filters) && (
-        <Button variant="subtle" size="compact-sm" mt="sm" onClick={() => onChange(NO_FILTERS)}>
-          Clear filters
-        </Button>
-      )}
+      <Group justify="space-between" mt="sm" wrap="nowrap" gap="xs">
+        <Switch
+          label="Competitions I organise"
+          checked={filters.organisedByMe}
+          onChange={(event) => set({ organisedByMe: event.currentTarget.checked })}
+        />
+        {filtersActive(filters) && (
+          <Button variant="subtle" size="compact-sm" onClick={() => onChange(NO_FILTERS)}>
+            Clear filters
+          </Button>
+        )}
+      </Group>
     </Fieldset>
   )
 }

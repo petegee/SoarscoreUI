@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Schema } from '../api/client'
@@ -22,6 +22,7 @@ function competition(
   startOffset: number,
   endOffset: number,
   capturePolicy: Competition['capturePolicy'],
+  overrides: Partial<Competition> = {},
 ): Competition {
   return {
     id: { value: id },
@@ -33,6 +34,8 @@ function competition(
     classContentHash: 'hash',
     state: 'accepted',
     capturePolicy,
+    organiserRef: null,
+    ...overrides,
   }
 }
 
@@ -158,5 +161,140 @@ describe('navigation', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('heading', { name: 'Taupō Cup' })).toBeInTheDocument()
+  })
+})
+
+describe('filtering the competitions', () => {
+  const anywhere = { mode: 'AnyRegisteredPerson', capturers: [] } as Competition['capturePolicy']
+
+  function filtered(
+    overrides: Partial<Competition>[],
+    extra: Competition[] = [],
+    who: typeof pete = tama,
+  ): Respond {
+    const list = [
+      competition('c-waikato', 'Waikato Champs', 7, 8, anywhere),
+      ...extra,
+      ...overrides.map((o, i) => competition(`c-${i}`, `Special ${i}`, -10, -9, anywhere, o)),
+    ]
+    return engineAnswering({
+      'POST /link-sign-in': () => json({ personId: who.personId }),
+      'GET /who-am-i': () => json(who),
+      'GET /competitions': () => json(list),
+    })
+  }
+
+  it('offers location, date range and class, and clears them together', async () => {
+    renderApp({ respond: filtered([]) })
+
+    expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
+    expect(screen.getByLabelText('Location')).toHaveValue('')
+    expect(screen.getByLabelText('From')).toHaveValue('')
+    expect(screen.getByLabelText('To')).toHaveValue('')
+    expect(screen.getByRole('combobox', { name: 'Class' })).toHaveValue('All classes')
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+  })
+
+  it('narrows by part of the location, ignoring case', async () => {
+    renderApp({ respond: filtered([{ location: 'Wellington' }]) })
+
+    await screen.findByText('Waikato Champs')
+    await userEvent.type(screen.getByLabelText('Location'), 'well')
+
+    expect(screen.queryByText('Waikato Champs')).not.toBeInTheDocument()
+    expect(await screen.findByText('Special 0')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument()
+  })
+
+  it('narrows by the class exactly', async () => {
+    renderApp({
+      respond: filtered([{ className: 'F3K' }, { className: 'F3K' }], [
+        competition('c-f5j', 'An F5J one', 5, 6, anywhere),
+      ]),
+    })
+
+    await screen.findByText('Waikato Champs')
+    await userEvent.click(screen.getByRole('combobox', { name: 'Class' }))
+    await userEvent.click(screen.getByRole('option', { name: 'F3K' }))
+
+    expect(screen.getByText('Special 0')).toBeInTheDocument()
+    expect(screen.getByText('Special 1')).toBeInTheDocument()
+    expect(screen.queryByText('An F5J one')).not.toBeInTheDocument()
+    expect(screen.queryByText('Waikato Champs')).not.toBeInTheDocument()
+  })
+
+  it('narrows to competitions overlapping the date range', async () => {
+    const ranSeptember = { startDate: '2026-09-27', endDate: '2026-09-28' }
+    renderApp({ respond: filtered([ranSeptember, ranSeptember]) })
+
+    await screen.findByText('Waikato Champs')
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-09-01' } })
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-09-30' } })
+
+    // Both Specials ran within September; Waikato is next week.
+    expect(await screen.findByText('Special 0')).toBeInTheDocument()
+    expect(screen.getByText('Special 1')).toBeInTheDocument()
+    expect(screen.queryByText('Waikato Champs')).not.toBeInTheDocument()
+  })
+
+  it('narrow to the competitions the person organised with the switch', async () => {
+    const organised = { organiserRef: { value: 'p-pete' } }
+    renderApp({
+      respond: filtered([organised, { organiserRef: { value: 'p-someone-else' } }], [], pete),
+    })
+
+    expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
+    expect(screen.getByText('Special 0')).toBeInTheDocument()
+    expect(screen.getByText('Special 1')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('switch', { name: 'Competitions I organise' }))
+
+    expect(screen.queryByText('Waikato Champs')).not.toBeInTheDocument()
+    expect(screen.getByText('Special 0')).toBeInTheDocument()
+    expect(screen.queryByText('Special 1')).not.toBeInTheDocument()
+  })
+
+  it('says so, and offers clearing, when nothing matches', async () => {
+    renderApp({ respond: filtered([]) })
+
+    await screen.findByText('Waikato Champs')
+    await userEvent.type(screen.getByLabelText('Location'), 'nowhere at all')
+
+    expect(await screen.findByText(/No competitions match those filters/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
+
+    expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
+  })
+})
+
+describe('paging the competitions', () => {
+  const anywhere = { mode: 'AnyRegisteredPerson', capturers: [] } as Competition['capturePolicy']
+
+  function twelve(): Respond {
+    const list = Array.from({ length: 12 }, (_, i) =>
+      competition(`c-${i}`, `Season ${i}`, 100 - i, 100 - i, anywhere),
+    )
+    return engineAnswering({
+      'POST /link-sign-in': () => json({ personId: tama.personId }),
+      'GET /who-am-i': () => json(tama),
+      'GET /competitions': () => json(list),
+    })
+  }
+
+  it('shows the first ten newest first, and the rest on page two', async () => {
+    renderApp({ respond: twelve() })
+
+    const articles = await screen.findAllByRole('article')
+    expect(articles).toHaveLength(10)
+    expect(within(articles[0]).getByRole('heading').textContent).toBe('Season 0')
+    expect(within(articles[9]).getByRole('heading').textContent).toBe('Season 9')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+
+    const rest = await screen.findAllByRole('article')
+    expect(rest).toHaveLength(2)
+    expect(within(rest[0]).getByRole('heading').textContent).toBe('Season 10')
+    expect(within(rest[1]).getByRole('heading').textContent).toBe('Season 11')
   })
 })

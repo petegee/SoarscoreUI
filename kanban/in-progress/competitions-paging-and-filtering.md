@@ -6,18 +6,20 @@
 
 - The competitions page grows a filter bar: **Location** (matches part of the
   name, ignoring case), a **date range** (From / To — a competition is kept
-  when the days it runs overlap the days asked for), and **Class** (exact
-  match; the options are the classes present in the list — none is invented).
+  when the days it runs overlap the days asked for), **Class** (exact match;
+  the options are the classes present in the list — none is invented), and a
+  **Competitions I organise** switch (keeps the competitions whose
+  `organiserRef` is the signed-in person; it stays nothing when the id isn't
+  known, and historic competitions have none).
 - The list **pages** (10 a page, client-side) once filtering leaves more than
   a page of competitions; the order within and across pages stays newest
   start-date first (`src/competitions/dates.ts`).
 - Filtering happens in the client over the list `GET /competitions` already
   returned (pure client, law 2; the engine's list query takes no criteria).
   Changing a filter returns to page 1.
-- **"Competitions I've organised" is not built** — the engine records no
-  organiser per competition. Hand-over raised:
-  `kanban/blocked/ss_competition-organiser.md`. That filter lands when the
-  engine does.
+- **WI-3's engine prerequisite landed** the day after the hand-over
+  (`kanban/completed/ss_competition-organiser.md`, SoarScore2 `9cab0e1`):
+  `CompetitionSummary` now carries `organiserRef`.
 
 ## Why it matters
 
@@ -43,18 +45,25 @@ the day's field back in two taps; paging keeps a phone-length list readable.
   don't-care), `NO_FILTERS`, `filtersActive()`, `filterCompetitions()` (pure;
   overlap semantics above), and `classOptions()` (distinct, alphabetical).
 - **WI-2, the page** (`src/competitions/CompetitionsPage.tsx`): a Fieldset
-  "Filter competitions" — Location, From, To, Class — one column at 375 px
-  (`SimpleGrid`), Clear filters when any is active; `Pagination` beneath the
-  cards when more than one page matches, resuming page 1 on every filter
-  change; a distinct empty message when filters match nothing.
-- **WI-3, the organiser filter — blocked** on
-  `kanban/blocked/ss_competition-organiser.md`: a "Competitions I organise"
-  toggle once `CompetitionSummary` says who organises.
+  "Filter competitions" — Location, From, To, Class, and the "Competitions I
+  organise" switch — one column at 375 px (`SimpleGrid`), Clear filters when
+  any is active; `Pagination` beneath the cards when more than one page
+  matches, resuming page 1 on every filter change; a distinct empty message
+  when filters match nothing.
+- **WI-3, the organiser filter** (`filters.ts` + the page's switch): the
+  person's id comes from the session, compared case-insensitively with
+  `organiserRef` the way `canScore` compares capturers; the engine prerequisite
+  shipped as `kanban/completed/ss_competition-organiser.md`.
 
 ## Verification
 
 - `src/competitions/filters.test.ts` covers the pure model (location part and
   case, class exactness, range overlap including a competition that spans the
-  range, no criteria = everything, options list).
+  range, no criteria = everything, options list, and the organiser filter's
+  matching, unknown-id and toggle-off cases).
 - `src/shell/navigation.test.tsx` covers the page: filtering by location,
-  class and range, paging onto page 2, and the filtered-empty message.
+  class, range and the switch, paging onto page 2, and the filtered-empty
+  message.
+- The browser check at 375 px against the local engine is left for the
+  owner's review pass (the dev sign-in needs a persona token, which this
+  agent doesn't handle).

@@ -6021,6 +6021,7 @@ export interface components {
             /** Format: date */
             endDate: string;
             evaluatorVersion: string;
+            organiserRef?: null | components["schemas"]["PersonId"];
             competitors?: components["schemas"]["Competitor"][];
             phases: components["schemas"]["Phase"][];
             adoptedRules: components["schemas"]["AdoptedRules"];
@@ -6073,6 +6074,7 @@ export interface components {
             classContentHash: string;
             state: string;
             capturePolicy: null | components["schemas"]["CapturePolicy"];
+            organiserRef: null | components["schemas"]["PersonId"];
         };
         CompetitionView: {
             competition: components["schemas"]["Competition"];

@@ -22,6 +22,7 @@ function competition(capturePolicy: CompetitionSummary['capturePolicy']): Compet
     classContentHash: 'hash',
     state: 'accepted',
     capturePolicy,
+    organiserRef: null,
   }
 }
 

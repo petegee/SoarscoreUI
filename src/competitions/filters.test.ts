@@ -13,6 +13,7 @@ function competition(name: string, overrides: Partial<CompetitionSummary> = {}):
     classContentHash: 'hash',
     state: 'created',
     capturePolicy: null,
+    organiserRef: null,
     ...overrides,
   }
 }
@@ -64,5 +65,18 @@ describe('competition filters', () => {
 
   it('lists the classes present, alphabetically, without repeats', () => {
     expect(classOptions(list)).toEqual(['F3K', 'F5J'])
+  })
+
+  it("keeps only the person's own competitions when asked for", () => {
+    const organised = [
+      competition('mine', { organiserRef: { value: 'P-Pete' } }),
+      competition('historic', { organiserRef: null }),
+      competition('someone-elses', { organiserRef: { value: 'p-someone-else' } }),
+    ]
+    const mine = { ...NO_FILTERS, organisedByMe: true }
+
+    expect(filterCompetitions(organised, mine, 'p-pete').map((c) => c.name)).toEqual(['mine'])
+    expect(filterCompetitions(organised, mine, undefined)).toEqual([])
+    expect(filterCompetitions(organised, NO_FILTERS, 'p-pete')).toHaveLength(3)
   })
 })

@@ -1,6 +1,7 @@
 # ss_ — The engine to record and expose who organises a competition
 
-**Status:** Blocked — waiting on SoarScore2 · **Raised:** 2026-10-07
+**Status:** Done — SoarScore2 shipped 2026-10-08 (commit `9cab0e1`) ·
+**Raised:** 2026-10-07
 
 ## What
 
@@ -59,3 +60,15 @@ answer (it would hold client state the server owns; law 7).
 - `CompetitionSummary` names the organiser (by person id at least).
 - The UI story's WI-3 filter ships from that field, read through
   `useCompetitions()` with no extra calls.
+
+## What shipped
+
+SoarScore2 `9cab0e1` (2026-10-08) stamps the authenticated caller's
+`PersonId` on `CompetitionCreated` (null for competitions created before the
+field existed, or by the system seeder), folds it onto the aggregate, and
+projects it as `OrganiserRef` on `CompetitionSummary`. Singular organiser —
+the creator; a per-competition organiser set stays open for a future hand-over
+if the club ever wants co-organisers. Filter-only: no auth or query-filter
+change. Both acceptance points met; WI-3 of
+`kanban/in-progress/competitions-paging-and-filtering.md` is unblocked and
+built the same day.

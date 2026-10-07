@@ -13,6 +13,7 @@ function competition(name: string, startDate: string, endDate = startDate): Comp
     classContentHash: 'hash',
     state: 'created',
     capturePolicy: null,
+    organiserRef: null,
   }
 }
 

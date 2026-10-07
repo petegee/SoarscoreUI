@@ -18,6 +18,7 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
   const accepted = isAccepted(phase)
 
   if (step === 'accepting') {
+    const warnings = phase.warnings ?? []
     return (
       <Alert color="blue" title="Accept this draw?" role="group">
         <Stack gap="sm">
@@ -25,6 +26,12 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
             Scores can be entered once it's accepted. Entries close: no one else can be entered,
             though competitors can still withdraw.
           </Text>
+          {warnings.length > 0 && (
+            <Text size="sm">
+              This draw carries {warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'} (above) —
+              accepting keeps {warnings.length === 1 ? 'it' : 'them'} on the record.
+            </Text>
+          )}
           {accept.isError && (
             <Text size="sm" c="red" role="alert">
               {explainCommandFailure(accept.error)}

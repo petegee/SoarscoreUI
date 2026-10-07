@@ -62,13 +62,9 @@ export function FieldPanel({
       ) : (
         <PeopleSearch
           label="Enter someone"
-          renderAction={(person) =>
-            enteredPeople.has(person.id.value) ? (
-              <Badge variant="light">Entered</Badge>
-            ) : (
-              <EnterButton competitionId={competitionId} person={person} />
-            )
-          }
+          hiddenIds={enteredPeople}
+          hiddenNotice="Already entered."
+          renderAction={(person) => <EnterButton competitionId={competitionId} person={person} />}
         />
       )}
     </Stack>

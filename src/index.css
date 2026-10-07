@@ -14,3 +14,21 @@
   border: 1px solid #b3261e;
   padding: 0.75rem;
 }
+
+/* A person found by PeopleSearch, clickable to press their row's action
+   (Enter, List) without aiming for the button. A plain button, so keyboard
+   users get it for free; the hover shows it is pressable. */
+.person-pick {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.person-pick:hover {
+  background-color: var(--mantine-color-gray-0);
+}

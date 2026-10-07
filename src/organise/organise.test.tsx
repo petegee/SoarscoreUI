@@ -101,7 +101,26 @@ describe("the competition's field", () => {
     expect(await competitorList().findByRole('listitem', { name: 'Aroha Ngata' })).toHaveTextContent(
       '#2 Aroha Ngata',
     )
-    expect(within(screen.getByRole('list', { name: 'People found' })).getByText('Entered')).toBeInTheDocument()
+    expect(await screen.findByText('Already entered.')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'People found' })).not.toBeInTheDocument()
+    expect(fake.calls.find((c) => c.path === '/register-competitor')?.body).toEqual({
+      competitionId: { value: 'c-1' },
+      personId: { value: 'p-aroha' },
+    })
+  })
+
+  it('enters them by clicking their name, not just the Enter button', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    await search('aroha')
+    const found = within(screen.getByRole('list', { name: 'People found' }))
+    await userEvent.click(found.getByText('Aroha Ngata').closest('button')!)
+
+    expect(await competitorList().findByRole('listitem', { name: 'Aroha Ngata' })).toHaveTextContent(
+      '#2 Aroha Ngata',
+    )
+    expect(await screen.findByText('Already entered.')).toBeInTheDocument()
     expect(fake.calls.find((c) => c.path === '/register-competitor')?.body).toEqual({
       competitionId: { value: 'c-1' },
       personId: { value: 'p-aroha' },
@@ -205,6 +224,23 @@ describe('who can enter scores', () => {
     await userEvent.click(await screen.findByRole('radio', { name: 'Only the people I list' }))
     await search('aroha', 'Add someone to the list')
     await userEvent.click(await screen.findByRole('button', { name: 'List Aroha Ngata' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByText('Saved.')
+    expect(fake.calls.find((c) => c.path === '/configure-capture-policy')?.body).toEqual({
+      competitionRef: { value: 'c-1' },
+      policy: { mode: 'AllowList', capturers: [{ value: 'p-aroha' }] },
+    })
+  })
+
+  it('lists them by clicking their name, not just the List button', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'Only the people I list' }))
+    await search('aroha', 'Add someone to the list')
+    const found = within(screen.getByRole('list', { name: 'People found' }))
+    await userEvent.click(found.getByText('Aroha Ngata').closest('button')!)
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await screen.findByText('Saved.')

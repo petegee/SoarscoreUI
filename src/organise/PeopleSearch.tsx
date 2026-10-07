@@ -3,8 +3,9 @@
 // action and its own command (law 5). Whatever the caller offers for each
 // person found (entering them, listing them) is a separate one.
 
-import { Alert, Button, Group, Paper, Stack, Text, TextInput } from '@mantine/core'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { Alert, Button, Group, Loader, Paper, Stack, Text, TextInput } from '@mantine/core'
+import { useDebouncedValue } from '@mantine/hooks'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import type { Schema } from '../api/client'
 import { isApiError } from '../api/errors'
 import { LoadFailed } from '../shell/notices'
@@ -16,15 +17,40 @@ export type PersonSummary = Schema<'PersonSummary'>
 export function PeopleSearch({
   label = 'Find a person',
   renderAction,
+  hiddenIds,
+  hiddenNotice = 'Already added.',
 }: {
   label?: string
   /** What to offer beside each person found. */
   renderAction?: (person: PersonSummary) => ReactNode
+  /** People to leave out of the results, e.g. already picked. */
+  hiddenIds?: ReadonlySet<string | undefined>
+  /** Shown when everyone found is hidden. */
+  hiddenNotice?: string
 }) {
   const [text, setText] = useState('')
-  const [criterion, setCriterion] = useState<PeopleCriterion>()
+  const [explicit, setExplicit] = useState<PeopleCriterion>()
   const [registering, setRegistering] = useState(false)
+  const [debouncedText] = useDebouncedValue(text, 300)
+
+  // Look-ahead: search as letters are typed, so the organiser doesn't need
+  // the full name. The engine matches a name anywhere, ignoring case.
+  // The debounced text drives the query; an explicit Search just skips the
+  // wait (and allows a single letter) until the next keystroke resumes
+  // look-ahead.
+  const autoCriterion = useMemo<PeopleCriterion | undefined>(() => {
+    const query = debouncedText.trim()
+    if (query.length < 2) return undefined
+    return query.includes('@') ? { Email: query } : { Name: query }
+  }, [debouncedText])
+  const criterion =
+    explicit && text.trim() === criterionText(explicit) ? explicit : autoCriterion
   const people = usePeopleSearch(criterion)
+
+  // Picked people leave the list, so it stays actionable. When everyone
+  // found is hidden, say so instead of offering to register them again.
+  const visible = (people.data ?? []).filter((person) => !hiddenIds?.has(person.id.value))
+  const allHidden = !people.isFetching && (people.data?.length ?? 0) > 0 && visible.length === 0
 
   function search(event: FormEvent) {
     event.preventDefault()
@@ -32,13 +58,13 @@ export function PeopleSearch({
     if (!query) return
     setRegistering(false)
     // The engine matches an email exactly and a name anywhere, ignoring case.
-    setCriterion(query.includes('@') ? { Email: query } : { Name: query })
+    setExplicit(query.includes('@') ? { Email: query } : { Name: query })
   }
 
   function registered(email: string) {
     setRegistering(false)
     setText(email)
-    setCriterion({ Email: email })
+    setExplicit({ Email: email })
   }
 
   return (
@@ -47,9 +73,10 @@ export function PeopleSearch({
         <Group align="flex-end" gap="xs" wrap="nowrap">
           <TextInput
             label={label}
-            description="A name, or an exact email address"
+            description="Start typing a name — results appear as you type — or an exact email address"
             value={text}
             onChange={(event) => setText(event.currentTarget.value)}
+            rightSection={people.isFetching ? <Loader size="xs" aria-label="Searching" /> : null}
             style={{ flex: 1 }}
           />
           <Button type="submit" variant="light" disabled={!text.trim()}>
@@ -60,9 +87,15 @@ export function PeopleSearch({
 
       {people.isError && <LoadFailed error={people.error} onRetry={() => void people.refetch()} />}
 
-      {people.data && people.data.length > 0 && (
+      {people.isFetching && !people.data && (
+        <Text size="sm" c="dimmed" role="status">
+          Searching…
+        </Text>
+      )}
+
+      {visible.length > 0 && (
         <Stack gap={4} role="list" aria-label="People found">
-          {people.data.map((person) => (
+          {visible.map((person) => (
             <Group
               key={person.id.value}
               role="listitem"
@@ -70,21 +103,30 @@ export function PeopleSearch({
               wrap="nowrap"
               gap="xs"
             >
-              <div>
-                <Text size="sm" fw={500}>
-                  {person.name}
-                </Text>
-                <Text size="xs" c="dimmed">
-                  {[person.email, person.clubName].filter(Boolean).join(' · ')}
-                </Text>
-              </div>
+              {renderAction ? (
+                <button
+                  type="button"
+                  className="person-pick"
+                  onClick={(event) => pressAction(event.currentTarget)}
+                >
+                  <PersonText person={person} />
+                </button>
+              ) : (
+                <PersonText person={person} />
+              )}
               {renderAction?.(person)}
             </Group>
           ))}
         </Stack>
       )}
 
-      {people.data && people.data.length === 0 && !registering && (
+      {allHidden && !registering && (
+        <Text size="sm" c="dimmed">
+          {hiddenNotice}
+        </Text>
+      )}
+
+      {people.data && people.data.length === 0 && !registering && !people.isFetching && (
         <Group gap="xs">
           <Text size="sm" c="dimmed">
             No one found.
@@ -104,6 +146,37 @@ export function PeopleSearch({
       )}
     </Stack>
   )
+}
+
+function criterionText(criterion: PeopleCriterion): string {
+  return 'Email' in criterion ? criterion.Email : criterion.Name
+}
+
+function PersonText({ person }: { person: PersonSummary }) {
+  return (
+    <div>
+      <Text size="sm" fw={500}>
+        {person.name}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {[person.email, person.clubName].filter(Boolean).join(' · ')}
+      </Text>
+    </div>
+  )
+}
+
+/**
+ * Clicking the person presses their row's action button (Enter, List), so
+ * the organiser doesn't have to aim for the button on the other side. The
+ * button stays as the real action, keeping its loading and error states;
+ * rows without one (a badge, or no action at all) do nothing.
+ */
+function pressAction(nameButton: HTMLButtonElement) {
+  const buttons = nameButton
+    .closest('[role="listitem"]')
+    ?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
+  const action = Array.from(buttons ?? []).find((button) => button !== nameButton)
+  action?.click()
 }
 
 function RegisterPersonForm({

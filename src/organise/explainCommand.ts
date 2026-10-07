@@ -26,6 +26,12 @@ export function explainCommandFailure(error: unknown): string {
       return 'No one is entered, so there is no one to draw.'
     case 'drawPhase.parameterUnbound':
       return `The class needs a value chosen before it can be drawn. ${error.detail ?? ''}`.trim()
+    case 'drawPhase.targetGroupSizeInvalid':
+      return 'Group size must be at least 2.'
+    case 'drawPhase.groupBelowClassMinimum':
+      return `That size is below the class minimum. ${error.detail ?? ''}`.trim()
+    case 'drawPhase.fieldTooSmall':
+      return `The field is smaller than that size. ${error.detail ?? ''}`.trim()
     case 'drawPhase.taskSelectionNotDistinct':
       return 'This class needs a different task every round. Change the repeated ones.'
     case 'acceptDraw.alreadyAccepted':
@@ -37,7 +43,28 @@ export function explainCommandFailure(error: unknown): string {
       return 'Say why you are rejecting the draw.'
     case 'rejectDraw.entriesExist':
       return 'Scores have already been entered against this draw, so it can no longer be rejected.'
+    case 'competition.parameter.notDeclared':
+      return 'This class does not declare that parameter. Look again.'
+    case 'competition.parameter.kindMismatch':
+      return `That value is the wrong kind for this parameter. ${error.detail ?? ''}`.trim()
+    case 'competition.parameter.valueNotAllowed':
+      return 'The class only allows certain values here. Pick one of the offered choices.'
+    case 'competition.parameter.frozen':
+      return 'The draw has been accepted, so setup values can no longer be changed.'
+    case 'competition.parameter.byRequired':
+      return 'Give your name so the record shows who did this.'
+    case 'declareInstruments.alreadyDeclared':
+      return 'Tapes have already been picked. Change the pick instead of picking again.'
+    case 'correctInstrumentDeclaration.notDeclared':
+      return 'No tapes have been picked yet. Pick the set first.'
+    case 'correctInstrumentDeclaration.reasonRequired':
+      return 'Say why you are changing the tapes.'
+    case 'competition.instruments.byRequired':
+      return 'Give your name so the record shows who did this.'
     default:
+      if (error.code.startsWith('tapeComposition.')) {
+        return `That tape cannot score this class. ${error.detail ?? ''}`.trim()
+      }
       return error.detail ?? `SoarScore refused this (${error.code}).`
   }
 }

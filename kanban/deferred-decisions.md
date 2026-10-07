@@ -46,3 +46,13 @@ and delete it from here, carrying the reasoning across.
   - Every engine query requires authentication.
   - Anonymous reads would need SoarScore2's
     `kanban/backlog/public-read-surface.md`, raised through a hand-over.
+- **No tape authoring in the UI; no tape library.** **Decided 2026-10-06**
+  (owner MVP stance, `kanban/blocked/class-parameters-and-instruments.md`).
+  - Setup offers the seeded tapes or distances only. A club needing a new
+    tape asks the owner, who adds it to the engine's seed catalogue out of
+    band.
+  - A club-wide library with its own screen, and setup picking a subset
+    from it, was handed over (`kanban/blocked/ss_tape-library.md`,
+    2026-10-06) and then withdrawn the same day when the owner chose the
+    seed-only stance. Reopen deliberately: it needs engine storage plus the
+    snapshot-vs-reference decision, raised through a new hand-over.

@@ -5,6 +5,7 @@
 
 import { Alert, Badge, Group, Stack, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
+import type { Schema } from '../api/client'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { AnchorLink } from '../shell/links'
@@ -56,17 +57,7 @@ function Draw({ competitionId }: { competitionId: string }) {
         <MakeDrawForm competitionId={competitionId} competition={competition} />
       ) : (
         <>
-          {(phase.warnings ?? []).length > 0 && (
-            <Alert color="yellow" title="SoarScore drew this with warnings">
-              <Stack gap={4}>
-                {phase.warnings!.map((warning, index) => (
-                  <Text key={index} size="sm">
-                    {warning.message}
-                  </Text>
-                ))}
-              </Stack>
-            </Alert>
-          )}
+          <DrawWarnings warnings={phase.warnings ?? []} />
           <DrawDecision competitionId={competitionId} phase={phase} />
           <DrawReview
             competitionId={competitionId}
@@ -77,5 +68,48 @@ function Draw({ competitionId }: { competitionId: string }) {
         </>
       )}
     </Stack>
+  )
+}
+
+/**
+ * The draw's warnings, split by kind. Breaches of a class minimum stay amber:
+ * accepting keeps them on the record, so the accept step names them again.
+ * Operational notes (an individually-scored class split for flying order, or
+ * a size larger than the field drawing as one group) are blue information.
+ * The UI branches on the code's suffix — both draw commands share them —
+ * never on the message.
+ */
+function DrawWarnings({ warnings }: { warnings: Schema<'DrawWarning'>[] }) {
+  const operational = warnings.filter((warning) =>
+    /(^|\.)(operationalGroups|targetGroupSizeTooLarge)$/.test(warning.code),
+  )
+  const breaches = warnings.filter(
+    (warning) => !/(^|\.)(operationalGroups|targetGroupSizeTooLarge)$/.test(warning.code),
+  )
+  return (
+    <>
+      {breaches.length > 0 && (
+        <Alert color="yellow" title="SoarScore drew this with warnings">
+          <Stack gap={4}>
+            {breaches.map((warning, index) => (
+              <Text key={index} size="sm">
+                {warning.message}
+              </Text>
+            ))}
+          </Stack>
+        </Alert>
+      )}
+      {operational.length > 0 && (
+        <Alert color="blue" title="About these groups">
+          <Stack gap={4}>
+            {operational.map((warning, index) => (
+              <Text key={index} size="sm">
+                {warning.message}
+              </Text>
+            ))}
+          </Stack>
+        </Alert>
+      )}
+    </>
   )
 }

@@ -17,6 +17,7 @@ export const keys = {
   peopleSearch: (criterion: PeopleCriterion) => ['people', criterion] as const,
   person: (personId: string) => ['person', personId] as const,
   classDefinitions: ['class-definitions'] as const,
+  tapes: ['tapes'] as const,
   drawMatrix: (competitionId: string) => ['draw-matrix', competitionId] as const,
   drawDiagnostics: (competitionId: string) => ['draw-diagnostics', competitionId] as const,
 }
@@ -46,6 +47,8 @@ export function usePeopleSearch(criterion: PeopleCriterion | undefined) {
     queryKey: criterion ? keys.peopleSearch(criterion) : keys.people,
     queryFn: () => engine.query('/people', criterion),
     enabled: criterion !== undefined,
+    // Keep the last letters' results visible while the next ones arrive.
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -163,8 +166,13 @@ export function useDrawPhase(competitionId: string) {
   const engine = useEngine()
   const refetch = useRefetch()
   return useMutation({
-    mutationFn: ({ rounds, taskRefs }: { rounds: number; taskRefs?: string[] }) =>
-      engine.command('/draw-phase', { competitionId: { value: competitionId }, rounds, taskRefs }),
+    mutationFn: ({ rounds, taskRefs, targetGroupSize }: { rounds: number; taskRefs?: string[]; targetGroupSize?: number }) =>
+      engine.command('/draw-phase', {
+        competitionId: { value: competitionId },
+        rounds,
+        taskRefs,
+        ...(targetGroupSize === undefined ? {} : { targetGroupSize }),
+      }),
     onSuccess: () => refetch(...drawKeys(competitionId)),
   })
 }
@@ -185,5 +193,65 @@ export function useRejectDraw(competitionId: string) {
     mutationFn: (reason: string) =>
       engine.command('/reject-draw', { competitionRef: { value: competitionId }, reason }),
     onSuccess: () => refetch(...drawKeys(competitionId)),
+  })
+}
+
+// Class parameters (kanban/blocked/class-parameters-and-instruments.md
+// WI-1). Re-reads the competition, whose record carries the adopted
+// definition and the bindings (law 7).
+export function useBindParameter(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (body: { parameterName: string; value: Schema<'MeasuredValue'>; by: string }) =>
+      engine.command('/bind-parameter', {
+        competitionRef: { value: competitionId },
+        parameterName: body.parameterName,
+        value: body.value,
+        by: body.by,
+      }),
+    onSuccess: () => refetch(keys.competition(competitionId)),
+  })
+}
+
+// Landing tapes (kanban/in-progress/class-parameters-and-instruments.md
+// WI-3). The catalogue is frozen reference data, so it is kept for a while;
+// declaring copies a picked scale field-for-field, then re-reads the
+// competition whose record carries the declared set (law 7).
+export function useTapes() {
+  const engine = useEngine()
+  return useQuery({
+    queryKey: keys.tapes,
+    queryFn: () => engine.query('/tapes'),
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useDeclareInstruments(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (body: { instruments: Schema<'DeclaredInstrument'>[]; by: string }) =>
+      engine.command('/declare-instruments', {
+        competitionRef: { value: competitionId },
+        instruments: body.instruments,
+        by: body.by,
+      }),
+    onSuccess: () => refetch(keys.competition(competitionId)),
+  })
+}
+
+export function useCorrectInstrumentDeclaration(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (body: { instruments: Schema<'DeclaredInstrument'>[]; reason: string; by: string }) =>
+      engine.command('/correct-instrument-declaration', {
+        competitionRef: { value: competitionId },
+        instruments: body.instruments,
+        reason: body.reason,
+        by: body.by,
+      }),
+    onSuccess: () => refetch(keys.competition(competitionId)),
   })
 }

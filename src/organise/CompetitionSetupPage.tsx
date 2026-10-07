@@ -11,16 +11,18 @@ import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { CapturePolicyPanel } from './CapturePolicyPanel'
 import { DrawPanel } from './DrawPanel'
 import { FieldPanel } from './FieldPanel'
+import { ParametersPanel } from './ParametersPanel'
+import { TapesPanel } from './TapesPanel'
 import { useCompetitionRecord, useRoster } from './queries'
 
 export function CompetitionSetupPage() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId/organise' })
   const person = usePerson()
   if (!isOrganiser(person)) return <OrganisersOnly />
-  return <CompetitionSetup competitionId={competitionId} />
+  return <CompetitionSetup competitionId={competitionId} personName={person.name} />
 }
 
-function CompetitionSetup({ competitionId }: { competitionId: string }) {
+function CompetitionSetup({ competitionId, personName }: { competitionId: string; personName: string | null }) {
   const record = useCompetitionRecord(competitionId)
   const roster = useRoster(competitionId)
 
@@ -32,6 +34,10 @@ function CompetitionSetup({ competitionId }: { competitionId: string }) {
   return (
     <Stack gap="xl">
       <FieldPanel competitionId={competitionId} competition={competition} roster={roster.data} />
+      <Divider />
+      <ParametersPanel competitionId={competitionId} competition={competition} personName={personName} />
+      <Divider />
+      <TapesPanel competitionId={competitionId} competition={competition} personName={personName} />
       <Divider />
       <CapturePolicyPanel competitionId={competitionId} competition={competition} roster={roster.data} />
       <Divider />

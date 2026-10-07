@@ -2,7 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
-import { FakeEngine, TASK_CATALOGUE, type FakeCompetition, type FakePerson } from '../test/fakeEngine'
+import { FakeEngine, TASK_CATALOGUE, type FakeClassPhase, type FakeCompetition, type FakePerson } from '../test/fakeEngine'
+import { describeGroupSizes, previewGroupSizes } from './draw'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
@@ -102,11 +103,25 @@ describe('reviewing the draw', () => {
     renderApp({ respond: engine({ phase: drawn }).respond, path: drawPath })
 
     expect(
-      await screen.findByText('Each pair of competitors meets between 0 and 2 times in the same group, 1.0 on average.'),
+      await screen.findByText('Each pair of competitors meets between 0 and 1 times in the same group, 0.7 on average.'),
     ).toBeInTheDocument()
-    const table = screen.getByRole('table', { name: 'How often pairs meet' })
-    // A heading row, then one per meeting count some pair has (none meets 0 times).
-    expect(within(table).getAllByRole('row')).toHaveLength(3)
+    expect(screen.getByRole('table', { name: 'Meetings per pair' })).toBeInTheDocument()
+  })
+
+  it('shows who meets who in a GliderScore-style grid', async () => {
+    renderApp({ respond: engine({ phase: drawn }).respond, path: drawPath })
+
+    const matrix = await screen.findByRole('table', { name: 'Meetings per pair' })
+    // Four pilots plus the corner header: each row and each column names its pilot.
+    expect(within(matrix).getByRole('rowheader', { name: 'Tama' })).toBeInTheDocument()
+    expect(within(matrix).getByRole('rowheader', { name: 'Mere' })).toBeInTheDocument()
+    expect(within(matrix).getByRole('columnheader', { name: 'Tama' })).toBeInTheDocument()
+    expect(within(matrix).getByRole('columnheader', { name: 'Mere' })).toBeInTheDocument()
+    // Tama meets Aroha once and never meets Kiri.
+    expect(within(matrix).getByTitle('Tama and Aroha meet once')).toHaveTextContent('1')
+    expect(within(matrix).getByTitle('Tama and Kiri meet 0 times')).toHaveTextContent('0')
+    // The pairs meeting most often are named below the grid.
+    expect(screen.getByText(/Meet most often \(1 time\):/)).toHaveTextContent('Aroha and Tama')
   })
 
   it('says when no protection groups are set up, without asking for diagnostics', async () => {
@@ -196,5 +211,137 @@ describe('the draw on the setup page', () => {
       path: drawPath,
     })
     expect(await screen.findByText('Organising is for organisers')).toBeInTheDocument()
+  })
+})
+
+const SHALL_THREE: FakeClassPhase = {
+  tasks: [{ code: 'F3K', name: 'Hand launch', group: { minPerGroup: 3 } }],
+  rounds: { kind: 'FixedSequence', maxRounds: 20 },
+}
+
+const SHOULD_THREE: FakeClassPhase = {
+  tasks: [{ code: 'F3J', name: 'Thermal duration', group: { minPerGroup: 3, minEnforcement: 'Should' } }],
+  rounds: { kind: 'FixedSequence', maxRounds: 20 },
+}
+
+describe('shaping the draw with a group size', () => {
+  it('prefills the class minimum, previews the shape, and sends the size', async () => {
+    const fake = engine({ classPhase: SHALL_THREE })
+    renderApp({ respond: fake.respond, path: drawPath })
+
+    const size = await screen.findByRole('textbox', { name: 'Group size' })
+    expect((size as HTMLInputElement).value).toBe('3')
+    expect(screen.getByText('1 group of 4 from 4 competitors.')).toBeInTheDocument()
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rounds' }), '1')
+    await userEvent.clear(size)
+    await userEvent.type(size, '4')
+    expect(screen.getByText('1 group of 4 from 4 competitors.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+
+    expect(await screen.findByText('Waiting for your decision')).toBeInTheDocument()
+    expect(fake.calls.find((c) => c.path === '/draw-phase')?.body).toEqual({
+      competitionId: { value: 'c-1' },
+      rounds: 1,
+      targetGroupSize: 4,
+    })
+  })
+
+  it('refuses a size below a SHALL minimum, keeping the form', async () => {
+    renderApp({ respond: engine({ classPhase: SHALL_THREE }).respond, path: drawPath })
+
+    const size = await screen.findByRole('textbox', { name: 'Group size' })
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Rounds' }), '1')
+    await userEvent.clear(size)
+    await userEvent.type(size, '2')
+    expect(screen.getByText('2 groups: 2 + 2 from 4 competitors.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('That size is below the class minimum.')
+    expect(screen.getByRole('textbox', { name: 'Rounds' })).toBeInTheDocument()
+  })
+
+  it('draws below a SHOULD minimum with a warning the accept step names', async () => {
+    renderApp({ respond: engine({ classPhase: SHOULD_THREE }).respond, path: drawPath })
+
+    const size = await screen.findByRole('textbox', { name: 'Group size' })
+    expect(screen.getByText(/advisory minimum 3/)).toBeInTheDocument()
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Rounds' }), '1')
+    await userEvent.clear(size)
+    await userEvent.type(size, '2')
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+
+    expect(await screen.findByText('SoarScore drew this with warnings')).toBeInTheDocument()
+    expect(screen.getByText(/smaller than the class's SHOULD-level minimum/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Accept…' }))
+    expect(screen.getByText(/accepting keeps it on the record/)).toBeInTheDocument()
+  })
+
+  it('offers an individually-scored class an opt-in flying-order split', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: drawPath })
+
+    expect(await screen.findByText('Every round flies Thermal duration.')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Group size' })).toBeNull()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Fly in smaller groups' }))
+    const size = screen.getByRole('textbox', { name: 'Group size' })
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Rounds' }), '1')
+    expect(screen.getByRole('button', { name: 'Draw' })).toBeDisabled()
+    await userEvent.type(size, '2')
+    expect(screen.getByText('2 groups: 2 + 2 from 4 competitors.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+
+    expect(await screen.findByText('About these groups')).toBeInTheDocument()
+    expect(screen.getByText(/flying order only/)).toBeInTheDocument()
+    expect(screen.queryByText('SoarScore drew this with warnings')).toBeNull()
+    expect(fake.calls.find((c) => c.path === '/draw-phase')?.body).toEqual({
+      competitionId: { value: 'c-1' },
+      rounds: 1,
+      targetGroupSize: 2,
+    })
+  })
+
+  it('prefills a parameterised size from its binding', async () => {
+    const paramPhase: FakeClassPhase = {
+      tasks: [{ code: 'F5J', name: 'Thermal duration', group: { minPerGroup: { param: 'groupSize' } } }],
+      rounds: { kind: 'FixedSequence', maxRounds: 20 },
+    }
+    renderApp({
+      respond: engine({
+        classPhase: paramPhase,
+        parameters: [{ name: 'groupSize' }],
+        parameterBindings: [{ parameterName: 'groupSize', boundValue: { kind: 'Number', number: 4 }, by: 'Pete' }],
+      }).respond,
+      path: drawPath,
+    })
+    expect(((await screen.findByRole('textbox', { name: 'Group size' })) as HTMLInputElement).value).toBe('4')
+  })
+
+  it('prompts for the binding when a parameterised size is unbound', async () => {
+    const paramPhase: FakeClassPhase = {
+      tasks: [{ code: 'F5J', name: 'Thermal duration', group: { minPerGroup: { param: 'groupSize' } } }],
+      rounds: { kind: 'FixedSequence', maxRounds: 20 },
+    }
+    renderApp({
+      respond: engine({ classPhase: paramPhase, parameters: [{ name: 'groupSize' }] }).respond,
+      path: drawPath,
+    })
+    expect(await screen.findByText(/choose it under Class values first/)).toBeInTheDocument()
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Rounds' }), '1')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Group size' }), '4')
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The class needs a value chosen before it can be drawn.')
+  })
+})
+
+describe('previewing group shapes', () => {
+  it('spreads the remainder one-per-group across the first groups', () => {
+    expect(previewGroupSizes(9, 4)).toEqual([5, 4])
+    expect(previewGroupSizes(12, 6)).toEqual([6, 6])
+    expect(previewGroupSizes(4, 9)).toEqual([4])
+    expect(describeGroupSizes([5, 4])).toBe('2 groups: 5 + 4')
+    expect(describeGroupSizes([4])).toBe('1 group of 4')
   })
 })

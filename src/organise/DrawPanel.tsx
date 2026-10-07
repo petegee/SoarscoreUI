@@ -5,9 +5,11 @@ import { Stack, Text, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { ButtonLink } from '../shell/links'
 import { isAccepted, livePhase } from './draw'
+import { unboundSetupParameters } from './parameters'
 
 export function DrawPanel({ competitionId, competition }: { competitionId: string; competition: Schema<'Competition'> }) {
   const phase = livePhase(competition)
+  const setupMissing = !phase ? unboundSetupParameters(competition) : []
   const [state, action] = !phase
     ? ['Not drawn yet. Enter the field first: entries close when the draw is accepted.', 'Make the draw']
     : isAccepted(phase)
@@ -20,6 +22,12 @@ export function DrawPanel({ competitionId, competition }: { competitionId: strin
         Draw
       </Title>
       <Text size="sm">{state}</Text>
+      {setupMissing.length > 0 && (
+        <Text size="sm" c="orange">
+          {setupMissing.length === 1 ? 'A class value still' : 'Some class values still'} need choosing above (
+          {setupMissing.map((p) => p.name).join(', ')}) before the draw can go ahead.
+        </Text>
+      )}
       <ButtonLink to="/competitions/$competitionId/organise/draw" params={{ competitionId }} size="sm" variant="light">
         {action}
       </ButtonLink>

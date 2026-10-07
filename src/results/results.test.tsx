@@ -161,6 +161,43 @@ describe('a score read refused by design', () => {
     const notice = await screen.findByRole('group', { name: 'Waiting on the organiser' })
     expect(notice).toHaveTextContent("doesn't say which task-round it applies to")
   })
+
+  it('tells a viewer the competition is not fully set up yet, without the parameter', async () => {
+    renderApp({
+      respond: engine(
+        {
+          scoreRefusal: 'scoreTaskRound.parameterUnbound',
+          scoreRefusalDetail: "Round 1 ('F5J'): parameter 'groupSize' has no value.",
+        },
+        tama,
+      ).respond,
+      path: round1,
+    })
+
+    const notice = await screen.findByRole('group', { name: 'Not set up yet' })
+    expect(notice).toHaveTextContent('The competition is not fully set up yet')
+    expect(notice).not.toHaveTextContent('groupSize')
+    expect(within(notice).queryByRole('link', { name: 'Open Organise' })).not.toBeInTheDocument()
+    expect(screen.queryByText("Couldn't load this")).not.toBeInTheDocument()
+  })
+
+  it('tells an organiser which parameter is missing, with the way to Organise', async () => {
+    renderApp({
+      respond: engine({
+        scoreRefusal: 'scoreTaskRound.parameterUnbound',
+        scoreRefusalDetail: "Round 1 ('F5J'): parameter 'groupSize' has no value.",
+      }).respond,
+      path: round1,
+    })
+
+    const notice = await screen.findByRole('group', { name: 'Not set up yet' })
+    expect(notice).toHaveTextContent('To fix it: Bind a value for the missing parameter')
+    expect(notice).toHaveTextContent("SoarScore says: Round 1 ('F5J'): parameter 'groupSize' has no value.")
+    expect(within(notice).getByRole('link', { name: 'Open Organise' })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/organise',
+    )
+  })
 })
 
 describe('after finalisation', () => {

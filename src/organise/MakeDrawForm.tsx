@@ -6,8 +6,9 @@
 import { Alert, Button, Checkbox, NativeSelect, NumberInput, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
-import { describeGroupSizes, drawShape, groupSizeInfo, previewGroupSizes } from './draw'
+import { describeGroupSizes, drawShape, groupSizeInfo, previewGroupSizes, suggestEvenSize } from './draw'
 import { explainCommandFailure } from './explainCommand'
+import { unboundBeforeFlyingParameters, unboundSetupParameters } from './parameters'
 import { useDrawPhase } from './queries'
 
 export function MakeDrawForm({
@@ -19,6 +20,8 @@ export function MakeDrawForm({
 }) {
   const shape = drawShape(competition)
   const group = groupSizeInfo(competition)
+  const setupMissing = unboundSetupParameters(competition)
+  const flyingMissing = unboundBeforeFlyingParameters(competition)
   const [rounds, setRounds] = useState<number | ''>('')
   const [taskRefs, setTaskRefs] = useState<string[]>([])
   const [groupSize, setGroupSize] = useState<number | ''>(group?.prefill ?? '')
@@ -42,10 +45,16 @@ export function MakeDrawForm({
     (groupSize === '' ? blankOk : typeof groupSize === 'number' && Number.isInteger(groupSize) && groupSize >= 2)
   const sizedDraw = sizeRelevant && typeof groupSize === 'number' && groupSizeOk
   const ready =
-    roundCount > 0 && groupSizeOk && (!shape.chooseTasks || chosen.every((code) => code !== ''))
+    roundCount > 0 &&
+    groupSizeOk &&
+    setupMissing.length === 0 &&
+    (!shape.chooseTasks || chosen.every((code) => code !== ''))
   const targetGroupSize = sizedDraw && typeof groupSize === 'number' ? groupSize : undefined
-  const preview =
-    targetGroupSize !== undefined ? describeGroupSizes(previewGroupSizes(eligible, targetGroupSize)) : null
+  // A SHALL minimum the organiser must not go below; anything softer (or an
+  // operational split) may suggest down to pairs. Unknown (an unbound
+  // parameter) offers no suggestion: anything lower may be refused.
+  const minAllowed =
+    !group || group.individualScoring || group.enforcement === 'Should' ? 2 : (group.minimum ?? Number.MAX_SAFE_INTEGER)
   const options = [
     { value: '', label: 'Choose a task' },
     ...shape.tasks.map((task) => ({ value: task.code, label: task.name })),
@@ -64,6 +73,21 @@ export function MakeDrawForm({
           SoarScore groups the {eligible} entered {eligible === 1 ? 'competitor' : 'competitors'} so that
           every pair meets as evenly as it can. You review the draw before accepting it.
         </Text>
+
+        {setupMissing.length > 0 && (
+          <Alert color="yellow" title="Values still needed" role="group">
+            <Text size="sm">
+              Choose {setupMissing.map((p) => p.name).join(', ')} under Class values first: the draw can't go
+              ahead until every setup value has one.
+            </Text>
+          </Alert>
+        )}
+        {flyingMissing.length > 0 && (
+          <Text size="sm" c="dimmed">
+            {flyingMissing.map((p) => p.name).join(', ')} can be chosen after the draw, but scoring and results
+            wait until {flyingMissing.length === 1 ? 'it is' : 'they are'} bound.
+          </Text>
+        )}
 
         <NumberInput
           label="Rounds"
@@ -131,10 +155,8 @@ export function MakeDrawForm({
               onChange={(value) => setGroupSize(typeof value === 'number' ? value : '')}
               w={160}
             />
-            {preview !== null ? (
-              <Text size="sm" c="dimmed" role="status">
-                {preview} from {eligible} {eligible === 1 ? 'competitor' : 'competitors'}.
-              </Text>
+            {targetGroupSize !== undefined ? (
+              <ShapePreview eligible={eligible} target={targetGroupSize} minAllowed={minAllowed} />
             ) : (
               group.minimum !== null && (
                 <Text size="sm" c="dimmed">
@@ -165,10 +187,8 @@ export function MakeDrawForm({
                   onChange={(value) => setGroupSize(typeof value === 'number' ? value : '')}
                   w={160}
                 />
-                {preview !== null && (
-                  <Text size="sm" c="dimmed" role="status">
-                    {preview} from {eligible} {eligible === 1 ? 'competitor' : 'competitors'}.
-                  </Text>
+                {targetGroupSize !== undefined && (
+                  <ShapePreview eligible={eligible} target={targetGroupSize} minAllowed={minAllowed} />
                 )}
               </>
             )}
@@ -186,5 +206,36 @@ export function MakeDrawForm({
         </Button>
       </Stack>
     </form>
+  )
+}
+
+/**
+ * What a size draws from the eligible field, plus the nearest smaller size
+ * that lands no group bigger than the requested one — where one exists. The
+ * size is a shaping target, not a cap, so the uneven case names its
+ * alternative instead of surprising after the draw.
+ */
+function ShapePreview({
+  eligible,
+  target,
+  minAllowed,
+}: {
+  eligible: number
+  target: number
+  minAllowed: number
+}) {
+  const suggestion = suggestEvenSize(eligible, target, minAllowed)
+  return (
+    <>
+      <Text size="sm" c="dimmed" role="status">
+        {describeGroupSizes(previewGroupSizes(eligible, target))} from {eligible}{' '}
+        {eligible === 1 ? 'competitor' : 'competitors'}.
+      </Text>
+      {suggestion !== null && (
+        <Text size="sm" c="dimmed">
+          {suggestion} would give {describeGroupSizes(previewGroupSizes(eligible, suggestion))}.
+        </Text>
+      )}
+    </>
   )
 }

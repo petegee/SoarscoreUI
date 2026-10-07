@@ -131,7 +131,7 @@ export function PeopleSearch({
           <Text size="sm" c="dimmed">
             No one found.
           </Text>
-          <Button size="compact-sm" variant="subtle" onClick={() => setRegistering(true)}>
+          <Button size="compact-sm" variant="light" onClick={() => setRegistering(true)}>
             Register a new person
           </Button>
         </Group>

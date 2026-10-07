@@ -153,6 +153,20 @@ export function describeGroupSizes(sizes: number[]): string {
   return `${sizes.length} groups: ${sizes.join(' + ')}`
 }
 
+/**
+ * The nearest smaller size that splits the field into groups no bigger than
+ * the requested one — or null where none exists above `minAllowed`. A request
+ * is a shaping target, not a cap: 11 pilots at 4 draws 6 + 5, while 3 draws
+ * 4 + 4 + 3. Pure preview companion; the engine decides.
+ */
+export function suggestEvenSize(fieldSize: number, target: number, minAllowed: number): number | null {
+  if (Math.max(...previewGroupSizes(fieldSize, target)) <= target) return null
+  for (let candidate = target - 1; candidate >= Math.max(2, minAllowed); candidate--) {
+    if (Math.max(...previewGroupSizes(fieldSize, candidate)) <= target) return candidate
+  }
+  return null
+}
+
 /** An unordered pair's key: the same whichever order its two ids arrive in. */
 export function pairKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`

@@ -113,7 +113,7 @@ function CompetitorRow({
         ) : (
           <Button
             size="compact-sm"
-            variant="subtle"
+            variant="light"
             color="red"
             aria-label={`Withdraw ${name}`}
             onClick={() => setConfirming(true)}

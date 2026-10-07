@@ -35,6 +35,64 @@ export function defaultFor(param: ClassParameter): MeasuredValue | null {
   return param.defaultValue ?? null
 }
 
+/** A parameter's value as typed in its input. */
+export function toTypedInput(value: MeasuredValue): string {
+  if (value.kind === 'Flag') return value.flag ? 'yes' : 'no'
+  return value.number == null ? '' : String(value.number)
+}
+
+/** A typed input as the engine takes it: a value, empty, or invalid. */
+export function toMeasuredInput(param: ClassParameter, typed: string): MeasuredValue | undefined | 'invalid' {
+  const kind = param.kind ?? 'Number'
+  if (typed === '') return undefined
+  if (kind === 'Flag') {
+    if (typed === 'yes') return { kind: 'Flag', flag: true }
+    if (typed === 'no') return { kind: 'Flag', flag: false }
+    return 'invalid'
+  }
+  const number = Number(typed.replace(',', '.'))
+  if (!Number.isFinite(number)) return 'invalid'
+  return { kind: 'Number', number }
+}
+
+/** The input's starting value: its binding, else its default, else empty. */
+export function initialInput(competition: Competition, param: ClassParameter): string {
+  const binding = bindingFor(competition, param.name)
+  const fallback = defaultFor(param)
+  return binding ? toTypedInput(binding.boundValue) : fallback ? toTypedInput(fallback) : ''
+}
+
+/** Plain words for a typed value the engine would refuse. Null when it parses. */
+export function inputProblem(param: ClassParameter, typed: string): string | null {
+  if (toMeasuredInput(param, typed) !== 'invalid') return null
+  return param.kind === 'Flag' ? 'Choose yes or no.' : 'Enter a number.'
+}
+
+/**
+ * Setup parameters with no value: nothing bound and no class default.
+ * Scoring and results wait until these are bound
+ * (`scoreTaskRound.parameterUnbound` on the results pages).
+ */
+export function unboundParameters(competition: Competition): ClassParameter[] {
+  return setupParameters(competition).filter((p) => !bindingFor(competition, p.name) && !defaultFor(p))
+}
+
+/**
+ * Unbound parameters that freeze at draw acceptance: the draw cannot go
+ * ahead until these are bound, so the draw form is blocked while any remain.
+ */
+export function unboundSetupParameters(competition: Competition): ClassParameter[] {
+  return unboundParameters(competition).filter((p) => (p.boundAt ?? 'CompetitionSetup') === 'CompetitionSetup')
+}
+
+/**
+ * Unbound parameters that stay bindable after the draw: the draw can go
+ * ahead, but scoring and results wait until these are bound.
+ */
+export function unboundBeforeFlyingParameters(competition: Competition): ClassParameter[] {
+  return unboundParameters(competition).filter((p) => p.boundAt === 'BeforeFlying')
+}
+
 export function formatMeasured(value: MeasuredValue): string {
   if (value.kind === 'Flag') return value.flag ? 'Yes' : 'No'
   return value.number == null ? '' : String(value.number)

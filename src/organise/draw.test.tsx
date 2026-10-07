@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
 import { FakeEngine, TASK_CATALOGUE, type FakeClassPhase, type FakeCompetition, type FakePerson } from '../test/fakeEngine'
-import { describeGroupSizes, previewGroupSizes } from './draw'
+import { describeGroupSizes, previewGroupSizes, suggestEvenSize } from './draw'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
@@ -95,6 +95,21 @@ describe('making the draw', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "The class needs a value chosen before it can be drawn. Round 1 ('F5J'): parameter 'groupSize' has no value.",
     )
+  })
+
+  it('lets the draw go ahead with only before-flying values unbound, saying scoring waits', async () => {
+    const fake = engine({ parameters: [{ name: 'nlh', boundAt: 'BeforeFlying' }] })
+    renderApp({ respond: fake.respond, path: drawPath })
+
+    expect(await screen.findByText(/scoring and results wait until/)).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Values still needed' })).toBeNull()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rounds' }), '1')
+    const draw = screen.getByRole('button', { name: 'Draw' })
+    expect(draw).toBeEnabled()
+    await userEvent.click(draw)
+
+    expect(await screen.findByText('Waiting for your decision')).toBeInTheDocument()
+    expect(fake.commands).toEqual(['POST /draw-phase'])
   })
 })
 
@@ -205,6 +220,33 @@ describe('the draw on the setup page', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(drawPath))
   })
 
+  it('saves missing setup values with Save & Draw, then opens the draw', async () => {
+    const fake = engine({ parameters: [{ name: 'groupSize' }] })
+    const { router } = renderApp({ respond: fake.respond, path: '/competitions/c-1/organise' })
+
+    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    const saveAndDraw = screen.getByRole('button', { name: 'Save & Draw' })
+    expect(saveAndDraw).toBeDisabled()
+    await userEvent.type(within(group).getByRole('textbox', { name: 'Value' }), '6')
+    expect(saveAndDraw).toBeEnabled()
+    await userEvent.click(saveAndDraw)
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(drawPath))
+    expect(fake.calls.find((c) => c.path === '/bind-parameter')?.body).toMatchObject({
+      parameterName: 'groupSize',
+      value: { kind: 'Number', number: 6 },
+    })
+  })
+
+  it('opens the draw with nothing to save', async () => {
+    const fake = engine({ capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] } })
+    const { router } = renderApp({ respond: fake.respond, path: '/competitions/c-1/organise' })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Save & Draw' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(drawPath))
+    expect(fake.commands).toEqual([])
+  })
+
   it('is for organisers only', async () => {
     renderApp({
       respond: new FakeEngine(tama, { competitions: [{ id: 'c-1', name: 'Club day' }] }).respond,
@@ -303,6 +345,17 @@ describe('shaping the draw with a group size', () => {
     })
   })
 
+  it('suggests an even split when the size lands unevenly', async () => {
+    renderApp({ respond: engine().respond, path: drawPath })
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Fly in smaller groups' }))
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Rounds' }), '1')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Group size' }), '3')
+
+    expect(screen.getByText('1 group of 4 from 4 competitors.')).toBeInTheDocument()
+    expect(screen.getByText('2 would give 2 groups: 2 + 2.')).toBeInTheDocument()
+  })
+
   it('prefills a parameterised size from its binding', async () => {
     const paramPhase: FakeClassPhase = {
       tasks: [{ code: 'F5J', name: 'Thermal duration', group: { minPerGroup: { param: 'groupSize' } } }],
@@ -319,29 +372,41 @@ describe('shaping the draw with a group size', () => {
     expect(((await screen.findByRole('textbox', { name: 'Group size' })) as HTMLInputElement).value).toBe('4')
   })
 
-  it('prompts for the binding when a parameterised size is unbound', async () => {
+  it('blocks the draw while a setup value is unbound, naming it', async () => {
     const paramPhase: FakeClassPhase = {
       tasks: [{ code: 'F5J', name: 'Thermal duration', group: { minPerGroup: { param: 'groupSize' } } }],
       rounds: { kind: 'FixedSequence', maxRounds: 20 },
     }
-    renderApp({
-      respond: engine({ classPhase: paramPhase, parameters: [{ name: 'groupSize' }] }).respond,
-      path: drawPath,
-    })
+    const fake = engine({ classPhase: paramPhase, parameters: [{ name: 'groupSize' }] })
+    renderApp({ respond: fake.respond, path: drawPath })
+
     expect(await screen.findByText(/choose it under Class values first/)).toBeInTheDocument()
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Rounds' }), '1')
-    await userEvent.type(screen.getByRole('textbox', { name: 'Group size' }), '4')
-    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('The class needs a value chosen before it can be drawn.')
+    const banner = await screen.findByRole('group', { name: 'Values still needed' })
+    expect(banner).toHaveTextContent('Choose groupSize under Class values first')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rounds' }), '1')
+    const draw = screen.getByRole('button', { name: 'Draw' })
+    expect(draw).toBeDisabled()
+    await userEvent.click(draw)
+    expect(fake.commands).not.toContain('POST /draw-phase')
   })
 })
 
 describe('previewing group shapes', () => {
   it('spreads the remainder one-per-group across the first groups', () => {
     expect(previewGroupSizes(9, 4)).toEqual([5, 4])
+    expect(previewGroupSizes(11, 4)).toEqual([6, 5])
     expect(previewGroupSizes(12, 6)).toEqual([6, 6])
     expect(previewGroupSizes(4, 9)).toEqual([4])
     expect(describeGroupSizes([5, 4])).toBe('2 groups: 5 + 4')
     expect(describeGroupSizes([4])).toBe('1 group of 4')
+  })
+
+  it('suggests the nearest smaller size that lands no group bigger than asked', () => {
+    expect(suggestEvenSize(11, 4, 2)).toBe(3)
+    expect(suggestEvenSize(9, 4, 2)).toBe(3)
+    expect(suggestEvenSize(11, 5, 2)).toBe(3)
+    expect(suggestEvenSize(4, 3, 2)).toBe(2)
+    expect(suggestEvenSize(12, 6, 2)).toBeNull()
+    expect(suggestEvenSize(11, 5, 5)).toBeNull()
   })
 })

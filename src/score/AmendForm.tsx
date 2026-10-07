@@ -40,7 +40,7 @@ export function AmendForm({
           </Alert>
         )}
         <Button
-          variant="subtle"
+          variant="light"
           onClick={() => {
             setDone(undefined)
             update((d) => ({ ...d, amend: blankAmend(task) }))
@@ -158,7 +158,7 @@ export function AmendForm({
           <Button type="submit" loading={amend.isPending}>
             Correct it
           </Button>
-          <Button variant="subtle" color="gray" onClick={() => update((d) => ({ ...d, amend: undefined }))}>
+          <Button variant="default" onClick={() => update((d) => ({ ...d, amend: undefined }))}>
             Cancel
           </Button>
         </Stack>

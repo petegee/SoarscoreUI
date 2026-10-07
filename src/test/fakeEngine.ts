@@ -124,6 +124,8 @@ export interface FakeCompetition {
   parameterUnbound?: boolean
   /** A score read refused by design, such as `score.reflightRequiresRuling`. */
   scoreRefusal?: string
+  /** The engine's `detail` to send with `scoreRefusal`, naming the pilot, task-round or parameter. */
+  scoreRefusalDetail?: string
   /** What /competition-result gives. The test supplies the engine's numbers; the fake derives nothing. */
   standings?: { competitorId: string; score: number; placing: number | null; disqualified?: boolean }[]
   /** Ties waiting to be settled, for /competition-pending-tie-breaks; `directive` is its `$kind`. */
@@ -378,7 +380,7 @@ export class FakeEngine {
       case 'GET /competition-result':
         return this.withCompetition(query.CompetitionRef, (c) =>
           c.scoreRefusal
-            ? refuse(c.scoreRefusal, 400, 'Task-round 0.1.1 needs a reflight ruling.')
+            ? refuse(c.scoreRefusal, 400, c.scoreRefusalDetail ?? 'Task-round 0.1.1 needs a reflight ruling.')
             : json({
                 scores: (c.standings ?? []).map((s) => ({
                   competitorRef: { value: s.competitorId },
@@ -629,7 +631,7 @@ export class FakeEngine {
   private result(c: FakeCompetition, round: number, groupId: string | undefined): Response {
     const drawn = c.phase?.rounds[round - 1]
     if (!drawn) return refuse('scoreTaskRound.taskRoundNotFound', 404)
-    if (c.scoreRefusal) return refuse(c.scoreRefusal)
+    if (c.scoreRefusal) return refuse(c.scoreRefusal, 400, c.scoreRefusalDetail)
     const metrics = this.task(c, round).metrics ?? []
     const groups = drawn.groups
       .map((_, g) => `g-${round}-${g + 1}`)

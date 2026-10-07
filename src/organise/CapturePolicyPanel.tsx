@@ -1,43 +1,39 @@
 // Who may enter scores for the competition
-// (kanban/in-progress/competition-setup.md WI-4). Choosing is local; Save
-// sends one /configure-capture-policy (law 5).
+// (kanban/in-progress/competition-setup.md WI-4). Choosing is local; the
+// page's one Save sends one /configure-capture-policy (law 5).
 
 import { Alert, Badge, Button, Group, Radio, Stack, Text, Title } from '@mantine/core'
-import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { explainCommandFailure } from './explainCommand'
 import { PeopleSearch } from './PeopleSearch'
-import { useConfigureCapturePolicy, usePersonRecord } from './queries'
+import { usePersonRecord } from './queries'
 
 type Mode = Schema<'CapturePolicyMode'>
 type PersonId = Schema<'PersonId'>
 
-interface Listed {
+export interface Listed {
   id: PersonId
   /** Known when the person came from a search. Otherwise it is looked up. */
   name?: string
 }
 
 export function CapturePolicyPanel({
-  competitionId,
   competition,
   roster,
+  mode,
+  listed,
+  saveError,
+  onModeChange,
+  onListedChange,
 }: {
-  competitionId: string
   competition: Schema<'Competition'>
   roster: Schema<'CompetitionRosterView'>
+  mode: Mode
+  listed: Listed[]
+  saveError: unknown
+  onModeChange: (mode: Mode) => void
+  onListedChange: (listed: Listed[]) => void
 }) {
-  const saved = competition.capturePolicy ?? null
-  // Unset means organisers only. Scorers on their own phones need more, so
-  // the form starts on "anyone registered"; nothing is saved until Save.
-  const [mode, setMode] = useState<Mode>(saved?.mode ?? 'AnyRegisteredPerson')
-  const [listed, setListed] = useState<Listed[]>(() => (saved?.capturers ?? []).map((id) => ({ id })))
-  const configure = useConfigureCapturePolicy(competitionId)
-
-  const capturers = mode === 'AllowList' ? listed.map((person) => person.id) : []
-  const changed =
-    !saved || saved.mode !== mode || ids(saved.capturers).join() !== ids(capturers).join()
-
   // An allow-listed person is usually a competitor, whose name the roster has.
   const rosterName = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry.name]))
   const competitorName = new Map(
@@ -50,13 +46,7 @@ export function CapturePolicyPanel({
         Who can enter scores
       </Title>
 
-      {!saved && (
-        <Alert color="yellow" title="Not chosen yet">
-          Until you save a choice, only organisers can enter scores.
-        </Alert>
-      )}
-
-      <Radio.Group value={mode} onChange={(value) => setMode(value as Mode)} aria-label="Who can enter scores">
+      <Radio.Group value={mode} onChange={(value) => onModeChange(value as Mode)} aria-label="Who can enter scores">
         <Stack gap="sm">
           <Radio
             value="AnyRegisteredPerson"
@@ -69,32 +59,14 @@ export function CapturePolicyPanel({
       </Radio.Group>
 
       {mode === 'AllowList' && (
-        <AllowList
-          listed={listed}
-          onChange={setListed}
-          nameOf={(id) => competitorName.get(id.value ?? '')}
-        />
+        <AllowList listed={listed} onChange={onListedChange} nameOf={(id) => competitorName.get(id.value ?? '')} />
       )}
 
-      {configure.isError && (
+      {saveError !== undefined && saveError !== null && (
         <Alert color="red" title="Couldn't save">
-          {explainCommandFailure(configure.error)}
+          {explainCommandFailure(saveError)}
         </Alert>
       )}
-      <Group gap="sm">
-        <Button
-          disabled={!changed}
-          loading={configure.isPending}
-          onClick={() => configure.mutate({ mode, capturers })}
-        >
-          Save
-        </Button>
-        {configure.isSuccess && !changed && (
-          <Text size="sm" c="dimmed" role="status">
-            Saved.
-          </Text>
-        )}
-      </Group>
     </Stack>
   )
 }
@@ -125,7 +97,7 @@ function AllowList({
               </Text>
               <Button
                 size="compact-sm"
-                variant="subtle"
+                variant="light"
                 color="red"
                 onClick={() => onChange(listed.filter((other) => other.id.value !== person.id.value))}
               >
@@ -159,8 +131,4 @@ function AllowList({
 function LookedUpName({ personId }: { personId: string }) {
   const person = usePersonRecord(personId)
   return <>{person.data?.name ?? (person.isError ? 'Someone (unknown)' : '…')}</>
-}
-
-function ids(personIds: readonly PersonId[]): string[] {
-  return personIds.map((id) => id.value ?? '').sort()
 }

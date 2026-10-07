@@ -203,13 +203,12 @@ describe('who can enter scores', () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: setupPath })
 
-    expect(await screen.findByText('Not chosen yet')).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: /Anyone registered/ })).toBeChecked()
+    expect(screen.queryByText('Not chosen yet')).not.toBeInTheDocument()
+    expect(await screen.findByRole('radio', { name: /Anyone registered/ })).toBeChecked()
 
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Saved.')).toBeInTheDocument()
-    expect(screen.queryByText('Not chosen yet')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(fake.calls.find((c) => c.path === '/configure-capture-policy')?.body).toEqual({
       competitionRef: { value: 'c-1' },

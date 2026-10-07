@@ -112,7 +112,7 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
       )}
       <Group gap="xs">
         {!accepted && <Button onClick={() => setStep('accepting')}>Accept…</Button>}
-        <Button variant={accepted ? 'subtle' : 'default'} color="red" onClick={() => setStep('rejecting')}>
+        <Button variant={accepted ? 'light' : 'default'} color="red" onClick={() => setStep('rejecting')}>
           Reject…
         </Button>
       </Group>

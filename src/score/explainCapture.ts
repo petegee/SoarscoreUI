@@ -60,7 +60,7 @@ export function explainScoreReadFailure(error: unknown): string {
   if (isApiError(error, 'score.reflightRequiresRuling')) {
     return 'Scores here are waiting on a reflight ruling from the organiser.'
   }
-  if (isApiError(error) && error.code.startsWith('score.')) {
+  if (isApiError(error) && (error.code.startsWith('score.') || error.code.startsWith('scoreTaskRound.'))) {
     return `SoarScore can't score this task-round yet: an organiser needs to look at it. ${error.detail ?? ''}`.trim()
   }
   if (isApiError(error, 'network.unreachable')) {

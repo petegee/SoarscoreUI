@@ -61,3 +61,13 @@ The UI is the only way an organiser reaches it.
   `groupBelowClassMinimum`; F3J 12 pilots Y=4 → 3×4 with the SHOULD warning;
   omitted → previous behaviour (bare value, same shape).
 - Not done: a 375 px browser pass of the new controls.
+
+## Follow-up — even-split suggestion (2026-10-07)
+
+Owner report: 11 pilots at size 4 drew 6 + 5 ("two groups of 6") — correct per
+the floor rule, but surprising. The preview told the truth without helping.
+`draw.ts` gains `suggestEvenSize()`: the nearest smaller size landing no group
+bigger than requested (11 @4 → "3 would give 3 groups: 4 + 4 + 3"), silent
+where the request already lands evenly or a SHALL minimum forbids going lower.
+Shown under the preview via `ShapePreview` (`MakeDrawForm.tsx`); covered in
+`draw.test.tsx` (helper cases + the rendered line).

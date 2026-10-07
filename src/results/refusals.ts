@@ -45,12 +45,22 @@ const REFUSALS: Record<string, Omit<ScoreRefusal, 'detail'>> = {
       "A penalty that zeroes a score doesn't say which task-round it applies to. Results show again once the organiser has corrected it.",
     fix: 'Record the penalty again with its task-round.',
   },
+  'scoreTaskRound.parameterUnbound': {
+    title: 'Not set up yet',
+    waiting: 'The competition is not fully set up yet. Results show once the organiser has finished setting it up.',
+    fix: 'Bind a value for the missing parameter in Organise, then results show again.',
+  },
 }
 
 /** The refusal, when `error` is a score read refused by design. */
 export function scoreRefusal(error: unknown): ScoreRefusal | undefined {
-  if (!isApiError(error) || !error.code.startsWith('score.')) return undefined
-  const known = REFUSALS[error.code] ?? {
+  if (!isApiError(error)) return undefined
+  if (error.code in REFUSALS) {
+    const known = REFUSALS[error.code]
+    return { ...known, detail: error.detail }
+  }
+  if (!error.code.startsWith('score.') && !error.code.startsWith('scoreTaskRound.')) return undefined
+  const known = {
     title: 'Waiting on the organiser',
     waiting: "SoarScore can't work out these results until the organiser has looked at something.",
     fix: `SoarScore refused to score this (${error.code}).`,

@@ -129,7 +129,7 @@ export function CaptureForm({
         <Alert color="blue" role="group" title="Unsaved entry restored">
           <Stack gap="xs" align="flex-start">
             <Text size="sm">What you typed earlier on this phone hasn't been saved yet.</Text>
-            <Button size="xs" variant="subtle" onClick={discard}>
+            <Button size="xs" variant="light" onClick={discard}>
               Discard it
             </Button>
           </Stack>
@@ -237,7 +237,7 @@ function FlightCard({
             />
           )}
           {removable && (
-            <Button size="xs" variant="subtle" color="gray" onClick={onRemove}>
+            <Button size="xs" variant="light" color="gray" onClick={onRemove}>
               Remove
             </Button>
           )}

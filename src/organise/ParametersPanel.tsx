@@ -1,9 +1,8 @@
-// The class's setup parameters, bound by the organiser
-// (kanban/in-progress/class-parameters-and-instruments.md WI-2). One Save per
-// parameter sends one /bind-parameter (law 5).
+// The class's setup parameters as inputs, saved by the page's one Save
+// (kanban/in-progress/class-parameters-and-instruments.md WI-2). Each row
+// shows the saved binding or default; edits are drafts until saved.
 
-import { Alert, Button, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
-import { useState } from 'react'
+import { Alert, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { explainCommandFailure } from './explainCommand'
 import {
@@ -11,32 +10,61 @@ import {
   defaultFor,
   formatDefault,
   formatMeasured,
+  initialInput,
   isParameterFrozen,
   parameterLabel,
   perRoundParameters,
   setupParameters,
+  toTypedInput,
+  unboundBeforeFlyingParameters,
+  unboundSetupParameters,
   type ClassParameter,
-  type MeasuredValue,
 } from './parameters'
-import { useBindParameter } from './queries'
 
 export function ParametersPanel({
-  competitionId,
   competition,
-  personName,
+  drafts,
+  problems,
+  saveErrors,
+  onChange,
 }: {
-  competitionId: string
   competition: Schema<'Competition'>
-  personName: string | null
+  /** The typed draft per parameter, keyed by name. */
+  drafts: Record<string, string>
+  /** Validation problems per parameter, keyed by name. */
+  problems: Record<string, string | null>
+  /** What the last save was refused with, per parameter. */
+  saveErrors: Record<string, unknown>
+  onChange: (name: string, value: string) => void
 }) {
   const params = setupParameters(competition)
   const perRound = perRoundParameters(competition)
+  const setupMissing = unboundSetupParameters(competition)
+  const flyingMissing = unboundBeforeFlyingParameters(competition)
 
   return (
     <Stack gap="md">
       <Title order={2} size="h3">
         Class values
       </Title>
+      {(setupMissing.length > 0 || flyingMissing.length > 0) && (
+        <Alert color="yellow" title="Values still needed" role="group">
+          <Stack gap={4}>
+            {setupMissing.length > 0 && (
+              <Text size="sm">
+                Still to choose before the draw: {setupMissing.map((p) => p.name).join(', ')}. The draw can't
+                go ahead until every setup value has one.
+              </Text>
+            )}
+            {flyingMissing.length > 0 && (
+              <Text size="sm">
+                Can be chosen after the draw, but scoring and results wait until they are bound:{' '}
+                {flyingMissing.map((p) => p.name).join(', ')}.
+              </Text>
+            )}
+          </Stack>
+        </Alert>
+      )}
       {params.length === 0 && perRound.length === 0 && (
         <Text size="sm" c="dimmed">
           This class needs no values chosen.
@@ -45,10 +73,12 @@ export function ParametersPanel({
       {params.map((param) => (
         <ParameterRow
           key={param.name}
-          competitionId={competitionId}
           competition={competition}
           param={param}
-          personName={personName}
+          value={drafts[param.name] ?? initialInput(competition, param)}
+          problem={problems[param.name] ?? null}
+          saveError={saveErrors[param.name]}
+          onChange={(value) => onChange(param.name, value)}
         />
       ))}
       {perRound.length > 0 && (
@@ -62,52 +92,29 @@ export function ParametersPanel({
 }
 
 function ParameterRow({
-  competitionId,
   competition,
   param,
-  personName,
+  value,
+  problem,
+  saveError,
+  onChange,
 }: {
-  competitionId: string
   competition: Schema<'Competition'>
   param: ClassParameter
-  personName: string | null
+  value: string
+  problem: string | null
+  saveError: unknown
+  onChange: (value: string) => void
 }) {
   const binding = bindingFor(competition, param.name)
   const fallback = defaultFor(param)
   const frozen = isParameterFrozen(competition, param)
-  const bind = useBindParameter(competitionId)
-
-  const [typed, setTyped] = useState(() =>
-    binding ? toTyped(binding.boundValue) : fallback ? toTyped(fallback) : '',
-  )
-  const [by, setBy] = useState('')
-  const [problem, setProblem] = useState<string | null>(null)
 
   const current = binding
     ? `Bound: ${formatMeasured(binding.boundValue)} by ${binding.by}`
     : fallback
       ? `Class default: ${formatDefault(fallback)}`
       : 'Needs a value'
-  const changed = typed !== (binding ? toTyped(binding.boundValue) : (fallback ? toTyped(fallback) : ''))
-  const effectiveBy = (personName ?? by).trim()
-
-  const save = () => {
-    const value = toMeasured(param, typed)
-    if (value === 'invalid') {
-      setProblem(param.kind === 'Flag' ? 'Choose yes or no.' : 'Enter a number.')
-      return
-    }
-    if (value === undefined) {
-      setProblem('Enter a value: this parameter has no default to fall back to.')
-      return
-    }
-    if (!effectiveBy) {
-      setProblem('Give your name so the record shows who did this.')
-      return
-    }
-    setProblem(null)
-    bind.mutate({ parameterName: param.name, value, by: effectiveBy })
-  }
 
   return (
     <Stack gap="xs" role="group" aria-label={`Value ${param.name}`}>
@@ -123,36 +130,17 @@ function ParameterRow({
           The draw has been accepted, so this value can no longer be changed.
         </Text>
       ) : (
-        <>
-          <ParameterInput param={param} value={typed} onChange={setTyped} />
-          {personName ? (
-            <Text size="sm" c="dimmed">
-              Recorded as {personName}.
-            </Text>
-          ) : (
-            <TextInput label="Your name" value={by} onChange={(e) => setBy(e.currentTarget.value)} w={240} />
-          )}
-          {problem && (
-            <Text size="sm" c="red" role="alert">
-              {problem}
-            </Text>
-          )}
-          {bind.isError && (
-            <Alert color="red" role="alert" title="Couldn't save">
-              {explainCommandFailure(bind.error)}
-            </Alert>
-          )}
-          <Group gap="sm">
-            <Button size="xs" variant="light" disabled={!changed} loading={bind.isPending} onClick={save}>
-              Save
-            </Button>
-            {bind.isSuccess && !changed && (
-              <Text size="sm" c="dimmed" role="status">
-                Saved.
-              </Text>
-            )}
-          </Group>
-        </>
+        <ParameterInput param={param} value={value} onChange={onChange} />
+      )}
+      {problem && (
+        <Text size="sm" c="red" role="alert">
+          {problem}
+        </Text>
+      )}
+      {saveError !== undefined && (
+        <Alert color="red" role="alert" title="Couldn't save">
+          {explainCommandFailure(saveError)}
+        </Alert>
       )}
     </Stack>
   )
@@ -174,7 +162,7 @@ function ParameterInput({
         label="Value"
         value={value}
         onChange={(e) => onChange(e.currentTarget.value)}
-        data={[{ value: '', label: 'Choose' }, ...allowed.map((v) => ({ value: toTyped(v), label: formatMeasured(v) }))]}
+        data={[{ value: '', label: 'Choose' }, ...allowed.map((v) => ({ value: toTypedInput(v), label: formatMeasured(v) }))]}
         w={240}
       />
     )
@@ -207,20 +195,3 @@ function ParameterInput({
   )
 }
 
-function toTyped(value: MeasuredValue): string {
-  if (value.kind === 'Flag') return value.flag ? 'yes' : 'no'
-  return value.number == null ? '' : String(value.number)
-}
-
-function toMeasured(param: ClassParameter, typed: string): MeasuredValue | undefined | 'invalid' {
-  const kind = param.kind ?? 'Number'
-  if (typed === '') return undefined
-  if (kind === 'Flag') {
-    if (typed === 'yes') return { kind: 'Flag', flag: true }
-    if (typed === 'no') return { kind: 'Flag', flag: false }
-    return 'invalid'
-  }
-  const number = Number(typed.replace(',', '.'))
-  if (!Number.isFinite(number)) return 'invalid'
-  return { kind: 'Number', number }
-}

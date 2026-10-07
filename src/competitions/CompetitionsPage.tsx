@@ -1,19 +1,65 @@
 // Every competition, with a way into each area the person may use
-// (kanban/in-progress/app-shell-and-navigation.md WI-4).
+// (kanban/in-progress/app-shell-and-navigation.md WI-4), filtered and paged
+// in the client (kanban/in-progress/competitions-paging-and-filtering.md
+// WI-2) — the list query takes no criteria.
 
-import { Badge, Card, Group, Stack, Text, Title } from '@mantine/core'
-import { useId } from 'react'
+import {
+  Badge,
+  Button,
+  Card,
+  Fieldset,
+  Group,
+  Pagination,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core'
+import { useId, useMemo, useState } from 'react'
 import { usePerson } from '../session/person'
 import { AREA_LABEL, areasFor, isOrganiser, type Area, type CompetitionSummary } from '../shell/access'
 import { ButtonLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { formatDates, localToday, orderCompetitions, whenIs } from './dates'
+import { classOptions, filterCompetitions, filtersActive, NO_FILTERS, type CompetitionFilters } from './filters'
 import { AREA_PATH, stateLabel } from './labels'
 import { useCompetitions } from './useCompetitions'
+
+/** Cards per page: enough to scan, few enough to stay phone-length. */
+const PAGE_SIZE = 10
+
+const CONTROL_LABEL = {
+  first: 'First page',
+  previous: 'Previous page',
+  next: 'Next page',
+  last: 'Last page',
+} as const
 
 export function CompetitionsPage() {
   const person = usePerson()
   const competitions = useCompetitions()
+
+  const [filters, setFilters] = useState<CompetitionFilters>(NO_FILTERS)
+  const [page, setPage] = useState(1)
+
+  const ordered = useMemo(() => {
+    const visible = filterCompetitions(competitions.data ?? [], filters)
+    return orderCompetitions(visible)
+  }, [competitions.data, filters])
+
+  // Filtering can shrink the list under the page being read; the clamp keeps
+  // the page honest without an extra state.
+  const pageCount = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE))
+  const current = Math.min(page, pageCount)
+  const shown = ordered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
+
+  // Any change of criteria reopens the list at its first page.
+  function changeFilters(next: CompetitionFilters) {
+    setFilters(next)
+    setPage(1)
+  }
 
   return (
     <Stack gap="md">
@@ -30,16 +76,98 @@ export function CompetitionsPage() {
           {isOrganiser(person) && ' Creating one from Organise is on its way.'}
         </Text>
       ) : (
-        orderCompetitions(competitions.data).map((competition) => (
-          <CompetitionCard
-            key={competition.id.value}
-            competition={competition}
-            areas={areasFor(person, competition)}
-            today={whenIs(competition, localToday()) === 'today'}
+        <>
+          <FilterBar
+            filters={filters}
+            classes={classOptions(competitions.data)}
+            onChange={changeFilters}
           />
-        ))
+          {shown.length === 0 ? (
+            <Text c="dimmed">
+              No competitions match those filters.{' '}
+              <Button
+                variant="light"
+                size="compact-sm"
+                onClick={() => changeFilters(NO_FILTERS)}
+              >
+                Clear filters
+              </Button>
+            </Text>
+          ) : (
+            <>
+              {shown.map((competition) => (
+                <CompetitionCard
+                  key={competition.id.value}
+                  competition={competition}
+                  areas={areasFor(person, competition)}
+                  today={whenIs(competition, localToday()) === 'today'}
+                />
+              ))}
+              {pageCount > 1 && (
+                <Pagination
+                  total={pageCount}
+                  value={current}
+                  onChange={setPage}
+                  aria-label="Competitions pages"
+                  getItemProps={(item) => ({
+                    'aria-label': item === current ? `Page ${item}, current` : `Page ${item}`,
+                  })}
+                  getControlProps={(control) => ({ 'aria-label': CONTROL_LABEL[control] })}
+                />
+              )}
+            </>
+          )}
+        </>
       )}
     </Stack>
+  )
+}
+
+function FilterBar({
+  filters,
+  classes,
+  onChange,
+}: {
+  filters: CompetitionFilters
+  classes: string[]
+  onChange: (next: CompetitionFilters) => void
+}) {
+  const set = (part: Partial<CompetitionFilters>) => onChange({ ...filters, ...part })
+
+  return (
+    <Fieldset legend="Filter competitions" radius="md">
+      <SimpleGrid cols={{ base: 1, xs: 2, sm: 4 }} spacing="sm">
+        <TextInput
+          label="Location"
+          placeholder="Any location"
+          value={filters.location}
+          onChange={(event) => set({ location: event.currentTarget.value })}
+        />
+        <TextInput
+          label="From"
+          type="date"
+          value={filters.from}
+          onChange={(event) => set({ from: event.currentTarget.value })}
+        />
+        <TextInput
+          label="To"
+          type="date"
+          value={filters.to}
+          onChange={(event) => set({ to: event.currentTarget.value })}
+        />
+        <Select
+          label="Class"
+          data={[{ value: '', label: 'All classes' }, ...classes.map((name) => ({ value: name, label: name }))]}
+          value={filters.className}
+          onChange={(value) => set({ className: value ?? '' })}
+        />
+      </SimpleGrid>
+      {filtersActive(filters) && (
+        <Button variant="subtle" size="compact-sm" mt="sm" onClick={() => onChange(NO_FILTERS)}>
+          Clear filters
+        </Button>
+      )}
+    </Fieldset>
   )
 }
 

@@ -74,13 +74,13 @@ function mainNavigation() {
 }
 
 describe('navigation', () => {
-  it("gives an organiser every area of every competition, today's first, and Organise", async () => {
+  it("gives an organiser every area of every competition, newest first, and Organise", async () => {
     renderApp({ respond: engineFor(pete) })
 
     expect(await cards()).toEqual([
-      { name: 'Taupō Cup', areas: ['Score', 'Results', 'Organise'] },
-      { name: 'Rangitīkei Open', areas: ['Score', 'Results', 'Organise'] },
       { name: 'Waikato Champs', areas: ['Score', 'Results', 'Organise'] },
+      { name: 'Rangitīkei Open', areas: ['Score', 'Results', 'Organise'] },
+      { name: 'Taupō Cup', areas: ['Score', 'Results', 'Organise'] },
       { name: 'Canterbury Classic', areas: ['Score', 'Results', 'Organise'] },
     ])
     expect(mainNavigation().getByRole('link', { name: 'Organise' })).toBeInTheDocument()
@@ -90,9 +90,9 @@ describe('navigation', () => {
     renderApp({ respond: engineFor(tama) })
 
     expect(await cards()).toEqual([
-      { name: 'Taupō Cup', areas: ['Results'] },
-      { name: 'Rangitīkei Open', areas: ['Score', 'Results'] },
       { name: 'Waikato Champs', areas: ['Score', 'Results'] },
+      { name: 'Rangitīkei Open', areas: ['Score', 'Results'] },
+      { name: 'Taupō Cup', areas: ['Results'] },
       { name: 'Canterbury Classic', areas: ['Results'] },
     ])
     expect(mainNavigation().queryByRole('link', { name: 'Organise' })).not.toBeInTheDocument()

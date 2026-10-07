@@ -30,22 +30,19 @@ describe('competition dates', () => {
     expect(whenIs(competition('d', '2026-09-30', '2026-10-02'), today)).toBe('past')
   })
 
-  it("orders today's first, then upcoming soonest first, then past latest first", () => {
-    const ordered = orderCompetitions(
-      [
-        competition('past-early', '2026-08-01'),
-        competition('upcoming-late', '2026-12-01'),
-        competition('today', '2026-10-03'),
-        competition('past-late', '2026-09-20'),
-        competition('upcoming-soon', '2026-10-10'),
-      ],
-      today,
-    )
+  it('orders chronologically by start date, newest first', () => {
+    const ordered = orderCompetitions([
+      competition('past-early', '2026-08-01'),
+      competition('upcoming-late', '2026-12-01'),
+      competition('today', '2026-10-03'),
+      competition('past-late', '2026-09-20'),
+      competition('upcoming-soon', '2026-10-10'),
+    ])
 
     expect(ordered.map((c) => c.name)).toEqual([
-      'today',
-      'upcoming-soon',
       'upcoming-late',
+      'upcoming-soon',
+      'today',
       'past-late',
       'past-early',
     ])

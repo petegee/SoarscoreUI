@@ -30,7 +30,7 @@ export function CompetitionsPage() {
           {isOrganiser(person) && ' Creating one from Organise is on its way.'}
         </Text>
       ) : (
-        orderCompetitions(competitions.data, localToday()).map((competition) => (
+        orderCompetitions(competitions.data).map((competition) => (
           <CompetitionCard
             key={competition.id.value}
             competition={competition}

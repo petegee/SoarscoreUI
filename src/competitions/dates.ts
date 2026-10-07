@@ -19,21 +19,18 @@ export function whenIs(competition: CompetitionSummary, today: string): When {
 }
 
 /**
- * Today's competitions first, then upcoming ones soonest first, then past ones
- * latest first. Most people want today's, so it leads (docs/architecture.md
- * §4, scorer flow). Nothing is hidden.
+ * Chronologically by start date, newest first; ties break by end date, then
+ * name. Nothing is hidden or grouped.
  */
 export function orderCompetitions(
   competitions: readonly CompetitionSummary[],
-  today: string,
 ): CompetitionSummary[] {
-  const rank: Record<When, number> = { today: 0, upcoming: 1, past: 2 }
   return [...competitions].sort((a, b) => {
-    const byWhen = rank[whenIs(a, today)] - rank[whenIs(b, today)]
-    if (byWhen !== 0) return byWhen
-    return whenIs(a, today) === 'past'
-      ? b.endDate.localeCompare(a.endDate)
-      : a.startDate.localeCompare(b.startDate)
+    const byStart = b.startDate.localeCompare(a.startDate)
+    if (byStart !== 0) return byStart
+    const byEnd = b.endDate.localeCompare(a.endDate)
+    if (byEnd !== 0) return byEnd
+    return a.name.localeCompare(b.name)
   })
 }
 

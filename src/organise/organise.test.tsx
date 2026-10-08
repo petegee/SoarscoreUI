@@ -83,11 +83,11 @@ describe('creating a competition', () => {
 })
 
 describe("the competition's field", () => {
-  it('lists who is entered, with numbers and names', async () => {
+  it('lists who is entered', async () => {
     renderApp({ respond: engine().respond, path: setupPath })
 
     await screen.findByRole('list', { name: 'Competitors' })
-    expect(competitorList().getByRole('listitem', { name: 'Tama' })).toHaveTextContent('#1 Tama')
+    expect(competitorList().getByRole('listitem', { name: 'Tama' })).toHaveTextContent('Tama')
     expect(screen.getByText('1 entered')).toBeInTheDocument()
   })
 
@@ -99,7 +99,7 @@ describe("the competition's field", () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Enter Aroha Ngata' }))
 
     expect(await competitorList().findByRole('listitem', { name: 'Aroha Ngata' })).toHaveTextContent(
-      '#2 Aroha Ngata',
+      'Aroha Ngata',
     )
     expect(await screen.findByText('Already entered.')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'People found' })).not.toBeInTheDocument()
@@ -118,7 +118,7 @@ describe("the competition's field", () => {
     await userEvent.click(found.getByText('Aroha Ngata').closest('button')!)
 
     expect(await competitorList().findByRole('listitem', { name: 'Aroha Ngata' })).toHaveTextContent(
-      '#2 Aroha Ngata',
+      'Aroha Ngata',
     )
     expect(await screen.findByText('Already entered.')).toBeInTheDocument()
     expect(fake.calls.find((c) => c.path === '/register-competitor')?.body).toEqual({
@@ -216,6 +216,34 @@ describe('who can enter scores', () => {
     })
   })
 
+  it('saves the competitor modes with an empty capturer list', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'Only competitors in this competition' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByText('Saved.')
+    expect(fake.calls.find((c) => c.path === '/configure-capture-policy')?.body).toEqual({
+      competitionRef: { value: 'c-1' },
+      policy: { mode: 'CompetitorsOnly', capturers: [] },
+    })
+  })
+
+  it('saves own-entry-only with an empty capturer list', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'Pilots enter only their own scores' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByText('Saved.')
+    expect(fake.calls.find((c) => c.path === '/configure-capture-policy')?.body).toEqual({
+      competitionRef: { value: 'c-1' },
+      policy: { mode: 'OwnEntryOnly', capturers: [] },
+    })
+  })
+
   it('saves an allow-list of the people chosen', async () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: setupPath })
@@ -267,6 +295,34 @@ describe('who can enter scores', () => {
     const listed = within(await screen.findByRole('list', { name: 'People who can enter scores' }))
     expect(listed.getByText('Tama')).toBeInTheDocument()
     expect(await listed.findByText('Vera Volunteer')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  it('locks who can enter scores once the draw is accepted', async () => {
+    renderApp({
+      respond: engine({
+        competitions: [
+          {
+            id: 'c-1',
+            name: 'Club day',
+            drawAccepted: true,
+            capturePolicy: { mode: 'AllowList', capturers: [{ value: 'p-tama' }, { value: 'p-vera' }] },
+            competitors: [{ id: 'k-tama', personId: 'p-tama', number: 1, withdrawnAt: null }],
+          },
+        ],
+      }).respond,
+      path: setupPath,
+    })
+
+    const listed = within(await screen.findByRole('list', { name: 'People who can enter scores' }))
+    expect(listed.getByText('Tama')).toBeInTheDocument()
+    expect(await listed.findByText('Vera Volunteer')).toBeInTheDocument()
+    expect(screen.getByText(/who can enter scores can no longer be changed/)).toBeInTheDocument()
+    const allowList = screen.getByRole('radio', { name: 'Only the people I list' })
+    expect(allowList).toBeChecked()
+    expect(allowList).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Anyone registered' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save & Draw' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 })

@@ -5,9 +5,10 @@
 // recording view are shared with the other areas through the query cache.
 
 import { useMediaQuery } from '@mantine/hooks'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEngine } from '../api/engine'
 import { isApiError } from '../api/errors'
+import { scoreKeys } from '../score/queries'
 import type { TaskRoundRef } from '../score/capture'
 
 /** Phones and laptops: within the 15–30 s the architecture allows (docs/architecture.md §7). */
@@ -85,5 +86,96 @@ export function useTaskRoundResult(r: TaskRoundRef, poll: number) {
       }),
     refetchInterval: poll,
     retry: retryUnlessRefused,
+  })
+}
+
+/** Every group's results in several task-rounds at once, for the detailed view: read once, never polled. */
+export function useTaskRoundResults(refs: TaskRoundRef[], poll?: number) {
+  const engine = useEngine()
+  return useQueries({
+    queries: refs.map((r) => ({
+      queryKey: resultKeys.taskRound(r),
+      queryFn: () =>
+        engine.query('/task-round-result', {
+          CompetitionRef: r.competitionId,
+          PhaseOrdinal: r.phaseOrdinal,
+          RoundOrdinal: r.roundOrdinal,
+          TaskRoundOrdinal: r.taskRoundOrdinal,
+        }),
+      refetchInterval: poll,
+      retry: retryUnlessRefused,
+    })),
+  })
+}
+
+/** The entries opened in several task-rounds at once, for the detailed view's recorded values: read once. */
+export function useRoundEntries(refs: TaskRoundRef[], poll?: number) {
+  const engine = useEngine()
+  return useQueries({
+    queries: refs.map((r) => ({
+      queryKey: scoreKeys.entries(r),
+      queryFn: () =>
+        engine.query('/entries', {
+          CompetitionRef: r.competitionId,
+          PhaseOrdinal: r.phaseOrdinal,
+          RoundOrdinal: r.roundOrdinal,
+          TaskRoundOrdinal: r.taskRoundOrdinal,
+        }),
+      refetchInterval: poll,
+      retry: retryUnlessRefused,
+    })),
+  })
+}
+
+/** The competition's event log with payloads, once: the detailed view reads penalties off it. */
+export function useEventLog(competitionId: string) {
+  const engine = useEngine()
+  return useQuery({
+    queryKey: ['competition-event-log', competitionId],
+    queryFn: () => engine.query('/competition-event-log', { Id: competitionId, IncludePayload: true }),
+    retry: retryUnlessRefused,
+  })
+}
+
+// Declaring the final results (the organiser's act on the Results page).
+// Finalisations live on /competition, so re-reading the competition,
+// the list (its summary state follows finalisation) and the standings
+// settles the screen (law 7).
+export function useFinaliseCompetition(competitionId: string) {
+  const engine = useEngine()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (by: string) =>
+      engine.command('/finalise-competition', { competitionRef: { value: competitionId }, by }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['competition', competitionId] }),
+        queryClient.invalidateQueries({ queryKey: ['competitions'] }),
+        queryClient.invalidateQueries({ queryKey: resultKeys.standings(competitionId) }),
+        queryClient.invalidateQueries({ queryKey: resultKeys.teams(competitionId) }),
+      ]),
+  })
+}
+
+// Completing one task-round (the organiser's act on a task-round's results
+// page, and the bulk step behind "Complete all rounds"). The round's state
+// lives on /competition, so re-reading it settles every badge (law 7).
+export function useCompleteTaskRound(competitionId: string) {
+  const engine = useEngine()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (target: TaskRoundRef) =>
+      engine.command('/complete-task-round', {
+        competitionRef: { value: competitionId },
+        phaseOrdinal: target.phaseOrdinal,
+        roundOrdinal: target.roundOrdinal,
+        taskRoundOrdinal: target.taskRoundOrdinal,
+      }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['competition', competitionId] }),
+        queryClient.invalidateQueries({ queryKey: resultKeys.standings(competitionId) }),
+        queryClient.invalidateQueries({ queryKey: resultKeys.teams(competitionId) }),
+      ]),
   })
 }

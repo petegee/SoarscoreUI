@@ -25,8 +25,9 @@ import { ButtonLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { formatDates, localToday, orderCompetitions, whenIs } from './dates'
 import { classOptions, filterCompetitions, filtersActive, NO_FILTERS, type CompetitionFilters } from './filters'
-import { AREA_PATH, stateLabel } from './labels'
+import { AREA_PATH, classFilterLabel, competitionClassLabel, stateLabel } from './labels'
 import { useCompetitions } from './useCompetitions'
+import { useClassDefinitions } from '../organise/queries'
 
 /** Cards per page: enough to scan, few enough to stay phone-length. */
 const PAGE_SIZE = 10
@@ -41,6 +42,7 @@ const CONTROL_LABEL = {
 export function CompetitionsPage() {
   const person = usePerson()
   const competitions = useCompetitions()
+  const classes = useClassDefinitions({ enabled: (competitions.data?.length ?? 0) > 0 })
 
   const [filters, setFilters] = useState<CompetitionFilters>(NO_FILTERS)
   const [page, setPage] = useState(1)
@@ -82,6 +84,7 @@ export function CompetitionsPage() {
           <FilterBar
             filters={filters}
             classes={classOptions(competitions.data)}
+            classDefinitions={classes.data}
             onChange={changeFilters}
           />
           {shown.length === 0 ? (
@@ -101,6 +104,7 @@ export function CompetitionsPage() {
                 <CompetitionCard
                   key={competition.id.value}
                   competition={competition}
+                  classText={competitionClassLabel(competition, classes.data)}
                   areas={areasFor(person, competition)}
                   today={whenIs(competition, localToday()) === 'today'}
                 />
@@ -128,10 +132,12 @@ export function CompetitionsPage() {
 function FilterBar({
   filters,
   classes,
+  classDefinitions,
   onChange,
 }: {
   filters: CompetitionFilters
   classes: string[]
+  classDefinitions?: readonly { name: string; faiDesignation: string | null }[]
   onChange: (next: CompetitionFilters) => void
 }) {
   const set = (part: Partial<CompetitionFilters>) => onChange({ ...filters, ...part })
@@ -159,7 +165,10 @@ function FilterBar({
         />
         <Select
           label="Class"
-          data={[{ value: '', label: 'All classes' }, ...classes.map((name) => ({ value: name, label: name }))]}
+          data={[
+            { value: '', label: 'All classes' },
+            ...classes.map((name) => ({ value: name, label: classFilterLabel(name, classDefinitions) })),
+          ]}
           value={filters.className}
           onChange={(value) => set({ className: value ?? '' })}
         />
@@ -182,10 +191,12 @@ function FilterBar({
 
 function CompetitionCard({
   competition,
+  classText,
   areas,
   today,
 }: {
   competition: CompetitionSummary
+  classText: string
   areas: Area[]
   today: boolean
 }) {
@@ -207,7 +218,7 @@ function CompetitionCard({
           </Group>
         </Group>
         <Text size="sm" c="dimmed">
-          {competition.className} · {competition.location}
+          {classText} · {competition.location}
         </Text>
         <Text size="sm">{formatDates(competition.startDate, competition.endDate)}</Text>
         <Group gap="xs" mt={6}>

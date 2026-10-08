@@ -106,7 +106,8 @@ Engine policy facts behind this table (`SoarScore2/src/Soarscore.Application/Aut
   number, with no contact details. It is how scorers and viewers turn
   `competitorRef`s into names.
 - **No configured capture policy means organisers only.** Scorers on their own
-  phones need `AnyRegisteredPerson` or an `AllowList` set on the competition.
+  phones need `AnyRegisteredPerson`, `CompetitorsOnly`, `OwnEntryOnly` or an
+  `AllowList` set on the competition.
 
 ### Scorer flow
 

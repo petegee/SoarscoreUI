@@ -5,9 +5,11 @@
 import { Alert, Badge, Group, Loader, NavLink, Stack, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useCompetitionRecord } from '../organise/queries'
+import { usePerson } from '../session/person'
+import { competitorEntry, isOrganiser } from '../shell/access'
 import { NavLinkLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
-import { drawAccepted, drawnTaskRounds, isClosed, taskRoundLabel } from './capture'
+import { drawAccepted, drawnTaskRounds, groupOf, isClosed, taskRoundLabel } from './capture'
 import { useRecordings } from './queries'
 import { ScoreGate } from './ScoreGate'
 import { notRecordedCount, pilotStatus } from './status'
@@ -24,11 +26,17 @@ export function ScoreHome() {
 }
 
 function TaskRounds({ competitionId }: { competitionId: string }) {
+  const person = usePerson()
   const record = useCompetitionRecord(competitionId)
   const competition = record.data?.competition
   const drawn = competition ? drawnTaskRounds(competition) : []
   const accepted = competition ? competition.phases.some((phase) => phase.draw.status === 'accepted') : false
   const recordings = useRecordings(accepted ? drawn.map((d) => d.ref) : [], POLL_MS)
+  // Own-entry shortcut: a pilot's round list links straight to their own
+  // page in each round — the intermediate pilot choice would offer only
+  // themselves. Organisers keep the round pages with everyone on them.
+  const selfOnly = !!competition && competition.capturePolicy?.mode === 'OwnEntryOnly' && !isOrganiser(person)
+  const ownId = selfOnly ? competitorEntry(person, competition!)?.id.value : undefined
 
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
   if (!competition) return <PageLoader label="Loading the rounds…" />
@@ -56,16 +64,32 @@ function TaskRounds({ competitionId }: { competitionId: string }) {
             return <NavLink key={label} label={label} description="Draw waiting to be accepted" disabled />
           }
           const recording = recordings[index]
+          const ownRef =
+            selfOnly && ownId && groupOf(d.taskRound, ownId) !== undefined
+              ? {
+                  to: '/competitions/$competitionId/score/$phase/$round/$taskRound/$competitorId' as const,
+                  params: {
+                    competitionId,
+                    phase: String(d.ref.phaseOrdinal),
+                    round: String(d.ref.roundOrdinal),
+                    taskRound: String(d.ref.taskRoundOrdinal),
+                    competitorId: ownId,
+                  },
+                }
+              : {
+                  to: '/competitions/$competitionId/score/$phase/$round/$taskRound' as const,
+                  params: {
+                    competitionId,
+                    phase: String(d.ref.phaseOrdinal),
+                    round: String(d.ref.roundOrdinal),
+                    taskRound: String(d.ref.taskRoundOrdinal),
+                  },
+                }
           return (
             <NavLinkLink
               key={label}
-              to="/competitions/$competitionId/score/$phase/$round/$taskRound"
-              params={{
-                competitionId,
-                phase: String(d.ref.phaseOrdinal),
-                round: String(d.ref.roundOrdinal),
-                taskRound: String(d.ref.taskRoundOrdinal),
-              }}
+              to={ownRef.to}
+              params={ownRef.params}
               label={label}
               description={
                 recording?.data ? (

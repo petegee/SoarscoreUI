@@ -10,13 +10,15 @@ import { ButtonLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { formatDates } from './dates'
-import { AREA_PATH } from './labels'
+import { AREA_PATH, competitionClassLabel } from './labels'
 import { useCompetition } from './useCompetitions'
+import { useClassDefinitions } from '../organise/queries'
 
 export function CompetitionLayout() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId' })
   const person = usePerson()
   const { competition, isPending, isError, error, refetch } = useCompetition(competitionId)
+  const classes = useClassDefinitions({ enabled: competition !== undefined })
 
   if (isPending) return <PageLoader label="Loading the competition…" />
   if (isError) return <LoadFailed error={error} onRetry={() => void refetch()} />
@@ -29,7 +31,7 @@ export function CompetitionLayout() {
           {competition.name}
         </Title>
         <Text size="sm" c="dimmed">
-          {competition.className} · {competition.location} ·{' '}
+          {competitionClassLabel(competition, classes.data)} · {competition.location} ·{' '}
           {formatDates(competition.startDate, competition.endDate)}
         </Text>
       </Stack>

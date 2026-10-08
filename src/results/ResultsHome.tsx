@@ -8,10 +8,13 @@ import { useParams } from '@tanstack/react-router'
 import { useCompetitionRecord, useRoster } from '../organise/queries'
 import { drawAccepted, drawnTaskRounds, isClosed, taskRoundLabel } from '../score/capture'
 import { useRecordings } from '../score/queries'
+import { usePerson } from '../session/person'
+import { isOrganiser } from '../shell/access'
 import { formatScore } from '../shell/formatScore'
-import { NavLinkLink } from '../shell/links'
+import { ButtonLink, NavLinkLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { BIG_SCREEN_POLL_MS, usePendingTieBreaks, usePollInterval, useStandings, useTeamStandings } from './queries'
+import { FinaliseCompetition } from './FinaliseCompetition'
 import { RefusalNotice } from './RefusalNotice'
 import { scoreRefusal } from './refusals'
 import { declaredText, latestFinalisation, settledBy, standingRows, teamRows, type StandingRow } from './standings'
@@ -32,17 +35,31 @@ export function ResultsHome() {
 }
 
 function Standings({ competitionId, poll }: { competitionId: string; poll: number }) {
+  const person = usePerson()
   const standings = useStandings(competitionId, poll)
   const ties = usePendingTieBreaks(competitionId, poll)
   const roster = useRoster(competitionId)
   const record = useCompetitionRecord(competitionId)
   const refusal = scoreRefusal(standings.error)
   const big = poll === BIG_SCREEN_POLL_MS
+  const finalisation = latestFinalisation(record.data?.competition.finalisations)
 
   const heading = (
-    <Title order={2} size="h3">
-      Standings
-    </Title>
+    <Group justify="space-between" align="center">
+      <Title order={2} size="h3">
+        Standings
+      </Title>
+      {finalisation && (standings.data?.scores.length ?? 0) > 0 && (
+        <ButtonLink
+          to="/competitions/$competitionId/results/detailed"
+          params={{ competitionId }}
+          variant="default"
+          size="xs"
+        >
+          Detailed view
+        </ButtonLink>
+      )}
+    </Group>
   )
   if (refusal) {
     return (
@@ -59,7 +76,6 @@ function Standings({ competitionId, poll }: { competitionId: string; poll: numbe
   }
   if (!roster.data) return <PageLoader label="Loading the standings…" />
 
-  const finalisation = latestFinalisation(record.data?.competition.finalisations)
   const rows = standingRows(standings.data.scores, roster.data.entries, ties.data?.ties ?? [], finalisation)
   const changed = rows.filter((row) => row.declared).length
 
@@ -78,6 +94,9 @@ function Standings({ competitionId, poll }: { competitionId: string; poll: numbe
           </Badge>
           <Text size="sm">As recorded so far. Places change as scores come in.</Text>
         </Group>
+      )}
+      {!finalisation && isOrganiser(person) && (
+        <FinaliseCompetition competitionId={competitionId} personName={person.name ?? null} />
       )}
       <Text size="xs" c="dimmed" aria-live="polite">
         {standings.isError

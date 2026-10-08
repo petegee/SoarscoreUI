@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderApp } from '../test/app'
-import { FakeEngine, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
+import { FakeEngine, DURATION_METRICS, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
@@ -58,10 +59,10 @@ describe('the standings', () => {
     renderApp({ respond: engine().respond, path: results })
 
     expect(await standingsRows()).toEqual([
-      ['1', '#3 Kiri', '1979.19'],
-      ['=2', '#1 Tama', '1000'],
-      ['=2', '#2 Aroha', '1000'],
-      ['', '#4 Mere', 'No result yet'],
+      ['1', 'Kiri', '1979.19'],
+      ['=2', 'Tama', '1000'],
+      ['=2', 'Aroha', '1000'],
+      ['', 'Mere', 'No result yet'],
     ])
     expect(screen.getByText('Provisional')).toBeInTheDocument()
     expect(screen.getByText(/^Updated /)).toBeInTheDocument()
@@ -78,10 +79,10 @@ describe('the standings', () => {
     renderApp({ respond: fake.respond, path: results })
 
     expect(await standingsRows()).toEqual([
-      ['1', '#3 Kiri', '1979.19'],
-      ['DSQ', '#1 TamaDisqualified', '1500'],
-      ['', '#2 Aroha', 'No result yet'],
-      ['', '#4 Mere', 'Withdrawn'],
+      ['1', 'Kiri', '1979.19'],
+      ['DSQ', 'TamaDisqualified', '1500'],
+      ['', 'Aroha', 'No result yet'],
+      ['', 'Mere', 'Withdrawn'],
     ])
   })
 
@@ -97,9 +98,9 @@ describe('the standings', () => {
     renderApp({ respond: fake.respond, path: results })
 
     const rows = await standingsRows()
-    expect(rows[1][1]).toBe('#1 TamaTie for =2, to be settled by a fly-off')
-    expect(rows[2][1]).toBe('#2 ArohaTie for =2, to be settled by a fly-off')
-    expect(rows[0][1]).toBe('#3 Kiri')
+    expect(rows[1][1]).toBe('TamaTie for =2, to be settled by a fly-off')
+    expect(rows[2][1]).toBe('ArohaTie for =2, to be settled by a fly-off')
+    expect(rows[0][1]).toBe('Kiri')
   })
 
   it('re-reads every 20 s on a phone or laptop', async () => {
@@ -229,7 +230,7 @@ describe('after finalisation', () => {
     expect(await screen.findByText(/^Finalised .* by Pete\.$/)).toBeInTheDocument()
     expect(screen.queryByText('Provisional')).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Changed since finalisation' })).not.toBeInTheDocument()
-    expect((await standingsRows())[0]).toEqual(['1', '#3 Kiri', '1979.19'])
+    expect((await standingsRows())[0]).toEqual(['1', 'Kiri', '1979.19'])
   })
 
   it('shows what was declared beside each result that has changed since, without reconciling', async () => {
@@ -248,11 +249,102 @@ describe('after finalisation', () => {
       "3 pilots' results differ from what was declared.",
     )
     expect(await standingsRows()).toEqual([
-      ['1', '#3 KiriDeclared 2 with 1979.19', '1979.19'],
-      ['=2', '#1 TamaDeclared 1 with 1980', '1000'],
-      ['=2', '#2 ArohaDeclared 3 with 1000', '1000'],
-      ['', '#4 Mere', 'No result yet'],
+      ['1', 'KiriDeclared 2 with 1979.19', '1979.19'],
+      ['=2', 'TamaDeclared 1 with 1980', '1000'],
+      ['=2', 'ArohaDeclared 3 with 1000', '1000'],
+      ['', 'Mere', 'No result yet'],
     ])
+  })
+})
+
+describe('finalising', () => {
+  it('offers an organiser the finalise step while provisional, and declares with their name', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: results })
+
+    await standingsRows()
+    await userEvent.click(await screen.findByRole('button', { name: 'Finalise…' }))
+    expect(await screen.findByRole('group', { name: 'Finalise this competition?' })).toBeInTheDocument()
+    expect(fake.commands).toEqual([])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, finalise' }))
+
+    expect(fake.calls.find((c) => c.path === '/finalise-competition')?.body).toEqual({
+      competitionRef: { value: 'c-1' },
+      by: 'Pete',
+    })
+    expect(await screen.findByText(/^Finalised .* by Pete\.$/)).toBeInTheDocument()
+  })
+
+  it('shows no finalise step to a viewer', async () => {
+    renderApp({ respond: engine({}, tama).respond, path: results })
+    await standingsRows()
+    expect(screen.getByText('Provisional')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Finalise…' })).not.toBeInTheDocument()
+  })
+
+  it('shows no finalise step once finalised', async () => {
+    const declared = (competitorId: string, aggregate: number, placing: number) => ({
+      competitorRef: { value: competitorId },
+      aggregate,
+      placing,
+      promoted: false,
+    })
+    const finalised = engine({
+      finalisations: [
+        {
+          scope: 'Competition',
+          revision: 1,
+          by: 'Pete',
+          at: '2026-10-04T05:00:00Z',
+          declaredResults: [
+            declared('k-kiri', 1979.1873141724479, 1),
+            declared('k-tama', 1000, 2),
+            declared('k-aroha', 1000, 2),
+          ],
+        },
+      ],
+    })
+    renderApp({ respond: finalised.respond, path: results })
+    expect(await screen.findByText(/^Finalised .* by Pete\.$/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Finalise…' })).not.toBeInTheDocument()
+  })
+
+  it('explains when not enough has been flown to declare', async () => {
+    const fake = engine({ finaliseRefusal: 'finalise.notEnoughRounds' })
+    renderApp({ respond: fake.respond, path: results })
+
+    await standingsRows()
+    await userEvent.click(await screen.findByRole('button', { name: 'Finalise…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, finalise' }))
+
+    expect(await screen.findByText(/Rounds have not all been marked Complete/)).toBeInTheDocument()
+    expect(screen.queryByText(/^Finalised /)).not.toBeInTheDocument()
+  })
+
+  it('completes every open round and then declares, from beside Yes, finalise', async () => {
+    const fake = engine({ finaliseRequiresComplete: true })
+    renderApp({ respond: fake.respond, path: results })
+
+    await standingsRows()
+    await userEvent.click(await screen.findByRole('button', { name: 'Finalise…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, finalise' }))
+
+    const completeAll = await screen.findByRole('button', { name: 'Complete all rounds' })
+    await userEvent.click(completeAll)
+
+    expect(await screen.findByText(/^Finalised .* by Pete\.$/)).toBeInTheDocument()
+    expect(fake.commands).toEqual([
+      'POST /finalise-competition',
+      'POST /complete-task-round',
+      'POST /finalise-competition',
+    ])
+    expect(fake.calls.find((c) => c.path === '/complete-task-round')?.body).toEqual({
+      competitionRef: { value: 'c-1' },
+      phaseOrdinal: 0,
+      roundOrdinal: 1,
+      taskRoundOrdinal: 1,
+    })
   })
 })
 
@@ -300,8 +392,8 @@ describe('team standings', () => {
       .slice(1)
       .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))
     expect(rows).toEqual([
-      ['1', 'KeaCounting: #3 Kiri, #1 Tama', '2979.19'],
-      ['2', 'HawksCounting: #2 Aroha', '1000'],
+      ['1', 'KeaCounting: Kiri, Tama', '2979.19'],
+      ['2', 'HawksCounting: Aroha', '1000'],
     ])
   })
 
@@ -333,10 +425,10 @@ describe('how much is recorded', () => {
     renderApp({ respond: fake.respond, path: results })
 
     const nav = within(await screen.findByRole('navigation', { name: 'Rounds' }))
-    const r1 = nav.getByRole('link', { name: /Round 1 · Thermal duration/ })
+    const r1 = nav.getByRole('link', { name: /Round 1 · Task F5J - Thermal duration/ })
     await waitFor(() => expect(r1).toHaveTextContent('3 of 4 not recorded yet'))
     expect(r1).toHaveAttribute('href', round1)
-    expect(nav.getByRole('link', { name: /Round 2 · Thermal duration/ })).toHaveTextContent('Complete')
+    expect(nav.getByRole('link', { name: /Round 2 · Task F5J - Thermal duration/ })).toHaveTextContent('Complete')
   })
 
   it('says the draw is waiting to be accepted, without reading what is recorded', async () => {
@@ -344,6 +436,254 @@ describe('how much is recorded', () => {
     renderApp({ respond: fake.respond, path: results })
     expect(await screen.findAllByText('Draw waiting to be accepted')).toHaveLength(2)
     expect(fake.calls.some((c) => c.path === '/task-round-recording')).toBe(false)
+  })
+})
+
+describe('detailed view', () => {
+  const finalisation = (declared: { competitorId: string; aggregate: number; placing: number }[]) => ({
+    scope: 'Competition',
+    revision: 1,
+    by: 'Pete',
+    at: '2026-10-04T05:00:00Z',
+    declaredResults: declared.map((d) => ({
+      competitorRef: { value: d.competitorId },
+      aggregate: d.aggregate,
+      placing: d.placing,
+      promoted: false,
+    })),
+  })
+
+  function finalisedWithEntries() {
+    const fake = engine({
+      finalisations: [
+        finalisation([
+          { competitorId: 'k-kiri', aggregate: 1979.1873141724479, placing: 1 },
+          { competitorId: 'k-tama', aggregate: 1000, placing: 2 },
+          { competitorId: 'k-aroha', aggregate: 1000, placing: 2 },
+        ]),
+      ],
+    })
+    pushRoundOneEntries(fake)
+    return fake
+  }
+
+  function pushRoundOneEntries(fake: FakeEngine) {
+    fake.competitions[0].entries!.push(
+      {
+        id: 'e-1',
+        round: 1,
+        groupId: 'g-1-1',
+        competitorId: 'k-tama',
+        role: 'Original',
+        flights: [
+          {
+            sequence: 1,
+            measurements: {
+              flightTime: { kind: 'Number', number: 400 },
+              landingDistance: { kind: 'Number', number: 2 },
+              touchedByCompetitor: { kind: 'Flag', flag: true },
+            },
+          },
+        ],
+      },
+      {
+        id: 'e-2',
+        round: 1,
+        groupId: 'g-1-1',
+        competitorId: 'k-aroha',
+        role: 'Original',
+        flights: [
+          {
+            sequence: 1,
+            measurements: {
+              flightTime: { kind: 'Number', number: 512.25 },
+              landingDistance: { kind: 'Number', number: 2 },
+            },
+          },
+        ],
+      },
+    )
+  }
+
+  /** A class scoring the landing through a lookup table, with a penalty definition, and recorded penalties. */
+  function finalisedWithLookupAndPenalties() {
+    const fake = engine({
+      classPhase: {
+        tasks: [{ code: 'F5J', name: 'Thermal duration', metrics: DURATION_METRICS, lookups: ['landingDistance'] }],
+        rounds: { kind: 'FixedSequence', maxRounds: 20 },
+        penalties: [{ infractionType: 'Unsafe flying', effects: [{ effect: 'DeductPoints', points: 30 }] }],
+      },
+      finalisations: [
+        finalisation([
+          { competitorId: 'k-kiri', aggregate: 1979.1873141724479, placing: 1 },
+          { competitorId: 'k-tama', aggregate: 1000, placing: 2 },
+          { competitorId: 'k-aroha', aggregate: 1000, placing: 2 },
+        ]),
+      ],
+      penalties: [
+        {
+          infractionType: 'Unsafe flying',
+          scope: 'Competition',
+          by: 'Pete',
+          competitorRef: { value: 'k-aroha' },
+          taskRound: null,
+        },
+      ],
+    })
+    pushRoundOneEntries(fake)
+    fake.competitions[0].entries!.find((e) => e.id === 'e-1')!.penalties = [
+      { infractionType: 'Unsafe flying', scope: 'Entry', by: 'Pete' },
+    ]
+    return fake
+  }
+
+  const detailed = '/competitions/c-1/results/detailed'
+  const round1Label = 'Round 1 · Task F5J - Thermal duration'
+  const round2Label = 'Round 2 · Task F5J - Thermal duration'
+
+  /** Each body row as its cell texts. */
+  function tableRows(table: HTMLElement) {
+    return within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))
+  }
+
+  it('offers no detailed view while provisional', async () => {
+    renderApp({ respond: engine().respond, path: results })
+    await screen.findByRole('link', { name: /Round 1 · Task F5J - Thermal duration/ })
+    expect(screen.queryByRole('link', { name: 'Detailed view' })).not.toBeInTheDocument()
+  })
+
+  it('opens the detailed view on its own page from the results link', async () => {
+    renderApp({ respond: finalisedWithEntries().respond, path: results })
+
+    const link = await screen.findByRole('link', { name: 'Detailed view' })
+    expect(link).toHaveAttribute('href', detailed)
+    await userEvent.click(link)
+
+    expect(await screen.findByRole('table', { name: round1Label })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '← Standings' })).toHaveAttribute('href', results)
+  })
+
+  it('says the detailed results publish at finalisation while provisional', async () => {
+    renderApp({ respond: engine().respond, path: detailed })
+
+    expect(await screen.findByText(/published at finalisation/)).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('shows one table per round in the final placing order, each with its metrics, raw and normalised scores, and the final total', async () => {
+    renderApp({ respond: finalisedWithEntries().respond, path: detailed })
+
+    const first = await screen.findByRole('table', { name: round1Label })
+    expect(within(first).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      'Place',
+      'Pilot',
+      'Flight time',
+      'Landing distance',
+      'Overfly seconds',
+      'Raw',
+      'Norm',
+      'Total',
+      'Incidents',
+    ])
+    expect(tableRows(first)).toEqual([
+      ['1', 'Kiri', '—', '—', '—', 'Not recorded', '—', '1979.19', '—'],
+      ['=2', 'Tama', '6:40', '2', '—', '402', '1000', '1000', '!'],
+      ['=2', 'Aroha', '8:32.25', '2', '—', '514.25', '1000', '1000', '—'],
+      ['', 'Mere', '—', '—', '—', 'Not recorded', '—', '—', '—'],
+    ])
+
+    const second = await screen.findByRole('table', { name: round2Label })
+    expect(tableRows(second)).toEqual([
+      ['1', 'Kiri', '—', '—', '—', 'Not recorded', '—', '1979.19', '—'],
+      ['=2', 'Tama', '—', '—', '—', 'Not recorded', '—', '1000', '—'],
+      ['=2', 'Aroha', '—', '—', '—', 'Not recorded', '—', '1000', '—'],
+      ['', 'Mere', '—', '—', '—', 'Not recorded', '—', '—', '—'],
+    ])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Incidents for Tama in R1 · F5J' }))
+    const incidents = await screen.findByRole('dialog')
+    expect(incidents).toHaveTextContent('Incidents — Tama, Round 1 · Task F5J - Thermal duration')
+    expect(incidents).toHaveTextContent('Touched by competitor: yes')
+  })
+
+  it('names lookup-scored landing metrics and opens flags and penalties from the incidents button', async () => {
+    renderApp({ respond: finalisedWithLookupAndPenalties().respond, path: detailed })
+
+    const first = await screen.findByRole('table', { name: round1Label })
+    expect(within(first).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      'Place',
+      'Pilot',
+      'Flight time',
+      'Landing distance',
+      'Overfly seconds',
+      'Raw',
+      'Norm',
+      'Total',
+      'Incidents',
+    ])
+    expect(tableRows(first)).toEqual([
+      ['1', 'Kiri', '—', '—', '—', 'Not recorded', '—', '1979.19', '—'],
+      ['=2', 'Tama', '6:40', '2', '—', '402', '1000', '1000', '!'],
+      ['=2', 'Aroha', '8:32.25', '2', '—', '514.25', '1000', '1000', '—'],
+      ['', 'Mere', '—', '—', '—', 'Not recorded', '—', '—', '—'],
+    ])
+
+    const second = await screen.findByRole('table', { name: round2Label })
+    expect(tableRows(second)).toEqual([
+      ['1', 'Kiri', '—', '—', '—', 'Not recorded', '—', '1979.19', '—'],
+      ['=2', 'Tama', '—', '—', '—', 'Not recorded', '—', '1000', '—'],
+      ['=2', 'Aroha', '—', '—', '—', 'Not recorded', '—', '1000', '!'],
+      ['', 'Mere', '—', '—', '—', 'Not recorded', '—', '—', '—'],
+    ])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Incidents for Tama in R1 · F5J' }))
+    const tamaIncidents = await screen.findByRole('dialog')
+    expect(tamaIncidents).toHaveTextContent('Incidents — Tama, Round 1 · Task F5J - Thermal duration')
+    expect(tamaIncidents).toHaveTextContent('Touched by competitor: yes')
+    expect(tamaIncidents).toHaveTextContent('Unsafe flying (−30)')
+    expect(tamaIncidents).toHaveTextContent('Entry scope')
+    expect(tamaIncidents).toHaveTextContent('recorded by Pete')
+    await userEvent.keyboard('{Escape}')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Incidents for Aroha in R2 · F5J' }))
+    const arohaIncidents = await screen.findByRole('dialog')
+    expect(arohaIncidents).toHaveTextContent('Competition')
+    expect(arohaIncidents).toHaveTextContent('Unsafe flying (−30)')
+  })
+
+  it('names lookup-scored landing metrics on a task-round’s results too', async () => {
+    renderApp({ respond: finalisedWithLookupAndPenalties().respond, path: round1 })
+
+    const group1 = await screen.findByRole('table', { name: 'Group 1' })
+    expect(within(group1).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      'Pilot',
+      'Flight time',
+      'Landing distance',
+      'Raw',
+      'Score',
+    ])
+    expect(
+      within(group1)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent)),
+    ).toEqual([
+      ['TamaWinner', '6:40', '2', '402', '1000'],
+      ['Aroha', '8:32.25', '2', '514.25', '1000'],
+    ])
+  })
+
+  it('zebra-shades alternating rounds', async () => {
+    renderApp({ respond: finalisedWithEntries().respond, path: detailed })
+
+    const first = await screen.findByRole('table', { name: round1Label })
+    const firstPlace = within(first).getAllByRole('columnheader')[0]
+    expect(firstPlace.getAttribute('style')).toBeNull()
+    const second = await screen.findByRole('table', { name: round2Label })
+    expect(within(second).getAllByRole('columnheader')[0].getAttribute('style')).toContain('background')
   })
 })
 
@@ -375,21 +715,25 @@ describe('a task-round’s results', () => {
     )
     renderApp({ respond: fake.respond, path: round1 })
 
-    expect(await screen.findByRole('heading', { name: 'Round 1 · Thermal duration' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Round 1 · Task F5J - Thermal duration' })).toBeInTheDocument()
     expect(screen.getByText('Provisional')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText('2 of 4 not recorded yet.')).toBeInTheDocument())
 
     const group1 = await screen.findByRole('table', { name: 'Group 1' })
+    const headers = within(group1)
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent)
+    expect(headers).toEqual(['Pilot', 'Flight time', 'Landing distance', 'Raw', 'Score'])
     const rows = within(group1)
       .getAllByRole('row')
       .slice(1)
       .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))
     expect(rows).toEqual([
-      ['#1 TamaWaiting for landing distance on flight 1', 'No result'],
-      ['#2 ArohaWinner', '514.25', '1000'],
+      ['TamaWaiting for landing distance on flight 1', '—', '—', 'No result'],
+      ['ArohaWinner', '8:32.25', '2', '514.25', '1000'],
     ])
     const group2 = within(screen.getByRole('table', { name: 'Group 2' }))
-    expect(group2.getByRole('row', { name: /#3 Kiri/ })).toHaveTextContent('Not recorded')
+    expect(group2.getByRole('row', { name: /Kiri/ })).toHaveTextContent('Not recorded')
     expect(screen.getByRole('link', { name: '← Standings' })).toHaveAttribute('href', results)
   })
 
@@ -403,5 +747,68 @@ describe('a task-round’s results', () => {
   it('is not found for a task-round the draw doesn’t have', async () => {
     renderApp({ respond: engine().respond, path: '/competitions/c-1/results/0/9/1' })
     expect(await screen.findByRole('heading', { name: 'Task-round not found' })).toBeInTheDocument()
+  })
+
+  it('lets an organiser complete an open task-round only after confirming', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: round1 })
+
+    expect(await screen.findByRole('button', { name: 'Complete…' })).toBeInTheDocument()
+    expect(fake.commands).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Complete…' }))
+    expect(await screen.findByRole('group', { name: 'Complete Round 1 · Task F5J - Thermal duration?' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, complete' }))
+
+    expect(fake.calls.find((c) => c.path === '/complete-task-round')?.body).toEqual({
+      competitionRef: { value: 'c-1' },
+      phaseOrdinal: 0,
+      roundOrdinal: 1,
+      taskRoundOrdinal: 1,
+    })
+    expect(await screen.findByText('Complete')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Complete…' })).not.toBeInTheDocument()
+  })
+
+  it('offers a viewer no way to complete a task-round', async () => {
+    renderApp({ respond: engine({}, tama).respond, path: round1 })
+    expect(await screen.findByText('Provisional')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Complete…' })).not.toBeInTheDocument()
+  })
+
+  it('steps between neighbouring rounds, disabling the missing end', async () => {
+    renderApp({ respond: engine().respond, path: round1 })
+    const nav = within(await screen.findByRole('navigation', { name: 'More rounds' }))
+    expect(nav.getByRole('link', { name: 'Next →' })).toHaveAttribute('href', '/competitions/c-1/results/0/2/1')
+    expect(nav.getByRole('button', { name: '← Previous' })).toBeDisabled()
+  })
+
+  it('offers the organiser the way to finalise from the last round once it is complete', async () => {
+    renderApp({ respond: engine().respond, path: '/competitions/c-1/results/0/2/1' })
+    const nav = within(await screen.findByRole('navigation', { name: 'More rounds' }))
+    expect(nav.getByRole('link', { name: '← Previous' })).toHaveAttribute('href', round1)
+    expect(nav.getByRole('link', { name: 'Finalise…' })).toHaveAttribute('href', '/competitions/c-1/results')
+    expect(nav.queryByRole('button', { name: 'Next →' })).not.toBeInTheDocument()
+  })
+
+  it('keeps a dead end for a viewer on the last round, and for an organiser while it is still open', async () => {
+    renderApp({ respond: engine({}, tama).respond, path: '/competitions/c-1/results/0/2/1' })
+    const viewerNav = within(await screen.findByRole('navigation', { name: 'More rounds' }))
+    expect(viewerNav.getByRole('button', { name: 'Next →' })).toBeDisabled()
+    expect(viewerNav.queryByRole('link', { name: 'Finalise…' })).not.toBeInTheDocument()
+
+    const openLast = engine({
+      phase: {
+        status: 'accepted',
+        rounds: [
+          { taskRef: 'F5J', groups: [['k-tama']] },
+          { taskRef: 'F5J', groups: [['k-tama']] },
+        ],
+      },
+    })
+    renderApp({ respond: openLast.respond, path: '/competitions/c-1/results/0/2/1' })
+    const organisers = await screen.findAllByRole('navigation', { name: 'More rounds' })
+    const nav = within(organisers[organisers.length - 1])
+    expect(nav.getByRole('button', { name: 'Next →' })).toBeDisabled()
+    expect(nav.queryByRole('link', { name: 'Finalise…' })).not.toBeInTheDocument()
   })
 })

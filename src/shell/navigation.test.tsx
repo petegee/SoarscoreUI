@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Schema } from '../api/client'
@@ -161,6 +161,77 @@ describe('navigation', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('heading', { name: 'Taupō Cup' })).toBeInTheDocument()
+  })
+})
+
+describe('the competitor capture policies', () => {
+  function engineWithField(
+    who: typeof tama,
+    policy: Competition['capturePolicy'],
+    competitors: { personId: string; withdrawnAt?: string | null }[],
+  ): Respond {
+    const summary = competition('c-field', 'Field Day', 0, 0, policy)
+    return engineAnswering({
+      'POST /link-sign-in': () => json({ personId: who.personId }),
+      'GET /who-am-i': () => json(who),
+      'GET /competitions': () => json([summary]),
+      'GET /competition': () =>
+        json({
+          competition: {
+            id: { value: 'c-field' },
+            capturePolicy: policy,
+            phases: [],
+            competitors: competitors.map((c, i) => ({
+              id: { value: `k-${i}` },
+              personRef: { value: c.personId },
+              competitorNumber: i + 1,
+              registeredAt: '2026-10-01T00:00:00Z',
+              withdrawnAt: c.withdrawnAt ?? null,
+            })),
+          },
+        }),
+    })
+  }
+
+  const competitorsOnly = { mode: 'CompetitorsOnly', capturers: [] } as Competition['capturePolicy']
+  const ownEntryOnly = { mode: 'OwnEntryOnly', capturers: [] } as Competition['capturePolicy']
+
+  it('shows Score on the card optimistically: the list carries no field', async () => {
+    renderApp({ respond: engineWithField(tama, competitorsOnly, [{ personId: 'p-aroha' }]) })
+
+    expect(await cards()).toEqual([{ name: 'Field Day', areas: ['Score', 'Results'] }])
+  })
+
+  it('admits a live competitor to Score under both competitor modes', async () => {
+    for (const policy of [competitorsOnly, ownEntryOnly]) {
+      renderApp({ respond: engineWithField(tama, policy, [{ personId: 'p-tama' }]), path: '/competitions/c-field/score' })
+      expect(await screen.findByText('No draw yet')).toBeInTheDocument()
+      cleanup()
+    }
+  })
+
+  it("refuses someone outside the field, naming the competitors-only gate", async () => {
+    renderApp({
+      respond: engineWithField(tama, competitorsOnly, [{ personId: 'p-aroha' }]),
+      path: '/competitions/c-field/score',
+    })
+
+    expect(await screen.findByText("You can't enter scores for this competition")).toBeInTheDocument()
+    expect(screen.getByText(/Only competitors entered in this competition/)).toBeInTheDocument()
+  })
+
+  it('refuses a withdrawn competitor as withdrawn', async () => {
+    renderApp({
+      respond: engineWithField(
+        tama,
+        ownEntryOnly,
+        [{ personId: 'p-tama', withdrawnAt: '2026-10-03T01:00:00Z' }],
+      ),
+      path: '/competitions/c-field/score',
+    })
+
+    expect(await screen.findByText("You can't enter scores for this competition")).toBeInTheDocument()
+    expect(screen.getByText(/You have withdrawn from this competition/)).toBeInTheDocument()
   })
 })
 

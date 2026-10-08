@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
 import {
+  DURATION_METRICS,
   FakeEngine,
   TASK_CATALOGUE,
   type FakeCompetition,
@@ -65,10 +66,10 @@ describe('choosing the task-round', () => {
     renderApp({ respond: fake.respond, path: home })
 
     const nav = within(await screen.findByRole('navigation', { name: 'Task-rounds' }))
-    const r1 = await nav.findByRole('link', { name: /Round 1 · Thermal duration/ })
+    const r1 = await nav.findByRole('link', { name: /Round 1 · Task F5J - Thermal duration/ })
     await waitFor(() => expect(r1).toHaveTextContent('3 of 4 not recorded'))
     expect(r1).toHaveTextContent('1 missing values')
-    const r2 = nav.getByRole('link', { name: /Round 2 · Thermal duration/ })
+    const r2 = nav.getByRole('link', { name: /Round 2 · Task F5J - Thermal duration/ })
     expect(r2).toHaveTextContent('Complete')
   })
 
@@ -95,13 +96,63 @@ describe('choosing the pilot', () => {
     renderApp({ respond: fake.respond, path: round1 })
 
     const group1 = within(await screen.findByRole('navigation', { name: 'Group 1' }))
-    const tamaLink = group1.getByRole('link', { name: /#1 Tama/ })
+    const tamaLink = group1.getByRole('link', { name: /Tama/ })
     expect(tamaLink).toHaveTextContent('Missing values')
     expect(tamaLink).toHaveTextContent('Flight 1: landing distance')
-    expect(group1.getByRole('link', { name: /#2 Aroha/ })).toHaveTextContent('Not recorded')
+    await waitFor(() => expect(tamaLink).toHaveTextContent('flight time 6:40'))
+    expect(group1.getByRole('link', { name: /Aroha/ })).toHaveTextContent('Not recorded')
     const group2 = within(screen.getByRole('navigation', { name: 'Group 2' }))
-    expect(group2.queryByRole('link', { name: /#4 Mere/ })).not.toBeInTheDocument()
+    expect(group2.queryByRole('link', { name: /Mere/ })).not.toBeInTheDocument()
     expect(group2.getByText('Withdrawn')).toBeInTheDocument()
+  })
+
+  it('shows the values entered for each pilot, flight by flight', async () => {
+    const fake = engine()
+    fake.competitions[0].entries!.push(
+      {
+        id: 'e-1',
+        round: 1,
+        groupId: 'g-1-1',
+        competitorId: 'k-tama',
+        role: 'Original',
+        flights: [
+          {
+            sequence: 1,
+            measurements: {
+              flightTime: { kind: 'Number', number: 512.25 },
+              landingDistance: { kind: 'Number', number: 2 },
+            },
+          },
+        ],
+      },
+      {
+        id: 'e-2',
+        round: 1,
+        groupId: 'g-1-1',
+        competitorId: 'k-aroha',
+        role: 'Original',
+        flights: [
+          { sequence: 1, measurements: { flightTime: { kind: 'Number', number: 400 } } },
+          {
+            sequence: 2,
+            measurements: {
+              flightTime: { kind: 'Number', number: 300 },
+              landingDistance: { kind: 'Number', number: 5 },
+            },
+          },
+        ],
+      },
+    )
+    renderApp({ respond: fake.respond, path: round1 })
+
+    const group1 = within(await screen.findByRole('navigation', { name: 'Group 1' }))
+    const tamaLink = group1.getByRole('link', { name: /Tama/ })
+    await waitFor(() => expect(tamaLink).toHaveTextContent('Flight 1: flight time 8:32.25, landing distance 2'))
+    expect(tamaLink).toHaveTextContent('Recorded')
+    const arohaLink = group1.getByRole('link', { name: /Aroha/ })
+    await waitFor(() => expect(arohaLink).toHaveTextContent('Flight 1: flight time 6:40'))
+    expect(arohaLink).toHaveTextContent('Flight 2: flight time 5:00, landing distance 5')
+    expect(arohaLink).toHaveTextContent('Missing values')
   })
 })
 
@@ -111,13 +162,14 @@ describe('recording a flight', () => {
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '512.7')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32.7')
     await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '3')
     expect(flight.getByRole('textbox', { name: 'Overfly seconds (s)' })).toHaveAttribute(
       'placeholder',
       'Blank counts as 0',
     )
-    expect(flight.getByRole('combobox', { name: 'Touched by competitor' })).toHaveValue('')
+    expect(flight.getByRole('checkbox', { name: 'Touched by competitor' })).not.toBeChecked()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
@@ -157,14 +209,63 @@ describe('recording a flight', () => {
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    expect(flight.getByRole('option', { name: 'Not recorded (counts as no)' })).toBeInTheDocument()
-    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '300')
-    await userEvent.selectOptions(flight.getByRole('combobox', { name: 'Touched by competitor' }), 'Yes')
+    expect(flight.getByText('Not recorded (counts as no)')).toBeInTheDocument()
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
+    await userEvent.click(flight.getByRole('checkbox', { name: 'Touched by competitor' }))
+    expect(flight.getByText('Yes')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await screen.findByText('SoarScore has it. Its result is below.')
     expect(fake.measurement('e-100', 1, 'touchedByCompetitor')).toEqual({ kind: 'Flag', flag: true })
     expect(fake.measurement('e-100', 1, 'overflySeconds')).toBeUndefined()
+  })
+
+  it('cycles a flag checkbox through yes, no and back to not recorded', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    const box = flight.getByRole('checkbox', { name: 'Touched by competitor' })
+    await userEvent.click(box)
+    expect(flight.getByText('Yes')).toBeInTheDocument()
+    await userEvent.click(box)
+    expect(flight.getByText('No')).toBeInTheDocument()
+    await userEvent.click(box)
+    expect(flight.getByText('Not recorded (counts as no)')).toBeInTheDocument()
+
+    // An explicit "no" is recorded as false.
+    await userEvent.click(box)
+    await userEvent.click(box)
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByText('SoarScore has it. Its result is below.')
+    expect(fake.measurement('e-100', 1, 'touchedByCompetitor')).toEqual({ kind: 'Flag', flag: false })
+  })
+
+  it('multiplies minutes up to total seconds', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    // Minutes alone mean whole minutes.
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '9')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByText('SoarScore has it. Its result is below.')
+    expect(fake.measurement('e-100', 1, 'flightTime')).toEqual({ kind: 'Number', number: 540 })
+  })
+
+  it('refuses seconds of 60 or more', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '75')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Flight time must be minutes and seconds (seconds under 60).')).toBeInTheDocument()
+    expect(captures(fake)).toEqual([])
   })
 
   it('numbers flights as typed, never by their position', async () => {
@@ -174,10 +275,10 @@ describe('recording a flight', () => {
     // Next to last flight scores two flights, so two start ready.
     const first = within(await screen.findByRole('group', { name: 'Flight 1' }))
     const second = within(screen.getByRole('group', { name: 'Flight 2' }))
-    await userEvent.type(first.getByRole('textbox', { name: 'Flight time (s)' }), '45')
+    await userEvent.type(first.getByRole('textbox', { name: 'Flight time (sec)' }), '45')
     await userEvent.clear(second.getByRole('textbox', { name: 'Flight number' }))
     await userEvent.type(second.getByRole('textbox', { name: 'Flight number' }), '3')
-    await userEvent.type(second.getByRole('textbox', { name: 'Flight time (s)' }), '58')
+    await userEvent.type(second.getByRole('textbox', { name: 'Flight time (sec)' }), '58')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await screen.findByText('SoarScore has it. Its result is below.')
@@ -187,15 +288,66 @@ describe('recording a flight', () => {
     ])
   })
 
+  it('names the pilot page with pilot, round, group and task', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
+    expect(screen.getByText('Round 1, Group 1, Task F5J - Thermal duration')).toBeInTheDocument()
+  })
+
+  it('hides the flight number and add button for a single-flight task', async () => {
+    const singlePhase = {
+      tasks: [
+        {
+          code: 'S',
+          name: 'Single flight',
+          metrics: DURATION_METRICS,
+          flights: { $kind: 'single' },
+          maxLaunches: 1,
+        },
+      ],
+    }
+    const fake = engine({ classPhase: singlePhase, phase: accepted('S') })
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    expect(flight.queryByRole('textbox', { name: 'Flight number' })).not.toBeInTheDocument()
+    expect(flight.queryByText('Flight 1')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add a flight' })).not.toBeInTheDocument()
+
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
+    expect(fake.calls.filter((c) => c.path === '/open-flight').map((c) => c.body)).toEqual([
+      { entryRef: { value: 'e-100' }, sequence: 1 },
+    ])
+  })
+
+  it('treats a single-flight task as single even without a numeric launch limit', async () => {
+    // The engine's identifier is the `single` flight selection; a limit
+    // bound to a parameter carries no number the UI could read.
+    const singlePhase = {
+      tasks: [{ code: 'S', name: 'Single flight', metrics: DURATION_METRICS, flights: { $kind: 'single' } }],
+    }
+    const fake = engine({ classPhase: singlePhase, phase: accepted('S') })
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    expect(flight.queryByRole('textbox', { name: 'Flight number' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add a flight' })).not.toBeInTheDocument()
+  })
+
   it('checks what was typed before sending anything', async () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), 'ten')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), 'ten')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByText('Flight time must be a number.')).toBeInTheDocument()
+    expect(await screen.findByText('Flight time must be minutes and seconds (seconds under 60).')).toBeInTheDocument()
     expect(captures(fake)).toEqual([])
   })
 
@@ -212,7 +364,8 @@ describe('recording a flight', () => {
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    expect(flight.queryByRole('textbox', { name: 'Flight time (s)' })).not.toBeInTheDocument()
+    expect(flight.queryByRole('textbox', { name: 'Flight time (min)' })).not.toBeInTheDocument()
+    expect(flight.queryByRole('textbox', { name: 'Flight time (sec)' })).not.toBeInTheDocument()
     await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '2')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -239,7 +392,7 @@ describe('recording a flight', () => {
     renderApp({ respond: fake.respond, path: '/competitions/c-1/score/0/1/1/k-aroha' })
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '300')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
@@ -249,12 +402,12 @@ describe('recording a flight', () => {
     const fake = engine({ capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] } }, tama)
     renderApp({ respond: fake.respond, path: tamaR1 })
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '300')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
     // The organiser closes the door in the meantime.
     fake.competitions[0].capturePolicy = { mode: 'OrganisersOnly', capturers: [] }
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByText(/not on the list of people who can enter scores/)).toBeInTheDocument()
+    expect(await screen.findByText(/not admitted to enter scores/)).toBeInTheDocument()
   })
 
   it('explains a score read refused by design', async () => {
@@ -272,22 +425,148 @@ describe('recording a flight', () => {
   })
 })
 
+describe('competitors-only capture', () => {
+  const policy = { mode: 'CompetitorsOnly', capturers: [] }
+
+  it('lets a competitor record for another pilot, moving on within the round', async () => {
+    const fake = engine({ capturePolicy: policy }, tama)
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/score/0/1/1/k-aroha' })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Next pilot not recorded' })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/score/0/1/1/k-kiri',
+    )
+  })
+
+  it('keeps out someone outside the field', async () => {
+    const wiremu: FakePerson = { id: 'p-wiremu', name: 'Wiremu', email: 'wiremu@example.org', roles: [] }
+    renderApp({ respond: engine({ capturePolicy: policy }, wiremu).respond, path: round1 })
+
+    expect(await screen.findByText("You can't enter scores for this competition")).toBeInTheDocument()
+    expect(screen.getByText(/Only competitors entered in this competition/)).toBeInTheDocument()
+  })
+})
+
+describe('own-entry-only capture', () => {
+  const policy = { mode: 'OwnEntryOnly', capturers: [] }
+  const ownEngine = (me: FakePerson = tama) => engine({ capturePolicy: policy }, me)
+
+  it("takes a pilot straight to their own page, skipping the pilot choice", async () => {
+    renderApp({ respond: ownEngine().respond, path: round1 })
+
+    // No pilot choice: a choice of one is no choice. The round page
+    // redirects to the pilot's own entry form.
+    expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: /Group/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '← All rounds' })).toHaveAttribute('href', home)
+  })
+
+  it("links each round straight to the pilot's own page", async () => {
+    renderApp({ respond: ownEngine().respond, path: home })
+
+    const nav = within(await screen.findByRole('navigation', { name: 'Task-rounds' }))
+    const r1 = nav.getByRole('link', { name: /Round 1 · Task F5J - Thermal duration/ })
+    expect(r1).toHaveAttribute('href', tamaR1)
+    expect(nav.getByRole('link', { name: /Round 2 · Task F5J - Thermal duration/ })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/score/0/2/1/k-tama',
+    )
+  })
+
+  it('still shows organisers every pilot', async () => {
+    renderApp({ respond: ownEngine(pete).respond, path: round1 })
+
+    const group1 = within(await screen.findByRole('navigation', { name: 'Group 1' }))
+    expect(group1.getByRole('link', { name: /Aroha/ })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Group 2' })).toBeInTheDocument()
+  })
+
+  it('refuses another pilot’s page with a link to the pilot’s own', async () => {
+    renderApp({ respond: ownEngine().respond, path: '/competitions/c-1/score/0/1/1/k-aroha' })
+
+    expect(await screen.findByText("Scores can't be entered here")).toBeInTheDocument()
+    expect(screen.getByText(/pilots enter only their own scores/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Enter your own score' })).toHaveAttribute('href', tamaR1)
+  })
+
+  it('moves a pilot to their own next group after saving', async () => {
+    const fake = ownEngine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32.7')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '3')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Next pilot not recorded' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Your next group' })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/score/0/2/1/k-tama',
+    )
+  })
+
+  it('explains the engine’s not-own-entry refusal when the policy tightens mid-save', async () => {
+    const fake = engine({ capturePolicy: { mode: 'CompetitorsOnly', capturers: [] } }, tama)
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/score/0/1/1/k-aroha' })
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
+    // The organiser tightens the policy in the meantime.
+    fake.competitions[0].capturePolicy = { mode: 'OwnEntryOnly', capturers: [] }
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText(/only their own scores/)).toBeInTheDocument()
+  })
+
+  it('refuses an entry opened for someone else at the API', async () => {
+    const fake = ownEngine()
+    const open = (competitorId: string) =>
+      fake.respond(
+        new Request('https://engine.test/open-entry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            competitionRef: { value: 'c-1' },
+            phaseOrdinal: 0,
+            roundOrdinal: 1,
+            taskRoundOrdinal: 1,
+            groupRef: { value: 'g-1-1' },
+            competitorRef: { value: competitorId },
+          }),
+        }),
+      )
+    const denied = await open('k-aroha')
+    expect(denied.status).toBe(403)
+    expect(await denied.json()).toMatchObject({ title: 'auth.capturePolicy.notOwnEntry' })
+    expect((await open('k-tama')).status).toBe(200)
+  })
+})
+
 describe('drafts and replays', () => {
   it('keeps unsaved input across a reload', async () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: tamaR1 })
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '421')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '7')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '1')
 
     cleanup()
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     expect(await screen.findByText('Unsaved entry restored')).toBeInTheDocument()
     const again = within(screen.getByRole('group', { name: 'Flight 1' }))
-    expect(again.getByRole('textbox', { name: 'Flight time (s)' })).toHaveValue('421')
+    expect(again.getByRole('textbox', { name: 'Flight time (min)' })).toHaveValue('7')
+    expect(again.getByRole('textbox', { name: 'Flight time (sec)' })).toHaveValue('1')
 
     await userEvent.click(screen.getByRole('button', { name: 'Discard it' }))
-    expect(within(screen.getByRole('group', { name: 'Flight 1' })).getByRole('textbox', { name: 'Flight time (s)' })).toHaveValue('')
+    expect(within(screen.getByRole('group', { name: 'Flight 1' })).getByRole('textbox', { name: 'Flight time (min)' })).toHaveValue('')
+    expect(within(screen.getByRole('group', { name: 'Flight 1' })).getByRole('textbox', { name: 'Flight time (sec)' })).toHaveValue('')
   })
 
   it('resumes a save whose answer was lost, adopting the replayed capture as done', async () => {
@@ -296,7 +575,8 @@ describe('drafts and replays', () => {
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '512')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32')
     await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '4')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText(/can't be reached, so this isn't saved yet/)).toBeInTheDocument()
@@ -326,7 +606,8 @@ describe('drafts and replays', () => {
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '512')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByText(/can't be reached/)
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -346,7 +627,8 @@ describe('correcting a value', () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: tamaR1 })
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '512')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32')
     await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '4')
 
     // Another scorer records Tama's flight time first.
@@ -364,8 +646,9 @@ describe('correcting a value', () => {
     expect(fake.measurement('e-1', 1, 'flightTime')).toEqual({ kind: 'Number', number: 215 })
     expect(fake.measurement('e-1', 1, 'landingDistance')).toEqual({ kind: 'Number', number: 4 })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Correct it to 512' }))
-    expect(await screen.findByRole('textbox', { name: 'Correct value' })).toHaveValue('512')
+    await userEvent.click(screen.getByRole('button', { name: 'Correct it to 8:32' }))
+    expect(await screen.findByRole('textbox', { name: 'Correct value (min)' })).toHaveValue('8')
+    expect(screen.getByRole('textbox', { name: 'Correct value (sec)' })).toHaveValue('32')
     await userEvent.type(screen.getByRole('textbox', { name: 'Why' }), 'Mis-keyed on the other phone')
     await userEvent.click(screen.getByRole('button', { name: 'Correct it' }))
 
@@ -444,14 +727,16 @@ describe('recorded values', () => {
     expect(recorded.getByText(/Was 215 — Mis-keyed by Pete/)).toBeInTheDocument()
 
     await userEvent.click(recorded.getByRole('button', { name: 'Correct' }))
-    expect(await screen.findByRole('textbox', { name: 'Correct value' })).toHaveValue('512')
+    expect(await screen.findByRole('textbox', { name: 'Correct value (min)' })).toHaveValue('8')
+    expect(screen.getByRole('textbox', { name: 'Correct value (sec)' })).toHaveValue('32')
   })
 
   it('reports the stored value when another scorer got there first', async () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: tamaR1 })
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '512')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32')
 
     fake.competitions[0].entries!.push({
       id: 'e-1',
@@ -465,7 +750,7 @@ describe('recorded values', () => {
 
     const panel = within(await screen.findByRole('group', { name: 'Already recorded' }))
     expect(panel.getByText('215')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Correct it to 512' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Correct it to 8:32' })).toBeInTheDocument()
   })
 
   it('adopts a replay when SoarScore already holds the same value', async () => {
@@ -491,7 +776,8 @@ describe('recorded values', () => {
         },
       ],
     })
-    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '400')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '6')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '40')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
@@ -526,7 +812,7 @@ describe('recorded values', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Add a flight' }))
     const flight = within(screen.getByRole('group', { name: 'Flight 1' }))
-    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (s)' }), '300')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()

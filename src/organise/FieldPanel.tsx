@@ -87,9 +87,6 @@ function CompetitorRow({
     <Stack gap={2} role="listitem" aria-label={name}>
       <Group justify="space-between" wrap="nowrap" gap="xs">
         <Text size="sm">
-          <Text span c="dimmed">
-            #{competitor.competitorNumber}
-          </Text>{' '}
           {name}
         </Text>
         {competitor.withdrawnAt ? (

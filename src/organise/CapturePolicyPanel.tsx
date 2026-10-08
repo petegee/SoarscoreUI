@@ -4,6 +4,7 @@
 
 import { Alert, Badge, Button, Group, Radio, Stack, Text, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
+import { isAccepted, livePhase } from './draw'
 import { explainCommandFailure } from './explainCommand'
 import { PeopleSearch } from './PeopleSearch'
 import { usePersonRecord } from './queries'
@@ -39,6 +40,54 @@ export function CapturePolicyPanel({
   const competitorName = new Map(
     (competition.competitors ?? []).map((c) => [c.personRef.value, rosterName.get(c.id.value)]),
   )
+  const phase = livePhase(competition)
+  const frozen = phase !== undefined && isAccepted(phase)
+
+  if (frozen) {
+    const saved = competition.capturePolicy ?? null
+    return (
+      <Stack gap="md">
+        <Title order={2} size="h3">
+          Who can enter scores
+        </Title>
+        {saved === null && (
+          <Text size="sm" c="dimmed">
+            Never chosen: only organisers can enter scores.
+          </Text>
+        )}
+        <Radio.Group value={saved?.mode ?? ''} aria-label="Who can enter scores">
+          <Stack gap="sm">
+            <Radio
+              value="AnyRegisteredPerson"
+              label="Anyone registered"
+              description="Best when competitors score for each other on their own phones."
+              disabled
+            />
+            <Radio
+              value="CompetitorsOnly"
+              label="Only competitors in this competition"
+              description="Any entered pilot can score anyone — no list to maintain. Withdrawn pilots can't."
+              disabled
+            />
+            <Radio
+              value="OwnEntryOnly"
+              label="Pilots enter only their own scores"
+              description="Each competitor can only enter their own entry, and sees only their own pilots."
+              disabled
+            />
+            <Radio value="AllowList" label="Only the people I list" disabled />
+            <Radio value="OrganisersOnly" label="Organisers only" disabled />
+          </Stack>
+        </Radio.Group>
+        {saved?.mode === 'AllowList' && (
+          <FrozenList capturers={saved.capturers} nameOf={(id) => competitorName.get(id.value ?? '')} />
+        )}
+        <Text size="sm" c="dimmed">
+          The draw has been accepted, so who can enter scores can no longer be changed.
+        </Text>
+      </Stack>
+    )
+  }
 
   return (
     <Stack gap="md">
@@ -52,6 +101,16 @@ export function CapturePolicyPanel({
             value="AnyRegisteredPerson"
             label="Anyone registered"
             description="Best when competitors score for each other on their own phones."
+          />
+          <Radio
+            value="CompetitorsOnly"
+            label="Only competitors in this competition"
+            description="Any entered pilot can score anyone — no list to maintain. Withdrawn pilots can't."
+          />
+          <Radio
+            value="OwnEntryOnly"
+            label="Pilots enter only their own scores"
+            description="Each competitor can only enter their own entry, and sees only their own pilots."
           />
           <Radio value="AllowList" label="Only the people I list" />
           <Radio value="OrganisersOnly" label="Organisers only" />
@@ -131,4 +190,23 @@ function AllowList({
 function LookedUpName({ personId }: { personId: string }) {
   const person = usePersonRecord(personId)
   return <>{person.data?.name ?? (person.isError ? 'Someone (unknown)' : '…')}</>
+}
+
+function FrozenList({ capturers, nameOf }: { capturers: PersonId[]; nameOf: (id: PersonId) => string | undefined }) {
+  if (capturers.length === 0) {
+    return (
+      <Text size="sm" c="dimmed">
+        No one is listed, so only organisers can enter scores.
+      </Text>
+    )
+  }
+  return (
+    <Stack gap={4} role="list" aria-label="People who can enter scores">
+      {capturers.map((id) => (
+        <Text key={id.value} size="sm" role="listitem">
+          {nameOf(id) ?? <LookedUpName personId={id.value ?? ''} />}
+        </Text>
+      ))}
+    </Stack>
+  )
 }

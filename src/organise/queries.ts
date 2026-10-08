@@ -62,12 +62,13 @@ export function usePersonRecord(personId: string) {
 }
 
 /** The active class definitions. They change rarely, so they are kept for a while. */
-export function useClassDefinitions() {
+export function useClassDefinitions(options?: { enabled?: boolean }) {
   const engine = useEngine()
   return useQuery({
     queryKey: keys.classDefinitions,
     queryFn: () => engine.query('/class-definitions', { ActiveOnly: true }),
     staleTime: 5 * 60 * 1000,
+    enabled: options?.enabled ?? true,
   })
 }
 

@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Person } from '../session/useSession'
-import { areasFor, canScore, type CompetitionSummary } from './access'
+import {
+  areasFor,
+  canScore,
+  canScoreRecord,
+  competitorEntry,
+  isLiveCompetitor,
+  scoringRefusal,
+  withdrawnRefusal,
+  type CompetitionRecord,
+  type CompetitionSummary,
+} from './access'
 
 const tama: Person = {
   isAuthenticated: true,
@@ -31,6 +41,25 @@ const organisersOnly = competition({ mode: 'OrganisersOnly', capturers: [] })
 const anyone = competition({ mode: 'AnyRegisteredPerson', capturers: [] })
 const listsTama = competition({ mode: 'AllowList', capturers: [{ value: 'P-TAMA' }] })
 const listsOthers = competition({ mode: 'AllowList', capturers: [{ value: 'p-aroha' }] })
+const competitorsOnly = competition({ mode: 'CompetitorsOnly', capturers: [] })
+const ownEntryOnly = competition({ mode: 'OwnEntryOnly', capturers: [] })
+
+/** A full record with the given policy and competitor entries. */
+function record(
+  capturePolicy: CompetitionSummary['capturePolicy'],
+  competitors: { personId: string; withdrawnAt?: string | null }[] = [],
+): CompetitionRecord {
+  return {
+    capturePolicy,
+    competitors: competitors.map((c, i) => ({
+      id: { value: `k-${i}` },
+      personRef: { value: c.personId },
+      competitorNumber: i + 1,
+      registeredAt: '2026-10-01T00:00:00Z',
+      withdrawnAt: c.withdrawnAt ?? null,
+    })),
+  } as CompetitionRecord
+}
 
 describe('canScore, step by step as the engine decides (D10)', () => {
   it('lets an organiser score whatever the policy says', () => {
@@ -53,6 +82,86 @@ describe('canScore, step by step as the engine decides (D10)', () => {
   it('admits exactly the people an allow-list names, whatever the case of their id', () => {
     expect(canScore(tama, listsTama)).toBe(true)
     expect(canScore(tama, listsOthers)).toBe(false)
+  })
+
+  it('admits linked people optimistically under the competitor modes: the list carries no field', () => {
+    for (const c of [competitorsOnly, ownEntryOnly]) {
+      expect(canScore(tama, c)).toBe(true)
+      expect(canScore(pete, c)).toBe(true)
+      expect(canScore(unlinked, c)).toBe(false)
+    }
+  })
+})
+
+describe('canScoreRecord, precisely against the full record', () => {
+  const field = record({ mode: 'CompetitorsOnly', capturers: [] }, [{ personId: 'p-tama' }])
+  const ownField = record({ mode: 'OwnEntryOnly', capturers: [] }, [{ personId: 'p-tama' }])
+  const withdrawn = record({ mode: 'CompetitorsOnly', capturers: [] }, [
+    { personId: 'p-tama', withdrawnAt: '2026-10-03T01:00:00Z' },
+  ])
+
+  it('lets an organiser score whatever the policy says', () => {
+    for (const c of [field, ownField, withdrawn]) expect(canScoreRecord(pete, c)).toBe(true)
+  })
+
+  it('admits a live competitor under both competitor modes, whatever the case of their id', () => {
+    const upper = record({ mode: 'OwnEntryOnly', capturers: [] }, [{ personId: 'P-TAMA' }])
+    expect(canScoreRecord(tama, field)).toBe(true)
+    expect(canScoreRecord(tama, ownField)).toBe(true)
+    expect(canScoreRecord(tama, upper)).toBe(true)
+  })
+
+  it('keeps out non-competitors, withdrawn competitors and unlinked identities', () => {
+    expect(canScoreRecord(tama, record({ mode: 'CompetitorsOnly', capturers: [] }, [{ personId: 'p-aroha' }]))).toBe(
+      false,
+    )
+    expect(canScoreRecord(tama, withdrawn)).toBe(false)
+    expect(canScoreRecord(tama, record({ mode: 'OwnEntryOnly', capturers: [] }, []))).toBe(false)
+    expect(canScoreRecord(unlinked, field)).toBe(false)
+  })
+
+  it('still follows the old modes step for step', () => {
+    expect(canScoreRecord(tama, record(null))).toBe(false)
+    expect(canScoreRecord(tama, record({ mode: 'OrganisersOnly', capturers: [] }))).toBe(false)
+    expect(canScoreRecord(tama, record({ mode: 'AnyRegisteredPerson', capturers: [] }))).toBe(true)
+    expect(canScoreRecord(tama, record({ mode: 'AllowList', capturers: [{ value: 'p-tama' }] }))).toBe(true)
+    expect(canScoreRecord(tama, record({ mode: 'AllowList', capturers: [{ value: 'p-aroha' }] }))).toBe(false)
+  })
+})
+
+describe('competitorEntry and isLiveCompetitor', () => {
+  it('finds the holding, live or withdrawn, whatever the case of the id', () => {
+    const c = record({ mode: 'CompetitorsOnly', capturers: [] }, [
+      { personId: 'P-TAMA', withdrawnAt: '2026-10-03T01:00:00Z' },
+    ])
+    expect(competitorEntry(tama, c)?.id.value).toBe('k-0')
+    expect(isLiveCompetitor(tama, c)).toBe(false)
+    expect(competitorEntry(unlinked, c)).toBeUndefined()
+  })
+
+  it('reports a live holding as live', () => {
+    const c = record({ mode: 'OwnEntryOnly', capturers: [] }, [{ personId: 'p-tama' }])
+    expect(isLiveCompetitor(tama, c)).toBe(true)
+    expect(isLiveCompetitor(pete, c)).toBe(false)
+  })
+})
+
+describe('scoringRefusal', () => {
+  it('names the competitors-only gate under both competitor modes', () => {
+    expect(scoringRefusal(tama, competitorsOnly)).toBe(
+      'Only competitors entered in this competition can enter scores for it.',
+    )
+    expect(scoringRefusal(tama, ownEntryOnly)).toBe(
+      'Only competitors entered in this competition can enter scores for it.',
+    )
+  })
+
+  it('keeps the old refusals, and names withdrawal on its own', () => {
+    expect(scoringRefusal(tama, organisersOnly)).toBe('Only organisers can enter scores for this competition.')
+    expect(scoringRefusal(tama, listsOthers)).toBe(
+      'Only the people an organiser has listed can enter scores for this competition.',
+    )
+    expect(withdrawnRefusal()).toBe("You have withdrawn from this competition, so you can't enter scores for it.")
   })
 })
 

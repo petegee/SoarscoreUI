@@ -50,7 +50,7 @@ describe('making the draw', () => {
       competitionId: { value: 'c-1' },
       rounds: 3,
     })
-    expect(screen.getByRole('list', { name: 'Round 1, group 1' })).toHaveTextContent('#1 Tama#2 Aroha')
+    expect(screen.getByRole('list', { name: 'Round 1, group 1' })).toHaveTextContent('TamaAroha')
   })
 
   it('asks for a task each round where the class leaves the choice open', async () => {
@@ -158,7 +158,7 @@ describe('reviewing the draw', () => {
     })
 
     expect(await screen.findByText('Protected pairs drawn together')).toBeInTheDocument()
-    expect(screen.getByText('Round 1, group 2: #3 Kiri and #4 Mere')).toBeInTheDocument()
+    expect(screen.getByText('Round 1, group 2: Kiri and Mere')).toBeInTheDocument()
   })
 })
 

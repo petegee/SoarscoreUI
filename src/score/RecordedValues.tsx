@@ -4,24 +4,37 @@
 
 import { Button, Card, Group, Stack, Text, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
-import { formatValue, metricLabel, type MeasuredValue, type TaskDefinition } from './capture'
+import { formatValue, isSingleFlight, metricLabelFor, type DeclaredInstrument, type MeasuredValue, type TaskDefinition } from './capture'
 
 type EntryView = Schema<'EntryView'>
 
 export function RecordedValues({
   entry,
   task,
+  instruments = [],
   onCorrect,
 }: {
   entry: EntryView
   task: TaskDefinition
+  /** The competition's declared tapes, so labels use the tape's unit. */
+  instruments?: readonly DeclaredInstrument[]
   /** Opens the correction form for a recorded value, showing its current value. */
   onCorrect: (sequence: number, metric: string, current: MeasuredValue) => void
 }) {
   if (entry.flights.length === 0) return null
+  // A single-flight task is always flight 1, so its card carries no heading.
+  const single = isSingleFlight(task)
   const label = (name: string) => {
     const metric = task.metrics.find((m) => m.name === name)
-    return metric ? metricLabel(metric) : name
+    if (!metric) return name
+    const stored = entry.flights.flatMap((f) => f.measurements).find((m) => m.metric === name)
+    const declared = (instruments ?? []).find((d) => d.metric === name)
+    // The stored instrument names the tape actually read; otherwise the
+    // declared one sets the unit a new reading would use.
+    const shown = stored?.instrument
+      ? (instruments ?? []).find((d) => d.instrument === stored.instrument)
+      : declared
+    return metricLabelFor(metric, shown)
   }
   return (
     <Stack gap="sm">
@@ -31,7 +44,7 @@ export function RecordedValues({
       {entry.flights.map((flight) => (
         <Card key={flight.sequence} withBorder padding="sm" role="group" aria-label={`Recorded flight ${flight.sequence}`}>
           <Stack gap="xs">
-            <Text fw={600}>Flight {flight.sequence}</Text>
+            {!single && <Text fw={600}>Flight {flight.sequence}</Text>}
             {flight.measurements.length === 0 && (
               <Text size="sm" c="dimmed">
                 No values recorded yet.

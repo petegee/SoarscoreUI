@@ -97,7 +97,15 @@ describe('class parameters', () => {
 
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
     expect(within(group).getByText(/can no longer be changed/)).toBeInTheDocument()
-    expect(within(group).queryByRole('textbox', { name: 'Value' })).toBeNull()
+    expect(within(group).getByRole('textbox', { name: 'Value' })).toBeDisabled()
+  })
+
+  it('hides Save & Draw once the draw is accepted, keeping Save', async () => {
+    renderApp({ respond: engine({ drawAccepted: true }).respond, path: setupPath })
+
+    await screen.findByRole('group', { name: 'Value groupSize' })
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save & Draw' })).toBeNull()
   })
 
   it('explains a frozen refusal in plain words', async () => {
@@ -222,6 +230,26 @@ describe('seed tapes', () => {
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Tape' }), 'tape-nz-f3j-side')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText(/cannot score this class/)).toBeInTheDocument()
+  })
+
+  it('locks the tapes once the draw is accepted', async () => {
+    renderApp({
+      respond: engine({
+        classPhase: LANDING_PHASE,
+        declaredInstruments: [
+          { instrument: 'NZ F3J side', metric: 'landingDistance', scale: { unit: 'm', marks: [{ upTo: 1, reading: 50 }], offScaleReading: 0 } },
+        ],
+        drawAccepted: true,
+      }).respond,
+      path: setupPath,
+    })
+
+    const tape = await screen.findByRole('textbox', { name: 'Tape' })
+    expect(tape).toBeDisabled()
+    expect(tape).toHaveValue('NZ F3J side on landingDistance')
+    expect(screen.getByText(/tapes can no longer be changed/)).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Tape' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save & Draw' })).toBeNull()
   })
 
   it('says so when the class scores no landing tables', async () => {

@@ -1,0 +1,34 @@
+// The detailed results page: the finalised competition's full matrix on its
+// own URL, reached from the results page once finalised.
+
+import { Stack, Text } from '@mantine/core'
+import { useParams } from '@tanstack/react-router'
+import { useCompetitionRecord } from '../organise/queries'
+import { AnchorLink } from '../shell/links'
+import { LoadFailed, PageLoader } from '../shell/notices'
+import { usePollInterval } from './queries'
+import { DetailedResults } from './DetailedResults'
+import { latestFinalisation } from './standings'
+
+export function DetailedResultsPage() {
+  const { competitionId } = useParams({ from: '/competitions/$competitionId/results/detailed' })
+  const poll = usePollInterval()
+  const record = useCompetitionRecord(competitionId)
+
+  if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
+  if (!record.data) return <PageLoader label="Loading the detailed results…" />
+
+  const finalisation = latestFinalisation(record.data.competition.finalisations)
+  return (
+    <Stack gap="md">
+      <AnchorLink to="/competitions/$competitionId/results" params={{ competitionId }} size="sm">
+        ← Standings
+      </AnchorLink>
+      {!finalisation ? (
+        <Text c="dimmed">Detailed results are published at finalisation. The standings show what is recorded so far.</Text>
+      ) : (
+        <DetailedResults competitionId={competitionId} poll={poll} />
+      )}
+    </Stack>
+  )
+}

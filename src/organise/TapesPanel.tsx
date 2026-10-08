@@ -7,6 +7,7 @@
 import { Alert, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { LoadFailed, PageLoader } from '../shell/notices'
+import { isAccepted, livePhase } from './draw'
 import { explainCommandFailure } from './explainCommand'
 import { useTapes } from './queries'
 import { landingMetrics, tapeLabel } from './tapes'
@@ -37,11 +38,41 @@ export function TapesPanel({
   onReasonChange: (reason: string) => void
 }) {
   const tapes = useTapes()
-  if (tapes.isError) return <LoadFailed error={tapes.error} onRetry={() => void tapes.refetch()} />
-  if (tapes.isPending) return <PageLoader label="Loading the tapes…" />
-
   const declared = competition.declaredInstruments?.instruments ?? null
   const metrics = landingMetrics(competition)
+  const phase = livePhase(competition)
+  const frozen = phase !== undefined && isAccepted(phase)
+
+  if (frozen) {
+    const tapeValue =
+      declared === null
+        ? 'No tapes picked — plain distances'
+        : declared.length === 0
+          ? 'Distances only'
+          : declared.map((d) => `${d.instrument} on ${d.metric}`).join(', ')
+    return (
+      <Stack gap="md">
+        <Title order={2} size="h3">
+          Landing tapes
+        </Title>
+        {metrics.length === 0 ? (
+          <Text size="sm" c="dimmed">
+            This class scores no landing tables, so there is nothing a tape could read.
+          </Text>
+        ) : (
+          <Stack gap="xs">
+            <TextInput label="Tape" value={tapeValue} onChange={() => {}} w={320} disabled />
+            <Text size="sm" c="dimmed">
+              The draw has been accepted, so the tapes can no longer be changed.
+            </Text>
+          </Stack>
+        )}
+      </Stack>
+    )
+  }
+
+  if (tapes.isError) return <LoadFailed error={tapes.error} onRetry={() => void tapes.refetch()} />
+  if (tapes.isPending) return <PageLoader label="Loading the tapes…" />
 
   return (
     <Stack gap="md">

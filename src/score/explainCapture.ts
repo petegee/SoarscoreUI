@@ -13,7 +13,9 @@ export function explainCaptureFailure(error: unknown): string {
       return 'Your sign-in has expired. Sign out, then sign in again. What you typed is kept.'
     case 'auth.capturePolicy.denied':
     case 'auth.forbidden':
-      return "You're not on the list of people who can enter scores for this competition. Ask an organiser."
+      return "You're not admitted to enter scores for this competition. Ask an organiser."
+    case 'auth.capturePolicy.notOwnEntry':
+      return "This competition lets pilots enter only their own scores — this entry belongs to someone else."
     case 'eventStore.concurrencyConflict':
       return 'Someone saved to this pilot at the same moment. Try again.'
     case 'entry.drawNotAccepted':
@@ -46,6 +48,9 @@ export function explainCaptureFailure(error: unknown): string {
     case 'captureMeasurement.metricNotDeclared':
     case 'amendMeasurement.metricNotDeclared':
       return "This task doesn't measure that."
+    case 'captureMeasurement.readingNotOnScale':
+    case 'amendMeasurement.readingNotOnScale':
+      return "That reading isn't on the declared tape. Choose one from the list."
     case 'amendMeasurement.reasonRequired':
       return 'Say why the value is being corrected.'
     case 'amendMeasurement.byRequired':

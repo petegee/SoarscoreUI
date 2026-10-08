@@ -1,15 +1,30 @@
 // Choosing the pilot (kanban/in-progress/score-capture.md WI-4). Group by
 // group in draw order, each pilot flagged from the engine's recording view,
-// which is polled while the page is open.
+// which is polled while the page is open, with the values entered so far
+// alongside.
 
 import { Alert, Badge, NavLink, Stack, Text, Title } from '@mantine/core'
-import { useParams } from '@tanstack/react-router'
+import { Navigate, useParams } from '@tanstack/react-router'
+import type { Schema } from '../api/client'
 import { useCompetitionRecord, useRoster } from '../organise/queries'
+import { usePerson } from '../session/person'
+import { competitorEntry, isLiveCompetitor, isOrganiser } from '../shell/access'
 import { AnchorLink, NavLinkLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
-import { LoadFailed, PageLoader } from '../shell/notices'
-import { findTaskRound, isClosed, metricName, ordinal, taskRoundLabel, type TaskRoundRef } from './capture'
-import { useRecording } from './queries'
+import { LoadFailed, PageLoader, Refused } from '../shell/notices'
+import {
+  findTaskRound,
+  formatMeasurement,
+  groupOf,
+  isClosed,
+  metricName,
+  ordinal,
+  taskDefinition,
+  taskRoundLabel,
+  type TaskDefinition,
+  type TaskRoundRef,
+} from './capture'
+import { useEntryViews, useRecording, useTaskRoundEntries } from './queries'
 import { ScoreGate } from './ScoreGate'
 import { notRecordedCount, pilotStatus, statusLabel, type PilotStatus } from './status'
 
@@ -32,9 +47,15 @@ export function TaskRoundPage() {
 }
 
 function Pilots({ at }: { at: TaskRoundRef }) {
+  const person = usePerson()
   const record = useCompetitionRecord(at.competitionId)
   const roster = useRoster(at.competitionId)
   const recording = useRecording(at, POLL_MS)
+  // The entered values arrive after the list: the pilots show from the
+  // recording view, and each pilot's measurements pop in as its entry reads.
+  const entries = useTaskRoundEntries(at, POLL_MS)
+  const entryIds = (entries.data ?? []).map((entry) => entry.id.value ?? '').filter((id) => id !== '')
+  const views = useEntryViews(entryIds, POLL_MS)
 
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
   if (roster.isError) return <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
@@ -44,11 +65,63 @@ function Pilots({ at }: { at: TaskRoundRef }) {
   const { competition } = record.data
   const drawn = findTaskRound(competition, at)
   if (!drawn) return <NotFound what="task-round" />
+
+  // Own-entry policy: a pilot picks only themselves (organisers see
+  // everything). The Score area gate already keeps out non-competitors, so a
+  // missing holding here is a stale read, refused rather than guessed.
+  const selfOnly = competition.capturePolicy?.mode === 'OwnEntryOnly' && !isOrganiser(person)
+  const ownId = selfOnly ? competitorEntry(person, competition)?.id.value : undefined
+  if (selfOnly && (ownId === undefined || !isLiveCompetitor(person, competition))) {
+    return (
+      <Refused title="You can't enter scores for this competition">
+        Only competitors entered in this competition can enter scores for it. Ask an organiser if you should be
+        able to.
+      </Refused>
+    )
+  }
+  // Own-entry shortcut: the pilot has only themselves to choose here, so a
+  // choice of one is no choice — go straight to their own page. ScoreHome
+  // already links there directly; this catches direct visits and bookmarks.
+  if (selfOnly && ownId && groupOf(drawn.taskRound, ownId) !== undefined) {
+    return (
+      <Navigate
+        to="/competitions/$competitionId/score/$phase/$round/$taskRound/$competitorId"
+        params={{
+          competitionId: at.competitionId,
+          phase: String(at.phaseOrdinal),
+          round: String(at.roundOrdinal),
+          taskRound: String(at.taskRoundOrdinal),
+          competitorId: ownId,
+        }}
+        replace
+      />
+    )
+  }
+  const groups = selfOnly
+    ? drawn.taskRound.groups
+        .filter((group) => group.competitorRefs.some((ref) => ref.value === ownId))
+        .map((group) => ({ ...group, competitorRefs: group.competitorRefs.filter((ref) => ref.value === ownId) }))
+    : drawn.taskRound.groups
   const byId = new Map(roster.data.entries.map((entry) => [entry.competitorRef.value, entry]))
   const { notRecorded, expected } = notRecordedCount(recording.data)
   const spots = new Map(
     recording.data.groups.flatMap((group) => group.spots.map((spot) => [spot.competitorRef.value, spot.spot])),
   )
+  const task = taskDefinition(competition, drawn.taskRound.taskRef)
+  // The live entry per pilot: the Original where there is one, else any live
+  // entry (a reflight may have annulled the Original). Annulled entries hold
+  // nothing to show.
+  const byCompetitor = new Map<string, Schema<'EntryView'>[]>()
+  for (const view of views) {
+    const entry = view.data
+    if (!entry || entry.annulment) continue
+    const id = entry.competitorRef.value ?? ''
+    byCompetitor.set(id, [...(byCompetitor.get(id) ?? []), entry])
+  }
+  const enteredOf = (id: string): Schema<'EntryView'> | undefined => {
+    const list = byCompetitor.get(id)
+    return list?.find((entry) => entry.role === 'Original') ?? list?.[0]
+  }
 
   return (
     <Stack gap="md">
@@ -71,7 +144,7 @@ function Pilots({ at }: { at: TaskRoundRef }) {
         </Alert>
       )}
 
-      {drawn.taskRound.groups.map((group) => (
+      {groups.map((group) => (
         <Stack key={group.id.value} gap={0} component="nav" aria-label={`Group ${group.ordinal}`}>
           <Text size="sm" fw={600} mb={4}>
             Group {group.ordinal}
@@ -79,7 +152,7 @@ function Pilots({ at }: { at: TaskRoundRef }) {
           {group.competitorRefs.map((competitorRef) => {
             const id = competitorRef.value ?? ''
             const entry = byId.get(id)
-            const name = entry ? `#${entry.competitorNumber} ${entry.name}` : 'Unknown competitor'
+            const name = entry ? entry.name : 'Unknown competitor'
             const status = pilotStatus(recording.data, id)
             const spot = spots.get(id)
             if (entry?.withdrawn) {
@@ -98,7 +171,7 @@ function Pilots({ at }: { at: TaskRoundRef }) {
                   competitorId: id,
                 }}
                 label={name}
-                description={describe(status, spot)}
+                description={describe(status, spot, task, enteredOf(id))}
                 rightSection={
                   <Badge color={color} variant="light">
                     {text}
@@ -113,9 +186,32 @@ function Pilots({ at }: { at: TaskRoundRef }) {
   )
 }
 
-function describe(status: PilotStatus, spot: number | undefined): string | undefined {
+function describe(
+  status: PilotStatus,
+  spot: number | undefined,
+  task: TaskDefinition | undefined,
+  entered: Schema<'EntryView'> | undefined,
+): string | undefined {
   const parts: string[] = []
   if (spot !== undefined) parts.push(`Spot ${spot}`)
+  if (entered) {
+    // The values entered so far, flight by flight, in the task's own metric
+    // order — the same figures the results drill-down shows once scored.
+    const order = new Map((task?.metrics ?? []).map((m, i) => [m.name, i] as const))
+    const byName = new Map((task?.metrics ?? []).map((m) => [m.name, m] as const))
+    const flights = [...entered.flights].sort((a, b) => a.sequence - b.sequence)
+    for (const flight of flights) {
+      if (flight.measurements.length === 0) continue
+      const shown = [...flight.measurements].sort(
+        (a, b) =>
+          (order.get(a.metric) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.metric) ?? Number.MAX_SAFE_INTEGER) ||
+          a.metric.localeCompare(b.metric),
+      )
+      parts.push(
+        `Flight ${flight.sequence}: ${shown.map((m) => `${metricName(m.metric).toLowerCase()} ${formatMeasurement(byName.get(m.metric), m.value)}`).join(', ')}`,
+      )
+    }
+  }
   if (status.kind === 'missing') {
     for (const flight of status.flights) {
       parts.push(`Flight ${flight.sequence}: ${flight.metrics.map(metricName).join(', ').toLowerCase()}`)

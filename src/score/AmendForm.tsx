@@ -5,7 +5,7 @@
 
 import { Alert, Button, NativeSelect, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
 import { useState } from 'react'
-import { formatValue, metricLabel, metricName, parseSequence, toMeasured, type SaveTarget, type TaskDefinition } from './capture'
+import { formatValue, instrumentFor, isSingleFlight, metricLabelFor, metricName, parseSequence, toMeasured, type DeclaredInstrument, type SaveTarget, type TaskDefinition } from './capture'
 import { MetricInput } from './CaptureForm'
 import { blankAmend, type AmendDraft, type Draft } from './draft'
 import { explainCaptureFailure } from './explainCapture'
@@ -18,6 +18,7 @@ export function AmendForm({
   draft,
   update,
   personName,
+  instruments = [],
 }: {
   task: TaskDefinition
   target: SaveTarget
@@ -25,6 +26,8 @@ export function AmendForm({
   draft: Draft
   update: (change: (draft: Draft) => Draft) => void
   personName: string | null
+  /** The competition's declared tapes, for offering their readings. */
+  instruments?: readonly DeclaredInstrument[]
 }) {
   const amend = useAmendMeasurement()
   const [problem, setProblem] = useState<string>()
@@ -53,11 +56,12 @@ export function AmendForm({
   }
 
   const metric = task.metrics.find((m) => m.name === form.metric) ?? task.metrics[0]
+  const single = isSingleFlight(task)
   const set = (change: Partial<AmendDraft>) =>
     update((d) => ({ ...d, amend: { ...(d.amend ?? blankAmend(task)), ...change } }))
 
   const submit = () => {
-    const sequence = parseSequence(form.sequence)
+    const sequence = single ? 1 : parseSequence(form.sequence)
     const newValue = metric ? toMeasured(metric, form.value) : undefined
     const by = (personName ?? form.by).trim()
     if (sequence === undefined) return setProblem('Which flight? Give its number: 1, 2, 3…')
@@ -65,6 +69,7 @@ export function AmendForm({
     if (!form.reason.trim()) return setProblem('Say why the value is being corrected.')
     if (!by) return setProblem('Say who is making the correction.')
     setProblem(undefined)
+    const declared = metric ? instrumentFor(instruments, metric.name) : undefined
     amend.mutate(
       {
         target,
@@ -75,7 +80,7 @@ export function AmendForm({
           newValue,
           reason: form.reason.trim(),
           by,
-          changeInstrument: false,
+          ...(declared ? { instrument: declared.instrument, changeInstrument: true } : { changeInstrument: false }),
         },
       },
       {
@@ -101,22 +106,28 @@ export function AmendForm({
         <Text size="sm" c="dimmed">
           The value first recorded is kept with the correction and its reason.
         </Text>
-        <TextInput
-          label="Flight number"
-          inputMode="numeric"
-          w={120}
-          value={form.sequence}
-          onChange={(event) => set({ sequence: event.currentTarget.value })}
-        />
+        {!single && (
+          <TextInput
+            label="Flight number"
+            inputMode="numeric"
+            w={120}
+            value={form.sequence}
+            onChange={(event) => set({ sequence: event.currentTarget.value })}
+          />
+        )}
         <NativeSelect
           label="Measurement"
           value={metric?.name ?? ''}
-          data={task.metrics.map((m) => ({ value: m.name, label: metricLabel(m) }))}
+          data={task.metrics.map((m) => ({
+            value: m.name,
+            label: metricLabelFor(m, instrumentFor(instruments, m.name)),
+          }))}
           onChange={(event) => set({ metric: event.currentTarget.value, value: '' })}
         />
         {metric && (
           <MetricInput
             metric={metric}
+            instrument={instrumentFor(instruments, metric.name)}
             label="Correct value"
             required
             value={form.value}

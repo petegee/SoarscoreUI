@@ -20,6 +20,7 @@ const ref = (r: TaskRoundRef) => [r.competitionId, r.phaseOrdinal, r.roundOrdina
 
 export const scoreKeys = {
   recording: (r: TaskRoundRef) => ['task-round-recording', ...ref(r)] as const,
+  entries: (r: TaskRoundRef) => ['entries', ...ref(r)] as const,
   entry: (r: TaskRoundRef, competitorId: string) => ['entries', ...ref(r), competitorId] as const,
   entryView: (entryId: string) => ['entry', entryId] as const,
   result: (r: TaskRoundRef, groupId: string) => ['task-round-result', ...ref(r), groupId] as const,
@@ -66,6 +67,34 @@ export function useEntryView(entryId: string | undefined, enabled: boolean) {
     queryKey: scoreKeys.entryView(entryId ?? ''),
     queryFn: () => engine.query('/entry', { Id: entryId! }),
     enabled: enabled && entryId !== undefined,
+  })
+}
+
+/** Every entry opened in one task-round, polled while its page is open. */
+export function useTaskRoundEntries(r: TaskRoundRef, poll?: number) {
+  const engine = useEngine()
+  return useQuery({
+    queryKey: scoreKeys.entries(r),
+    queryFn: () =>
+      engine.query('/entries', {
+        CompetitionRef: r.competitionId,
+        PhaseOrdinal: r.phaseOrdinal,
+        RoundOrdinal: r.roundOrdinal,
+        TaskRoundOrdinal: r.taskRoundOrdinal,
+      }),
+    refetchInterval: poll,
+  })
+}
+
+/** Each entry's flights and measurements, for showing what has been entered. */
+export function useEntryViews(entryIds: string[], poll?: number) {
+  const engine = useEngine()
+  return useQueries({
+    queries: entryIds.map((id) => ({
+      queryKey: scoreKeys.entryView(id),
+      queryFn: () => engine.query('/entry', { Id: id }),
+      refetchInterval: poll,
+    })),
   })
 }
 

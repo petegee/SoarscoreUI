@@ -126,9 +126,12 @@ function ParameterRow({
         {param.boundAt === 'BeforeFlying' ? ' · Can be changed after the draw.' : ''}
       </Text>
       {frozen ? (
-        <Text size="sm" c="dimmed">
-          The draw has been accepted, so this value can no longer be changed.
-        </Text>
+        <>
+          <ParameterInput param={param} value={initialInput(competition, param)} onChange={() => {}} disabled />
+          <Text size="sm" c="dimmed">
+            The draw has been accepted, so this value can no longer be changed.
+          </Text>
+        </>
       ) : (
         <ParameterInput param={param} value={value} onChange={onChange} />
       )}
@@ -150,10 +153,12 @@ function ParameterInput({
   param,
   value,
   onChange,
+  disabled,
 }: {
   param: ClassParameter
   value: string
   onChange: (value: string) => void
+  disabled?: boolean
 }) {
   const allowed = param.allowedValues ?? []
   if (allowed.length > 0) {
@@ -164,6 +169,7 @@ function ParameterInput({
         onChange={(e) => onChange(e.currentTarget.value)}
         data={[{ value: '', label: 'Choose' }, ...allowed.map((v) => ({ value: toTypedInput(v), label: formatMeasured(v) }))]}
         w={240}
+        disabled={disabled}
       />
     )
   }
@@ -179,6 +185,7 @@ function ParameterInput({
           { value: 'no', label: 'No' },
         ]}
         w={240}
+        disabled={disabled}
       />
     )
   }
@@ -191,6 +198,7 @@ function ParameterInput({
       value={value}
       onChange={(e) => onChange(e.currentTarget.value)}
       w={240}
+      disabled={disabled}
     />
   )
 }

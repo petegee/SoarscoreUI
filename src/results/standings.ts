@@ -29,9 +29,9 @@ export interface StandingRow {
   declared?: { place: string; score?: number }
 }
 
-/** "#3 Tama", from the roster. */
+/** "Tama", from the roster. */
 export function pilotName(entry: RosterEntry | undefined): string {
-  return entry ? `#${entry.competitorNumber} ${entry.name}` : 'Unknown competitor'
+  return entry ? entry.name : 'Unknown competitor'
 }
 
 /** The latest competition-scope finalisation, if the competition has been finalised. */

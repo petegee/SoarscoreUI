@@ -4,12 +4,13 @@
 // or a withdrawn pilot refuses only a new entry, so a pilot already entered
 // can still have values added and corrected.
 
-import { Alert, Badge, Divider, Group, Stack, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Divider, Group, Stack, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import type { Schema } from '../api/client'
 import { useCompetitionRecord, useRoster } from '../organise/queries'
 import { usePerson } from '../session/person'
+import { competitorEntry, isLiveCompetitor, isOrganiser } from '../shell/access'
 import { AnchorLink, ButtonLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader } from '../shell/notices'
@@ -23,8 +24,11 @@ import {
   initialFlightCount,
   isClosed,
   measuredToTyped,
+  nextOwnTaskRound,
+  prevOwnTaskRound,
   rowKey,
   taskDefinition,
+  taskDisplayName,
   taskRoundLabel,
   type FlightRow,
   type MeasuredValue,
@@ -85,10 +89,12 @@ function Pilot({ at, competitorId }: { at: TaskRoundRef; competitorId: string })
     <PilotLoaded
       at={at}
       competitorId={competitorId}
+      competition={competition}
       label={taskRoundLabel(competition, drawn)}
       closed={isClosed(drawn.taskRound)}
       accepted={drawAccepted(competition, at.phaseOrdinal)}
       task={task}
+      instruments={competition.declaredInstruments?.instruments ?? []}
       group={group}
       pilot={pilot}
       recording={recording.data}
@@ -99,24 +105,29 @@ function Pilot({ at, competitorId }: { at: TaskRoundRef; competitorId: string })
 function PilotLoaded({
   at,
   competitorId,
+  competition,
   label,
   closed,
   accepted,
   task,
+  instruments,
   group,
   pilot,
   recording,
 }: {
   at: TaskRoundRef
   competitorId: string
+  competition: Schema<'Competition'>
   label: string
   closed: boolean
   accepted: boolean
   task: TaskDefinition
+  instruments: Schema<'DeclaredInstrument'>[]
   group: Schema<'Group'>
   pilot: Schema<'CompetitionRosterEntry'>
   recording: Recording
 }) {
+  const person = usePerson()
   const status = pilotStatus(recording, competitorId)
   const gaps = gapsOf(recording, competitorId)
   // The recording view names the entry when it has gaps; otherwise ask /entries.
@@ -139,24 +150,43 @@ function PilotLoaded({
     round: String(at.roundOrdinal),
     taskRound: String(at.taskRoundOrdinal),
   }
-  const next = nextNotRecorded(recording, competitorId)
+  // Own-entry policy: a pilot uses only their own page (organisers keep the
+  // whole round), and afterwards goes to their own next group — never the
+  // round's next unrecorded pilot, who is someone else's entry.
+  const selfEntry = competition.capturePolicy?.mode === 'OwnEntryOnly' && !isOrganiser(person)
+  const liveOwnId = isLiveCompetitor(person, competition) ? competitorEntry(person, competition)?.id.value : undefined
+  const isOwn = !selfEntry || liveOwnId === competitorId
+  const next = selfEntry ? undefined : nextNotRecorded(recording, competitorId)
+  const nextOwn = selfEntry ? nextOwnTaskRound(competition, at, competitorId) : undefined
+  const prevOwn = selfEntry ? prevOwnTaskRound(competition, at, competitorId) : undefined
+  // Persistent stepping between the pilot's own groups, so they never have
+  // to go back to the round list to reach the previous or next one.
+  const ownNav = selfEntry && isOwn && (prevOwn || nextOwn) && (
+    <OwnGroupNav at={at} competitorId={competitorId} prev={prevOwn} next={nextOwn} />
+  )
 
   const header = (
     <Stack gap={4}>
-      <AnchorLink to="/competitions/$competitionId/score/$phase/$round/$taskRound" params={taskRoundParams} size="sm">
-        ← {label}
-      </AnchorLink>
+      {selfEntry && isOwn ? (
+        <AnchorLink to="/competitions/$competitionId/score" params={{ competitionId: at.competitionId }} size="sm">
+          ← All rounds
+        </AnchorLink>
+      ) : (
+        <AnchorLink to="/competitions/$competitionId/score/$phase/$round/$taskRound" params={taskRoundParams} size="sm">
+          ← {label}
+        </AnchorLink>
+      )}
       <Group justify="space-between" wrap="nowrap" align="flex-start">
         <Title order={2} size="h3">
-          #{pilot.competitorNumber} {pilot.name}
+          {pilot.name}
         </Title>
         <Badge color={color} variant="light" style={{ flexShrink: 0 }}>
           {text}
         </Badge>
       </Group>
       <Text size="sm" c="dimmed">
-        Group {group.ordinal}
-        {spot !== undefined && ` · spot ${spot}`}
+        Round {at.roundOrdinal}, Group {group.ordinal}, {taskDisplayName(task)}
+        {spot !== undefined && ` · Spot ${spot}`}
       </Text>
     </Stack>
   )
@@ -192,18 +222,42 @@ function PilotLoaded({
   return (
     <Stack gap="md">
       {header}
+      {ownNav}
 
       {saved && (
         <Alert color="green" role="group" title="Saved">
           <Stack gap="xs" align="flex-start">
             <Text size="sm">SoarScore has it. Its result is below.</Text>
-            {next ? (
+            {nextOwn ? (
+              <ButtonLink
+                size="xs"
+                to="/competitions/$competitionId/score/$phase/$round/$taskRound/$competitorId"
+                params={{
+                  competitionId: at.competitionId,
+                  phase: String(nextOwn.phaseOrdinal),
+                  round: String(nextOwn.roundOrdinal),
+                  taskRound: String(nextOwn.taskRoundOrdinal),
+                  competitorId,
+                }}
+              >
+                Your next group
+              </ButtonLink>
+            ) : next ? (
               <ButtonLink
                 size="xs"
                 to="/competitions/$competitionId/score/$phase/$round/$taskRound/$competitorId"
                 params={{ ...taskRoundParams, competitorId: next }}
               >
                 Next pilot not recorded
+              </ButtonLink>
+            ) : selfEntry ? (
+              <ButtonLink
+                size="xs"
+                variant="light"
+                to="/competitions/$competitionId/score"
+                params={{ competitionId: at.competitionId }}
+              >
+                Back to the rounds
               </ButtonLink>
             ) : (
               <ButtonLink
@@ -226,11 +280,27 @@ function PilotLoaded({
         <Alert color="gray" role="group" title="Scores can't be entered here">
           {refusal}
         </Alert>
+      ) : !isOwn ? (
+        <Alert color="gray" role="group" title="Scores can't be entered here">
+          <Stack gap="xs" align="flex-start">
+            <Text size="sm">In this competition pilots enter only their own scores.</Text>
+            {liveOwnId && (
+              <ButtonLink
+                size="xs"
+                to="/competitions/$competitionId/score/$phase/$round/$taskRound/$competitorId"
+                params={{ ...taskRoundParams, competitorId: liveOwnId }}
+              >
+                Enter your own score
+              </ButtonLink>
+            )}
+          </Stack>
+        </Alert>
       ) : (
         <PilotWork
           key={generation}
           target={target}
           task={task}
+          instruments={instruments}
           entered={mayHaveEntry}
           gaps={gaps}
           knownSequences={knownSequences}
@@ -241,7 +311,68 @@ function PilotLoaded({
           }}
         />
       )}
+      {ownNav}
     </Stack>
+  )
+}
+
+/**
+ * Step between the pilot's own groups in draw order, without returning to
+ * the round list. Shown only in own-entry mode on the pilot's own page.
+ */
+function OwnGroupNav({
+  at,
+  competitorId,
+  prev,
+  next,
+}: {
+  at: TaskRoundRef
+  competitorId: string
+  prev: TaskRoundRef | undefined
+  next: TaskRoundRef | undefined
+}) {
+  return (
+    <Group justify="space-between" component="nav" aria-label="Your groups">
+      {prev ? (
+        <ButtonLink
+          size="sm"
+          variant="light"
+          to="/competitions/$competitionId/score/$phase/$round/$taskRound/$competitorId"
+          params={{
+            competitionId: at.competitionId,
+            phase: String(prev.phaseOrdinal),
+            round: String(prev.roundOrdinal),
+            taskRound: String(prev.taskRoundOrdinal),
+            competitorId,
+          }}
+        >
+          {'<< Previous'}
+        </ButtonLink>
+      ) : (
+        <Button size="sm" variant="light" disabled>
+          {'<< Previous'}
+        </Button>
+      )}
+      {next ? (
+        <ButtonLink
+          size="sm"
+          to="/competitions/$competitionId/score/$phase/$round/$taskRound/$competitorId"
+          params={{
+            competitionId: at.competitionId,
+            phase: String(next.phaseOrdinal),
+            round: String(next.roundOrdinal),
+            taskRound: String(next.taskRoundOrdinal),
+            competitorId,
+          }}
+        >
+          {'Next >>'}
+        </ButtonLink>
+      ) : (
+        <Button size="sm" variant="light" disabled>
+          {'Next >>'}
+        </Button>
+      )}
+    </Group>
   )
 }
 
@@ -249,6 +380,7 @@ function PilotLoaded({
 function PilotWork({
   target,
   task,
+  instruments,
   entered,
   gaps,
   knownSequences,
@@ -257,6 +389,7 @@ function PilotWork({
 }: {
   target: SaveTarget
   task: TaskDefinition
+  instruments: Schema<'DeclaredInstrument'>[]
   /** Whether the engine already holds an entry for the pilot. */
   entered: boolean
   gaps: Schema<'EntryGapsView'>[]
@@ -277,7 +410,7 @@ function PilotWork({
 
   return (
     <Stack gap="lg">
-      {entryView && <RecordedValues entry={entryView} task={task} onCorrect={correctRecorded} />}
+      {entryView && <RecordedValues entry={entryView} task={task} instruments={instruments} onCorrect={correctRecorded} />}
       <CaptureForm
         task={task}
         target={target}
@@ -286,6 +419,7 @@ function PilotWork({
         update={update}
         discard={discard}
         knownSequences={knownSequences}
+        instruments={instruments}
         onSaved={() => {
           clearDraft(draftKey(target, target.competitorId))
           onSaved()
@@ -307,6 +441,7 @@ function PilotWork({
             draft={draft}
             update={update}
             personName={person.name}
+            instruments={instruments}
           />
         </>
       )}

@@ -7,6 +7,8 @@ import type { Schema } from '../api/client'
 import type { Person } from '../session/useSession'
 
 export type CompetitionSummary = Schema<'CompetitionSummary'>
+export type CompetitionRecord = Schema<'Competition'>
+export type CompetitorEntry = Schema<'Competitor'>
 
 export type Area = 'score' | 'results' | 'organise'
 
@@ -25,6 +27,12 @@ export function isOrganiser(person: Person): boolean {
  * It mirrors the engine's rule (D10,
  * SoarScore2/src/Soarscore.Application/Auth/Policies/CapturePolicyPolicy.cs),
  * step for step and in the engine's order.
+ *
+ * The summary carries no competitor list, so the competitor modes
+ * (`CompetitorsOnly`, `OwnEntryOnly`) admit optimistically here: anyone
+ * linked to a person sees Score, and the area gate (`canScoreRecord`, with
+ * the full record) plus the engine refuse honestly. See
+ * kanban/in-progress/capture-policy-modes.md WI-1.
  */
 export function canScore(person: Person, competition: CompetitionSummary): boolean {
   if (isOrganiser(person)) return true
@@ -33,6 +41,43 @@ export function canScore(person: Person, competition: CompetitionSummary): boole
   const personId = person.personId?.value?.toLowerCase()
   if (!personId) return false
   if (policy.mode === 'AnyRegisteredPerson') return true
+  if (policy.mode === 'CompetitorsOnly' || policy.mode === 'OwnEntryOnly') return true
+  return policy.capturers.some((capturer) => capturer.value?.toLowerCase() === personId)
+}
+
+/**
+ * The person's competitor entry in the competition, if they hold one. At
+ * most one: a person registers once per competition, withdrawn or not
+ * (engine Decision 3).
+ */
+export function competitorEntry(person: Person, competition: CompetitionRecord): CompetitorEntry | undefined {
+  const personId = person.personId?.value?.toLowerCase()
+  if (!personId) return undefined
+  return (competition.competitors ?? []).find((entry) => entry.personRef.value?.toLowerCase() === personId)
+}
+
+/** Whether the person's competitor entry is live: held and not withdrawn. */
+export function isLiveCompetitor(person: Person, competition: CompetitionRecord): boolean {
+  const entry = competitorEntry(person, competition)
+  return entry !== undefined && entry.withdrawnAt == null
+}
+
+/**
+ * Whether the person may use the Score area, checked against the full
+ * competition record. The competitor modes share one area gate — a live
+ * competitor: `OwnEntryOnly`'s entry binding is per entry, enforced by the
+ * engine on every command and by the score screens per page.
+ */
+export function canScoreRecord(person: Person, competition: CompetitionRecord): boolean {
+  if (isOrganiser(person)) return true
+  const policy = competition.capturePolicy
+  if (!policy || policy.mode === 'OrganisersOnly') return false
+  const personId = person.personId?.value?.toLowerCase()
+  if (!personId) return false
+  if (policy.mode === 'AnyRegisteredPerson') return true
+  if (policy.mode === 'CompetitorsOnly' || policy.mode === 'OwnEntryOnly') {
+    return isLiveCompetitor(person, competition)
+  }
   return policy.capturers.some((capturer) => capturer.value?.toLowerCase() === personId)
 }
 
@@ -43,7 +88,15 @@ export function scoringRefusal(person: Person, competition: CompetitionSummary):
     return 'Only organisers can enter scores for this competition.'
   }
   if (!person.personId) return "Your sign-in isn't linked to a person in SoarScore yet."
+  if (policy.mode === 'CompetitorsOnly' || policy.mode === 'OwnEntryOnly') {
+    return 'Only competitors entered in this competition can enter scores for it.'
+  }
   return 'Only the people an organiser has listed can enter scores for this competition.'
+}
+
+/** Why a withdrawn competitor is kept from scoring, in a person's words. */
+export function withdrawnRefusal(): string {
+  return "You have withdrawn from this competition, so you can't enter scores for it."
 }
 
 /** The areas of a competition the person may use, in the order they are shown. */

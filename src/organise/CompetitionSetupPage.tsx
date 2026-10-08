@@ -16,6 +16,7 @@ import { isOrganiser } from '../shell/access'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { CapturePolicyPanel, type Listed } from './CapturePolicyPanel'
 import { DrawPanel } from './DrawPanel'
+import { isAccepted, livePhase } from './draw'
 import { FieldPanel } from './FieldPanel'
 import {
   initialInput,
@@ -94,6 +95,8 @@ function SetupForm({
   const declared = competition.declaredInstruments?.instruments ?? null
   const tapesApply = metrics.length > 0
   const savedPolicy = competition.capturePolicy ?? null
+  const phase = livePhase(competition)
+  const drawAccepted = phase !== undefined && isAccepted(phase)
 
   const [paramDrafts, setParamDrafts] = useState<Record<string, string>>(() =>
     Object.fromEntries(params.map((p) => [p.name, initialInput(competition, p)])),
@@ -125,11 +128,15 @@ function SetupForm({
 
   const effectiveMetric = metrics.length === 1 ? metrics[0] : tapeMetric || metrics[0]
   const tapeDirty =
-    tapesApply && tapeSelection !== '' && !(declared !== null && tapeSelection === 'none' && declared.length === 0)
+    !drawAccepted &&
+    tapesApply &&
+    tapeSelection !== '' &&
+    !(declared !== null && tapeSelection === 'none' && declared.length === 0)
 
   const capturers = policyMode === 'AllowList' ? listed.map((person) => person.id) : []
   const policyDirty =
-    !savedPolicy || savedPolicy.mode !== policyMode || ids(savedPolicy.capturers).join() !== ids(capturers).join()
+    !drawAccepted &&
+    (!savedPolicy || savedPolicy.mode !== policyMode || ids(savedPolicy.capturers).join() !== ids(capturers).join())
 
   const dirty = changedParams.length > 0 || tapeDirty || policyDirty
   const needsAttribution = changedParams.length > 0 || tapeDirty
@@ -332,21 +339,23 @@ function SetupForm({
           <Button disabled={!dirty || saving !== null} loading={saving === 'save'} onClick={() => void save()}>
             Save
           </Button>
-          <Button
-            variant="light"
-            disabled={saving !== null || drawBlocked}
-            loading={saving === 'draw'}
-            onClick={() => void saveAndDraw()}
-          >
-            Save & Draw
-          </Button>
+          {!drawAccepted && (
+            <Button
+              variant="light"
+              disabled={saving !== null || drawBlocked}
+              loading={saving === 'draw'}
+              onClick={() => void saveAndDraw()}
+            >
+              Save & Draw
+            </Button>
+          )}
           {savedOk && !dirty && (
             <Text size="sm" c="dimmed" role="status">
               Saved.
             </Text>
           )}
         </Group>
-        {drawBlocked && (
+        {!drawAccepted && drawBlocked && (
           <Text size="sm" c="dimmed">
             Save & Draw waits until every setup value above has one.
           </Text>

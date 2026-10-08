@@ -10,6 +10,7 @@ import { usePerson, useSignOut } from '../session/person'
 import type { Person } from '../session/useSession'
 import { isOrganiser } from './access'
 import { AnchorLink, NavLinkLink } from './links'
+import { Logo } from './Logo'
 
 export function Shell() {
   const person = usePerson()
@@ -34,7 +35,10 @@ export function Shell() {
               aria-label={navOpen ? 'Close navigation' : 'Open navigation'}
             />
             <AnchorLink to="/" fw={700} c="inherit" underline="never" onClick={nav.close}>
-              SoarscoreUI
+              <Group gap="xs" wrap="nowrap">
+                <Logo size={28} />
+                SoarScore
+              </Group>
             </AnchorLink>
           </Group>
           <PersonMenu person={person} onSignOut={signOut} />

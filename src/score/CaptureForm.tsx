@@ -1,21 +1,29 @@
 // The capture form (kanban/in-progress/score-capture.md WI-5, WI-6). Built
 // from the task's metrics in the class definition (law 4): a number is a
-// decimal input, a flag a three-way choice. Each flight carries its own
-// number, typed or suggested, never taken from its position. Save sends the
-// capture composite.
+// decimal input, a flight time minutes plus seconds, a flag a tri-state
+// checkbox (not recorded, yes or no). Each flight carries its own number,
+// typed or suggested, never taken from its position. Save sends the capture
+// composite.
 
-import { Alert, Button, Card, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Card, Checkbox, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useState } from 'react'
 import {
   captureKey,
   formatValue,
+  instrumentFor,
+  isFlightTime,
+  isSingleFlight,
+  joinDuration,
   maxLaunches,
-  metricLabel,
+  metricLabelFor,
   metricName,
   parseSequence,
   planSave,
+  readingOptions,
   rowKey,
+  splitDuration,
   type AlreadyRecorded,
+  type DeclaredInstrument,
   type FlightRow,
   type MetricDefinition,
   type SaveTarget,
@@ -33,6 +41,7 @@ export function CaptureForm({
   update,
   discard,
   knownSequences,
+  instruments = [],
   onSaved,
   onCorrect,
 }: {
@@ -44,6 +53,8 @@ export function CaptureForm({
   discard: () => void
   /** Flight numbers the engine is known to hold, for suggesting the next. */
   knownSequences: number[]
+  /** The competition's declared tapes, for offering their readings. */
+  instruments?: readonly DeclaredInstrument[]
   onSaved: () => void
   /** Opens the correction form for a value the engine already holds. */
   onCorrect: (already: AlreadyRecorded, typed: string) => void
@@ -53,12 +64,14 @@ export function CaptureForm({
   const [already, setAlready] = useState<(AlreadyRecorded & { typed: string })[]>([])
   const rows = draft.rows
   const max = maxLaunches(task)
+  const single = isSingleFlight(task)
   const atMax = !target.entryId && max !== undefined && rows.length >= max
 
   const setRow = (key: string, change: (row: FlightRow) => FlightRow) =>
     update((d) => ({ ...d, rows: d.rows.map((row) => (row.key === key ? change(row) : row)) }))
 
   const addFlight = () => {
+    if (single) return
     const used = [...knownSequences, ...rows.map((row) => parseSequence(row.sequence) ?? 0)]
     const next = Math.max(0, ...used) + 1
     update((d) => ({
@@ -72,7 +85,10 @@ export function CaptureForm({
 
   const submit = () => {
     setAlready([])
-    const plan = planSave(rows, task.metrics)
+    // A single-flight task never asks for the number, so old drafts may
+    // carry an empty one: it is always flight 1.
+    const planned = single ? rows.map((row) => ({ ...row, sequence: '1' })) : rows
+    const plan = planSave(planned, task.metrics, [...instruments])
     if (!plan.ok) {
       setProblems(plan.problems)
       return
@@ -94,7 +110,8 @@ export function CaptureForm({
           setAlready(
             refused.map((r) => ({
               ...r,
-              typed: rows.find((row) => parseSequence(row.sequence) === r.sequence)?.values[r.metric] ?? '',
+              typed:
+                planned.find((row) => parseSequence(row.sequence) === r.sequence)?.values[r.metric] ?? '',
             })),
           )
           settle()
@@ -122,7 +139,7 @@ export function CaptureForm({
   return (
     <Stack gap="sm">
       <Title order={3} size="h4">
-        {target.entryId ? 'Add flights or missing values' : 'Record flights'}
+        {target.entryId ? (single ? 'Add missing values' : 'Add flights or missing values') : single ? 'Record flight' : 'Record flights'}
       </Title>
 
       {restored && (
@@ -138,7 +155,7 @@ export function CaptureForm({
 
       {rows.length === 0 && (
         <Text size="sm" c="dimmed">
-          Nothing is missing. Add a flight if the pilot flew another.
+          {single ? 'Nothing is missing.' : 'Nothing is missing. Add a flight if the pilot flew another.'}
         </Text>
       )}
 
@@ -147,15 +164,19 @@ export function CaptureForm({
           key={row.key}
           row={row}
           metrics={task.metrics}
-          removable={!row.existing && rows.length > 1}
+          instruments={instruments}
+          fixedSequence={single}
+          removable={!single && !row.existing && rows.length > 1}
           onChange={(change) => setRow(row.key, change)}
           onRemove={() => update((d) => ({ ...d, rows: d.rows.filter((r) => r.key !== row.key) }))}
         />
       ))}
 
-      <Button variant="default" onClick={addFlight} disabled={atMax} style={{ alignSelf: 'flex-start' }}>
-        Add a flight
-      </Button>
+      {!single && (
+        <Button variant="default" onClick={addFlight} disabled={atMax} style={{ alignSelf: 'flex-start' }}>
+          Add a flight
+        </Button>
+      )}
 
       {problems.length > 0 && (
         <Alert color="red" role="alert">
@@ -207,41 +228,50 @@ export function CaptureForm({
 function FlightCard({
   row,
   metrics,
+  instruments,
+  fixedSequence,
   removable,
   onChange,
   onRemove,
 }: {
   row: FlightRow
   metrics: MetricDefinition[]
+  instruments: readonly DeclaredInstrument[]
+  fixedSequence: boolean
   removable: boolean
   onChange: (change: (row: FlightRow) => FlightRow) => void
   onRemove: () => void
 }) {
   const shown = metrics.filter((metric) => row.metrics.includes(metric.name))
+  // A single-flight task never asks for the number: it is always flight 1,
+  // so the card carries no heading at all.
+  const sequence = fixedSequence ? '1' : row.sequence
   return (
-    <Card withBorder padding="sm" role="group" aria-label={`Flight ${row.sequence || 'without a number'}`}>
+    <Card withBorder padding="sm" role="group" aria-label={`Flight ${sequence || 'without a number'}`}>
       <Stack gap="xs">
-        <Group justify="space-between" align="flex-end" wrap="nowrap">
-          {row.existing ? (
-            <Text fw={600}>Flight {row.sequence}</Text>
-          ) : (
-            <TextInput
-              label="Flight number"
-              inputMode="numeric"
-              w={120}
-              value={row.sequence}
-              onChange={(event) => {
-                const sequence = event.currentTarget.value
-                onChange((r) => ({ ...r, sequence }))
-              }}
-            />
-          )}
-          {removable && (
-            <Button size="xs" variant="light" color="gray" onClick={onRemove}>
-              Remove
-            </Button>
-          )}
-        </Group>
+        {!fixedSequence && (
+          <Group justify="space-between" align="flex-end" wrap="nowrap">
+            {row.existing ? (
+              <Text fw={600}>Flight {sequence}</Text>
+            ) : (
+              <TextInput
+                label="Flight number"
+                inputMode="numeric"
+                w={120}
+                value={row.sequence}
+                onChange={(event) => {
+                  const sequence = event.currentTarget.value
+                  onChange((r) => ({ ...r, sequence }))
+                }}
+              />
+            )}
+            {removable && (
+              <Button size="xs" variant="light" color="gray" onClick={onRemove}>
+                Remove
+              </Button>
+            )}
+          </Group>
+        )}
         {row.existing && shown.length < metrics.length && (
           <Text size="xs" c="dimmed">
             Only what is still missing is shown.
@@ -251,6 +281,7 @@ function FlightCard({
           <MetricInput
             key={metric.name}
             metric={metric}
+            instrument={instrumentFor(instruments, metric.name)}
             value={row.values[metric.name] ?? ''}
             onChange={(value) => onChange((r) => ({ ...r, values: { ...r.values, [metric.name]: value } }))}
           />
@@ -262,24 +293,56 @@ function FlightCard({
 
 export function MetricInput({
   metric,
+  instrument,
   value,
   onChange,
-  label = metricLabel(metric),
+  label,
   required = false,
 }: {
   metric: MetricDefinition
+  instrument?: DeclaredInstrument | null
   value: string
   onChange: (value: string) => void
   label?: string
   required?: boolean
 }) {
+  const text = label ?? metricLabelFor(metric, instrument)
   const assumed = metric.whenNotRecorded ? formatValue(metric.whenNotRecorded) : undefined
   const description = metric.declaredBeforeLaunch ? 'Declared before launch' : undefined
   if (metric.kind === 'Flag') {
+    // A checkbox, not a droplist: officials record exceptions, so untouched
+    // stays not recorded (never an implicit "no"). Clicking cycles not
+    // recorded → yes → no → not recorded; a required correction has no
+    // not-recorded stop once a choice is made.
+    const next = value === '' ? 'yes' : value === 'yes' ? 'no' : required ? 'yes' : ''
+    const state =
+      value === 'yes'
+        ? 'Yes'
+        : value === 'no'
+          ? 'No'
+          : required
+            ? 'Choose yes or no'
+            : assumed
+              ? `Not recorded (counts as ${assumed})`
+              : 'Not recorded'
+    return (
+      <Checkbox
+        label={text}
+        description={[description, state].filter(Boolean).join(' · ')}
+        checked={value === 'yes'}
+        indeterminate={value === ''}
+        onChange={() => onChange(next)}
+      />
+    )
+  }
+  // A declared tape reads marks, not free distances: offer its readings.
+  if (instrument) {
+    const options = readingOptions(instrument.scale).map(String)
+    if (value !== '' && !options.includes(value)) options.push(value)
     return (
       <NativeSelect
-        label={label}
-        description={description}
+        label={text}
+        description={instrument.instrument}
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
         data={[
@@ -287,15 +350,50 @@ export function MetricInput({
             value: '',
             label: required ? 'Choose' : assumed ? `Not recorded (counts as ${assumed})` : 'Not recorded',
           },
-          { value: 'yes', label: 'Yes' },
-          { value: 'no', label: 'No' },
+          ...options.map((reading) => ({ value: reading, label: reading })),
         ]}
       />
     )
   }
+  // Flight times are minutes plus seconds: the boxes join as "M:SS.s" and
+  // the save multiplies up to total seconds. Both inputs carry the same
+  // description so their boxes sit on one line; the seconds hint lives in
+  // the seconds column, underneath its box.
+  if (isFlightTime(metric)) {
+    const base = label ?? metricName(metric.name)
+    const parts = splitDuration(value)
+    return (
+      <Group gap="xs" align="flex-start" wrap="nowrap">
+        <TextInput
+          label={`${base} (min)`}
+          description={description}
+          inputMode="numeric"
+          autoComplete="off"
+          w={110}
+          value={parts.minutes}
+          onChange={(event) => onChange(joinDuration(event.currentTarget.value, parts.seconds))}
+        />
+        <Stack gap={2}>
+          <TextInput
+            label={`${base} (sec)`}
+            description={description}
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder={!required && assumed !== undefined ? `Blank counts as ${assumed}` : undefined}
+            w={150}
+            value={parts.seconds}
+            onChange={(event) => onChange(joinDuration(parts.minutes, event.currentTarget.value))}
+          />
+          <Text size="xs" c="dimmed">
+            Seconds and decimals, under 60
+          </Text>
+        </Stack>
+      </Group>
+    )
+  }
   return (
     <TextInput
-      label={label}
+      label={text}
       description={description}
       inputMode="decimal"
       autoComplete="off"

@@ -33,12 +33,12 @@ export function DrawReview({
   )
 }
 
-/** "#3 Tama", from the roster, by competitor id. */
+/** "Tama", from the roster, by competitor id. */
 function competitorLabel(roster: Roster): (id: string | undefined) => string {
   const byId = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry]))
   return (id) => {
     const entry = byId.get(id)
-    return entry ? `#${entry.competitorNumber} ${entry.name}` : 'Unknown competitor'
+    return entry ? entry.name : 'Unknown competitor'
   }
 }
 

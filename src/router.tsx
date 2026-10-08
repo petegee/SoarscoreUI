@@ -72,6 +72,12 @@ const resultsTaskRoundRoute = createRoute({
   component: lazyRouteComponent(() => import('./results/TaskRoundResultsPage'), 'TaskRoundResultsPage'),
 })
 
+const resultsDetailedRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'results/detailed',
+  component: lazyRouteComponent(() => import('./results/DetailedResultsPage'), 'DetailedResultsPage'),
+})
+
 // The organiser's screens load on first use: most people never need them
 // (kanban/tech-debt.md, bundle size).
 const competitionOrganiseRoute = createRoute({
@@ -107,6 +113,7 @@ const routeTree = rootRoute.addChildren([
     scorePilotRoute,
     resultsRoute,
     resultsTaskRoundRoute,
+    resultsDetailedRoute,
     competitionOrganiseRoute,
     competitionDrawRoute,
   ]),

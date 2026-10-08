@@ -274,7 +274,8 @@ authoritative. Where they differ, the engine's glossary wins.
   Organisers grant and revoke roles.
 - **Capture policy:** per-competition configuration naming who may enter
   scores. Options are organisers only (the default when unset), any
-  registered person, or an allow-list. Organisers always pass.
+  registered person, competitors only, own entry only, or an allow-list.
+  Organisers always pass.
 
 ## Code conventions
 

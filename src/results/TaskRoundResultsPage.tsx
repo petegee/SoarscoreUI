@@ -3,17 +3,32 @@
 // it, with the engine's group winner marked. Never sorted by score: that
 // would be a placing the engine didn't give (D3, law 3).
 
-import { Alert, Badge, Group, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Stack, Table, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import type { Schema } from '../api/client'
 import { useCompetitionRecord, useRoster } from '../organise/queries'
-import { findTaskRound, metricName, ordinal, taskRoundLabel, type TaskRoundRef } from '../score/capture'
+import {
+  findTaskRound,
+  formatConsumed,
+  metricName,
+  neighbours,
+  ordinal,
+  orderedMetricRefs,
+  detailValuesForMetric,
+  taskDefinition,
+  taskRoundLabel,
+  type TaskDefinition,
+  type TaskRoundRef,
+} from '../score/capture'
 import { useRecording } from '../score/queries'
+import { usePerson } from '../session/person'
+import { isOrganiser } from '../shell/access'
 import { formatScore } from '../shell/formatScore'
-import { AnchorLink } from '../shell/links'
+import { AnchorLink, ButtonLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { usePollInterval, useTaskRoundResult } from './queries'
+import { CompleteTaskRound } from './CompleteTaskRound'
 import { RefusalNotice } from './RefusalNotice'
 import { scoreRefusal } from './refusals'
 import { pilotName } from './standings'
@@ -22,6 +37,7 @@ import { recordedText, timeOf } from './text'
 type GroupScore = Schema<'GroupScoreView'>
 type Result = Schema<'CompetitorTaskResultView'>
 type RosterEntry = Schema<'CompetitionRosterEntry'>
+type MetricDefinition = Schema<'MetricDefinition'>
 
 const NUMBERS = { fontVariantNumeric: 'tabular-nums' } as const
 
@@ -37,6 +53,7 @@ export function TaskRoundResultsPage() {
 }
 
 function TaskRoundResults({ at }: { at: TaskRoundRef }) {
+  const person = usePerson()
   const poll = usePollInterval()
   const record = useCompetitionRecord(at.competitionId)
   const roster = useRoster(at.competitionId)
@@ -53,6 +70,7 @@ function TaskRoundResults({ at }: { at: TaskRoundRef }) {
   if (!drawn) return <NotFound what="task-round" />
   const byId = new Map(roster.data.entries.map((entry) => [entry.competitorRef.value ?? '', entry]))
   const state = drawn.taskRound.state
+  const { previous, next } = neighbours(competition, at)
 
   const body = refusal ? (
     <RefusalNotice refusal={refusal} competitionId={at.competitionId} />
@@ -69,9 +87,23 @@ function TaskRoundResults({ at }: { at: TaskRoundRef }) {
           ? `Couldn't refresh just now. Showing the results from ${timeOf(result.dataUpdatedAt)}.`
           : `Updated ${timeOf(result.dataUpdatedAt)}. Raw is the points before normalising within the group; Score is after.`}
       </Text>
-      {groupsInDrawOrder(drawn.taskRound.groups, result.data).map(({ key, title, members, scores }) => (
-        <GroupResults key={key} title={title} members={members} scores={scores} byId={byId} />
-      ))}
+      {(() => {
+        const task = taskDefinition(competition, drawn.taskRound.taskRef)
+        const metrics = task?.metrics ?? []
+        const metricRefs = orderedMetricRefs(metrics, result.data, task)
+        return groupsInDrawOrder(drawn.taskRound.groups, result.data).map(({ key, title, members, scores }) => (
+          <GroupResults
+            key={key}
+            title={title}
+            members={members}
+            scores={scores}
+            byId={byId}
+            task={task}
+            metrics={metrics}
+            metricRefs={metricRefs}
+          />
+        ))
+      })()}
     </>
   )
 
@@ -106,7 +138,56 @@ function TaskRoundResults({ at }: { at: TaskRoundRef }) {
           An organiser annulled this task-round, so its scores don't count.
         </Alert>
       )}
+      {isOrganiser(person) && state !== 'Complete' && state !== 'Annulled' && (
+        <CompleteTaskRound target={at} label={taskRoundLabel(competition, drawn)} />
+      )}
       {body}
+      <Group justify="space-between" component="nav" aria-label="More rounds">
+        {previous ? (
+          <ButtonLink
+            to="/competitions/$competitionId/results/$phase/$round/$taskRound"
+            params={{
+              competitionId: at.competitionId,
+              phase: String(previous.ref.phaseOrdinal),
+              round: String(previous.ref.roundOrdinal),
+              taskRound: String(previous.ref.taskRoundOrdinal),
+            }}
+            variant="default"
+          >
+            ← Previous
+          </ButtonLink>
+        ) : (
+          <Button variant="default" disabled>
+            ← Previous
+          </Button>
+        )}
+        {next ? (
+          <ButtonLink
+            to="/competitions/$competitionId/results/$phase/$round/$taskRound"
+            params={{
+              competitionId: at.competitionId,
+              phase: String(next.ref.phaseOrdinal),
+              round: String(next.ref.roundOrdinal),
+              taskRound: String(next.ref.taskRoundOrdinal),
+            }}
+            variant="default"
+          >
+            Next →
+          </ButtonLink>
+        ) : isOrganiser(person) && state === 'Complete' ? (
+          <ButtonLink
+            to="/competitions/$competitionId/results"
+            params={{ competitionId: at.competitionId }}
+            variant="filled"
+          >
+            Finalise…
+          </ButtonLink>
+        ) : (
+          <Button variant="default" disabled>
+            Next →
+          </Button>
+        )}
+      </Group>
     </Stack>
   )
 }
@@ -141,17 +222,24 @@ function GroupResults({
   members,
   scores,
   byId,
+  task,
+  metrics,
+  metricRefs,
 }: {
   title: string
   members: string[]
   scores: GroupScore | undefined
   byId: Map<string, RosterEntry>
+  task: TaskDefinition | undefined
+  metrics: MetricDefinition[]
+  metricRefs: string[]
 }) {
   const results = scores?.results ?? []
   const resultsOf = (id: string) => results.filter((r) => r.competitorRef.value === id)
   // Anyone the engine scored here who isn't drawn in the group (a filler), after the drawn pilots.
   const others = [...new Set(results.map((r) => r.competitorRef.value ?? ''))].filter((id) => !members.includes(id))
   const winner = scores?.winnerRef?.value
+  const byName = new Map(metrics.map((m) => [m.name, m]))
 
   return (
     <Stack gap={4}>
@@ -165,42 +253,79 @@ function GroupResults({
           </Badge>
         )}
       </Group>
-      <Table fz="sm" verticalSpacing={6} aria-label={title} style={NUMBERS}>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Pilot</Table.Th>
-            <Table.Th ta="right">Raw</Table.Th>
-            <Table.Th ta="right">Score</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {[...members, ...others].flatMap((id) => {
-            const entry = byId.get(id)
-            const mine = resultsOf(id)
-            if (mine.length === 0) {
-              return [
-                <Table.Tr key={id}>
-                  <Table.Td>{pilotName(entry)}</Table.Td>
-                  <Table.Td colSpan={2} ta="right">
-                    <Text inherit c="dimmed">
-                      {entry?.withdrawn ? 'Withdrawn' : 'Not recorded'}
-                    </Text>
-                  </Table.Td>
-                </Table.Tr>,
-              ]
-            }
-            return mine.map((r) => (
-              <ResultRow key={`${id}-${r.role}`} result={r} pilot={pilotName(entry)} winner={winner === id} />
-            ))
-          })}
-        </Table.Tbody>
-      </Table>
+      <Table.ScrollContainer minWidth={600}>
+        <Table fz="sm" verticalSpacing={6} aria-label={title} style={NUMBERS}>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Pilot</Table.Th>
+              {metricRefs.map((ref) => (
+                <Table.Th key={ref} ta="right">
+                  {metricName(ref)}
+                </Table.Th>
+              ))}
+              <Table.Th ta="right">Raw</Table.Th>
+              <Table.Th ta="right">Score</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {[...members, ...others].flatMap((id) => {
+              const entry = byId.get(id)
+              const mine = resultsOf(id)
+              if (mine.length === 0) {
+                return [
+                  <Table.Tr key={id}>
+                    <Table.Td>{pilotName(entry)}</Table.Td>
+                    {metricRefs.map((ref) => (
+                      <Table.Td key={ref} ta="right">
+                        <Text inherit c="dimmed">
+                          —
+                        </Text>
+                      </Table.Td>
+                    ))}
+                    <Table.Td colSpan={2} ta="right">
+                      <Text inherit c="dimmed">
+                        {entry?.withdrawn ? 'Withdrawn' : 'Not recorded'}
+                      </Text>
+                    </Table.Td>
+                  </Table.Tr>,
+                ]
+              }
+              return mine.map((r) => (
+                <ResultRow
+                  key={`${id}-${r.role}`}
+                  result={r}
+                  pilot={pilotName(entry)}
+                  winner={winner === id}
+                  task={task}
+                  metricRefs={metricRefs}
+                  byName={byName}
+                />
+              ))
+            })}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
     </Stack>
   )
 }
 
-function ResultRow({ result, pilot, winner }: { result: Result; pilot: string; winner: boolean }) {
+function ResultRow({
+  result,
+  pilot,
+  winner,
+  task,
+  metricRefs,
+  byName,
+}: {
+  result: Result
+  pilot: string
+  winner: boolean
+  task: TaskDefinition | undefined
+  metricRefs: string[]
+  byName: Map<string, MetricDefinition>
+}) {
   const valid = result.state === 'Valid'
+  const multiFlight = result.flights.length > 1
   return (
     <Table.Tr>
       <Table.Td>
@@ -226,6 +351,22 @@ function ResultRow({ result, pilot, winner }: { result: Result; pilot: string; w
           </Text>
         ))}
       </Table.Td>
+      {metricRefs.map((ref) => {
+        const values = detailValuesForMetric(task, result, ref)
+        return (
+          <Table.Td key={ref} ta="right">
+            {values.length === 0 ? (
+              <Text inherit c="dimmed">
+                —
+              </Text>
+            ) : (
+              values
+                .map((v) => `${multiFlight ? `F${v.sequence} ` : ''}${formatConsumed(byName.get(ref), ref, v.consumed)}`)
+                .join(' · ')
+            )}
+          </Table.Td>
+        )
+      })}
       {valid ? (
         <>
           <Table.Td ta="right">{formatScore(result.preNormalisationScore)}</Table.Td>

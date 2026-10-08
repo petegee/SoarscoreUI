@@ -60,7 +60,25 @@ export function explainCommandFailure(error: unknown): string {
     case 'correctInstrumentDeclaration.reasonRequired':
       return 'Say why you are changing the tapes.'
     case 'competition.instruments.byRequired':
+    case 'finalise.byRequired':
       return 'Give your name so the record shows who did this.'
+    case 'completeTaskRound.alreadyComplete':
+      return 'This task-round is already complete. Look again.'
+    case 'completeTaskRound.annulled':
+      return 'This task-round is annulled. Reopen it before completing it.'
+    case 'finalise.noResults':
+      return 'There are no results to declare yet. Enter scores before finalising.'
+    case 'finalise.notEnoughRounds':
+      return 'Rounds have not all been marked Complete, so the results cannot be declared yet.'
+    case 'finalise.notEnoughTasks':
+      return 'Not enough different tasks have been flown, so the results cannot be declared yet.'
+    case 'finalise.parameterUnbound':
+      return `A class value is missing, so the results cannot be declared. ${error.detail ?? ''}`.trim()
+    case 'finalise.alreadyFinalised':
+      return 'This competition has already been finalised. Look again for the declared results.'
+    case 'finalise.teamResultsMissing':
+    case 'finalise.teamResultsNotPermitted':
+      return error.detail ?? `SoarScore refused this (${error.code}).`
     default:
       if (error.code.startsWith('tapeComposition.')) {
         return `That tape cannot score this class. ${error.detail ?? ''}`.trim()

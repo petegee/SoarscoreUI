@@ -5970,7 +5970,7 @@ export interface components {
             capturers: components["schemas"]["PersonId"][];
         };
         /** @enum {unknown} */
-        CapturePolicyMode: "OrganisersOnly" | "AnyRegisteredPerson" | "AllowList";
+        CapturePolicyMode: "OrganisersOnly" | "AnyRegisteredPerson" | "CompetitorsOnly" | "OwnEntryOnly" | "AllowList";
         ChangePersonClubAffiliation: {
             id: components["schemas"]["PersonId"];
             club: null | components["schemas"]["ClubAffiliation"];
@@ -6406,7 +6406,7 @@ export interface components {
             sequence: number;
             terms: components["schemas"]["ScoreTermView"][];
         };
-        FlightSelection: components["schemas"]["FlightSelectionLastFlight"] | components["schemas"]["FlightSelectionAllFlights"] | components["schemas"]["FlightSelectionLastNFlights"] | components["schemas"]["FlightSelectionBestNFlights"] | components["schemas"]["FlightSelectionExactlyNInOrder"];
+        FlightSelection: components["schemas"]["FlightSelectionLastFlight"] | components["schemas"]["FlightSelectionSingleFlight"] | components["schemas"]["FlightSelectionAllFlights"] | components["schemas"]["FlightSelectionLastNFlights"] | components["schemas"]["FlightSelectionBestNFlights"] | components["schemas"]["FlightSelectionExactlyNInOrder"];
         FlightSelectionAllFlights: {
             /** @enum {string} */
             $kind?: "all";
@@ -6437,6 +6437,10 @@ export interface components {
             $kind?: "lastN";
             /** Format: int32 */
             count: number;
+        };
+        FlightSelectionSingleFlight: {
+            /** @enum {string} */
+            $kind?: "single";
         };
         GrantRole: {
             personRef: components["schemas"]["PersonId"];

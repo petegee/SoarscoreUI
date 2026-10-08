@@ -132,7 +132,7 @@ export function FinaliseCompetition({
             {explainCommandFailure(finalise.error)}
           </Text>
         )}
-        {completeError && (
+        {completeError != null && (
           <Text size="sm" c="red" role="alert">
             {explainCommandFailure(completeError)}
           </Text>

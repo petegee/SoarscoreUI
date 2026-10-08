@@ -27,6 +27,14 @@ export interface DrawShape {
   chooseTasks: boolean
   distinctTasks: boolean
   maxRounds: number | undefined
+  /** Tasks scheduled in every round (`RoundComposition.tasksPerRound`, default 1). */
+  tasksPerRound: number
+  /**
+   * Why the engine would refuse this phase's draw (`drawPhase.unsupportedRoundComposition`).
+   * `multiTask` is F3B's `tasksPerRound: 3`; `fixedChoice` is a `FixedSequence`
+   * phase declaring several tasks with no rule for choosing within it.
+   */
+  unsupported: 'multiTask' | 'fixedChoice' | null
 }
 
 export function drawShape(competition: Competition): DrawShape | undefined {
@@ -34,11 +42,16 @@ export function drawShape(competition: Competition): DrawShape | undefined {
   // the rulebook's own phase numbering.
   const definition = competition.adoptedRules.definition.phases[competition.phases.length]
   if (!definition) return undefined
+  const chooseTasks = definition.rounds?.kind === 'ChooseFromCatalogue'
+  const tasksPerRound = definition.rounds?.tasksPerRound ?? 1
+  const unsupported = tasksPerRound !== 1 ? 'multiTask' : !chooseTasks && definition.tasks.length !== 1 ? 'fixedChoice' : null
   return {
     tasks: definition.tasks.map((task) => ({ code: task.code, name: task.name })),
-    chooseTasks: definition.rounds?.kind === 'ChooseFromCatalogue',
+    chooseTasks,
     distinctTasks: definition.rounds?.requireDistinctTaskPerRound ?? false,
     maxRounds: definition.rounds?.maxRounds ?? undefined,
+    tasksPerRound,
+    unsupported,
   }
 }
 

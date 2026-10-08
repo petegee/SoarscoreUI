@@ -32,6 +32,18 @@ export function MakeDrawForm({
     return <Text c="dimmed">This competition's class has no further phase to draw.</Text>
   }
 
+  if (shape.unsupported !== null) {
+    return (
+      <Alert color="yellow" title="The draw doesn't support this phase yet" role="group">
+        <Text size="sm">
+          {shape.unsupported === 'multiTask'
+            ? `Every round flies ${shape.tasksPerRound} tasks (${shape.tasks.map((task) => task.name).join(', ')}), which the draw doesn't support yet. The engine refuses this phase with drawPhase.unsupportedRoundComposition.`
+            : 'This phase declares more than one task for a fixed sequence, and the draw has no rule for choosing within it.'}
+        </Text>
+      </Alert>
+    )
+  }
+
   const eligible = (competition.competitors ?? []).filter((c) => !c.withdrawnAt).length
   const roundCount = typeof rounds === 'number' && rounds >= 1 ? Math.floor(rounds) : 0
   const chosen = Array.from({ length: roundCount }, (_, i) => taskRefs[i] ?? '')

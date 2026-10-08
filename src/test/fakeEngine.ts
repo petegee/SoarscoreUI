@@ -153,7 +153,7 @@ export interface FakeCompetition {
 
 export interface FakeClassPhase {
   tasks: FakeTask[]
-  rounds?: { kind: 'FixedSequence' | 'ChooseFromCatalogue'; requireDistinctTaskPerRound?: boolean; maxRounds?: number }
+  rounds?: { kind: 'FixedSequence' | 'ChooseFromCatalogue'; requireDistinctTaskPerRound?: boolean; maxRounds?: number; tasksPerRound?: number }
   /** Penalty definitions the class publishes, as /competition lists them. */
   penalties?: unknown[]
 }
@@ -921,7 +921,22 @@ export class FakeEngine {
     if (c.parameterUnbound) {
       return refuse('drawPhase.parameterUnbound', 400, "Round 1 ('F5J'): parameter 'groupSize' has no value.")
     }
-    const chooses = (c.classPhase ?? FIXED_TASK).rounds?.kind === 'ChooseFromCatalogue'
+    const phase = c.classPhase ?? FIXED_TASK
+    if ((phase.rounds?.tasksPerRound ?? 1) !== 1) {
+      return refuse(
+        'drawPhase.unsupportedRoundComposition',
+        400,
+        'This phase schedules more than one task per round, which is not yet supported by the draw.',
+      )
+    }
+    const chooses = phase.rounds?.kind === 'ChooseFromCatalogue'
+    if (!chooses && phase.tasks.length !== 1) {
+      return refuse(
+        'drawPhase.unsupportedRoundComposition',
+        400,
+        'This phase declares more than one task for a fixed sequence; the draw has no rule for choosing within it.',
+      )
+    }
     if (!chooses && body.taskRefs?.length) return refuse('drawPhase.taskSelectionNotPermitted')
     if (chooses && body.taskRefs?.length !== body.rounds) return refuse('drawPhase.taskSelectionCountMismatch')
     const field = c.competitors!.filter((k) => !k.withdrawnAt).map((k) => k.id)

@@ -111,6 +111,43 @@ describe('making the draw', () => {
     expect(await screen.findByText('Waiting for your decision')).toBeInTheDocument()
     expect(fake.commands).toEqual(['POST /draw-phase'])
   })
+
+  it('says a multi-task phase cannot be drawn yet, without sending the command', async () => {
+    const fake = engine({
+      classPhase: {
+        tasks: [
+          { code: 'A', name: 'Duration' },
+          { code: 'B', name: 'Distance' },
+          { code: 'C', name: 'Speed' },
+        ],
+        rounds: { kind: 'FixedSequence', tasksPerRound: 3 },
+      },
+    })
+    renderApp({ respond: fake.respond, path: drawPath })
+
+    expect(await screen.findByText("The draw doesn't support this phase yet")).toBeInTheDocument()
+    expect(screen.getByText(/Every round flies 3 tasks/)).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Rounds' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Draw' })).toBeNull()
+    expect(fake.commands).toEqual([])
+  })
+
+  it('says a fixed sequence with several tasks cannot be drawn, without sending the command', async () => {
+    const fake = engine({
+      classPhase: {
+        tasks: [
+          { code: 'A', name: 'Duration' },
+          { code: 'B', name: 'Distance' },
+        ],
+        rounds: { kind: 'FixedSequence' },
+      },
+    })
+    renderApp({ respond: fake.respond, path: drawPath })
+
+    expect(await screen.findByText("The draw doesn't support this phase yet")).toBeInTheDocument()
+    expect(screen.getByText(/no rule for choosing within it/)).toBeInTheDocument()
+    expect(fake.commands).toEqual([])
+  })
 })
 
 describe('reviewing the draw', () => {

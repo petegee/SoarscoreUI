@@ -34,6 +34,8 @@ export function explainCommandFailure(error: unknown): string {
       return `The field is smaller than that size. ${error.detail ?? ''}`.trim()
     case 'drawPhase.taskSelectionNotDistinct':
       return 'This class needs a different task every round. Change the repeated ones.'
+    case 'drawPhase.unsupportedRoundComposition':
+      return error.detail ?? 'This phase schedules more than one task per round, which is not yet supported by the draw.'
     case 'acceptDraw.alreadyAccepted':
       return 'This draw has already been accepted.'
     case 'acceptDraw.noDrawnPhase':

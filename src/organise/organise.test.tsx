@@ -327,6 +327,78 @@ describe('who can enter scores', () => {
   })
 })
 
+describe('back-to-back flights', () => {
+  it('prevents back-to-backs until changed, saving who allowed them', async () => {
+    const fake = engine({
+      competitions: [
+        {
+          id: 'c-1',
+          name: 'Club day',
+          capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] },
+          competitors: [{ id: 'k-tama', personId: 'p-tama', number: 1, withdrawnAt: null }],
+        },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const prevent = await screen.findByRole('checkbox', { name: 'Prevent back-to-back flights' })
+    expect(prevent).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+
+    await userEvent.click(prevent)
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByText('Saved.')
+    expect(fake.calls.find((c) => c.path === '/configure-back-to-back-policy')?.body).toEqual({
+      competitionRef: { value: 'c-1' },
+      allowBackToBacks: true,
+      by: 'Pete',
+    })
+  })
+
+  it('shows an allowed policy as the saved choice, with nothing to save', async () => {
+    renderApp({
+      respond: engine({
+        competitions: [
+          {
+            id: 'c-1',
+            name: 'Club day',
+            allowBackToBacks: true,
+            capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] },
+            competitors: [{ id: 'k-tama', personId: 'p-tama', number: 1, withdrawnAt: null }],
+          },
+        ],
+      }).respond,
+      path: setupPath,
+    })
+
+    expect(await screen.findByRole('checkbox', { name: 'Prevent back-to-back flights' })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  it('locks the choice once a draw exists, since it would only shape the next draw', async () => {
+    renderApp({
+      respond: engine({
+        competitions: [
+          {
+            id: 'c-1',
+            name: 'Club day',
+            phase: { status: 'drawn', rounds: [] },
+            capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] },
+            competitors: [{ id: 'k-tama', personId: 'p-tama', number: 1, withdrawnAt: null }],
+          },
+        ],
+      }).respond,
+      path: setupPath,
+    })
+
+    expect(await screen.findByText('Prevented.')).toBeInTheDocument()
+    expect(screen.getByText(/only shape the next draw/)).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Prevent back-to-back flights' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+})
+
 describe('the organiser home', () => {
   it('offers a new competition', async () => {
     renderApp({ respond: engine().respond, path: '/organise' })

@@ -3361,6 +3361,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/configure-back-to-back-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfigureBackToBackPolicy"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CompetitionId"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/open-entry": {
         parameters: {
             query?: never;
@@ -6038,6 +6131,7 @@ export interface components {
             protectionGroupMemberships?: components["schemas"]["ProtectionGroupMembership"][];
             teamClassification?: null | components["schemas"]["TeamClassificationConfiguration"];
             capturePolicy?: null | components["schemas"]["CapturePolicy"];
+            allowBackToBacks?: boolean;
         };
         CompetitionEventLogView: {
             id: components["schemas"]["CompetitionId"];
@@ -6125,6 +6219,11 @@ export interface components {
         };
         /** @enum {unknown} */
         CompositionKind: "FixedSequence" | "ChooseFromCatalogue";
+        ConfigureBackToBackPolicy: {
+            competitionRef: components["schemas"]["CompetitionId"];
+            allowBackToBacks: boolean;
+            by: string;
+        };
         ConfigureCapturePolicy: {
             competitionRef: components["schemas"]["CompetitionId"];
             policy: components["schemas"]["CapturePolicy"];

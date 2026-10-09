@@ -68,6 +68,7 @@ export function explainCommandFailure(error: unknown): string {
     case 'competition.parameter.frozen':
       return 'The draw has been accepted, so setup values can no longer be changed.'
     case 'competition.parameter.byRequired':
+    case 'configureBackToBackPolicy.byBlank':
       return 'Give your name so the record shows who did this.'
     case 'declareInstruments.alreadyDeclared':
       return 'Tapes have already been picked. Change the pick instead of picking again.'

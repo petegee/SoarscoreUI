@@ -96,6 +96,21 @@ describe('making the draw', () => {
     expect(screen.getByText('Round 1: the field is smaller than the minimum.')).toBeInTheDocument()
   })
 
+  it('names the back-to-back policy shaping the draw, with a way to change it', async () => {
+    const fake = engine()
+    const { router } = renderApp({ respond: fake.respond, path: drawPath })
+
+    expect(await screen.findByText(/Back-to-back flights are prevented/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Change this under Setup' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/competitions/c-1/organise'))
+  })
+
+  it('says when back-to-back flights are allowed', async () => {
+    renderApp({ respond: engine({ allowBackToBacks: true }).respond, path: drawPath })
+
+    expect(await screen.findByText(/Back-to-back flights are allowed/)).toBeInTheDocument()
+  })
+
   it('explains a class value that has to be chosen first', async () => {
     renderApp({ respond: engine({ parameterUnbound: true }).respond, path: drawPath })
 
@@ -251,6 +266,29 @@ describe('reviewing the draw', () => {
     expect(within(matrix).getByTitle('Tama and Kiri meet 0 times')).toHaveTextContent('0')
     // The pairs meeting most often are named below the grid.
     expect(screen.getByText(/Meet most often \(1 time\):/)).toHaveTextContent('Aroha and Tama')
+  })
+
+  it('shows unavoidable back-to-back boundaries as warnings', async () => {
+    renderApp({
+      respond: engine({
+        phase: {
+          ...drawn!,
+          warnings: [
+            {
+              code: 'drawPhase.backToBackUnavoidable',
+              message: 'Round 1 → Round 2: 2 pilot(s) fly the last group of the earlier task-round and the first group of the later one.',
+            },
+          ],
+        },
+      }).respond,
+      path: drawPath,
+    })
+
+    expect(await screen.findByText('SoarScore drew this with warnings')).toBeInTheDocument()
+    expect(screen.getByText(/Round 1 → Round 2/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Accept…' }))
+    expect(screen.getByText(/accepting keeps it on the record/)).toBeInTheDocument()
   })
 
   it('says when no protection groups are set up, without asking for diagnostics', async () => {

@@ -6,6 +6,7 @@
 import { Alert, Button, Checkbox, NativeSelect, NumberInput, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
+import { AnchorLink } from '../shell/links'
 import { describeGroupSizes, drawShape, groupSizeInfo, previewGroupSizes, suggestEvenSize } from './draw'
 import { explainCommandFailure } from './explainCommand'
 import { unboundBeforeFlyingParameters, unboundSetupParameters } from './parameters'
@@ -109,6 +110,7 @@ export function MakeDrawForm({
           SoarScore groups the {eligible} entered {eligible === 1 ? 'competitor' : 'competitors'} so that
           every pair meets as evenly as it can. You review the draw before accepting it.
         </Text>
+        <BackToBackNote competitionId={competitionId} allowBackToBacks={competition.allowBackToBacks ?? false} />
 
         {setupMissing.length > 0 && (
           <Alert color="yellow" title="Values still needed" role="group">
@@ -275,6 +277,25 @@ export function MakeDrawForm({
         </Button>
       </Stack>
     </form>
+  )
+}
+
+/**
+ * The back-to-back policy shaping this draw, as context — it is chosen under
+ * Setup, so the form links back there instead of sending a second command
+ * (law 5: one Draw, one /draw-phase).
+ */
+function BackToBackNote({ competitionId, allowBackToBacks }: { competitionId: string; allowBackToBacks: boolean }) {
+  return (
+    <Text size="sm" c="dimmed">
+      {allowBackToBacks
+        ? 'Back-to-back flights are allowed: a pilot may fly the last group of one round and the first group of the next.'
+        : 'Back-to-back flights are prevented: the draw keeps pilots out of the last group of one round and the first group of the next, where it can.'}{' '}
+      <AnchorLink to="/competitions/$competitionId/organise" params={{ competitionId }}>
+        Change this under Setup
+      </AnchorLink>
+      .
+    </Text>
   )
 }
 

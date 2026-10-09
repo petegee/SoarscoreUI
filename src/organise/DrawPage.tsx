@@ -72,12 +72,13 @@ function Draw({ competitionId }: { competitionId: string }) {
 }
 
 /**
- * The draw's warnings, split by kind. Breaches of a class minimum stay amber:
- * accepting keeps them on the record, so the accept step names them again.
- * Operational notes (an individually-scored class split for flying order, or
- * a size larger than the field drawing as one group) are blue information.
- * The UI branches on the code's suffix — both draw commands share them —
- * never on the message.
+ * The draw's warnings, split by kind. Breaches of a class minimum — and
+ * boundaries where back-to-back flying could not be avoided
+ * (`drawPhase.backToBackUnavoidable`) — stay amber: accepting keeps them on
+ * the record, so the accept step names them again. Operational notes (an
+ * individually-scored class split for flying order, or a size larger than
+ * the field drawing as one group) are blue information. The UI branches on
+ * the code's suffix — the draw commands share them — never on the message.
  */
 function DrawWarnings({ warnings }: { warnings: Schema<'DrawWarning'>[] }) {
   const operational = warnings.filter((warning) =>

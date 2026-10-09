@@ -15,6 +15,7 @@ import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { CapturePolicyPanel, type Listed } from './CapturePolicyPanel'
+import { BackToBackPanel } from './BackToBackPanel'
 import { DrawPanel } from './DrawPanel'
 import { isAccepted, livePhase } from './draw'
 import { FieldPanel } from './FieldPanel'
@@ -95,8 +96,10 @@ function SetupForm({
   const declared = competition.declaredInstruments?.instruments ?? null
   const tapesApply = metrics.length > 0
   const savedPolicy = competition.capturePolicy ?? null
+  const savedBackToBack = competition.allowBackToBacks ?? false
   const phase = livePhase(competition)
   const drawAccepted = phase !== undefined && isAccepted(phase)
+  const backToBackFrozen = phase !== undefined
 
   const [paramDrafts, setParamDrafts] = useState<Record<string, string>>(() =>
     Object.fromEntries(params.map((p) => [p.name, initialInput(competition, p)])),
@@ -106,16 +109,18 @@ function SetupForm({
   const [tapeReason, setTapeReason] = useState('')
   const [policyMode, setPolicyMode] = useState<Mode>(savedPolicy?.mode ?? 'AnyRegisteredPerson')
   const [listed, setListed] = useState<Listed[]>(() => (savedPolicy?.capturers ?? []).map((id) => ({ id })))
+  const [preventBackToBack, setPreventBackToBack] = useState(!savedBackToBack)
   const [byName, setByName] = useState('')
   const [problems, setProblems] = useState<{ params: Record<string, string>; tape: string | null; byName: string | null }>({
     params: {},
     tape: null,
     byName: null,
   })
-  const [saveErrors, setSaveErrors] = useState<{ params: Record<string, unknown>; tapes: unknown; policy: unknown }>({
+  const [saveErrors, setSaveErrors] = useState<{ params: Record<string, unknown>; tapes: unknown; policy: unknown; backToBack: unknown }>({
     params: {},
     tapes: null,
     policy: null,
+    backToBack: null,
   })
   const [saving, setSaving] = useState<'save' | 'draw' | null>(null)
   const [savedOk, setSavedOk] = useState(false)
@@ -138,8 +143,13 @@ function SetupForm({
     !drawAccepted &&
     (!savedPolicy || savedPolicy.mode !== policyMode || ids(savedPolicy.capturers).join() !== ids(capturers).join())
 
-  const dirty = changedParams.length > 0 || tapeDirty || policyDirty
-  const needsAttribution = changedParams.length > 0 || tapeDirty
+  // Prevented until changed (the engine default): the draft disagrees with
+  // what is saved. Frozen once a draw exists — the policy shapes only the
+  // next generated draw.
+  const backToBackDirty = !backToBackFrozen && savedBackToBack === preventBackToBack
+
+  const dirty = changedParams.length > 0 || tapeDirty || policyDirty || backToBackDirty
+  const needsAttribution = changedParams.length > 0 || tapeDirty || backToBackDirty
 
   // Save & Draw is blocked like the draw form is: every setup value must
   // have a value — already bound, or a valid draft this save will bind.
@@ -180,7 +190,7 @@ function SetupForm({
       if (instruments !== null) tapeOp = { kind: declared === null ? 'declare' : 'correct', instruments }
     }
 
-    setSaveErrors({ params: {}, tapes: null, policy: null })
+    setSaveErrors({ params: {}, tapes: null, policy: null, backToBack: null })
     const paramErrors: Record<string, unknown> = {}
     let ok = true
       for (const { param, value } of binds) {
@@ -230,8 +240,21 @@ function SetupForm({
           ok = false
         }
       }
-      setSaveErrors({ params: paramErrors, tapes: tapesError, policy: policyError })
-      if (binds.length > 0 || tapeOp || policyDirty) {
+      let backToBackError: unknown = null
+      if (backToBackDirty) {
+        try {
+          await engine.command('/configure-back-to-back-policy', {
+            competitionRef: { value: competitionId },
+            allowBackToBacks: !preventBackToBack,
+            by: effectiveBy,
+          })
+        } catch (error) {
+          backToBackError = error
+          ok = false
+        }
+      }
+      setSaveErrors({ params: paramErrors, tapes: tapesError, policy: policyError, backToBack: backToBackError })
+      if (binds.length > 0 || tapeOp || policyDirty || backToBackDirty) {
         // Re-read what was touched (law 7), so saved rows settle to clean.
         await queryClient.invalidateQueries({ queryKey: keys.competition(competitionId) })
         if (policyDirty && policyError === null) {
@@ -318,15 +341,25 @@ function SetupForm({
         }}
       />
       <Divider />
+      <BackToBackPanel
+        competition={competition}
+        prevent={preventBackToBack}
+        saveError={saveErrors.backToBack}
+        onChange={(prevent) => {
+          touch()
+          setPreventBackToBack(prevent)
+        }}
+      />
+      <Divider />
       <Stack gap="xs" align="flex-start">
         {personName ? (
-          (params.length > 0 || tapesApply) && (
+          (params.length > 0 || tapesApply || !backToBackFrozen) && (
             <Text size="sm" c="dimmed">
               Recorded as {personName}.
             </Text>
           )
         ) : (
-          (params.length > 0 || tapesApply) && (
+          (params.length > 0 || tapesApply || !backToBackFrozen) && (
             <TextInput label="Your name" value={byName} onChange={(e) => setByName(e.currentTarget.value)} w={240} />
           )
         )}

@@ -166,6 +166,8 @@ export interface FakeCompetition {
   protectionGroups?: { id: { value: string }; name: string }[]
   violations?: { roundOrdinal: number; taskRoundOrdinal?: number; groupOrdinal: number; competitorA: string; competitorB: string }[]
   capturePolicy?: { mode: string; capturers: { value: string }[] } | null
+  /** The back-to-back policy, as POST /configure-back-to-back-policy stored it (absent means prevented). */
+  allowBackToBacks?: boolean
   competitors?: FakeCompetitor[]
   entries?: FakeEntry[]
 }
@@ -267,6 +269,7 @@ export class FakeEngine {
     this.competitions = competitions.map((c) => ({
       competitors: [],
       capturePolicy: null,
+      allowBackToBacks: false,
       entries: [],
       phase: c.drawAccepted ? { status: 'accepted', rounds: [] } : null,
       ...c,
@@ -326,6 +329,12 @@ export class FakeEngine {
       case 'POST /configure-capture-policy':
         return this.withCompetition(body.competitionRef.value, (c) => {
           c.capturePolicy = body.policy
+          return json({ value: c.id })
+        })
+      case 'POST /configure-back-to-back-policy':
+        return this.withCompetition(body.competitionRef.value, (c) => {
+          if (!body.by?.trim()) return refuse('configureBackToBackPolicy.byBlank')
+          c.allowBackToBacks = body.allowBackToBacks
           return json({ value: c.id })
         })
       case 'POST /bind-parameter':
@@ -883,6 +892,7 @@ export class FakeEngine {
           : { instruments: c.declaredInstruments, by: 'Pete', at: '2026-10-05T00:00:00Z' },
       protectionGroups: c.protectionGroups ?? [],
       capturePolicy: c.capturePolicy ?? null,
+      allowBackToBacks: c.allowBackToBacks ?? false,
       finalisations: c.finalisations ?? [],
       penalties: c.penalties ?? [],
     }

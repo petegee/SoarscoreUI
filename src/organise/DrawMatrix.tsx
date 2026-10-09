@@ -14,10 +14,13 @@ type Matrix = Schema<'DrawMatrixView'>
 export function MeetingMatrix({
   matrix,
   label,
+  tableLabel = 'Meetings per pair',
 }: {
   matrix: Matrix
   /** "Tama", by competitor id, for headers, tooltips and pair lists. */
   label: (id: string | undefined) => string
+  /** Accessible name for the grid; named per task where several are shown. */
+  tableLabel?: string
 }) {
   const pilots = [...matrix.pilots]
     .filter((pilot) => !pilot.withdrawn)
@@ -63,7 +66,7 @@ export function MeetingMatrix({
         to see one pilot&apos;s meetings.
       </Text>
       <Box style={{ overflowX: 'auto' }}>
-        <Table withTableBorder verticalSpacing={2} horizontalSpacing={6} w="auto" aria-label="Meetings per pair">
+        <Table withTableBorder verticalSpacing={2} horizontalSpacing={6} w="auto" aria-label={tableLabel}>
           <Table.Thead>
             <Table.Tr>
               <Table.Th scope="col" style={{ position: 'sticky', left: 0, zIndex: 2 }}>

@@ -6,7 +6,6 @@ import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { ButtonLink } from '../shell/links'
 import { OrganisersOnly } from '../shell/notices'
-import { PeopleSearch } from './PeopleSearch'
 
 export function OrganiseHome() {
   const person = usePerson()
@@ -16,20 +15,12 @@ export function OrganiseHome() {
         Organise
       </Title>
       {isOrganiser(person) ? (
-        <>
-          <Stack gap="xs" align="flex-start">
-            <ButtonLink to="/organise/new-competition">New competition</ButtonLink>
-            <Text size="sm" c="dimmed">
-              To set up an existing competition, open it from Competitions and choose Organise.
-            </Text>
-          </Stack>
-          <Stack gap="sm">
-            <Title order={2} size="h3">
-              People
-            </Title>
-            <PeopleSearch />
-          </Stack>
-        </>
+        <Stack gap="xs" align="flex-start">
+          <ButtonLink to="/organise/new-competition">New competition</ButtonLink>
+          <Text size="sm" c="dimmed">
+            To set up an existing competition, open it from Competitions and choose Organise.
+          </Text>
+        </Stack>
       ) : (
         <OrganisersOnly />
       )}

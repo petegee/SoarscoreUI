@@ -33,6 +33,16 @@ const drawn: FakeCompetition['phase'] = {
   ],
 }
 
+/** F3B: a fixed sequence flying three tasks per round, each with its own grouping. */
+const F3B_PHASE: FakeClassPhase = {
+  tasks: [
+    { code: 'A', name: 'Duration', group: { minPerGroup: 2 } },
+    { code: 'B', name: 'Distance', group: { minPerGroup: 2 } },
+    { code: 'C', name: 'Speed', group: { minPerGroup: 4 } },
+  ],
+  rounds: { kind: 'FixedSequence', tasksPerRound: 3 },
+}
+
 const drawPath = '/competitions/c-1/organise/draw'
 
 describe('making the draw', () => {
@@ -112,24 +122,91 @@ describe('making the draw', () => {
     expect(fake.commands).toEqual(['POST /draw-phase'])
   })
 
-  it('says a multi-task phase cannot be drawn yet, without sending the command', async () => {
-    const fake = engine({
-      classPhase: {
-        tasks: [
-          { code: 'A', name: 'Duration' },
-          { code: 'B', name: 'Distance' },
-          { code: 'C', name: 'Speed' },
-        ],
-        rounds: { kind: 'FixedSequence', tasksPerRound: 3 },
-      },
-    })
+  it('draws a fixed-sequence phase that flies several tasks per round, with no task choices', async () => {
+    const fake = engine({ classPhase: F3B_PHASE })
     renderApp({ respond: fake.respond, path: drawPath })
 
-    expect(await screen.findByText("The draw doesn't support this phase yet")).toBeInTheDocument()
-    expect(screen.getByText(/Every round flies 3 tasks/)).toBeInTheDocument()
-    expect(screen.queryByRole('textbox', { name: 'Rounds' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Draw' })).toBeNull()
-    expect(fake.commands).toEqual([])
+    // No task picker: every round flies the definition's tasks in order. Clear
+    // each prefilled task size so every task-round groups from its own minimum.
+    expect(await screen.findByText('Every round flies Duration, Distance, Speed.')).toBeInTheDocument()
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Group size — Duration' }))
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Group size — Distance' }))
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Group size — Speed' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rounds' }), '2')
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+
+    expect(await screen.findByText('Waiting for your decision')).toBeInTheDocument()
+    expect(fake.commands).toEqual(['POST /draw-phase'])
+    expect(fake.calls.find((c) => c.path === '/draw-phase')?.body).toEqual({
+      competitionId: { value: 'c-1' },
+      rounds: 2,
+    })
+    // Each round reviews its task-rounds separately, in definition order.
+    expect(await screen.findByRole('button', { name: 'Round 1, task 1 · Duration' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Round 1, task 2 · Distance' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Round 1, task 3 · Speed' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Round 2, task 3 · Speed' })).toBeInTheDocument()
+    // The matrix counts each task-round's groups separately.
+    expect(
+      await screen.findByText(
+        'Across every task, each pair of competitors meets between 2 and 4 times in the same group, 3.3 on average.',
+      ),
+    ).toBeInTheDocument()
+    // Each task-round has its own grouping: task-round 2 pairs Tama's group differently.
+    await userEvent.click(screen.getByRole('button', { name: 'Round 1, task 2 · Distance' }))
+    let firstGroups: HTMLElement[] = []
+    await waitFor(() => {
+      firstGroups = screen.getAllByRole('list', { name: 'Round 1, group 1' })
+      expect(firstGroups).toHaveLength(2)
+    })
+    expect(firstGroups).toHaveLength(2)
+    expect(firstGroups[0]).toHaveTextContent('TamaAroha')
+    expect(firstGroups[1]).toHaveTextContent('ArohaKiri')
+  })
+
+  it('sizes each task of a multi-task phase separately, broadcasting across rounds', async () => {
+    const fake = engine({ classPhase: F3B_PHASE })
+    renderApp({ respond: fake.respond, path: drawPath })
+
+    expect(await screen.findByText('Every round flies Duration, Distance, Speed.')).toBeInTheDocument()
+    // One input per task, prefilled from that task's own minimum.
+    const duration = screen.getByRole('textbox', { name: 'Group size — Duration' })
+    const distance = screen.getByRole('textbox', { name: 'Group size — Distance' })
+    const speed = screen.getByRole('textbox', { name: 'Group size — Speed' })
+    expect((duration as HTMLInputElement).value).toBe('2')
+    expect((distance as HTMLInputElement).value).toBe('2')
+    expect((speed as HTMLInputElement).value).toBe('4')
+    expect(screen.getByText(/Each task draws its own groups/)).toBeInTheDocument()
+    // Prefilled shapes: Duration and Distance in pairs, Speed whole-field.
+    expect(screen.getByText(/Duration: 2 groups: 2 \+ 2/)).toBeInTheDocument()
+    expect(screen.getByText(/Speed: 1 group of 4/)).toBeInTheDocument()
+
+    // Clearing back to the class minimum omits the arm; shaping Distance
+    // alone sends one entry per task-round with nulls elsewhere.
+    await userEvent.clear(duration)
+    await userEvent.clear(speed)
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rounds' }), '2')
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+
+    expect(await screen.findByText('Waiting for your decision')).toBeInTheDocument()
+    expect(fake.calls.find((c) => c.path === '/draw-phase')?.body).toEqual({
+      competitionId: { value: 'c-1' },
+      rounds: 2,
+      targetGroupSizes: [null, 2, null, null, 2, null],
+    })
+  })
+
+  it('names the task-round a per-task size would breach, before the engine refuses it', async () => {
+    renderApp({ respond: engine({ classPhase: F3B_PHASE }).respond, path: drawPath })
+
+    const speed = await screen.findByRole('textbox', { name: 'Group size — Speed' })
+    await userEvent.clear(speed)
+    await userEvent.type(speed, '2')
+    expect(screen.getByText(/Speed: 2 groups: 2 \+ 2.*below the Speed minimum \(4\); the engine will refuse it\./)).toBeInTheDocument()
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rounds' }), '1')
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('That size is below the class minimum.')
   })
 
   it('says a fixed sequence with several tasks cannot be drawn, without sending the command', async () => {
@@ -196,6 +273,83 @@ describe('reviewing the draw', () => {
 
     expect(await screen.findByText('Protected pairs drawn together')).toBeInTheDocument()
     expect(screen.getByText('Round 1, group 2: Kiri and Mere')).toBeInTheDocument()
+  })
+
+  it('reviews every task-round of a multi-task round', async () => {
+    const multiTaskDrawn: FakeCompetition['phase'] = {
+      status: 'drawn',
+      rounds: [
+        {
+          taskRef: 'A',
+          groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']],
+          taskRounds: [
+            { taskRef: 'A', groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']] },
+            { taskRef: 'B', groups: [['k-aroha', 'k-kiri'], ['k-mere', 'k-tama']] },
+            { taskRef: 'C', groups: [['k-tama', 'k-aroha', 'k-kiri', 'k-mere']] },
+          ],
+        },
+      ],
+    }
+    renderApp({
+      respond: engine({
+        classPhase: F3B_PHASE,
+        phase: multiTaskDrawn,
+        protectionGroups: [{ id: { value: 'pg-1' }, name: 'Taupō MAC' }],
+        violations: [{ roundOrdinal: 1, taskRoundOrdinal: 2, groupOrdinal: 2, competitorA: 'k-kiri', competitorB: 'k-mere' }],
+      }).respond,
+      path: drawPath,
+    })
+
+    expect(await screen.findByRole('button', { name: 'Round 1, task 1 · Duration' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Round 1, task 2 · Distance' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Round 1, task 3 · Speed' })).toBeInTheDocument()
+    // The matrix counts a co-location once per task-round.
+    expect(
+      await screen.findByText(
+        'Across every task, each pair of competitors meets between 1 and 2 times in the same group, 1.7 on average.',
+      ),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('Round 1, group 2: Kiri and Mere')).toBeInTheDocument()
+  })
+
+  it('shows one fairness matrix per task on a multi-task draw', async () => {
+    const multiTaskDrawn: FakeCompetition['phase'] = {
+      status: 'drawn',
+      rounds: [
+        {
+          taskRef: 'A',
+          groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']],
+          taskRounds: [
+            { taskRef: 'A', groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']] },
+            { taskRef: 'B', groups: [['k-aroha', 'k-kiri'], ['k-mere', 'k-tama']] },
+            { taskRef: 'C', groups: [['k-tama', 'k-aroha', 'k-kiri', 'k-mere']] },
+          ],
+        },
+      ],
+    }
+    renderApp({
+      respond: engine({ classPhase: F3B_PHASE, phase: multiTaskDrawn }).respond,
+      path: drawPath,
+    })
+
+    // The aggregate now names its coverage, and every grid carries it too.
+    expect(
+      await screen.findByText(
+        'Across every task, each pair of competitors meets between 1 and 2 times in the same group, 1.7 on average.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'All tasks combined' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'All tasks meetings per pair' })).toBeInTheDocument()
+    // Plus one grid per task, each with its own sentence.
+    expect(screen.getByRole('heading', { level: 3, name: 'Distance only' })).toBeInTheDocument()
+    expect(screen.getByText(/In Duration, each pair meets between 0 and 1 times/)).toBeInTheDocument()
+    expect(screen.getByText(/In Speed, each pair meets once/)).toBeInTheDocument()
+    const distance = screen.getByRole('table', { name: 'Distance meetings per pair' })
+    expect(within(distance).getByTitle('Aroha and Kiri meet once')).toHaveTextContent('1')
+    expect(within(distance).getByTitle('Tama and Mere meet once')).toHaveTextContent('1')
+    expect(within(distance).getByTitle('Tama and Kiri meet 0 times')).toHaveTextContent('0')
+    const speed = screen.getByRole('table', { name: 'Speed meetings per pair' })
+    expect(within(speed).getByTitle('Tama and Mere meet once')).toHaveTextContent('1')
   })
 })
 

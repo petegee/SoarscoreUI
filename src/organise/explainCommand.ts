@@ -28,6 +28,12 @@ export function explainCommandFailure(error: unknown): string {
       return `The class needs a value chosen before it can be drawn. ${error.detail ?? ''}`.trim()
     case 'drawPhase.targetGroupSizeInvalid':
       return 'Group size must be at least 2.'
+    case 'drawPhase.targetGroupSizesAndSizeBothSupplied':
+      return 'Group sizes were sent both ways. Look again, then try again.'
+    case 'drawPhase.targetGroupSizesCountMismatch':
+      return error.detail ?? 'This class flies more than one task per round.'
+    case 'drawPhase.targetGroupSizesEntryInvalid':
+      return error.detail ?? 'Group size must be at least 2.'
     case 'drawPhase.groupBelowClassMinimum':
       return `That size is below the class minimum. ${error.detail ?? ''}`.trim()
     case 'drawPhase.fieldTooSmall':
@@ -36,6 +42,14 @@ export function explainCommandFailure(error: unknown): string {
       return 'This class needs a different task every round. Change the repeated ones.'
     case 'drawPhase.unsupportedRoundComposition':
       return error.detail ?? 'This phase schedules more than one task per round, which is not yet supported by the draw.'
+    case 'drawPhase.taskSelectionNotPermitted':
+      return error.detail ?? 'This phase flies a fixed sequence, so there is no task choice to make.'
+    case 'prescribeDraw.taskRoundsRequired':
+      return `This class flies more than one task per round — supply groups for each task-round. ${error.detail ?? ''}`.trim()
+    case 'prescribeDraw.taskRoundsNotPermitted':
+      return error.detail ?? 'Supply either groups or task-rounds, not both.'
+    case 'prescribeDraw.taskRoundCountMismatch':
+      return error.detail ?? 'This class flies more than one task per round.'
     case 'acceptDraw.alreadyAccepted':
       return 'This draw has already been accepted.'
     case 'acceptDraw.noDrawnPhase':

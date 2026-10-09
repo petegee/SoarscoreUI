@@ -20,10 +20,27 @@ interface FakeCompetitor {
   withdrawnAt: string | null
 }
 
-/** A drawn phase: per round, its task and its groups of competitor ids. */
+/** One task-round's draw: its task and its groups of competitor ids. */
+export interface FakeTaskRound {
+  taskRef: string
+  groups: string[][]
+}
+
+/** A drawn round: one entry per task the round flies, in definition order. */
+export interface FakeRound {
+  /** The first task-round's task, kept so single-task fixtures read as before. */
+  taskRef: string
+  /** The first task-round's groups, kept so single-task fixtures read as before. */
+  groups: string[][]
+  /** Every task-round's draw; absent means the single task-round above. */
+  taskRounds?: FakeTaskRound[]
+  state?: 'Drawn' | 'Complete' | 'Annulled'
+}
+
+/** A drawn phase: per round, its task-rounds and their groups of competitor ids. */
 export interface FakePhase {
   status: 'drawn' | 'accepted'
-  rounds: { taskRef: string; groups: string[][]; state?: 'Drawn' | 'Complete' | 'Annulled' }[]
+  rounds: FakeRound[]
   warnings?: { code: string; message: string }[]
 }
 
@@ -33,6 +50,8 @@ type Value = { kind: 'Number' | 'Flag'; number?: number | null; flag?: boolean |
 export interface FakeEntry {
   id: string
   round: number
+  /** The task-round ordinal within the round (absent means 1: a single-task draw). */
+  taskRound?: number
   groupId: string
   competitorId: string
   role: 'Original' | 'Entitled' | 'Filler'
@@ -145,7 +164,7 @@ export interface FakeCompetition {
   /** Scores exist against the draw, so /reject-draw is refused. */
   entriesExist?: boolean
   protectionGroups?: { id: { value: string }; name: string }[]
-  violations?: { roundOrdinal: number; groupOrdinal: number; competitorA: string; competitorB: string }[]
+  violations?: { roundOrdinal: number; taskRoundOrdinal?: number; groupOrdinal: number; competitorA: string; competitorB: string }[]
   capturePolicy?: { mode: string; capturers: { value: string }[] } | null
   competitors?: FakeCompetitor[]
   entries?: FakeEntry[]
@@ -344,7 +363,7 @@ export class FakeEngine {
             violations: (c.violations ?? []).map((v) => ({
               phaseOrdinal: 0,
               roundOrdinal: v.roundOrdinal,
-              taskRoundOrdinal: 1,
+              taskRoundOrdinal: v.taskRoundOrdinal ?? 1,
               groupOrdinal: v.groupOrdinal,
               competitorA: { value: v.competitorA },
               competitorB: { value: v.competitorB },
@@ -376,7 +395,7 @@ export class FakeEngine {
                 competitionRef: { value: c.id },
                 phaseOrdinal: 0,
                 roundOrdinal: e.round,
-                taskRoundOrdinal: 1,
+                taskRoundOrdinal: e.taskRound ?? 1,
                 groupRef: { value: e.groupId },
                 competitorRef: { value: e.competitorId },
                 role: e.role,
@@ -386,7 +405,9 @@ export class FakeEngine {
       case 'GET /entry':
         return this.entryView(query.Id)
       case 'GET /task-round-recording':
-        return this.withCompetition(query.CompetitionRef, (c) => this.recording(c, Number(query.RoundOrdinal)))
+        return this.withCompetition(query.CompetitionRef, (c) =>
+          this.recording(c, Number(query.RoundOrdinal), Number(query.TaskRoundOrdinal) || 1),
+        )
       case 'GET /competition-result':
         return this.withCompetition(query.CompetitionRef, (c) =>
           c.scoreRefusal
@@ -421,7 +442,7 @@ export class FakeEngine {
         return this.withCompetition(query.Id, (c) => json(this.eventLog(c)))
       case 'GET /task-round-result':
         return this.withCompetition(query.CompetitionRef, (c) =>
-          this.result(c, Number(query.RoundOrdinal), query.GroupRef),
+          this.result(c, Number(query.RoundOrdinal), query.GroupRef, Number(query.TaskRoundOrdinal) || 1),
         )
       case 'POST /finalise-competition':
         return this.withCompetition(body.competitionRef.value, (c) => this.finalise(c, body))
@@ -470,8 +491,8 @@ export class FakeEngine {
       : refuse('auth.capturePolicy.notOwnEntry', 403)
   }
 
-  private task(c: FakeCompetition, round: number): FakeTask {
-    const taskRef = c.phase!.rounds[round - 1].taskRef
+  private task(c: FakeCompetition, round: number, taskRoundOrdinal = 1): FakeTask {
+    const taskRef = taskRoundsOf(c.phase!.rounds[round - 1])[taskRoundOrdinal - 1]?.taskRef
     return (c.classPhase ?? FIXED_TASK).tasks.find((t) => t.code === taskRef)!
   }
 
@@ -500,8 +521,13 @@ export class FakeEngine {
     if (c.phase.status !== 'accepted') return refuse('entry.drawNotAccepted')
     const round = c.phase.rounds[body.roundOrdinal - 1]
     if (!round) return refuse('openEntry.roundNotFound')
-    const g = Number(body.groupRef.value.split('-')[2]) - 1
-    const group = round.groups[g]
+    // Group ids name the task-round on multi-task draws (`g-{round}-{taskRound}-{group}`);
+    // single-task draws keep the legacy `g-{round}-{group}` shape.
+    const parts = body.groupRef.value.split('-')
+    const taskRoundOrdinal = parts.length > 3 ? Number(parts[2]) : 1
+    const g = Number(parts.length > 3 ? parts[3] : parts[2]) - 1
+    const drawn = taskRoundsOf(round)[taskRoundOrdinal - 1]
+    const group = drawn?.groups[g]
     if (!group) return refuse('openEntry.groupNotFound')
     if (round.state === 'Complete' || round.state === 'Annulled') return refuse('openEntry.taskRoundClosed')
     if (!group.includes(body.competitorRef.value)) return refuse('openEntry.competitorNotDrawn')
@@ -509,12 +535,13 @@ export class FakeEngine {
       return refuse('openEntry.competitorWithdrawn')
     }
     const live = c.entries!.find(
-      (e) => e.round === body.roundOrdinal && e.competitorId === body.competitorRef.value && !e.annulled,
+      (e) => e.round === body.roundOrdinal && (e.taskRound ?? 1) === taskRoundOrdinal && e.competitorId === body.competitorRef.value && !e.annulled,
     )
     if (live) return refuse('openEntry.alreadyOpen', 400, 'An entry is already open for this competitor in this task-round.')
     const entry: FakeEntry = {
       id: this.id('e'),
       round: body.roundOrdinal,
+      taskRound: taskRoundOrdinal,
       groupId: body.groupRef.value,
       competitorId: body.competitorRef.value,
       role: 'Original',
@@ -529,7 +556,7 @@ export class FakeEngine {
     if (e.flights.some((f) => f.sequence === body.sequence)) {
       return refuse('openFlight.duplicateSequence', 400, `Launch ${body.sequence} has already been opened.`)
     }
-    const max = this.task(c, e.round).maxLaunches
+    const max = this.task(c, e.round, e.taskRound ?? 1).maxLaunches
     if (max && e.flights.length >= max) return refuse('openFlight.maxLaunchesExceeded')
     e.flights.push({ sequence: body.sequence, measurements: {} })
     e.flights.sort((a, b) => a.sequence - b.sequence)
@@ -543,7 +570,7 @@ export class FakeEngine {
   ) {
     const flight = e.flights.find((f) => f.sequence === body.flightSequence)
     if (!flight) return refuse('captureMeasurement.flightNotFound')
-    const metric = (this.task(c, e.round).metrics ?? []).find((m) => m.name === body.metric)
+    const metric = (this.task(c, e.round, e.taskRound ?? 1).metrics ?? []).find((m) => m.name === body.metric)
     if (!metric) return refuse('captureMeasurement.metricNotDeclared')
     if (metric.kind !== body.value.kind) return refuse('captureMeasurement.kindMismatch')
     if (flight.measurements[body.metric]) return refuse('captureMeasurement.alreadyCaptured')
@@ -597,7 +624,7 @@ export class FakeEngine {
         competitionRef: { value: c.id },
         phaseOrdinal: 0,
         roundOrdinal: entry.round,
-        taskRoundOrdinal: 1,
+        taskRoundOrdinal: entry.taskRound ?? 1,
         groupRef: { value: entry.groupId },
         competitorRef: { value: entry.competitorId },
         role: entry.role,
@@ -624,25 +651,26 @@ export class FakeEngine {
     return refuse('entry.notFound', 404)
   }
 
-  private recording(c: FakeCompetition, round: number): Response {
-    const drawn = c.phase?.rounds[round - 1]
+  private recording(c: FakeCompetition, round: number, taskRoundOrdinal = 1): Response {
+    const stored = c.phase?.rounds[round - 1]
+    const drawn = stored && taskRoundsOf(stored)[taskRoundOrdinal - 1]
     if (!drawn) return refuse('taskRoundRecording.taskRoundNotFound', 404)
-    const metrics = this.task(c, round).metrics ?? []
-    const live = c.entries!.filter((e) => e.round === round && !e.annulled)
+    const metrics = this.task(c, round, taskRoundOrdinal).metrics ?? []
+    const live = c.entries!.filter((e) => e.round === round && (e.taskRound ?? 1) === taskRoundOrdinal && !e.annulled)
     return json({
       competitionRef: { value: c.id },
       phaseOrdinal: 0,
       roundOrdinal: round,
-      taskRoundOrdinal: 1,
+      taskRoundOrdinal,
       taskRef: drawn.taskRef,
       metrics: metrics.map((m) => ({ name: m.name, whenNotRecorded: m.whenNotRecorded ?? null })),
       groups: drawn.groups.map((members, g) => {
-        const groupId = `g-${round}-${g + 1}`
+        const id = drawnGroupId(stored, round, taskRoundOrdinal, g + 1)
         const expected = members.filter((id) => !c.competitors!.find((k) => k.id === id)?.withdrawnAt)
-        const entries = live.filter((e) => e.groupId === groupId)
+        const entries = live.filter((e) => e.groupId === id)
         const ids = (list: string[]) => list.map((value) => ({ value }))
         return {
-          groupRef: { value: groupId },
+          groupRef: { value: id },
           ordinal: g + 1,
           expectedCompetitorRefs: ids(expected),
           notRecordedCompetitorRefs: ids(expected.filter((id) => !entries.some((e) => e.competitorId === id))),
@@ -677,22 +705,23 @@ export class FakeEngine {
   // entry normalises to 1000. The group's winner is its first valid entry.
   // Lookup-scored metrics come back without a ref, as the engine sends them:
   // the term's place in the task's score names what it reads.
-  private result(c: FakeCompetition, round: number, groupId: string | undefined): Response {
-    const drawn = c.phase?.rounds[round - 1]
+  private result(c: FakeCompetition, round: number, groupId: string | undefined, taskRoundOrdinal = 1): Response {
+    const stored = c.phase?.rounds[round - 1]
+    const drawn = stored && taskRoundsOf(stored)[taskRoundOrdinal - 1]
     if (!drawn) return refuse('scoreTaskRound.taskRoundNotFound', 404)
     if (c.scoreRefusal) return refuse(c.scoreRefusal, 400, c.scoreRefusalDetail)
-    const metrics = this.task(c, round).metrics ?? []
+    const metrics = this.task(c, round, taskRoundOrdinal).metrics ?? []
     const groups = drawn.groups
-      .map((_, g) => `g-${round}-${g + 1}`)
+      .map((_, g) => drawnGroupId(stored!, round, taskRoundOrdinal, g + 1))
       .filter((id) => !groupId || id === groupId)
-    return json(groups.map((id) => this.groupResult(c, round, id, metrics)))
+    return json(groups.map((id) => this.groupResult(c, round, taskRoundOrdinal, id, metrics)))
   }
 
-  private groupResult(c: FakeCompetition, round: number, id: string, metrics: FakeMetric[]) {
-    const task = this.task(c, round)
+  private groupResult(c: FakeCompetition, round: number, taskRoundOrdinal: number, id: string, metrics: FakeMetric[]) {
+    const task = this.task(c, round, taskRoundOrdinal)
     const specs = this.scoreSpecs(task)
     const results = c.entries!
-      .filter((e) => e.round === round && e.groupId === id && !e.annulled)
+      .filter((e) => e.round === round && (e.taskRound ?? 1) === taskRoundOrdinal && e.groupId === id && !e.annulled)
       .map((e) => {
         const last = e.flights.at(-1)
         const awaiting = last
@@ -772,14 +801,14 @@ export class FakeEngine {
         {
           version: 1,
           name: 'entryOpened',
-          summary: `${entry.competitorId} entered task-round 0.${entry.round}.1`,
+          summary: `${entry.competitorId} entered task-round 0.${entry.round}.${entry.taskRound ?? 1}`,
           payload: {
             $kind: 'entryOpened',
             id: { value: entry.id },
             competitionRef: { value: c.id },
             phaseOrdinal: 0,
             roundOrdinal: entry.round,
-            taskRoundOrdinal: 1,
+            taskRoundOrdinal: entry.taskRound ?? 1,
             groupRef: { value: entry.groupId },
             competitorRef: { value: entry.competitorId },
             role: entry.role,
@@ -893,123 +922,196 @@ export class FakeEngine {
       warnings: phase.warnings ?? [],
       rounds: phase.rounds.map((round, r) => ({
         ordinal: r + 1,
-        taskRounds: [
-          {
-            ordinal: 1,
-            state: round.state ?? 'Drawn',
-            taskRef: round.taskRef,
-            groups: round.groups.map((members, g) => ({
-              id: { value: `g-${r + 1}-${g + 1}` },
-              ordinal: g + 1,
-              competitorRefs: members.map((value) => ({ value })),
-            })),
-          },
-        ],
+        taskRounds: taskRoundsOf(round).map((taskRound, t) => ({
+          ordinal: t + 1,
+          state: round.state ?? 'Drawn',
+          taskRef: taskRound.taskRef,
+          groups: taskRound.groups.map((members, g) => ({
+            id: { value: drawnGroupId(round, r + 1, t + 1, g + 1) },
+            ordinal: g + 1,
+            competitorRefs: members.map((value) => ({ value })),
+          })),
+        })),
       })),
     }
   }
 
-  // Groups of two, the field rotated one place each round. Not the engine's
-  // generator: just a draw a test can predict. A requested targetGroupSize
-  // shapes the groups instead (groupCount = max(1, floor(N / Y)), remainder
-  // across the first groups), refused or warned exactly as the engine does.
+  // Groups of two, the field rotated one place each round — and, where a round
+  // flies several tasks, one further place per task-round, so each task-round
+  // has its own grouping. Not the engine's generator: just a draw a test can
+  // predict. A requested targetGroupSize shapes the groups instead
+  // (groupCount = max(1, floor(N / Y)), remainder across the first groups),
+  // refused or warned exactly as the engine does — per task-round on
+  // multi-task phases.
   private drawPhase(
     c: FakeCompetition,
-    body: { rounds: number; taskRefs?: string[]; targetGroupSize?: number | null },
+    body: { rounds: number; taskRefs?: string[]; targetGroupSize?: number | null; targetGroupSizes?: (number | null)[] | null },
   ): Response {
     if (c.phase) return refuse('drawPhase.alreadyDrawn')
     if (c.parameterUnbound) {
       return refuse('drawPhase.parameterUnbound', 400, "Round 1 ('F5J'): parameter 'groupSize' has no value.")
     }
     const phase = c.classPhase ?? FIXED_TASK
-    if ((phase.rounds?.tasksPerRound ?? 1) !== 1) {
+    const tasksPerRound = phase.rounds?.tasksPerRound ?? 1
+    const chooses = phase.rounds?.kind === 'ChooseFromCatalogue'
+    const scalar = body.targetGroupSize ?? null
+    const array = body.targetGroupSizes ?? null
+    if (scalar !== null && array !== null) {
+      return refuse(
+        'drawPhase.targetGroupSizesAndSizeBothSupplied',
+        400,
+        'Supply either TargetGroupSize or TargetGroupSizes, not both.',
+      )
+    }
+    if (chooses && tasksPerRound !== 1) {
       return refuse(
         'drawPhase.unsupportedRoundComposition',
         400,
-        'This phase schedules more than one task per round, which is not yet supported by the draw.',
+        'This phase chooses tasks from a catalogue with more than one task per round, which is not yet supported by the draw.',
       )
     }
-    const chooses = phase.rounds?.kind === 'ChooseFromCatalogue'
-    if (!chooses && phase.tasks.length !== 1) {
+    if (!chooses && phase.tasks.length !== tasksPerRound) {
       return refuse(
         'drawPhase.unsupportedRoundComposition',
         400,
         'This phase declares more than one task for a fixed sequence; the draw has no rule for choosing within it.',
       )
     }
-    if (!chooses && body.taskRefs?.length) return refuse('drawPhase.taskSelectionNotPermitted')
+    if (!chooses && body.taskRefs?.length) {
+      return refuse(
+        'drawPhase.taskSelectionNotPermitted',
+        400,
+        "This phase's rounds follow a fixed sequence; the class leaves no task choice to make.",
+      )
+    }
     if (chooses && body.taskRefs?.length !== body.rounds) return refuse('drawPhase.taskSelectionCountMismatch')
     const field = c.competitors!.filter((k) => !k.withdrawnAt).map((k) => k.id)
     if (field.length === 0) return refuse('drawPhase.fieldEmpty')
 
-    const sizing = this.groupSizing(c)
-    if (sizing.unboundParam) {
-      const task = (c.classPhase ?? FIXED_TASK).tasks.find(
-        (t) => typeof t.group?.minPerGroup === 'object' && t.group.minPerGroup.param === sizing.unboundParam,
+    // A fixed-sequence phase flying several tasks per round (F3B) draws every
+    // round with one task-round per definition task, in definition order.
+    const multi = !chooses && tasksPerRound > 1
+    const where = (index: number, round: number) =>
+      multi ? `Round ${round}, task-round ${index + 1} ('${phase.tasks[index].code}')` : `Round ${round}`
+
+    const sizings = multi ? phase.tasks.map((task) => this.groupSizingFor(c, [task])) : [this.groupSizing(c)]
+    // Round-major, one entry per task-round (rounds × tasksPerRound).
+    const taskRoundCount = multi ? body.rounds * tasksPerRound : body.rounds
+    if (array !== null && array.length !== taskRoundCount) {
+      return refuse(
+        'drawPhase.targetGroupSizesCountMismatch',
+        400,
+        `This draw has ${taskRoundCount} task-round(s); ${array.length} group size(s) were supplied.`,
       )
-      const code = task?.code ?? (c.classPhase ?? FIXED_TASK).tasks[0].code
-      return refuse('drawPhase.parameterUnbound', 400, `Round 1 ('${code}'): parameter '${sizing.unboundParam}' has no value.`)
+    }
+    for (const [index, sizing] of sizings.entries()) {
+      if (sizing.unboundParam) {
+        const tasks = multi ? [phase.tasks[index]] : (c.classPhase ?? FIXED_TASK).tasks
+        const task = tasks.find(
+          (t) => typeof t.group?.minPerGroup === 'object' && t.group.minPerGroup.param === sizing.unboundParam,
+        )
+        const code = task?.code ?? tasks[0].code
+        return refuse('drawPhase.parameterUnbound', 400, `${where(index, 1)} ('${code}'): parameter '${sizing.unboundParam}' has no value.`)
+      }
     }
 
-    // One warning entry per round, as the engine records them.
+    // One warning entry per round — per task-round where the round flies
+    // several — as the engine records them.
     const warnings = [...(c.drawWarnings ?? [])]
-    const warn = (code: string, message: (round: number) => string) => {
-      for (let round = 1; round <= body.rounds; round++) warnings.push({ code, message: message(round) })
+    const warn = (
+      code: string,
+      message: (round: number, taskRound?: { ordinal: number; taskRef: string }) => string,
+      only?: { ordinal: number; taskRef: string },
+      onlyRound?: number,
+    ) => {
+      const taskRounds = multi
+        ? (only ? [only] : phase.tasks.map((t, i) => ({ ordinal: i + 1, taskRef: t.code })))
+        : [undefined]
+      const rounds = onlyRound !== undefined ? [onlyRound] : Array.from({ length: body.rounds }, (_, r) => r + 1)
+      for (const round of rounds) {
+        for (const taskRound of taskRounds) warnings.push({ code, message: message(round, taskRound) })
+      }
     }
-    let sizes: number[] | null = null
-    const target = body.targetGroupSize ?? null
-    if (target !== null) {
-      if (target < 2) return refuse('drawPhase.targetGroupSizeInvalid', 400, 'Target group size must be at least 2.')
-      if (!sizing.hasGroup) {
-        if (target > field.length) {
-          warn(
-            'drawPhase.targetGroupSizeTooLarge',
-            (round) =>
-              `Round ${round}: the requested group size (${target}) exceeds the eligible field (${field.length}); drawn as a single group.`,
-          )
-          sizes = [field.length]
-        } else {
-          warn(
-            'drawPhase.operationalGroups',
-            (round) =>
-              `Round ${round}: drawn in groups of ${target} at the organiser's request; this class scores individually, so the groups manage flying order only.`,
-          )
-          sizes = shapedSizes(field.length, target)
-        }
-      } else if (sizing.minimum !== null) {
-        if (target < sizing.minimum) {
-          if (sizing.enforcement === 'Should') {
-            const minimum = sizing.minimum
+    // Effective size per task-round index k (round-major): the array entry,
+    // else the scalar shorthand, else the class minimum (null plan).
+    const plansByK: (number[] | null)[] = Array(taskRoundCount).fill(null)
+    if (scalar !== null && scalar < 2) {
+      return refuse('drawPhase.targetGroupSizeInvalid', 400, 'Target group size must be at least 2.')
+    }
+    for (let k = 0; k < taskRoundCount; k++) {
+      const wanted = array !== null ? (array[k] ?? null) : scalar
+      if (wanted === null) continue
+      const round = multi ? Math.floor(k / tasksPerRound) + 1 : k + 1
+      const t = multi ? k % tasksPerRound : 0
+      const sizing = sizings[multi ? t : 0]
+      const only = multi ? { ordinal: t + 1, taskRef: phase.tasks[t].code } : undefined
+      if (array !== null && wanted < 2) {
+        return refuse(
+          'drawPhase.targetGroupSizesEntryInvalid',
+          400,
+          `${where(t, round)}: target group size must be at least 2.`,
+        )
+      }
+      {
+        if (!sizing.hasGroup) {
+          if (wanted > field.length) {
             warn(
-              'drawPhase.groupBelowClassMinimum',
-              (round) =>
-                `Round ${round}: the requested group size (${target}) is smaller than the class's SHOULD-level minimum group size (${minimum}); drawn with a recorded warning.`,
+              'drawPhase.targetGroupSizeTooLarge',
+              (r) =>
+                `${where(t, r)}: the requested group size (${wanted}) exceeds the eligible field (${field.length}); drawn as a single group.`,
+              only,
+              round,
             )
-            sizes = shapedSizes(field.length, target)
+            plansByK[k] = [field.length]
           } else {
-            return refuse(
-              'drawPhase.groupBelowClassMinimum',
-              400,
-              `Round 1: the requested group size (${target}) is smaller than the class's minimum group size (${sizing.minimum}).`,
-            )
-          }
-        } else if (target > field.length) {
-          if (sizing.enforcement === 'Should') {
             warn(
-              'drawPhase.fieldTooSmall',
-              (round) =>
-                `Round ${round}: the eligible field (${field.length}) is smaller than the requested group size (${target}); scheduled with a recorded warning.`,
+              'drawPhase.operationalGroups',
+              (r) =>
+                `${where(t, r)}: drawn in groups of ${wanted} at the organiser's request; this class scores individually, so the groups manage flying order only.`,
+              only,
+              round,
             )
-            sizes = [field.length]
-          } else {
-            return refuse(
-              'drawPhase.fieldTooSmall',
-              400,
-              `Round 1: the eligible field (${field.length}) is smaller than the requested group size (${target}).`,
-            )
+            plansByK[k] = shapedSizes(field.length, wanted)
           }
-        } else {
-          sizes = shapedSizes(field.length, target)
+        } else if (sizing.minimum !== null) {
+          if (wanted < sizing.minimum) {
+            if (sizing.enforcement === 'Should') {
+              const minimum = sizing.minimum
+              warn(
+                'drawPhase.groupBelowClassMinimum',
+                (r) =>
+                  `${where(t, r)}: the requested group size (${wanted}) is smaller than the class's SHOULD-level minimum group size (${minimum}); drawn with a recorded warning.`,
+                only,
+                round,
+              )
+              plansByK[k] = shapedSizes(field.length, wanted)
+            } else {
+              return refuse(
+                'drawPhase.groupBelowClassMinimum',
+                400,
+                `${where(t, round)}: the requested group size (${wanted}) is smaller than the class's minimum group size (${sizing.minimum}).`,
+              )
+            }
+          } else if (wanted > field.length) {
+            if (sizing.enforcement === 'Should') {
+              warn(
+                'drawPhase.fieldTooSmall',
+                (r) =>
+                  `${where(t, r)}: the eligible field (${field.length}) is smaller than the requested group size (${wanted}); scheduled with a recorded warning.`,
+                only,
+                round,
+              )
+              plansByK[k] = [field.length]
+            } else {
+              return refuse(
+                'drawPhase.fieldTooSmall',
+                400,
+                `${where(t, round)}: the eligible field (${field.length}) is smaller than the requested group size (${wanted}).`,
+              )
+            }
+          } else {
+            plansByK[k] = shapedSizes(field.length, wanted)
+          }
         }
       }
     }
@@ -1018,13 +1120,31 @@ export class FakeEngine {
       status: 'drawn',
       warnings: warnings.length > 0 ? warnings : undefined,
       rounds: Array.from({ length: body.rounds }, (_, r) => {
-        const order = [...field.slice(r % field.length), ...field.slice(0, r % field.length)]
-        const plan = sizes ?? pairPlan(order.length)
-        const groups: string[][] = []
-        for (let i = 0, g = 0; i < order.length && g < plan.length; g++) {
-          groups.push(order.slice(i, (i += plan[g])))
+        if (!multi) {
+          const order = [...field.slice(r % field.length), ...field.slice(0, r % field.length)]
+          const plan = plansByK[r] ?? pairPlan(order.length)
+          const groups: string[][] = []
+          for (let i = 0, g = 0; i < order.length && g < plan.length; g++) {
+            groups.push(order.slice(i, (i += plan[g])))
+          }
+          return { taskRef: chooses ? body.taskRefs![r] : (c.classPhase ?? FIXED_TASK).tasks[0].code, groups }
         }
-        return { taskRef: chooses ? body.taskRefs![r] : (c.classPhase ?? FIXED_TASK).tasks[0].code, groups }
+        const taskRounds = phase.tasks.map((task, t) => {
+          const offset = (r + t) % field.length
+          const order = [...field.slice(offset), ...field.slice(0, offset)]
+          const minimum = sizings[t].minimum
+          const plan =
+            plansByK[r * tasksPerRound + t] ??
+            (minimum === null
+              ? pairPlan(order.length)
+              : evenSizes(order.length, Math.max(1, Math.floor(order.length / minimum))))
+          const groups: string[][] = []
+          for (let i = 0, g = 0; i < order.length && g < plan.length; g++) {
+            groups.push(order.slice(i, (i += plan[g])))
+          }
+          return { taskRef: task.code, groups }
+        })
+        return { taskRef: taskRounds[0].taskRef, groups: taskRounds[0].groups, taskRounds }
       }),
     }
     return warnings.length ? json({ value: { value: c.id }, warnings }) : json({ value: c.id })
@@ -1037,7 +1157,16 @@ export class FakeEngine {
     enforcement: 'Shall' | 'Should'
     unboundParam: string | null
   } {
-    const tasks = (c.classPhase ?? FIXED_TASK).tasks
+    return this.groupSizingFor(c, (c.classPhase ?? FIXED_TASK).tasks)
+  }
+
+  /** The minimum behind the task-rounds to draw, from the given tasks' constraints. */
+  private groupSizingFor(c: FakeCompetition, tasks: FakeTask[]): {
+    hasGroup: boolean
+    minimum: number | null
+    enforcement: 'Shall' | 'Should'
+    unboundParam: string | null
+  } {
     const grouped = tasks.filter((t) => t.group != null)
     if (grouped.length === 0) return { hasGroup: false, minimum: null, enforcement: 'Shall', unboundParam: null }
     let minimum: number | null = null
@@ -1115,21 +1244,42 @@ export class FakeEngine {
 
   // The pairwise meeting counts for the drawn phase, as /draw-matrix gives
   // them: one entry per unordered pair that shares a group, with the summary
-  // figures derived from the same counts.
+  // figures derived from the same counts, plus the per-task-round groups the
+  // counts come from (a task-round dimension the review partitions by task).
   private drawMatrix(c: FakeCompetition) {
     const field = [...(c.competitors ?? [])].sort((a, b) => a.number - b.number)
     const counts = new Map<string, number>()
     const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
-    for (const round of c.phase!.rounds) {
-      for (const group of round.groups) {
-        for (let i = 0; i < group.length; i++) {
-          for (let j = i + 1; j < group.length; j++) {
-            const k = key(group[i], group[j])
-            counts.set(k, (counts.get(k) ?? 0) + 1)
+    const groups: {
+      phaseOrdinal: number
+      roundOrdinal: number
+      taskRoundOrdinal: number
+      groupOrdinal: number
+      groupRef: { value: string }
+      competitorRefs: { value: string }[]
+    }[] = []
+    c.phase!.rounds.forEach((round, r) => {
+      // Each task-round is a separate co-location: a pair meeting in every
+      // task-round of one round counts once per task-round.
+      taskRoundsOf(round).forEach((taskRound, t) => {
+        taskRound.groups.forEach((group, g) => {
+          groups.push({
+            phaseOrdinal: 0,
+            roundOrdinal: r + 1,
+            taskRoundOrdinal: t + 1,
+            groupOrdinal: g + 1,
+            groupRef: { value: drawnGroupId(round, r + 1, t + 1, g + 1) },
+            competitorRefs: group.map((value) => ({ value })),
+          })
+          for (let i = 0; i < group.length; i++) {
+            for (let j = i + 1; j < group.length; j++) {
+              const k = key(group[i], group[j])
+              counts.set(k, (counts.get(k) ?? 0) + 1)
+            }
           }
-        }
-      }
-    }
+        })
+      })
+    })
     const ids = field.map((k) => k.id)
     const pairCounts: number[] = []
     for (let i = 0; i < ids.length; i++) {
@@ -1155,7 +1305,7 @@ export class FakeEngine {
         competitorNumber: k.number,
         withdrawn: k.withdrawnAt !== null,
       })),
-      groups: [],
+      groups,
       entries: [...counts.entries()].map(([pair, count]) => {
         const [a, b] = pair.split('|')
         return { competitorA: { value: a }, competitorB: { value: b }, count }
@@ -1288,6 +1438,29 @@ export class FakeEngine {
 
 function refuse(code: string, status = 400, detail?: string): Response {
   return json({ title: code, status, detail }, status)
+}
+
+/** Every task-round's draw: the stored list, or the single task-round a single-task fixture carries. */
+function taskRoundsOf(round: FakeRound): FakeTaskRound[] {
+  return round.taskRounds ?? [{ taskRef: round.taskRef, groups: round.groups }]
+}
+
+/**
+ * A drawn group's id: `g-{round}-{group}` for single-task draws, with the
+ * task-round named too (`g-{round}-{taskRound}-{group}`) where a round flies
+ * several tasks.
+ */
+function drawnGroupId(round: FakeRound, roundOrdinal: number, taskRoundOrdinal: number, groupOrdinal: number): string {
+  return taskRoundsOf(round).length > 1
+    ? `g-${roundOrdinal}-${taskRoundOrdinal}-${groupOrdinal}`
+    : `g-${roundOrdinal}-${groupOrdinal}`
+}
+
+/** Split a field into an exact group count, remainder one-per-group across the first groups. */
+function evenSizes(fieldSize: number, groupCount: number): number[] {
+  const base = Math.floor(fieldSize / groupCount)
+  const remainder = fieldSize % groupCount
+  return Array.from({ length: groupCount }, (_, i) => base + (i < remainder ? 1 : 0))
 }
 
 /** groupCount = max(1, floor(N / Y)), remainder one-per-group across the first groups. */

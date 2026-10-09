@@ -1,11 +1,12 @@
 // Reviewing the live draw (kanban/in-progress/draw-review.md WI-4): its groups,
-// how evenly pairs meet, and any protected pairs put together. Every figure is
-// the engine's; the screen only lays them out.
+// how evenly pairs meet, and any protected pairs put together. Aggregate
+// figures are the engine's; per-task matrices partition the engine's
+// per-task-round groups, so they sum back to the aggregate.
 
 import { Accordion, Alert, Loader, Stack, Text, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { explainLoadFailure } from '../shell/explainLoad'
-import { taskName } from './draw'
+import { matrixForTaskRound, matrixTaskRounds, taskName } from './draw'
 import { MeetingMatrix } from './DrawMatrix'
 import { useDrawDiagnostics, useDrawMatrix } from './queries'
 
@@ -26,7 +27,7 @@ export function DrawReview({
   const nameLabel = competitorName(roster)
   return (
     <Stack gap="xl">
-      <Fairness competitionId={competitionId} label={nameLabel} />
+      <Fairness competitionId={competitionId} competition={competition} phase={phase} label={nameLabel} />
       <Protection competitionId={competitionId} competition={competition} label={label} />
       <Groups competition={competition} phase={phase} label={label} />
     </Stack>
@@ -62,7 +63,7 @@ function Groups({
   )
   return (
     <Stack gap="sm">
-      <Title order={3} size="h4">
+      <Title order={2} size="h3">
         Groups
       </Title>
       <Accordion multiple defaultValue={taskRounds.slice(0, 1).map(({ round, taskRound }) => `${round}-${taskRound.ordinal}`)}>
@@ -98,11 +99,21 @@ function Groups({
   )
 }
 
-function Fairness({ competitionId, label }: { competitionId: string; label: (id: string | undefined) => string }) {
+function Fairness({
+  competitionId,
+  competition,
+  phase,
+  label,
+}: {
+  competitionId: string
+  competition: Schema<'Competition'>
+  phase: Schema<'Phase'>
+  label: (id: string | undefined) => string
+}) {
   const matrix = useDrawMatrix(competitionId)
   return (
     <Stack gap="xs">
-      <Title order={3} size="h4">
+      <Title order={2} size="h3">
         Fairness
       </Title>
       {matrix.isPending ? (
@@ -113,14 +124,94 @@ function Fairness({ competitionId, label }: { competitionId: string; label: (id:
         </Text>
       ) : (
         <>
-          <Text size="sm">
-            Each pair of competitors meets {range(matrix.data.minMeetings, matrix.data.maxMeetings)} in the
-            same group, {matrix.data.meanMeetings.toFixed(1)} on average.
-          </Text>
-          <MeetingMatrix matrix={matrix.data} label={label} />
+          <TaskFairnessAggregate matrix={matrix.data} label={label} />
+          <TaskFairness competition={competition} phase={phase} matrix={matrix.data} label={label} />
         </>
       )}
     </Stack>
+  )
+}
+
+/**
+ * The aggregate matrix plus, on multi-task phases, one matrix per task. Every
+ * grid is labelled with what it covers: the aggregate combines all tasks,
+ * and each task grid counts only that task's task-rounds.
+ */
+function TaskFairnessAggregate({
+  matrix,
+  label,
+}: {
+  matrix: Schema<'DrawMatrixView'>
+  label: (id: string | undefined) => string
+}) {
+  const ordinals = matrixTaskRounds(matrix)
+  if (ordinals.length <= 1) {
+    return (
+      <>
+        <Text size="sm">
+          Each pair of competitors meets {range(matrix.minMeetings, matrix.maxMeetings)} in the same group,{' '}
+          {matrix.meanMeetings.toFixed(1)} on average.
+        </Text>
+        <MeetingMatrix matrix={matrix} label={label} />
+      </>
+    )
+  }
+  return (
+    <>
+      <Title order={3} size="h4">
+        All tasks combined
+      </Title>
+      <Text size="sm">
+        Across every task, each pair of competitors meets {range(matrix.minMeetings, matrix.maxMeetings)} in the
+        same group, {matrix.meanMeetings.toFixed(1)} on average.
+      </Text>
+      <MeetingMatrix matrix={matrix} label={label} tableLabel="All tasks meetings per pair" />
+    </>
+  )
+}
+
+/**
+ * One fairness matrix per task-round, for phases whose rounds fly several
+ * tasks. Each task-round has its own grouping, so the aggregate above mixes
+ * one draw per task; these show each task's draw on its own. The counts come
+ * from the engine's per-task-round groups and sum back to the aggregate.
+ * Single-task phases (one task-round) render nothing extra.
+ */
+function TaskFairness({
+  competition,
+  phase,
+  matrix,
+  label,
+}: {
+  competition: Schema<'Competition'>
+  phase: Schema<'Phase'>
+  matrix: Schema<'DrawMatrixView'>
+  label: (id: string | undefined) => string
+}) {
+  const ordinals = matrixTaskRounds(matrix)
+  if (ordinals.length <= 1) return null
+  return (
+    <>
+      {ordinals.map((ordinal) => {
+        const taskRef = phase.rounds
+          .flatMap((round) => round.taskRounds)
+          .find((taskRound) => taskRound.ordinal === ordinal)?.taskRef
+        const task = taskRef ? taskName(competition, taskRef) : `Task ${ordinal}`
+        const perTask = matrixForTaskRound(matrix, ordinal)
+        return (
+          <Stack gap="xs" mt="md" key={ordinal}>
+            <Title order={3} size="h4">
+              {task} only
+            </Title>
+            <Text size="sm" c="dimmed">
+              In {task}, each pair meets {range(perTask.minMeetings, perTask.maxMeetings)} in the same group,{' '}
+              {perTask.meanMeetings.toFixed(1)} on average.
+            </Text>
+            <MeetingMatrix matrix={perTask} label={label} tableLabel={`${task} meetings per pair`} />
+          </Stack>
+        )
+      })}
+    </>
   )
 }
 
@@ -142,7 +233,7 @@ function Protection({
   const diagnostics = useDrawDiagnostics(competitionId, protecting)
   return (
     <Stack gap="xs">
-      <Title order={3} size="h4">
+      <Title order={2} size="h3">
         Kept apart
       </Title>
       {!protecting ? (

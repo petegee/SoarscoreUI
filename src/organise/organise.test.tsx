@@ -328,14 +328,13 @@ describe('who can enter scores', () => {
 })
 
 describe('the organiser home', () => {
-  it('offers a new competition, and a people search', async () => {
+  it('offers a new competition', async () => {
     renderApp({ respond: engine().respond, path: '/organise' })
 
     expect(await screen.findByRole('link', { name: 'New competition' })).toHaveAttribute(
       'href',
       '/organise/new-competition',
     )
-    await search('vera', 'Find a person')
-    expect(await screen.findByText('Vera Volunteer')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Find a person' })).not.toBeInTheDocument()
   })
 })

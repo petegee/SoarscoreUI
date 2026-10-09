@@ -25,6 +25,7 @@ export function MakeDrawForm({
   const [rounds, setRounds] = useState<number | ''>('')
   const [taskRefs, setTaskRefs] = useState<string[]>([])
   const [groupSize, setGroupSize] = useState<number | ''>(group?.prefill ?? '')
+  const [taskSizes, setTaskSizes] = useState<(number | '')[]>(() => (group?.perTask ?? []).map((task) => task.minimum ?? ''))
   const [splitField, setSplitField] = useState(false)
   const draw = useDrawPhase(competitionId)
 
@@ -36,9 +37,7 @@ export function MakeDrawForm({
     return (
       <Alert color="yellow" title="The draw doesn't support this phase yet" role="group">
         <Text size="sm">
-          {shape.unsupported === 'multiTask'
-            ? `Every round flies ${shape.tasksPerRound} tasks (${shape.tasks.map((task) => task.name).join(', ')}), which the draw doesn't support yet. The engine refuses this phase with drawPhase.unsupportedRoundComposition.`
-            : 'This phase declares more than one task for a fixed sequence, and the draw has no rule for choosing within it.'}
+          This phase declares more than one task for a fixed sequence, and the draw has no rule for choosing within it.
         </Text>
       </Alert>
     )
@@ -47,6 +46,13 @@ export function MakeDrawForm({
   const eligible = (competition.competitors ?? []).filter((c) => !c.withdrawnAt).length
   const roundCount = typeof rounds === 'number' && rounds >= 1 ? Math.floor(rounds) : 0
   const chosen = Array.from({ length: roundCount }, (_, i) => taskRefs[i] ?? '')
+  // A multi-task phase sizes each task-round from its own input, one per
+  // definition task broadcast across rounds (the engine's round-major array
+  // also allows round-varying sizes, which prescription covers). Anything
+  // else keeps the single size.
+  const isMultiTaskSizes =
+    !shape.chooseTasks && group !== undefined && !group.individualScoring && group.perTask.length > 1
+  const perTaskSizes = group?.perTask.map((task, i) => taskSizes[i] ?? task.minimum ?? '') ?? []
   // A cleared size omits the knob: the draw falls back to previous behaviour —
   // except an opted-in split, which needs a size to mean anything.
   // Anything typed must be an integer of at least 2 (law 5: one Draw, one command).
@@ -55,13 +61,26 @@ export function MakeDrawForm({
   const groupSizeOk =
     !sizeRelevant ||
     (groupSize === '' ? blankOk : typeof groupSize === 'number' && Number.isInteger(groupSize) && groupSize >= 2)
+  const taskSizesOk = perTaskSizes.every(
+    (size) => size === '' || (typeof size === 'number' && Number.isInteger(size) && size >= 2),
+  )
   const sizedDraw = sizeRelevant && typeof groupSize === 'number' && groupSizeOk
   const ready =
     roundCount > 0 &&
-    groupSizeOk &&
+    (isMultiTaskSizes ? taskSizesOk : groupSizeOk) &&
     setupMissing.length === 0 &&
     (!shape.chooseTasks || chosen.every((code) => code !== ''))
-  const targetGroupSize = sizedDraw && typeof groupSize === 'number' ? groupSize : undefined
+  const targetGroupSize = !isMultiTaskSizes && sizedDraw && typeof groupSize === 'number' ? groupSize : undefined
+  // Round-major, one entry per task-round; null falls back to that
+  // task-round's class minimum. Omitted entirely when every input is blank.
+  const taskSizeValues = perTaskSizes.map((size) => (typeof size === 'number' ? size : undefined))
+  const targetGroupSizes =
+    isMultiTaskSizes && roundCount > 0 && taskSizesOk && !taskSizeValues.every((size) => size === undefined)
+      ? Array.from({ length: roundCount * perTaskSizes.length }, (_, k) => {
+          const size = taskSizeValues[k % perTaskSizes.length]
+          return size === undefined ? null : size
+        })
+      : undefined
   // A SHALL minimum the organiser must not go below; anything softer (or an
   // operational split) may suggest down to pairs. Unknown (an unbound
   // parameter) offers no suggestion: anything lower may be refused.
@@ -77,7 +96,12 @@ export function MakeDrawForm({
       onSubmit={(event) => {
         event.preventDefault()
         if (!ready) return
-        draw.mutate({ rounds: roundCount, taskRefs: shape.chooseTasks ? chosen : undefined, targetGroupSize })
+        draw.mutate({
+          rounds: roundCount,
+          taskRefs: shape.chooseTasks ? chosen : undefined,
+          targetGroupSize,
+          targetGroupSizes,
+        })
       }}
     >
       <Stack gap="md">
@@ -141,43 +165,76 @@ export function MakeDrawForm({
             </Stack>
           )
         ) : (
-          shape.tasks.length === 1 && (
-            <Text size="sm" c="dimmed">
-              Every round flies {shape.tasks[0].name}.
-            </Text>
-          )
+          <Text size="sm" c="dimmed">
+            Every round flies {shape.tasks.map((task) => task.name).join(', ')}.
+          </Text>
         )}
 
-        {group && !group.individualScoring && (
-          <Stack gap="xs">
-            <NumberInput
-              label="Group size"
-              description={
-                group.minimum !== null
-                  ? group.enforcement === 'Should'
-                    ? `Class advisory minimum ${group.minimum} — a smaller size still draws, with a recorded warning.`
-                    : `Class minimum ${group.minimum}.`
-                  : `The class takes its size from ${group.paramName ?? 'a value'} — choose it under Class values first.`
-              }
-              min={2}
-              allowDecimal={false}
-              allowNegative={false}
-              inputMode="numeric"
-              value={groupSize}
-              onChange={(value) => setGroupSize(typeof value === 'number' ? value : '')}
-              w={160}
-            />
-            {targetGroupSize !== undefined ? (
-              <ShapePreview eligible={eligible} target={targetGroupSize} minAllowed={minAllowed} />
-            ) : (
-              group.minimum !== null && (
-                <Text size="sm" c="dimmed">
-                  Blank draws from the class minimum.
-                </Text>
-              )
-            )}
-          </Stack>
-        )}
+        {group && !group.individualScoring &&
+          (isMultiTaskSizes ? (
+            <Stack gap="xs">
+              <Text size="sm" fw={500}>
+                Group size for each task
+              </Text>
+              <Text size="xs" c="dimmed">
+                Each task draws its own groups. Leave a task blank for its class minimum.
+              </Text>
+              {group.perTask.map((task, i) => (
+                <NumberInput
+                  key={task.code}
+                  label={`Group size — ${task.name}`}
+                  description={
+                    task.minimum !== null
+                      ? task.enforcement === 'Should'
+                        ? `Class advisory minimum ${task.minimum} — a smaller size still draws, with a recorded warning.`
+                        : `Class minimum ${task.minimum}.`
+                      : `The class takes its size from ${task.paramName ?? 'a value'} — choose it under Class values first.`
+                  }
+                  min={2}
+                  allowDecimal={false}
+                  allowNegative={false}
+                  inputMode="numeric"
+                  value={perTaskSizes[i] ?? ''}
+                  onChange={(value) => {
+                    const next = [...perTaskSizes]
+                    next[i] = typeof value === 'number' ? value : ''
+                    setTaskSizes(next)
+                  }}
+                  w={160}
+                />
+              ))}
+              <MultiTaskShapePreview eligible={eligible} perTask={group.perTask} sizes={taskSizeValues} />
+            </Stack>
+          ) : (
+            <Stack gap="xs">
+              <NumberInput
+                label="Group size"
+                description={
+                  group.minimum !== null
+                    ? group.enforcement === 'Should'
+                      ? `Class advisory minimum ${group.minimum} — a smaller size still draws, with a recorded warning.`
+                      : `Class minimum ${group.minimum}.`
+                    : `The class takes its size from ${group.paramName ?? 'a value'} — choose it under Class values first.`
+                }
+                min={2}
+                allowDecimal={false}
+                allowNegative={false}
+                inputMode="numeric"
+                value={groupSize}
+                onChange={(value) => setGroupSize(typeof value === 'number' ? value : '')}
+                w={160}
+              />
+              {targetGroupSize !== undefined ? (
+                <ShapePreview eligible={eligible} target={targetGroupSize} minAllowed={minAllowed} />
+              ) : (
+                group.minimum !== null && (
+                  <Text size="sm" c="dimmed">
+                    Blank draws from the class minimum.
+                  </Text>
+                )
+              )}
+            </Stack>
+          ))}
 
         {group?.individualScoring && (
           <Stack gap="xs">
@@ -249,5 +306,54 @@ function ShapePreview({
         </Text>
       )}
     </>
+  )
+}
+
+/**
+ * Per-task shapes for a multi-task phase: each task draws its own groups from
+ * its own input, so each line previews what that task's size draws — flagging
+ * the tasks a typed size would breach. All blank draws every task from its
+ * own class minimum.
+ */
+function MultiTaskShapePreview({
+  eligible,
+  perTask,
+  sizes,
+}: {
+  eligible: number
+  perTask: NonNullable<ReturnType<typeof groupSizeInfo>>['perTask']
+  sizes: (number | undefined)[]
+}) {
+  const allBlank = sizes.every((size) => size === undefined)
+  return (
+    <Stack gap={2} role="status">
+      {allBlank && (
+        <Text size="sm" c="dimmed">
+          Blank draws each task from its own minimum (
+          {perTask.map((task) => `${task.name} ${task.minimum ?? '?'}`).join(', ')}).
+        </Text>
+      )}
+      {perTask.map((task, i) => {
+        const size = sizes[i] ?? task.minimum ?? undefined
+        if (size === undefined) {
+          return (
+            <Text key={task.code} size="sm" c="dimmed">
+              {task.name}: size comes from {task.paramName ?? 'a value'} — choose it under Class values first.
+            </Text>
+          )
+        }
+        const entered = sizes[i] !== undefined
+        return (
+          <Text key={task.code} size="sm" c="dimmed">
+            {task.name}: {describeGroupSizes(previewGroupSizes(eligible, size))}
+            {entered && task.minimum !== null && size < task.minimum
+              ? task.enforcement === 'Should'
+                ? ` — below the advisory minimum (${task.minimum}); drawn with a warning.`
+                : ` — below the ${task.name} minimum (${task.minimum}); the engine will refuse it.`
+              : '.'}
+          </Text>
+        )
+      })}
+    </Stack>
   )
 }

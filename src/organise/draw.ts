@@ -30,11 +30,12 @@ export interface DrawShape {
   /** Tasks scheduled in every round (`RoundComposition.tasksPerRound`, default 1). */
   tasksPerRound: number
   /**
-   * Why the engine would refuse this phase's draw (`drawPhase.unsupportedRoundComposition`).
-   * `multiTask` is F3B's `tasksPerRound: 3`; `fixedChoice` is a `FixedSequence`
-   * phase declaring several tasks with no rule for choosing within it.
+   * Why the engine would refuse this phase's draw (`drawPhase.unsupportedRoundComposition`):
+   * a `FixedSequence` phase declaring a task count the round composition has no
+   * rule for (catalogue choice with `tasksPerRound != 1`, or a task count that
+   * does not match `tasksPerRound`).
    */
-  unsupported: 'multiTask' | 'fixedChoice' | null
+  unsupported: 'fixedChoice' | null
 }
 
 export function drawShape(competition: Competition): DrawShape | undefined {
@@ -44,7 +45,10 @@ export function drawShape(competition: Competition): DrawShape | undefined {
   if (!definition) return undefined
   const chooseTasks = definition.rounds?.kind === 'ChooseFromCatalogue'
   const tasksPerRound = definition.rounds?.tasksPerRound ?? 1
-  const unsupported = tasksPerRound !== 1 ? 'multiTask' : !chooseTasks && definition.tasks.length !== 1 ? 'fixedChoice' : null
+  const unsupported =
+    (chooseTasks && tasksPerRound !== 1) || (!chooseTasks && definition.tasks.length !== tasksPerRound)
+      ? 'fixedChoice'
+      : null
   return {
     tasks: definition.tasks.map((task) => ({ code: task.code, name: task.name })),
     chooseTasks,
@@ -71,6 +75,19 @@ export function taskName(competition: Competition, code: string): string {
  * individual scoring (no constraint at all) or a parameterised minimum with
  * nothing bound. `paramName` names the parameter to bind in that case.
  */
+export interface GroupTaskSize {
+  /** Task code, e.g. 'A'. */
+  code: string
+  /** Task name from the adopted definition, e.g. 'Duration'. */
+  name: string
+  /** This task's minimum, from a literal or a bound parameter, or null. */
+  minimum: number | null
+  /** This task's minimum hardness; absent means Shall. */
+  enforcement: 'Shall' | 'Should'
+  /** The referenced parameter, where this task's minimum comes from one. */
+  paramName: string | null
+}
+
 export interface GroupSizeInfo {
   /** Registered competitors minus withdrawn: the field the draw would shape. */
   eligible: number
@@ -84,6 +101,13 @@ export interface GroupSizeInfo {
   paramName: string | null
   /** What to prefill the input with: the minimum, if there is one. */
   prefill: number | null
+  /**
+   * One entry per grouped task, in definition order. A multi-task phase
+   * (F3B) draws each task-round from its own minimum, so a single collapsed
+   * figure misdescribes the draw — render this list where it has more than
+   * one entry.
+   */
+  perTask: GroupTaskSize[]
 }
 
 export function groupSizeInfo(competition: Competition): GroupSizeInfo | undefined {
@@ -93,8 +117,18 @@ export function groupSizeInfo(competition: Competition): GroupSizeInfo | undefin
 
   const grouped = definition.tasks.filter((task) => task.group != null)
   if (grouped.length === 0) {
-    return { eligible, minimum: null, enforcement: 'Shall', individualScoring: true, paramName: null, prefill: null }
+    return { eligible, minimum: null, enforcement: 'Shall', individualScoring: true, paramName: null, prefill: null, perTask: [] }
   }
+
+  const perTask: GroupTaskSize[] = grouped.map((task) => {
+    const group = task.group!
+    const enforcement = group.minEnforcement === 'Should' ? 'Should' : 'Shall'
+    const literal = asLiteral(group.minPerGroup)
+    if (literal !== null) return { code: task.code, name: task.name, minimum: literal, enforcement, paramName: null }
+    const name = asParam(group.minPerGroup)
+    const bound = name ? boundNumber(competition, name) : null
+    return { code: task.code, name: task.name, minimum: bound, enforcement, paramName: bound === null ? name : null }
+  })
 
   let minimum: number | null = null
   let enforcement: 'Shall' | 'Should' = 'Shall'
@@ -118,7 +152,7 @@ export function groupSizeInfo(competition: Competition): GroupSizeInfo | undefin
     minimum = minimum === null ? bound : Math.max(minimum, bound)
   }
   if (allShould) enforcement = 'Should'
-  return { eligible, minimum, enforcement, individualScoring: false, paramName, prefill: minimum }
+  return { eligible, minimum, enforcement, individualScoring: false, paramName, prefill: minimum, perTask }
 }
 
 /** A `NumberOrParam` literal on the wire is a bare number. */
@@ -183,6 +217,70 @@ export function suggestEvenSize(fieldSize: number, target: number, minAllowed: n
 /** An unordered pair's key: the same whichever order its two ids arrive in. */
 export function pairKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`
+}
+
+/** Distinct task-round ordinals in a draw matrix's per-task-round groups, in order. */
+export function matrixTaskRounds(matrix: Schema<'DrawMatrixView'>): number[] {
+  return [...new Set(matrix.groups.map((group) => group.taskRoundOrdinal))].sort((a, b) => a - b)
+}
+
+/**
+ * The fairness matrix for one task-round: the engine's per-task-round groups
+ * for that ordinal, with pairwise counts and summary figures derived exactly
+ * as the aggregate (one co-location per group shared, over the same pilot
+ * universe). Summing every task-round's entries gives the aggregate entries
+ * back, so this partitions the engine's figures rather than estimating them.
+ */
+export function matrixForTaskRound(
+  matrix: Schema<'DrawMatrixView'>,
+  taskRoundOrdinal: number,
+): Schema<'DrawMatrixView'> {
+  const ids = matrix.pilots.map((pilot) => pilot.competitorRef.value)
+  const counts = new Map<string, number>()
+  const taskGroups = matrix.groups.filter((group) => group.taskRoundOrdinal === taskRoundOrdinal)
+  for (const group of taskGroups) {
+    const members = group.competitorRefs
+      .map((ref) => ref.value)
+      .filter((id): id is string => id !== undefined)
+    for (let i = 0; i < members.length; i++) {
+      for (let j = i + 1; j < members.length; j++) {
+        const k = pairKey(members[i], members[j])
+        counts.set(k, (counts.get(k) ?? 0) + 1)
+      }
+    }
+  }
+  const pairCounts: number[] = []
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) {
+      const a = ids[i]
+      const b = ids[j]
+      if (a === undefined || b === undefined) continue
+      pairCounts.push(counts.get(pairKey(a, b)) ?? 0)
+    }
+  }
+  const minMeetings = pairCounts.length > 0 ? Math.min(...pairCounts) : 0
+  const maxMeetings = pairCounts.length > 0 ? Math.max(...pairCounts) : 0
+  const meanMeetings = pairCounts.length > 0 ? pairCounts.reduce((a, b) => a + b, 0) / pairCounts.length : 0
+  const meanAbsoluteDeviation =
+    pairCounts.length > 0
+      ? pairCounts.reduce((sum, n) => sum + Math.abs(n - meanMeetings), 0) / pairCounts.length
+      : 0
+  return {
+    ...matrix,
+    groups: taskGroups,
+    entries: [...counts.entries()].map(([pair, count]) => {
+      const [a, b] = pair.split('|')
+      return { competitorA: { value: a }, competitorB: { value: b }, count }
+    }),
+    distribution: Array.from({ length: maxMeetings + 1 }, (_, meetings) => ({
+      meetings,
+      count: pairCounts.filter((n) => n === meetings).length,
+    })),
+    minMeetings,
+    maxMeetings,
+    meanMeetings,
+    meanAbsoluteDeviation,
+  }
 }
 
 /** Every unordered pair's meeting count, keyed by `pairKey`. Missing pairs never met. */

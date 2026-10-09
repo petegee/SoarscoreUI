@@ -156,12 +156,23 @@ export function useDrawPhase(competitionId: string) {
   const engine = useEngine()
   const refetch = useRefetch()
   return useMutation({
-    mutationFn: ({ rounds, taskRefs, targetGroupSize }: { rounds: number; taskRefs?: string[]; targetGroupSize?: number }) =>
+    mutationFn: ({
+      rounds,
+      taskRefs,
+      targetGroupSize,
+      targetGroupSizes,
+    }: {
+      rounds: number
+      taskRefs?: string[]
+      targetGroupSize?: number
+      targetGroupSizes?: (number | null)[]
+    }) =>
       engine.command('/draw-phase', {
         competitionId: { value: competitionId },
         rounds,
         taskRefs,
         ...(targetGroupSize === undefined ? {} : { targetGroupSize }),
+        ...(targetGroupSizes === undefined ? {} : { targetGroupSizes }),
       }),
     onSuccess: () => refetch(...drawKeys(competitionId)),
   })

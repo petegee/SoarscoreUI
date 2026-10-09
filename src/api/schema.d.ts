@@ -6273,6 +6273,7 @@ export interface components {
             taskRefs?: null | string[];
             /** Format: int32 */
             targetGroupSize?: null | number;
+            targetGroupSizes?: null | (null | number)[];
         };
         DrawProtectionDiagnosticsView: {
             violations: components["schemas"]["DrawProtectionViolationView"][];
@@ -6700,6 +6701,10 @@ export interface components {
         };
         PrescribedRound: {
             taskRef: null | string;
+            groups: components["schemas"]["PrescribedGroup"][];
+            taskRounds?: null | components["schemas"]["PrescribedTaskRound"][];
+        };
+        PrescribedTaskRound: {
             groups: components["schemas"]["PrescribedGroup"][];
         };
         ProblemDetails: {

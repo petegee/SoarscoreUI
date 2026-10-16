@@ -197,6 +197,127 @@ export function useRejectDraw(competitionId: string) {
   })
 }
 
+// Protection groups (kanban/in-progress/protection-groups.md WI-1). One
+// command each (law 5), following the useRejectDraw template: the
+// competitionRef id-object the protection schemas have. Membership lives in
+// /competition alone, so each re-reads only that (law 7).
+
+export function useDefineProtectionGroup(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (name: string) =>
+      engine.command('/define-protection-group', { competitionRef: { value: competitionId }, name }),
+    onSuccess: () => refetch(keys.competition(competitionId)),
+  })
+}
+
+export function useAddProtectionGroupMember(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: ({
+      competitorRef,
+      groupRef,
+    }: {
+      competitorRef: Schema<'CompetitorId'>
+      groupRef: Schema<'ProtectionGroupId'>
+    }) =>
+      engine.command('/add-protection-group-member', {
+        competitionRef: { value: competitionId },
+        competitorRef,
+        groupRef,
+      }),
+    onSuccess: () => refetch(keys.competition(competitionId)),
+  })
+}
+
+export function useRemoveProtectionGroupMember(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: ({
+      competitorRef,
+      groupRef,
+    }: {
+      competitorRef: Schema<'CompetitorId'>
+      groupRef: Schema<'ProtectionGroupId'>
+    }) =>
+      engine.command('/remove-protection-group-member', {
+        competitionRef: { value: competitionId },
+        competitorRef,
+        groupRef,
+      }),
+    onSuccess: () => refetch(keys.competition(competitionId)),
+  })
+}
+
+// Scoring teams (kanban/in-progress/scoring-teams.md WI-1). One command
+// each (law 5), following the protection-group hooks above: the
+// competitionRef id-object the team schemas have. Membership and
+// classification live in /competition alone, so each re-reads only that
+// (law 7).
+
+export function useDefineScoringTeam(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (name: string) =>
+      engine.command('/define-scoring-team', { competitionRef: { value: competitionId }, name }),
+    onSuccess: () => refetch(keys.competition(competitionId)),
+  })
+}
+
+export function useAssignScoringTeamMembership(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: ({
+      competitorRef,
+      teamRef,
+      contributes,
+    }: {
+      competitorRef: Schema<'CompetitorId'>
+      teamRef: Schema<'ScoringTeamId'>
+      contributes: boolean
+    }) =>
+      engine.command('/assign-scoring-team-membership', {
+        competitionRef: { value: competitionId },
+        competitorRef,
+        teamRef,
+        contributes,
+      }),
+    onSuccess: () => refetch(keys.competition(competitionId)),
+  })
+}
+
+export function useClearScoringTeamMembership(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (competitorRef: Schema<'CompetitorId'>) =>
+      engine.command('/clear-scoring-team-membership', {
+        competitionRef: { value: competitionId },
+        competitorRef,
+      }),
+    onSuccess: () => refetch(keys.competition(competitionId)),
+  })
+}
+
+export function useConfigureTeamClassification(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: ({ enabled, by }: { enabled: boolean; by: string }) =>
+      engine.command('/configure-team-classification', {
+        competitionRef: { value: competitionId },
+        enabled,
+        by,
+      }),
+    onSuccess: () => refetch(keys.competition(competitionId)),
+  })
+}
+
 // Landing tapes (kanban/in-progress/class-parameters-and-instruments.md
 // WI-3). The catalogue is frozen reference data, so it is kept for a while;
 // declaring copies a picked scale field-for-field, then re-reads the

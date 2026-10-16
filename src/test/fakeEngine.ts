@@ -164,6 +164,13 @@ export interface FakeCompetition {
   /** Scores exist against the draw, so /reject-draw is refused. */
   entriesExist?: boolean
   protectionGroups?: { id: { value: string }; name: string }[]
+  /** Scoring-team names only, so the protection-group name-taken test can prove cross-kind coincidence is allowed. */
+  scoringTeams?: { id: { value: string }; name: string }[]
+  /** Scoring-team memberships, as POST /assign-scoring-team-membership stores them. */
+  scoringTeamMemberships?: { competitorRef: { value: string }; teamRef: { value: string }; contributes: boolean }[]
+  /** The team classification, as POST /configure-team-classification stored it (absent means never configured). */
+  teamClassification?: { enabled: boolean; method: string } | null
+  protectionGroupMemberships?: { competitorRef: { value: string }; groupRef: { value: string } }[]
   violations?: { roundOrdinal: number; taskRoundOrdinal?: number; groupOrdinal: number; competitorA: string; competitorB: string }[]
   capturePolicy?: { mode: string; capturers: { value: string }[] } | null
   /** The back-to-back policy, as POST /configure-back-to-back-policy stored it (absent means prevented). */
@@ -364,6 +371,20 @@ export class FakeEngine {
           c.phase = null
           return json({ value: c.id })
         })
+      case 'POST /define-protection-group':
+        return this.withCompetition(body.competitionRef.value, (c) => this.defineProtectionGroup(c, body))
+      case 'POST /add-protection-group-member':
+        return this.withCompetition(body.competitionRef.value, (c) => this.addProtectionGroupMember(c, body))
+      case 'POST /remove-protection-group-member':
+        return this.withCompetition(body.competitionRef.value, (c) => this.removeProtectionGroupMember(c, body))
+      case 'POST /define-scoring-team':
+        return this.withCompetition(body.competitionRef.value, (c) => this.defineScoringTeam(c, body))
+      case 'POST /assign-scoring-team-membership':
+        return this.withCompetition(body.competitionRef.value, (c) => this.assignScoringTeamMembership(c, body))
+      case 'POST /clear-scoring-team-membership':
+        return this.withCompetition(body.competitionRef.value, (c) => this.clearScoringTeamMembership(c, body))
+      case 'POST /configure-team-classification':
+        return this.withCompetition(body.competitionRef.value, (c) => this.configureTeamClassification(c, body))
       case 'GET /draw-matrix':
         return this.withCompetition(query.CompetitionRef, (c) =>
           c.phase ? json(this.drawMatrix(c)) : refuse('drawMatrix.phaseNotFound', 404),
@@ -893,6 +914,10 @@ export class FakeEngine {
           ? null
           : { instruments: c.declaredInstruments, by: 'Pete', at: '2026-10-05T00:00:00Z' },
       protectionGroups: c.protectionGroups ?? [],
+      scoringTeams: c.scoringTeams ?? [],
+      scoringTeamMemberships: c.scoringTeamMemberships ?? [],
+      teamClassification: c.teamClassification ?? null,
+      protectionGroupMemberships: c.protectionGroupMemberships ?? [],
       capturePolicy: c.capturePolicy ?? null,
       allowBackToBacks: c.allowBackToBacks ?? false,
       finalisations: c.finalisations ?? [],
@@ -1374,6 +1399,144 @@ export class FakeEngine {
     }
     c.competitors!.push(competitor)
     return json({ value: competitor.id })
+  }
+
+  // Protection groups (kanban/in-progress/protection-groups.md WI-5): the
+  // engine's exact request shapes and refusal codes, in the engine's gate
+  // order. Defining has no phase gate; membership edits freeze while any
+  // live phase exists (drawn or accepted) and reopen when a rejection
+  // removes the phase.
+
+  /** Only organisers may define protection groups, as the engine's OrganiserPolicy requires. */
+  private organiserOnly(): Response | null {
+    return this.me.roles.includes('Organiser') ? null : refuse('auth.forbidden', 403)
+  }
+
+  private defineProtectionGroup(c: FakeCompetition, body: { name: string }): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    if (!body.name?.trim()) return refuse('defineProtectionGroup.nameBlank')
+    if ((c.protectionGroups ?? []).some((g) => g.name.toLowerCase() === body.name.toLowerCase())) {
+      return refuse('defineProtectionGroup.nameTaken')
+    }
+    const group = { id: { value: this.id('pg') }, name: body.name }
+    c.protectionGroups = [...(c.protectionGroups ?? []), group]
+    return json({ value: group.id.value })
+  }
+
+  private addProtectionGroupMember(
+    c: FakeCompetition,
+    body: { competitorRef: { value: string }; groupRef: { value: string } },
+  ): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    if (c.phase) return refuse('addProtectionMember.drawExists')
+    if (!(c.protectionGroups ?? []).some((g) => g.id.value === body.groupRef.value)) {
+      return refuse('addProtectionMember.groupNotFound')
+    }
+    const competitor = c.competitors!.find((k) => k.id === body.competitorRef.value)
+    if (!competitor) return refuse('addProtectionMember.competitorNotFound')
+    if (competitor.withdrawnAt) return refuse('addProtectionMember.competitorWithdrawn')
+    if (
+      (c.protectionGroupMemberships ?? []).some(
+        (m) => m.competitorRef.value === body.competitorRef.value && m.groupRef.value === body.groupRef.value,
+      )
+    ) {
+      return refuse('addProtectionMember.duplicateMembership')
+    }
+    c.protectionGroupMemberships = [
+      ...(c.protectionGroupMemberships ?? []),
+      { competitorRef: { value: body.competitorRef.value }, groupRef: { value: body.groupRef.value } },
+    ]
+    return json({ value: c.id })
+  }
+
+  private removeProtectionGroupMember(
+    c: FakeCompetition,
+    body: { competitorRef: { value: string }; groupRef: { value: string } },
+  ): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    if (c.phase) return refuse('removeProtectionMember.drawExists')
+    if (
+      !(c.protectionGroupMemberships ?? []).some(
+        (m) => m.competitorRef.value === body.competitorRef.value && m.groupRef.value === body.groupRef.value,
+      )
+    ) {
+      return refuse('removeProtectionMember.membershipNotFound')
+    }
+    c.protectionGroupMemberships = (c.protectionGroupMemberships ?? []).filter(
+      (m) => !(m.competitorRef.value === body.competitorRef.value && m.groupRef.value === body.groupRef.value),
+    )
+    return json({ value: c.id })
+  }
+
+  // Scoring teams (kanban/in-progress/scoring-teams.md WI-5): the engine's
+  // exact request shapes and refusal codes, in the engine's decide order —
+  // withdrawn is checked before existing membership. Uniqueness is within
+  // the team kind only, so a protection group may share a name. A same-team
+  // assign re-assigns and flips `contributes`; only a different team is
+  // `competitorAlreadyAssigned`.
+
+  private defineScoringTeam(c: FakeCompetition, body: { name: string }): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    if (!body.name?.trim()) return refuse('defineScoringTeam.nameBlank')
+    if ((c.scoringTeams ?? []).some((t) => t.name.toLowerCase() === body.name.toLowerCase())) {
+      return refuse('defineScoringTeam.nameTaken')
+    }
+    const team = { id: { value: this.id('st') }, name: body.name }
+    c.scoringTeams = [...(c.scoringTeams ?? []), team]
+    return json({ value: team.id.value })
+  }
+
+  private assignScoringTeamMembership(
+    c: FakeCompetition,
+    body: { competitorRef: { value: string }; teamRef: { value: string }; contributes: boolean },
+  ): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    if (!(c.scoringTeams ?? []).some((t) => t.id.value === body.teamRef.value)) {
+      return refuse('assignTeamMembership.teamNotFound')
+    }
+    const competitor = c.competitors!.find((k) => k.id === body.competitorRef.value)
+    if (!competitor) return refuse('assignTeamMembership.competitorNotFound')
+    if (competitor.withdrawnAt) return refuse('assignTeamMembership.competitorWithdrawn')
+    const existing = (c.scoringTeamMemberships ?? []).find((m) => m.competitorRef.value === body.competitorRef.value)
+    if (existing && existing.teamRef.value !== body.teamRef.value) {
+      return refuse('assignTeamMembership.competitorAlreadyAssigned')
+    }
+    c.scoringTeamMemberships = [
+      ...(c.scoringTeamMemberships ?? []).filter((m) => m.competitorRef.value !== body.competitorRef.value),
+      {
+        competitorRef: { value: body.competitorRef.value },
+        teamRef: { value: body.teamRef.value },
+        contributes: body.contributes,
+      },
+    ]
+    return json({ value: c.id })
+  }
+
+  private clearScoringTeamMembership(c: FakeCompetition, body: { competitorRef: { value: string } }): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    if (
+      !(c.scoringTeamMemberships ?? []).some((m) => m.competitorRef.value === body.competitorRef.value)
+    ) {
+      return refuse('clearTeamMembership.membershipNotFound')
+    }
+    c.scoringTeamMemberships = (c.scoringTeamMemberships ?? []).filter(
+      (m) => m.competitorRef.value !== body.competitorRef.value,
+    )
+    return json({ value: c.id })
+  }
+
+  private configureTeamClassification(c: FakeCompetition, body: { enabled: boolean; by: string }): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    if (!body.by?.trim()) return refuse('configureTeamClassification.byBlank')
+    c.teamClassification = { enabled: body.enabled, method: 'bestThreeScoreSum' }
+    return json({ value: c.id })
   }
 
   private bindParameter(c: FakeCompetition, body: { parameterName: string; value: { kind: string }; by: string }): Response {

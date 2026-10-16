@@ -19,6 +19,8 @@ import { BackToBackPanel } from './BackToBackPanel'
 import { DrawPanel } from './DrawPanel'
 import { isAccepted, livePhase } from './draw'
 import { FieldPanel } from './FieldPanel'
+import { ProtectionGroupsPanel } from './ProtectionGroupsPanel'
+import { ScoringTeamsPanel } from './ScoringTeamsPanel'
 import {
   initialInput,
   inputProblem,
@@ -87,6 +89,15 @@ function CompetitionSetupLoaded({
   return (
     <Stack gap="xl">
       <FieldPanel competitionId={competitionId} competition={competition} roster={roster} />
+      <Divider />
+      <ProtectionGroupsPanel competitionId={competitionId} competition={competition} roster={roster} />
+      <Divider />
+      <ScoringTeamsPanel
+        competitionId={competitionId}
+        competition={competition}
+        roster={roster}
+        personName={personName}
+      />
       <Divider />
       <SetupForm
         competitionId={competitionId}

@@ -69,6 +69,7 @@ export function explainCommandFailure(error: unknown): string {
       return 'The draw has been accepted, so setup values can no longer be changed.'
     case 'competition.parameter.byRequired':
     case 'configureBackToBackPolicy.byBlank':
+    case 'configureTeamClassification.byBlank':
       return 'Give your name so the record shows who did this.'
     case 'declareInstruments.alreadyDeclared':
       return 'Tapes have already been picked. Change the pick instead of picking again.'
@@ -79,6 +80,37 @@ export function explainCommandFailure(error: unknown): string {
     case 'competition.instruments.byRequired':
     case 'finalise.byRequired':
       return 'Give your name so the record shows who did this.'
+    case 'defineProtectionGroup.nameBlank':
+      return 'Give the group a name.'
+    case 'defineProtectionGroup.nameTaken':
+      return 'There is already a protection group with that name. Names are matched without regard to case, but a scoring team may share the name.'
+    case 'addProtectionMember.drawExists':
+    case 'removeProtectionMember.drawExists':
+      return 'Membership is frozen while a draw exists. Reject the draw first, then edit, then redraw.'
+    case 'addProtectionMember.groupNotFound':
+      return 'That group is gone. Look again.'
+    case 'addProtectionMember.competitorNotFound':
+      return 'That competitor is no longer entered. Look again.'
+    case 'addProtectionMember.competitorWithdrawn':
+      return 'They have withdrawn, so they cannot be added to a protection group.'
+    case 'addProtectionMember.duplicateMembership':
+      return 'They are already in this group. A competitor can be in several groups, but not twice in one.'
+    case 'removeProtectionMember.membershipNotFound':
+      return 'They are not in this group any more. Look again.'
+    case 'defineScoringTeam.nameBlank':
+      return 'Give the team a name.'
+    case 'defineScoringTeam.nameTaken':
+      return 'There is already a scoring team with this name.'
+    case 'assignTeamMembership.teamNotFound':
+      return 'That team is gone. Look again.'
+    case 'assignTeamMembership.competitorNotFound':
+      return 'That competitor is gone. Look again.'
+    case 'assignTeamMembership.competitorWithdrawn':
+      return 'They have withdrawn, so they cannot join a team.'
+    case 'assignTeamMembership.competitorAlreadyAssigned':
+      return 'They are already in another team. Clear that membership first.'
+    case 'clearTeamMembership.membershipNotFound':
+      return 'They hold no team membership to clear. Look again.'
     case 'completeTaskRound.alreadyComplete':
       return 'This task-round is already complete. Look again.'
     case 'completeTaskRound.annulled':

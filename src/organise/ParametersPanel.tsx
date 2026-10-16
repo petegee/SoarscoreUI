@@ -6,18 +6,19 @@ import { Alert, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/cor
 import type { Schema } from '../api/client'
 import { explainCommandFailure } from './explainCommand'
 import {
-  bindingFor,
   defaultFor,
-  formatDefault,
   formatMeasured,
   initialInput,
   isParameterFrozen,
+  parameterDescription,
   parameterLabel,
   perRoundParameters,
   setupParameters,
   toTypedInput,
   unboundBeforeFlyingParameters,
   unboundSetupParameters,
+  withParameterLabels,
+  withoutValidDrafts,
   type ClassParameter,
 } from './parameters'
 
@@ -39,8 +40,10 @@ export function ParametersPanel({
 }) {
   const params = setupParameters(competition)
   const perRound = perRoundParameters(competition)
-  const setupMissing = unboundSetupParameters(competition)
-  const flyingMissing = unboundBeforeFlyingParameters(competition)
+  // Draft-aware: a row with a valid value typed hides until Save binds it;
+  // clearing the input reshows it.
+  const setupMissing = withoutValidDrafts(competition, unboundSetupParameters(competition), drafts)
+  const flyingMissing = withoutValidDrafts(competition, unboundBeforeFlyingParameters(competition), drafts)
 
   return (
     <Stack gap="md">
@@ -52,14 +55,14 @@ export function ParametersPanel({
           <Stack gap={4}>
             {setupMissing.length > 0 && (
               <Text size="sm">
-                Still to choose before the draw: {setupMissing.map((p) => p.name).join(', ')}. The draw can't
+                Still to choose before the draw: {setupMissing.map((p) => parameterLabel(p)).join(', ')}. The draw can't
                 go ahead until every setup value has one.
               </Text>
             )}
             {flyingMissing.length > 0 && (
               <Text size="sm">
                 Can be chosen after the draw, but scoring and results wait until they are bound:{' '}
-                {flyingMissing.map((p) => p.name).join(', ')}.
+                {flyingMissing.map((p) => parameterLabel(p)).join(', ')}.
               </Text>
             )}
           </Stack>
@@ -84,7 +87,7 @@ export function ParametersPanel({
       {perRound.length > 0 && (
         <Text size="sm" c="dimmed">
           {perRound.length} {perRound.length === 1 ? 'value is' : 'values are'} chosen during the day (
-          {perRound.map((p) => p.name).join(', ')}).
+          {perRound.map((p) => parameterLabel(p)).join(', ')}).
         </Text>
       )}
     </Stack>
@@ -106,34 +109,37 @@ function ParameterRow({
   saveError: unknown
   onChange: (value: string) => void
 }) {
-  const binding = bindingFor(competition, param.name)
   const fallback = defaultFor(param)
   const frozen = isParameterFrozen(competition, param)
-
-  const current = binding
-    ? `Bound: ${formatMeasured(binding.boundValue)} by ${binding.by}`
-    : fallback
-      ? `Class default: ${formatDefault(fallback)}`
-      : 'Needs a value'
+  const help = parameterDescription(param)
+  // Mandatory means the class sets no default, so the competition cannot
+  // proceed without a binding — whether one is bound yet or not.
 
   return (
     <Stack gap="xs" role="group" aria-label={`Value ${param.name}`}>
       <Text size="sm" fw={600}>
         {parameterLabel(param)}
+        {!fallback && (
+          <Text span c="red" role="img" aria-label="Required field">
+            {' *'}
+          </Text>
+        )}
       </Text>
-      <Text size="sm" c="dimmed">
-        {current}
-        {param.boundAt === 'BeforeFlying' ? ' · Can be changed after the draw.' : ''}
-      </Text>
+      {help && <Text size="sm">{help}</Text>}
+      {param.boundAt === 'BeforeFlying' && (
+        <Text size="sm" c="dimmed">
+          Can be changed after the draw.
+        </Text>
+      )}
       {frozen ? (
         <>
-          <ParameterInput param={param} value={initialInput(competition, param)} onChange={() => {}} disabled />
+          <ParameterInput param={param} name={parameterLabel(param)} value={initialInput(competition, param)} onChange={() => {}} disabled />
           <Text size="sm" c="dimmed">
             The draw has been accepted, so this value can no longer be changed.
           </Text>
         </>
       ) : (
-        <ParameterInput param={param} value={value} onChange={onChange} />
+        <ParameterInput param={param} name={parameterLabel(param)} value={value} onChange={onChange} />
       )}
       {problem && (
         <Text size="sm" c="red" role="alert">
@@ -142,7 +148,7 @@ function ParameterRow({
       )}
       {saveError !== undefined && (
         <Alert color="red" role="alert" title="Couldn't save">
-          {explainCommandFailure(saveError)}
+          {withParameterLabels(explainCommandFailure(saveError), competition.adoptedRules.definition.parameters)}
         </Alert>
       )}
     </Stack>
@@ -151,11 +157,14 @@ function ParameterRow({
 
 function ParameterInput({
   param,
+  name,
   value,
   onChange,
   disabled,
 }: {
   param: ClassParameter
+  /** The field's display label, as the input's accessible name (no visible label). */
+  name: string
   value: string
   onChange: (value: string) => void
   disabled?: boolean
@@ -164,7 +173,7 @@ function ParameterInput({
   if (allowed.length > 0) {
     return (
       <NativeSelect
-        label="Value"
+        aria-label={name}
         value={value}
         onChange={(e) => onChange(e.currentTarget.value)}
         data={[{ value: '', label: 'Choose' }, ...allowed.map((v) => ({ value: toTypedInput(v), label: formatMeasured(v) }))]}
@@ -176,7 +185,7 @@ function ParameterInput({
   if ((param.kind ?? 'Number') === 'Flag') {
     return (
       <NativeSelect
-        label="Value"
+        aria-label={name}
         value={value}
         onChange={(e) => onChange(e.currentTarget.value)}
         data={[
@@ -191,7 +200,7 @@ function ParameterInput({
   }
   return (
     <TextInput
-      label="Value"
+      aria-label={name}
       inputMode="decimal"
       autoComplete="off"
       placeholder={param.defaultValue ? `Blank keeps ${formatMeasured(param.defaultValue)}` : undefined}

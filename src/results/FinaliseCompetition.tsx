@@ -11,6 +11,7 @@ import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
 import { isApiError } from '../api/errors'
 import { explainCommandFailure } from '../organise/explainCommand'
+import { withParameterLabels } from '../organise/parameters'
 import { useCompetitionRecord } from '../organise/queries'
 import { drawAccepted, drawnTaskRounds, isClosed } from '../score/capture'
 import { useCompleteTaskRound, useFinaliseCompetition } from './queries'
@@ -129,12 +130,18 @@ export function FinaliseCompetition({
         )}
         {finalise.isError && (
           <Text size="sm" c="red" role="alert">
-            {explainCommandFailure(finalise.error)}
+            {withParameterLabels(
+              explainCommandFailure(finalise.error),
+              competition?.adoptedRules.definition.parameters,
+            )}
           </Text>
         )}
         {completeError != null && (
           <Text size="sm" c="red" role="alert">
-            {explainCommandFailure(completeError)}
+            {withParameterLabels(
+              explainCommandFailure(completeError),
+              competition?.adoptedRules.definition.parameters,
+            )}
           </Text>
         )}
         <Group gap="xs">

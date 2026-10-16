@@ -37,8 +37,7 @@ describe('class parameters', () => {
     renderApp({ respond: fake.respond, path: setupPath })
 
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
-    expect(within(group).getByText('Needs a value')).toBeInTheDocument()
-    await userEvent.type(within(group).getByRole('textbox', { name: 'Value' }), '6')
+    await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(fake.commands).toContain('POST /bind-parameter'))
@@ -50,13 +49,12 @@ describe('class parameters', () => {
     })
   })
 
-  it('offers allowed values as a choice and shows the default', async () => {
+  it('offers allowed values as a choice', async () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: setupPath })
 
     const group = await screen.findByRole('group', { name: 'Value nlh' })
-    expect(within(group).getByText(/Class default: 60/)).toBeInTheDocument()
-    await userEvent.selectOptions(within(group).getByRole('combobox', { name: 'Value' }), '70')
+    await userEvent.selectOptions(within(group).getByRole('combobox', { name: 'nlh' }), '70')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(fake.commands).toContain('POST /bind-parameter'))
@@ -71,7 +69,7 @@ describe('class parameters', () => {
     renderApp({ respond: fake.respond, path: setupPath })
 
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
-    await userEvent.type(within(group).getByRole('textbox', { name: 'Value' }), '6')
+    await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
     await userEvent.click(screen.getByRole('radio', { name: 'Organisers only' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -97,7 +95,7 @@ describe('class parameters', () => {
 
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
     expect(within(group).getByText(/can no longer be changed/)).toBeInTheDocument()
-    expect(within(group).getByRole('textbox', { name: 'Value' })).toBeDisabled()
+    expect(within(group).getByRole('textbox', { name: 'groupSize' })).toBeDisabled()
   })
 
   it('hides Save & Draw once the draw is accepted, keeping Save', async () => {
@@ -114,25 +112,25 @@ describe('class parameters', () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: setupPath })
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
-    await userEvent.type(within(group).getByRole('textbox', { name: 'Value' }), '6')
+    await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
     fake.competitions[0].phase = { status: 'accepted', rounds: [] }
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await within(group).findByRole('alert')).toHaveTextContent(/accepted, so setup values/)
   })
 
-  it('lists setup and before-flying values still needing a choice, by name', async () => {
+  it('lists setup and before-flying values still needing a choice, by label', async () => {
     const fake = engine({
       parameters: [
-        { name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' },
-        { name: 'nlh', kind: 'Number', boundAt: 'BeforeFlying' },
+        { name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup', label: 'Pilots per group' },
+        { name: 'nlh', kind: 'Number', boundAt: 'BeforeFlying', label: 'No-landing height' },
       ] as never,
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
     const banner = await screen.findByRole('group', { name: 'Values still needed' })
-    expect(banner).toHaveTextContent('Still to choose before the draw: groupSize')
-    expect(banner).toHaveTextContent('scoring and results wait until they are bound: nlh')
-    expect(screen.getByText(/groupSize.*before the draw can go ahead/)).toBeInTheDocument()
+    expect(banner).toHaveTextContent('Still to choose before the draw: Pilots per group')
+    expect(banner).toHaveTextContent('scoring and results wait until they are bound: No-landing height')
+    expect(screen.getByText(/Pilots per group.*before the draw can go ahead/)).toBeInTheDocument()
   })
 
   it('shows no banner once every value has a binding or a default', async () => {
@@ -147,6 +145,136 @@ describe('class parameters', () => {
 
     await screen.findByRole('group', { name: 'Value groupSize' })
     expect(screen.queryByRole('group', { name: 'Values still needed' })).toBeNull()
+  })
+
+  it('hides the warning while a missing value has a draft, reshowing when cleared', async () => {
+    const fake = engine({
+      parameters: [{ name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' } as never],
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    expect(await screen.findByRole('group', { name: 'Values still needed' })).toBeInTheDocument()
+    expect(screen.getByText(/need choosing above \(groupSize\) before the draw can go ahead/)).toBeInTheDocument()
+
+    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
+    expect(screen.queryByRole('group', { name: 'Values still needed' })).toBeNull()
+    expect(screen.queryByText(/need choosing above/)).toBeNull()
+
+    await userEvent.clear(within(group).getByRole('textbox', { name: 'groupSize' }))
+    expect(await screen.findByRole('group', { name: 'Values still needed' })).toBeInTheDocument()
+    expect(screen.getByText(/need choosing above \(groupSize\) before the draw can go ahead/)).toBeInTheDocument()
+  })
+})
+
+describe('parameter labels and descriptions', () => {
+  it('names the field with the label and explains it with the description, binding by name', async () => {
+    const fake = engine({
+      parameters: [
+        {
+          name: 'groupSize',
+          kind: 'Number',
+          unit: null,
+          defaultValue: null,
+          allowedValues: [],
+          boundAt: 'CompetitionSetup',
+          label: 'Pilots per group',
+          description: 'How many pilots fly together in each group. See rule 5.3.',
+        },
+      ] as never,
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    expect(within(group).getByText('Pilots per group')).toBeInTheDocument()
+    expect(within(group).getByText('How many pilots fly together in each group. See rule 5.3.')).toBeInTheDocument()
+    await userEvent.type(within(group).getByRole('textbox', { name: 'Pilots per group' }), '6')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(fake.commands).toContain('POST /bind-parameter'))
+    expect(fake.calls.find((c) => c.path === '/bind-parameter')?.body).toMatchObject({
+      parameterName: 'groupSize',
+      value: { kind: 'Number', number: 6 },
+    })
+  })
+
+  it('falls back to the name when the label is blank, with no help line', async () => {
+    const fake = engine({
+      parameters: [
+        { name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup', label: '   ', description: '  ' } as never,
+      ],
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    expect(within(group).getByText('groupSize')).toBeInTheDocument()
+  })
+
+  it('shows the label with its help text', async () => {
+    const fake = engine({
+      parameters: [
+        {
+          name: 'nlh',
+          kind: 'Number',
+          unit: 'm',
+          defaultValue: { kind: 'Number', number: 60 },
+          allowedValues: [
+            { kind: 'Number', number: 60 },
+            { kind: 'Number', number: 70 },
+          ],
+          boundAt: 'BeforeFlying',
+          label: 'No-landing height',
+          description: 'Height bands score zero. See rule 7.1.',
+        },
+      ] as never,
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const group = await screen.findByRole('group', { name: 'Value nlh' })
+    expect(within(group).getByText('No-landing height')).toBeInTheDocument()
+    expect(within(group).getByText('Height bands score zero. See rule 7.1.')).toBeInTheDocument()
+    expect(within(group).getByText('Can be changed after the draw.')).toBeInTheDocument()
+  })
+})
+
+describe('required markers', () => {
+  it('stars fields with no class default as mandatory', async () => {
+    const fake = engine({
+      parameters: [{ name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' } as never],
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    expect(within(group).getByRole('img', { name: 'Required field' })).toHaveTextContent('*')
+  })
+
+  it('leaves optional fields with a class default unstarred', async () => {
+    const fake = engine({
+      parameters: [
+        {
+          name: 'nlh',
+          kind: 'Number',
+          defaultValue: { kind: 'Number', number: 60 },
+          boundAt: 'BeforeFlying',
+        } as never,
+      ],
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const group = await screen.findByRole('group', { name: 'Value nlh' })
+    expect(within(group).queryByRole('img', { name: 'Required field' })).toBeNull()
+  })
+
+  it('keeps the star once a mandatory field is bound', async () => {
+    const fake = engine({
+      parameters: [{ name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' } as never],
+      parameterBindings: [{ parameterName: 'groupSize', boundValue: { kind: 'Number', number: 6 }, by: 'Pete' }],
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    expect(within(group).getByRole('textbox', { name: 'groupSize' })).toHaveValue('6')
+    expect(within(group).getByRole('img', { name: 'Required field' })).toBeInTheDocument()
   })
 })
 

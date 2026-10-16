@@ -186,6 +186,8 @@ export interface FakeParameter {
   defaultValue?: { kind: string; number?: number | null; flag?: boolean | null } | null
   allowedValues?: { kind: string; number?: number | null; flag?: boolean | null }[]
   boundAt?: 'CompetitionSetup' | 'BeforeFlying' | 'PerRound'
+  label?: string | null
+  description?: string | null
 }
 
 export const DURATION_METRICS: FakeMetric[] = [

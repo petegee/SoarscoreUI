@@ -65,7 +65,11 @@ function Standings({ competitionId, poll }: { competitionId: string; poll: numbe
     return (
       <Stack gap="sm">
         {heading}
-        <RefusalNotice refusal={refusal} competitionId={competitionId} />
+        <RefusalNotice
+          refusal={refusal}
+          competitionId={competitionId}
+          params={record.data?.competition.adoptedRules.definition.parameters}
+        />
       </Stack>
     )
   }

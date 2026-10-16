@@ -115,7 +115,15 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
   const failed = reads.find((read) => read.isError && !read.data)
   if (failed) {
     const refusal = scoreRefusal(failed.error)
-    if (refusal) return <RefusalNotice refusal={refusal} competitionId={competitionId} />
+    if (refusal) {
+      return (
+        <RefusalNotice
+          refusal={refusal}
+          competitionId={competitionId}
+          params={competition.adoptedRules.definition.parameters}
+        />
+      )
+    }
     return (
       <LoadFailed
         error={failed.error}

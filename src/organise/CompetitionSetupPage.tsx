@@ -58,14 +58,46 @@ function CompetitionSetup({ competitionId, personName }: { competitionId: string
   if (roster.isError) return <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
   if (record.isPending || roster.isPending) return <PageLoader label="Loading the setup…" />
 
-  const { competition } = record.data
+  return (
+    <CompetitionSetupLoaded
+      competitionId={competitionId}
+      competition={record.data.competition}
+      roster={roster.data}
+      personName={personName}
+    />
+  )
+}
+
+function CompetitionSetupLoaded({
+  competitionId,
+  competition,
+  roster,
+  personName,
+}: {
+  competitionId: string
+  competition: Competition
+  roster: Schema<'CompetitionRosterView'>
+  personName: string | null
+}) {
+  // Parameter drafts live here so the draw note below agrees with the class
+  // values warning: a valid typed value hides both until Save binds it.
+  const [paramDrafts, setParamDrafts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(setupParameters(competition).map((p) => [p.name, initialInput(competition, p)])),
+  )
   return (
     <Stack gap="xl">
-      <FieldPanel competitionId={competitionId} competition={competition} roster={roster.data} />
+      <FieldPanel competitionId={competitionId} competition={competition} roster={roster} />
       <Divider />
-      <SetupForm competitionId={competitionId} competition={competition} roster={roster.data} personName={personName} />
+      <SetupForm
+        competitionId={competitionId}
+        competition={competition}
+        roster={roster}
+        personName={personName}
+        paramDrafts={paramDrafts}
+        onParamDraft={(name, value) => setParamDrafts((drafts) => ({ ...drafts, [name]: value }))}
+      />
       <Divider />
-      <DrawPanel competitionId={competitionId} competition={competition} />
+      <DrawPanel competitionId={competitionId} competition={competition} drafts={paramDrafts} />
     </Stack>
   )
 }
@@ -80,11 +112,15 @@ function SetupForm({
   competition,
   roster,
   personName,
+  paramDrafts,
+  onParamDraft,
 }: {
   competitionId: string
   competition: Competition
   roster: Schema<'CompetitionRosterView'>
   personName: string | null
+  paramDrafts: Record<string, string>
+  onParamDraft: (name: string, value: string) => void
 }) {
   const engine = useEngine()
   const queryClient = useQueryClient()
@@ -101,9 +137,6 @@ function SetupForm({
   const drawAccepted = phase !== undefined && isAccepted(phase)
   const backToBackFrozen = phase !== undefined
 
-  const [paramDrafts, setParamDrafts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(params.map((p) => [p.name, initialInput(competition, p)])),
-  )
   const [tapeSelection, setTapeSelection] = useState('')
   const [tapeMetric, setTapeMetric] = useState(metrics[0] ?? '')
   const [tapeReason, setTapeReason] = useState('')
@@ -300,7 +333,7 @@ function SetupForm({
         saveErrors={saveErrors.params}
         onChange={(name, value) => {
           touch()
-          setParamDrafts((drafts) => ({ ...drafts, [name]: value }))
+          onParamDraft(name, value)
         }}
       />
       <Divider />

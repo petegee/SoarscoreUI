@@ -6668,6 +6668,8 @@ export interface components {
         Parameter: {
             name: string;
             kind?: components["schemas"]["MeasuredKind"];
+            label?: null | string;
+            description?: null | string;
             unit?: null | string;
             defaultValue?: null | components["schemas"]["MeasuredValue"];
             allowedValues?: components["schemas"]["MeasuredValue"][];

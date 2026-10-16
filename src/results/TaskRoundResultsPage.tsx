@@ -73,7 +73,11 @@ function TaskRoundResults({ at }: { at: TaskRoundRef }) {
   const { previous, next } = neighbours(competition, at)
 
   const body = refusal ? (
-    <RefusalNotice refusal={refusal} competitionId={at.competitionId} />
+    <RefusalNotice
+      refusal={refusal}
+      competitionId={at.competitionId}
+      params={competition.adoptedRules.definition.parameters}
+    />
   ) : !result.data ? (
     result.isError ? (
       <LoadFailed error={result.error} onRetry={() => void result.refetch()} />

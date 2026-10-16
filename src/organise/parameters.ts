@@ -6,6 +6,9 @@ import type { Schema } from '../api/client'
 import { isAccepted, livePhase } from './draw'
 
 type Competition = Schema<'Competition'>
+// Label and Description on Parameter (ClassDefinition.cs) are display-only:
+// Label names the control, Description explains it. Scoring, validation,
+// hashing and BindParameter never interpret them.
 export type ClassParameter = Schema<'Parameter'>
 export type MeasuredValue = Schema<'MeasuredValue'>
 
@@ -69,6 +72,24 @@ export function inputProblem(param: ClassParameter, typed: string): string | nul
 }
 
 /**
+ * Unbound parameters with nothing even typed: no binding, no class default,
+ * and no valid draft waiting for Save. The setup warnings name these — a
+ * valid draft hides its row until Save binds it, and clearing the input
+ * reshows it. Invalid input keeps its row listed.
+ */
+export function withoutValidDrafts(
+  competition: Competition,
+  params: ClassParameter[],
+  drafts: Record<string, string> | undefined,
+): ClassParameter[] {
+  return params.filter((param) => {
+    const typed = drafts?.[param.name] ?? initialInput(competition, param)
+    const value = toMeasuredInput(param, typed)
+    return value === undefined || value === 'invalid'
+  })
+}
+
+/**
  * Setup parameters with no value: nothing bound and no class default.
  * Scoring and results wait until these are bound
  * (`scoreTaskRound.parameterUnbound` on the results pages).
@@ -110,6 +131,43 @@ export function isParameterFrozen(competition: Competition, param: ClassParamete
   return phase !== undefined && isAccepted(phase)
 }
 
+/**
+ * The caption for a parameter at competition setup: the class author's
+ * Label where it says something (whitespace-only counts as absent), else
+ * the parameter name, which is never shown as the primary caption but stays
+ * the stable id binding works against. Display-only: binding still sends
+ * parameterName.
+ */
 export function parameterLabel(param: ClassParameter): string {
-  return param.unit ? `${param.name} (${param.unit})` : param.name
+  const label = param.label?.trim()
+  return label ? label : param.name
+}
+
+/**
+ * The help behind a parameter: the class author's Description where it says
+ * something (whitespace-only counts as absent), else null for no help line.
+ * Display-only; never sent back or branched on.
+ */
+export function parameterDescription(param: ClassParameter): string | null {
+  const description = param.description?.trim()
+  return description ? description : null
+}
+
+/**
+ * Engine details name parameters by slug (`parameter 'groupSize' has no
+ * value`). Swap in the class author's label where one is known, so
+ * organiser-facing notices read the way the setup screen does. Unknown slugs
+ * — and labels that would break the engine's quoting — pass through
+ * untouched. Display-only; never branched on.
+ */
+export function withParameterLabels(
+  text: string | undefined,
+  params: readonly ClassParameter[] | undefined,
+): string | undefined {
+  if (!text || !params) return text
+  const byName = new Map(params.map((p) => [p.name, parameterLabel(p)]))
+  return text.replace(/parameter '([^']+)'/g, (match, slug: string) => {
+    const label = byName.get(slug)
+    return label && label !== slug && !label.includes("'") ? `parameter '${label}'` : match
+  })
 }

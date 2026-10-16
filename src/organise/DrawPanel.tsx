@@ -5,11 +5,22 @@ import { Stack, Text, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { ButtonLink } from '../shell/links'
 import { isAccepted, livePhase } from './draw'
-import { unboundSetupParameters } from './parameters'
+import { parameterLabel, unboundSetupParameters, withoutValidDrafts } from './parameters'
 
-export function DrawPanel({ competitionId, competition }: { competitionId: string; competition: Schema<'Competition'> }) {
+export function DrawPanel({
+  competitionId,
+  competition,
+  drafts,
+}: {
+  competitionId: string
+  competition: Schema<'Competition'>
+  /** The typed drafts, so the note agrees with the class values warning. */
+  drafts?: Record<string, string>
+}) {
   const phase = livePhase(competition)
-  const setupMissing = !phase ? unboundSetupParameters(competition) : []
+  const setupMissing = !phase
+    ? withoutValidDrafts(competition, unboundSetupParameters(competition), drafts)
+    : []
   const [state, action] = !phase
     ? ['Not drawn yet. Enter the field first: entries close when the draw is accepted.', 'Make the draw']
     : isAccepted(phase)
@@ -25,7 +36,7 @@ export function DrawPanel({ competitionId, competition }: { competitionId: strin
       {setupMissing.length > 0 && (
         <Text size="sm" c="orange">
           {setupMissing.length === 1 ? 'A class value still' : 'Some class values still'} need choosing above (
-          {setupMissing.map((p) => p.name).join(', ')}) before the draw can go ahead.
+          {setupMissing.map((p) => parameterLabel(p)).join(', ')}) before the draw can go ahead.
         </Text>
       )}
       <ButtonLink to="/competitions/$competitionId/organise/draw" params={{ competitionId }} size="sm" variant="light">

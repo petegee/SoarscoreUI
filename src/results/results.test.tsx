@@ -199,6 +199,22 @@ describe('a score read refused by design', () => {
       '/competitions/c-1/organise',
     )
   })
+
+  it('tells an organiser which parameter is missing by label', async () => {
+    renderApp({
+      respond: engine({
+        parameters: [{ name: 'groupSize', label: 'Pilots per group' }],
+        scoreRefusal: 'scoreTaskRound.parameterUnbound',
+        scoreRefusalDetail: "Round 1 ('F5J'): parameter 'groupSize' has no value.",
+      }).respond,
+      path: round1,
+    })
+
+    const notice = await screen.findByRole('group', { name: 'Not set up yet' })
+    expect(notice).toHaveTextContent(
+      "SoarScore says: Round 1 ('F5J'): parameter 'Pilots per group' has no value.",
+    )
+  })
 })
 
 describe('after finalisation', () => {

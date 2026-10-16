@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
 import { FakeEngine, TASK_CATALOGUE, type FakeClassPhase, type FakeCompetition, type FakePerson } from '../test/fakeEngine'
-import { describeGroupSizes, previewGroupSizes, suggestEvenSize } from './draw'
+import { describeGroupSizes, localGroupFieldErrors, offendingGroupField, previewGroupSizes, suggestEvenSize } from './draw'
+import { ApiError } from '../api/errors'
+import type { GroupSizeInfo } from './draw'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
@@ -122,6 +124,29 @@ describe('making the draw', () => {
     )
   })
 
+  it('reads the engine refusal with the parameter label', async () => {
+    renderApp({
+      respond: engine({
+        parameterUnbound: true,
+        parameters: [
+          {
+            name: 'groupSize',
+            label: 'Pilots per group',
+            defaultValue: { kind: 'Number', number: 6 },
+          },
+        ],
+      }).respond,
+      path: drawPath,
+    })
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Rounds' }), '1')
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "The class needs a value chosen before it can be drawn. Round 1 ('F5J'): parameter 'Pilots per group' has no value.",
+    )
+  })
+
   it('lets the draw go ahead with only before-flying values unbound, saying scoring waits', async () => {
     const fake = engine({ parameters: [{ name: 'nlh', boundAt: 'BeforeFlying' }] })
     renderApp({ respond: fake.respond, path: drawPath })
@@ -221,7 +246,40 @@ describe('making the draw', () => {
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Rounds' }), '1')
     await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('That size is below the class minimum.')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Group size — Speed:')
+    expect(alert).toHaveTextContent('That size is below the class minimum.')
+    // Only the offending task's input carries the red border and correction.
+    expect(speed).toBeInvalid()
+    expect(screen.getByText('Below the class minimum (4) — correct this size.')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Group size — Duration' })).not.toBeInvalid()
+
+    // Raising the size to the minimum reverts the input error and hides the
+    // alert without needing a resubmit.
+    await userEvent.clear(speed)
+    await userEvent.type(speed, '4')
+    expect(speed).not.toBeInvalid()
+    expect(screen.queryByText('Below the class minimum (4) — correct this size.')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('marks a dip below the minimum before anything is sent', async () => {
+    const fake = engine({ classPhase: F3B_PHASE })
+    renderApp({ respond: fake.respond, path: drawPath })
+
+    const speed = await screen.findByRole('textbox', { name: 'Group size — Speed' })
+    await userEvent.clear(speed)
+    await userEvent.type(speed, '2')
+
+    // The control carries the red border and correction immediately, and the
+    // alert names the field — with no command sent.
+    expect(speed).toBeInvalid()
+    expect(screen.getByText('Below the class minimum (4) — correct this size.')).toBeInTheDocument()
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Group size — Speed:')
+    expect(alert).toHaveTextContent('Below the class minimum (4)')
+    expect(screen.getByRole('textbox', { name: 'Group size — Duration' })).not.toBeInvalid()
+    expect(fake.commands).toEqual([])
   })
 
   it('says a fixed sequence with several tasks cannot be drawn, without sending the command', async () => {
@@ -456,7 +514,7 @@ describe('the draw on the setup page', () => {
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
     const saveAndDraw = screen.getByRole('button', { name: 'Save & Draw' })
     expect(saveAndDraw).toBeDisabled()
-    await userEvent.type(within(group).getByRole('textbox', { name: 'Value' }), '6')
+    await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
     expect(saveAndDraw).toBeEnabled()
     await userEvent.click(saveAndDraw)
 
@@ -528,8 +586,37 @@ describe('shaping the draw with a group size', () => {
     expect(screen.getByText('2 groups: 2 + 2 from 4 competitors.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('That size is below the class minimum.')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Group size:')
+    expect(alert).toHaveTextContent('That size is below the class minimum.')
+    // The offending input carries the red border and correction.
+    expect(size).toBeInvalid()
+    expect(screen.getByText('Below the class minimum (3) — correct this size.')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Rounds' })).toBeInTheDocument()
+
+    // Raising the size to the minimum reverts the input error and hides the
+    // alert without needing a resubmit.
+    await userEvent.clear(size)
+    await userEvent.type(size, '3')
+    expect(size).not.toBeInvalid()
+    expect(screen.queryByText('Below the class minimum (3) — correct this size.')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('marks a single size dipped below the minimum before anything is sent', async () => {
+    const fake = engine({ classPhase: SHALL_THREE })
+    renderApp({ respond: fake.respond, path: drawPath })
+
+    const size = await screen.findByRole('textbox', { name: 'Group size' })
+    await userEvent.clear(size)
+    await userEvent.type(size, '2')
+
+    expect(size).toBeInvalid()
+    expect(screen.getByText('Below the class minimum (3) — correct this size.')).toBeInTheDocument()
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Group size:')
+    expect(alert).toHaveTextContent('Below the class minimum (3)')
+    expect(fake.commands).toEqual([])
   })
 
   it('draws below a SHOULD minimum with a warning the accept step names', async () => {
@@ -601,17 +688,20 @@ describe('shaping the draw with a group size', () => {
     expect(((await screen.findByRole('textbox', { name: 'Group size' })) as HTMLInputElement).value).toBe('4')
   })
 
-  it('blocks the draw while a setup value is unbound, naming it', async () => {
+  it('blocks the draw while a setup value is unbound, naming it by label', async () => {
     const paramPhase: FakeClassPhase = {
       tasks: [{ code: 'F5J', name: 'Thermal duration', group: { minPerGroup: { param: 'groupSize' } } }],
       rounds: { kind: 'FixedSequence', maxRounds: 20 },
     }
-    const fake = engine({ classPhase: paramPhase, parameters: [{ name: 'groupSize' }] })
+    const fake = engine({
+      classPhase: paramPhase,
+      parameters: [{ name: 'groupSize', label: 'Pilots per group' }],
+    })
     renderApp({ respond: fake.respond, path: drawPath })
 
     expect(await screen.findByText(/choose it under Class values first/)).toBeInTheDocument()
     const banner = await screen.findByRole('group', { name: 'Values still needed' })
-    expect(banner).toHaveTextContent('Choose groupSize under Class values first')
+    expect(banner).toHaveTextContent('Choose Pilots per group under Class values first')
     await userEvent.type(screen.getByRole('textbox', { name: 'Rounds' }), '1')
     const draw = screen.getByRole('button', { name: 'Draw' })
     expect(draw).toBeDisabled()
@@ -637,5 +727,149 @@ describe('previewing group shapes', () => {
     expect(suggestEvenSize(4, 3, 2)).toBe(2)
     expect(suggestEvenSize(12, 6, 2)).toBeNull()
     expect(suggestEvenSize(11, 5, 5)).toBeNull()
+  })
+})
+
+describe('offendingGroupField', () => {
+  const single: GroupSizeInfo = {
+    eligible: 4,
+    minimum: 3,
+    enforcement: 'Shall',
+    individualScoring: false,
+    paramName: null,
+    prefill: 3,
+    perTask: [{ code: 'F3K', name: 'Hand launch', minimum: 3, enforcement: 'Shall', paramName: null }],
+  }
+  const multi: GroupSizeInfo = {
+    eligible: 4,
+    minimum: 4,
+    enforcement: 'Shall',
+    individualScoring: false,
+    paramName: null,
+    prefill: 4,
+    perTask: [
+      { code: 'A', name: 'Duration', minimum: 2, enforcement: 'Shall', paramName: null },
+      { code: 'B', name: 'Distance', minimum: 2, enforcement: 'Shall', paramName: null },
+      { code: 'C', name: 'Speed', minimum: 4, enforcement: 'Shall', paramName: null },
+    ],
+  }
+
+  it('names the single Group size input for a single-task refusal', () => {
+    const error = new ApiError(
+      400,
+      'drawPhase.groupBelowClassMinimum',
+      "Round 1: the requested group size (2) is smaller than the class's minimum group size (3).",
+    )
+    expect(offendingGroupField(error, single, false)).toEqual({
+      label: 'Group size',
+      taskCode: undefined,
+      inputError: 'Below the class minimum (3) — correct this size.',
+    })
+  })
+
+  it('names the offending task input from the engine detail on a multi-task refusal', () => {
+    const error = new ApiError(
+      400,
+      'drawPhase.groupBelowClassMinimum',
+      "Round 1, task-round 3 ('C'): the requested group size (2) is smaller than the class's minimum group size (4).",
+    )
+    expect(offendingGroupField(error, multi, true)).toEqual({
+      label: 'Group size — Speed',
+      taskCode: 'C',
+      inputError: 'Below the class minimum (4) — correct this size.',
+    })
+  })
+
+  it('names the offending task for a too-small field or an entry below 2', () => {
+    const tooSmall = new ApiError(
+      400,
+      'drawPhase.fieldTooSmall',
+      "Round 1, task-round 1 ('A'): the eligible field (4) is smaller than the requested group size (9).",
+    )
+    expect(offendingGroupField(tooSmall, multi, true)?.label).toBe('Group size — Duration')
+    expect(offendingGroupField(tooSmall, multi, true)?.inputError).toMatch(/entered field/)
+    const entry = new ApiError(
+      400,
+      'drawPhase.targetGroupSizesEntryInvalid',
+      "Round 1, task-round 2 ('B'): target group size must be at least 2.",
+    )
+    expect(offendingGroupField(entry, multi, true)).toEqual({
+      label: 'Group size — Distance',
+      taskCode: 'B',
+      inputError: 'Must be at least 2 — correct this size.',
+    })
+  })
+
+  it('leaves unrelated refusals generic with no marked input', () => {
+    const other = new ApiError(400, 'drawPhase.parameterUnbound', "Round 1 ('F5J'): parameter 'groupSize' has no value.")
+    expect(offendingGroupField(other, single, false)).toBeUndefined()
+    expect(offendingGroupField(other, multi, true)).toBeUndefined()
+  })
+
+  it('clears the field error once the typed size would pass', () => {
+    const error = new ApiError(
+      400,
+      'drawPhase.groupBelowClassMinimum',
+      "Round 1: the requested group size (2) is smaller than the class's minimum group size (3).",
+    )
+    // Still below the minimum: the error stays.
+    expect(offendingGroupField(error, single, false, { singleValue: 2 })).toBeDefined()
+    // Raised to the minimum, or cleared back to it: the error reverts.
+    expect(offendingGroupField(error, single, false, { singleValue: 3 })).toBeUndefined()
+    expect(offendingGroupField(error, single, false, { singleValue: '' })).toBeUndefined()
+  })
+
+  it('clears only the fixed per-task input', () => {
+    const error = new ApiError(
+      400,
+      'drawPhase.groupBelowClassMinimum',
+      "Round 1, task-round 3 ('C'): the requested group size (2) is smaller than the class's minimum group size (4).",
+    )
+    expect(offendingGroupField(error, multi, true, { taskValues: [2, 2, 2] })).toBeDefined()
+    expect(offendingGroupField(error, multi, true, { taskValues: [2, 2, 4] })).toBeUndefined()
+    expect(offendingGroupField(error, multi, true, { taskValues: [2, 2, undefined] })).toBeUndefined()
+  })
+})
+
+describe('localGroupFieldErrors', () => {
+  const single: GroupSizeInfo = {
+    eligible: 4,
+    minimum: 3,
+    enforcement: 'Shall',
+    individualScoring: false,
+    paramName: null,
+    prefill: 3,
+    perTask: [{ code: 'F3K', name: 'Hand launch', minimum: 3, enforcement: 'Shall', paramName: null }],
+  }
+  const multi: GroupSizeInfo = {
+    eligible: 4,
+    minimum: 4,
+    enforcement: 'Shall',
+    individualScoring: false,
+    paramName: null,
+    prefill: 4,
+    perTask: [
+      { code: 'A', name: 'Duration', minimum: 2, enforcement: 'Shall', paramName: null },
+      { code: 'B', name: 'Distance', minimum: 2, enforcement: 'Shall', paramName: null },
+      { code: 'C', name: 'Speed', minimum: 4, enforcement: 'Shall', paramName: null },
+    ],
+  }
+
+  it('flags a single size below the minimum, and nothing when valid or blank', () => {
+    expect(localGroupFieldErrors(single, false, 2, [])).toEqual([
+      { label: 'Group size', taskCode: undefined, inputError: 'Below the class minimum (3) — correct this size.' },
+    ])
+    expect(localGroupFieldErrors(single, false, 3, [])).toEqual([])
+    expect(localGroupFieldErrors(single, false, '', [])).toEqual([])
+  })
+
+  it('flags each task below its own minimum, skipping blanks', () => {
+    expect(localGroupFieldErrors(multi, true, '', [2, 1, 2]).map((e) => e.taskCode)).toEqual(['B', 'C'])
+    expect(localGroupFieldErrors(multi, true, '', [2, undefined, 4])).toEqual([])
+  })
+
+  it('leaves an advisory SHOULD minimum alone', () => {
+    const advisory: GroupSizeInfo = { ...single, enforcement: 'Should' }
+    expect(localGroupFieldErrors(advisory, false, 2, [])).toEqual([])
   })
 })

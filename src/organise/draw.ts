@@ -3,6 +3,7 @@
 // from the class definition the competition adopted (law 4).
 
 import type { Schema } from '../api/client'
+import { isApiError } from '../api/errors'
 
 type Competition = Schema<'Competition'>
 type Phase = Schema<'Phase'>
@@ -219,6 +220,137 @@ export function pairKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`
 }
 
+/**
+ * Which group-size input the engine's refusal is about, so the draw form can
+ * name it in the alert and mark it with a red border. The engine names the
+ * offending task-round by code in the human-readable `detail` (e.g.
+ * `Round 1, task-round 1 ('A'): …`); the form resolves that code to the
+ * input's label from the adopted definition. Single-size draws (including the
+ * individually-scored split) have one `Group size` input. Anything that is
+ * not a group-size refusal returns undefined: the alert stays generic and no
+ * input is marked.
+ */
+export interface OffendingGroupField {
+  /** The input's label, e.g. `Group size` or `Group size — Speed`. */
+  label: string
+  /** The per-task input's task code, or undefined for the single input. */
+  taskCode: string | undefined
+  /** Short per-input error text for the red border. */
+  inputError: string
+}
+
+export function offendingGroupField(
+  error: unknown,
+  group: GroupSizeInfo | undefined,
+  isMultiTaskSizes: boolean,
+  current?: { singleValue?: number | ''; taskValues?: readonly (number | undefined)[] },
+): OffendingGroupField | undefined {
+  if (!isApiError(error)) return undefined
+  switch (error.code) {
+    case 'drawPhase.groupBelowClassMinimum':
+    case 'drawPhase.fieldTooSmall':
+    case 'drawPhase.targetGroupSizeInvalid':
+    case 'drawPhase.targetGroupSizesEntryInvalid':
+      break
+    default:
+      return undefined
+  }
+  if (isMultiTaskSizes && group && group.perTask.length > 0) {
+    const code = taskCodeFromDetail(error.detail)
+    const index = code ? group.perTask.findIndex((t) => t.code === code) : -1
+    const task = index >= 0 ? group.perTask[index] : undefined
+    if (!task) return undefined
+    // The refusal describes the submitted size. Once the organiser types a
+    // size that would pass, the red border clears without needing a resubmit.
+    if (current && groupValueBreach(current.taskValues?.[index], task.minimum, task.enforcement, group.eligible, true) === null) {
+      return undefined
+    }
+    return { label: `Group size — ${task.name}`, taskCode: task.code, inputError: inputErrorFor(error.code, task.minimum) }
+  }
+  if (!group) return undefined
+  if (
+    current &&
+    groupValueBreach(current.singleValue, group.minimum, group.enforcement, group.eligible, !group.individualScoring) === null
+  ) {
+    return undefined
+  }
+  return { label: 'Group size', taskCode: undefined, inputError: inputErrorFor(error.code, group.minimum) }
+}
+
+/**
+ * Proactive validation of the sizes now typed, mirroring what the engine
+ * would refuse, so a dip below a SHALL minimum (or past the field, or below
+ * 2) marks the control and updates the alert before Draw is pressed. Blank
+ * inputs omit the knob and SHOULD minima only warn, so neither is flagged.
+ * One entry per offending input at most, in input order.
+ */
+export function localGroupFieldErrors(
+  group: GroupSizeInfo | undefined,
+  isMultiTaskSizes: boolean,
+  singleValue: number | '',
+  taskValues: readonly (number | undefined)[],
+): OffendingGroupField[] {
+  if (!group) return []
+  if (isMultiTaskSizes && !group.individualScoring && group.perTask.length > 0) {
+    const errors: OffendingGroupField[] = []
+    group.perTask.forEach((task, i) => {
+      const breach = groupValueBreach(taskValues[i], task.minimum, task.enforcement, group.eligible, true)
+      if (breach !== null) {
+        errors.push({
+          label: `Group size — ${task.name}`,
+          taskCode: task.code,
+          inputError: inputErrorFor(breachCode(breach), task.minimum),
+        })
+      }
+    })
+    return errors
+  }
+  const breach = groupValueBreach(singleValue, group.minimum, group.enforcement, group.eligible, !group.individualScoring)
+  if (breach === null) return []
+  return [{ label: 'Group size', taskCode: undefined, inputError: inputErrorFor(breachCode(breach), group.minimum) }]
+}
+
+/** What a typed size breaches, if anything: too small to send, a SHALL minimum, or the field. */
+type GroupBreach = 'invalid' | 'belowMinimum' | 'fieldTooSmall'
+
+function groupValueBreach(
+  value: number | '' | undefined,
+  minimum: number | null,
+  enforcement: 'Shall' | 'Should',
+  eligible: number,
+  hasGroup: boolean,
+): GroupBreach | null {
+  if (value === '' || value === undefined) return null
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 2) return 'invalid'
+  if (enforcement !== 'Shall') return null
+  if (minimum !== null && value < minimum) return 'belowMinimum'
+  if (hasGroup && value > eligible) return 'fieldTooSmall'
+  return null
+}
+
+function breachCode(breach: GroupBreach): string {
+  if (breach === 'invalid') return 'drawPhase.targetGroupSizeInvalid'
+  if (breach === 'fieldTooSmall') return 'drawPhase.fieldTooSmall'
+  return 'drawPhase.groupBelowClassMinimum'
+}
+
+function inputErrorFor(code: string, minimum: number | null): string {
+  if (code === 'drawPhase.targetGroupSizeInvalid' || code === 'drawPhase.targetGroupSizesEntryInvalid') {
+    return 'Must be at least 2 — correct this size.'
+  }
+  if (code === 'drawPhase.fieldTooSmall') {
+    return 'Bigger than the entered field — correct this size.'
+  }
+  return minimum !== null
+    ? `Below the class minimum (${minimum}) — correct this size.`
+    : 'Below the class minimum — correct this size.'
+}
+
+/** The task code the engine names in a refusal detail, e.g. `A` in `… ('A'): …`. */
+function taskCodeFromDetail(detail: string | undefined): string | undefined {
+  if (!detail) return undefined
+  return detail.match(/\('([^']+)'\)/)?.[1]
+}
 /** Distinct task-round ordinals in a draw matrix's per-task-round groups, in order. */
 export function matrixTaskRounds(matrix: Schema<'DrawMatrixView'>): number[] {
   return [...new Set(matrix.groups.map((group) => group.taskRoundOrdinal))].sort((a, b) => a - b)

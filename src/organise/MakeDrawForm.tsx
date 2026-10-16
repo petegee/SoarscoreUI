@@ -7,9 +7,9 @@ import { Alert, Button, Checkbox, NativeSelect, NumberInput, Stack, Text } from 
 import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { AnchorLink } from '../shell/links'
-import { describeGroupSizes, drawShape, groupSizeInfo, previewGroupSizes, suggestEvenSize } from './draw'
+import { describeGroupSizes, drawShape, groupSizeInfo, localGroupFieldErrors, offendingGroupField, previewGroupSizes, suggestEvenSize } from './draw'
 import { explainCommandFailure } from './explainCommand'
-import { unboundBeforeFlyingParameters, unboundSetupParameters } from './parameters'
+import { parameterLabel, unboundBeforeFlyingParameters, unboundSetupParameters, withParameterLabels } from './parameters'
 import { useDrawPhase } from './queries'
 
 export function MakeDrawForm({
@@ -91,6 +91,36 @@ export function MakeDrawForm({
     { value: '', label: 'Choose a task' },
     ...shape.tasks.map((task) => ({ value: task.code, label: task.name })),
   ]
+  // A group-size refusal names the offending input: the alert carries its
+  // label, and the input itself gets the red border with a short correction.
+  // Both clear as soon as the typed size would pass, without needing a
+  // resubmit; other refusals stay until the next Draw. The same checks run
+  // proactively on the typed sizes, so dipping below a SHALL minimum marks
+  // the control and raises the alert before anything is sent.
+  const offending = draw.isError ? offendingGroupField(draw.error, group, isMultiTaskSizes) : undefined
+  const groupFieldError = draw.isError
+    ? offendingGroupField(draw.error, group, isMultiTaskSizes, {
+        singleValue: groupSize,
+        taskValues: taskSizeValues,
+      })
+    : undefined
+  const showAlert = draw.isError && (!offending || groupFieldError !== undefined)
+  const drawAlert = showAlert
+    ? withParameterLabels(explainCommandFailure(draw.error), competition.adoptedRules.definition.parameters)
+    : undefined
+  const drawAlertText = drawAlert && offending ? `${offending.label}: ${drawAlert}` : drawAlert
+  // The single input is only validated while it is shown: the grouped size,
+  // or the opted-in split for individually-scored classes.
+  const singleShown = group !== undefined && (group.individualScoring ? splitField : !isMultiTaskSizes)
+  const localErrors = localGroupFieldErrors(group, isMultiTaskSizes, singleShown ? groupSize : '', isMultiTaskSizes ? taskSizeValues : [])
+  const localByKey = new Map(localErrors.map((e) => [e.taskCode ?? '', e]))
+  // A still-applicable refusal wins per input; otherwise the proactive check.
+  const fieldInputError = (taskCode: string | undefined): string | undefined =>
+    (groupFieldError && groupFieldError.taskCode === taskCode ? groupFieldError.inputError : undefined) ??
+    localByKey.get(taskCode ?? '')?.inputError
+  const localAlertText =
+    localErrors.length > 0 ? localErrors.map((e) => `${e.label}: ${e.inputError}`).join(' ') : undefined
+  const alertText = showAlert ? drawAlertText : localAlertText
 
   return (
     <form
@@ -115,14 +145,14 @@ export function MakeDrawForm({
         {setupMissing.length > 0 && (
           <Alert color="yellow" title="Values still needed" role="group">
             <Text size="sm">
-              Choose {setupMissing.map((p) => p.name).join(', ')} under Class values first: the draw can't go
+              Choose {setupMissing.map((p) => parameterLabel(p)).join(', ')} under Class values first: the draw can't go
               ahead until every setup value has one.
             </Text>
           </Alert>
         )}
         {flyingMissing.length > 0 && (
           <Text size="sm" c="dimmed">
-            {flyingMissing.map((p) => p.name).join(', ')} can be chosen after the draw, but scoring and results
+            {flyingMissing.map((p) => parameterLabel(p)).join(', ')} can be chosen after the draw, but scoring and results
             wait until {flyingMissing.length === 1 ? 'it is' : 'they are'} bound.
           </Text>
         )}
@@ -203,6 +233,7 @@ export function MakeDrawForm({
                     setTaskSizes(next)
                   }}
                   w={160}
+                  error={fieldInputError(task.code)}
                 />
               ))}
               <MultiTaskShapePreview eligible={eligible} perTask={group.perTask} sizes={taskSizeValues} />
@@ -225,6 +256,7 @@ export function MakeDrawForm({
                 value={groupSize}
                 onChange={(value) => setGroupSize(typeof value === 'number' ? value : '')}
                 w={160}
+                error={fieldInputError(undefined)}
               />
               {targetGroupSize !== undefined ? (
                 <ShapePreview eligible={eligible} target={targetGroupSize} minAllowed={minAllowed} />
@@ -257,6 +289,7 @@ export function MakeDrawForm({
                   value={groupSize}
                   onChange={(value) => setGroupSize(typeof value === 'number' ? value : '')}
                   w={160}
+                  error={fieldInputError(undefined)}
                 />
                 {targetGroupSize !== undefined && (
                   <ShapePreview eligible={eligible} target={targetGroupSize} minAllowed={minAllowed} />
@@ -266,9 +299,9 @@ export function MakeDrawForm({
           </Stack>
         )}
 
-        {draw.isError && (
+        {alertText && (
           <Alert color="red" role="alert">
-            {explainCommandFailure(draw.error)}
+            {alertText}
           </Alert>
         )}
 

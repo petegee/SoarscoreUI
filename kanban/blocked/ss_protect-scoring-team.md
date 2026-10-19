@@ -1,11 +1,14 @@
 # SS Story — Protect a scoring team in the draw
 
-**Status:** Blocked — awaiting SoarScore2 (this file *is* the engine hand-over)
+**Status:** Unblocked on the engine — SoarScore2 shipped
+`POST /protect-scoring-team` on 2026-10-20; the as-built shape and every
+divergence from this story's assumptions are in §What the engine shipped
+(SoarScore2, 2026-10-20) below. **The UI's own work has not started.**
 · **Raised:** 2026-10-20, out of `kanban/blocked/team-protection-link.md`
 · **Decisions settled with the owner:** 2026-10-20 (worked examples below) ·
 **Engine observed:** read-only against the local SoarScore2 tree. No commit
 hash: law 1 (CLAUDE.md) forbids git commands in that repo, so every engine
-fact cites `path:line` instead. · **UI at:** `745a068`
+fact cites `path:line` instead. · **UI at:** `7893364`
 
 ## What
 
@@ -422,3 +425,289 @@ members). Roughly:
   shape and moved to `kanban/in-progress/` when that work starts.
 - [ ] `npm run lint`, `npm run build`, `npm test` and `npm run api:check` clean
   once the UI work lands.
+
+## What the engine shipped (SoarScore2, 2026-10-20)
+
+The engine story shipped on 2026-10-20 and lives at
+`/home/pete/Source/SoarScore2/kanban/completed/ui_protect-scoring-team.md` ·
+read its §Delivery notes (2026-10-20) before starting · its §Decisions
+inherited from the UI story says D1–D8 are the requirement and the engine
+settled only the implementation mechanics, so where those mechanics differ
+from what this story assumed, the difference is called out below · every claim
+here was re-verified against the engine tree and against this tree at
+`7893364`, and the UI citations in this file have **not** moved
+(`ScoringTeamsPanel.tsx:79` and `:101`, `DrawPage.tsx:83`,
+`client.ts:19-22`).
+
+### The shipped command
+
+```
+POST /protect-scoring-team
+{ "competitionRef": { "value": "<competition id>" },
+  "teamRef":        { "value": "<scoring team id>" } }
+→ 200 "<protection group id>"                   (bare value)
+→ 200 { "value": "<protection group id>",
+        "warnings": [ { "code": …, "message": …, "subjects": [ … ] } ] }
+```
+
+- **Organiser-only**, by its own `CommandPolicyTable` row
+  (`CommandPolicyTable.cs:84`); the route is
+  `app.MapCommand<ProtectScoringTeam, ProtectionGroupId>("/protect-scoring-team")`
+  (`Commands.cs:62`).
+- The body carries the two refs and **nothing else** — the member list is not
+  on the wire, so a stale client list cannot mis-protect.
+- The value is a bare `ProtectionGroupId` (a GUID string), exactly as
+  `DefineScoringTeam` / `DefineProtectionGroup` answer (D8). The
+  `{ value, warnings }` envelope appears **whenever the advisory list is
+  non-empty**; the key is still `warnings`, not `advisories`
+  (`EndpointRouteBuilderExtensions.cs:110-114`), so the UI's `Outcome<T>`
+  (`src/api/client.ts:24-28`) is unchanged. OpenAPI documents only the bare
+  shape — that gap is the existing draw-command one, not new debt.
+- One `AppendAsync` for the whole intent, so a refusal leaves the competition
+  untouched; a press with nothing missing appends nothing at all (see §No-op
+  semantics below).
+
+### The refusals, and the status each one answers with
+
+- `protectScoringTeam.teamNotFound` — **400**, not 404.
+- `protectScoringTeam.noLiveMembers` — 400.
+- `protectScoringTeam.drawExists` — 400.
+- `competition.notFound` — 404.
+- `eventStore.concurrencyConflict` — 409.
+
+**`teamNotFound` is 400 and must not be treated as a 404.** The status mapping
+only catches a literal `.notFound` suffix
+(`EndpointRouteBuilderExtensions.cs:123-125`), so
+`protectScoringTeam.teamNotFound` lands in the 400 default — exactly like its
+sibling `assignTeamMembership.teamNotFound`. The UI keys its wording on
+`error.code`, not on the status (`explainCommand.ts:6-7`), so nothing breaks —
+but do not promise a 404 and do not write a status-keyed branch.
+
+The freeze gate runs **first**, before the team is even looked up
+(`Competition.cs:3348`), so a frozen competition answers `drawExists` for
+*any* team id, valid or not. A rejected draw reopens the command — the
+`ProtectionNotFrozen` rule is `Phases.IsEmpty`.
+
+The refusal's `$.teamRef` **path is not observable**: the decide builds the
+Defect with that path, but `Result.Failure(code, message)` drops the Defect,
+exactly as every sibling decide does. The client sees ProblemDetails
+`title: "protectScoringTeam.teamNotFound"` plus the message, and no `defects`
+extension. The house pattern was kept rather than diverging for one command.
+
+### The advisory contract — and what it reverses
+
+The engine's advisory type was renamed `DrawWarning` → `Advisory`, because it
+now carries a non-draw producer's advisories too, and it gained an optional
+subject list:
+
+```csharp
+public sealed record Advisory(
+    string Code,
+    string Message,
+    IReadOnlyList<AdvisorySubject>? Subjects = null);
+public sealed record AdvisorySubject(string Kind, Guid Id);
+```
+
+(`CompetitionEvents.cs:106,117`.) For this command the wire form is:
+
+```json
+{ "code": "protectScoringTeam.memberSkippedWithdrawn",
+  "message": "Competitor #4 has withdrawn, so was not kept apart.",
+  "subjects": [ { "kind": "competitor", "id": "<competitor id>" } ] }
+```
+
+- **One advisory per skipped member**, each carrying exactly one subject. A
+  member who withdrew *after* they were already protected gets **no** advisory
+  — they were kept apart once, and the draw ignores them now — so the advisory
+  set is "withdrawn team members that are **not** in the linked group", not
+  "withdrawn team members".
+- `subjects[0].id` is the one id on the wire **not** wrapped in `{ value }`:
+  it is a labelled tuple (`kind` + `id`), not an id record. `kind` is a closed
+  token — `"competitor"` — and an unknown token reaching the UI is a UI
+  defect, not a forward-compat branch.
+
+**This reverses one line in this story.** §SoarscoreUI's part as it lands,
+item 5 says:
+
+> Advisories are rendered from the engine's `warning.message`; the UI never
+> switches on an advisory code.
+
+That line still holds for every other advisory — the draw's own warnings are
+still rendered from their message, and `DrawPage.tsx:83-89` still filters on
+`warning.code` only to split them into amber and blue. But it **does not hold**
+for `protectScoringTeam.memberSkippedWithdrawn`. The engine's message is a
+names-free fallback, because a `Competition` decide cannot resolve people
+(`Competition.cs:3464-3465`; a `Competitor` carries `CompetitorNumber`, not a
+name). The engine will never write "Rangi"; it writes `Competitor #n`. So the
+UI owns the wording for this code:
+
+- branch on `code`;
+- take `subjects[0].id` — the competitor id;
+- render the name from the competitor-id → name map the UI **already builds**:
+  `ScoringTeamsPanel.tsx:79` (`nameOf`, from `useRoster`), with the
+  `Competitor #n` fallback at `:101`.
+
+D4's worked example survives intact, because the UI is the one that can say
+it: *"Rangi has withdrawn, so was not kept apart."* The engine's `message`
+stays as the fallback for anything the UI does not recognise, and as the
+audit text in the event log — but the UI must not parse it, and must not show
+it for this code.
+
+(`explainCommand.ts`'s "the UI branches on the code, never on the text" law is
+about *command failures*; it corroborates this, it does not govern it. The
+advisory wording lives with the panel that shows the advisories.)
+
+### The type and schema changes the UI absorbs
+
+- The OpenAPI **schema component** `DrawWarning` is renamed `Advisory`
+  (`src/api/schema.d.ts:6392` today). Regenerate (`npm run api:generate`)
+  and update:
+  - `src/organise/DrawPage.tsx:83` — `Schema<'DrawWarning'>[]` becomes
+    `Schema<'Advisory'>[]`;
+  - the `warnings?` reference in `src/api/schema.d.ts:6761`
+    (`components["schemas"]["DrawWarning"][]` → `…["Advisory"][]`).
+- The JSON **payload** shape of every existing advisory is unchanged —
+  serialisation is by property name, so only the schema component moved. The
+  engine's draw-warning suites pass unchanged apart from the type name.
+- The UI's own `Warning` type is hand-written, not generated
+  (`src/api/client.ts:19-22`), so it gains the subject list by hand:
+  `subjects?: { kind: string; id: string }[] | null`. The `null` is not
+  optional politeness — see the two null policies below.
+- `ProtectionGroup` (the schema component) gains a nullable
+  `scoringTeamRef?: ScoringTeamId | null`, and so does
+  `ProtectionGroupRosterView`.
+
+Two null policies land in the regenerated types. Both are **additive** — the UI
+ignores unknown fields — but both are visible, so the UI's types must tolerate
+them:
+
+- On the **API path**, an advisory with no subject carries `"subjects": null`.
+  The API copies only the converters from the ingestion options, not the
+  `WhenWritingNull` ignore condition (`Composition.cs:78-91`), so every draw
+  warning in a `{value, warnings}` response now carries `"subjects": null`.
+- On the **API path**, an **unlinked** protection group carries
+  `"scoringTeamRef": null`. On the **event** path the null is omitted
+  (`EventJson.cs:52-57`), so stored payloads are byte-identical to before and
+  an old `protectionGroupDefined` payload still folds to `null`.
+
+There is **no checked-in OpenAPI document** in the engine repo —
+`/openapi/v1.json` is generated at runtime — so "OpenAPI regenerates" means
+the *served* document gains the path and renames the component. The UI must
+regenerate against an engine **running this story**; the deployed engine the
+current `schema.d.ts` was cut from has neither the path nor the `Advisory`
+component.
+
+### The link, and the read it rides on
+
+`ProtectionGroup.ScoringTeamRef` — `ScoringTeamId?`, nullable and
+deliberately **not** `required`, so an old payload without it deserialises to
+`null` (`Teams.cs:101`) — is stored by the engine and readable on **both**
+reads:
+
+- `GET /competition` → `competition.protectionGroups[].scoringTeamRef`
+  (`{"value": "<uuid>"}` or `null`). The query returns the folded aggregate
+  (`GetCompetition.cs:21`), so the field rides along with no query change.
+- `GET /competition-teams` → `protectionGroups[].scoringTeamRef`
+  (`ProtectionGroupRosterView` gained the field, `GetTeamRosters.cs:33,75`).
+
+**That answers open design question 6: the UI needs no new read.** The UI
+reads its protection groups from `GET /competition`
+(`ProtectionGroupsPanel.tsx:25`), so the link arrives on the read the UI
+already has; `/competition-teams` carries it too, but the UI does not call
+that endpoint today and must not start to.
+
+### No-op semantics
+
+A press with nothing missing appends **nothing** — no events, so no
+`ExpectedVersion.Exact` is spent — and the handler returns before
+`AppendAsync` (`ProtectScoringTeam.cs:44-47`). But it **still reports the same
+advisories**, because the advisory set describes the team's *state* (which live
+members it cannot protect), not the delta that press caused.
+
+Two consequences the UI must honour:
+
+- Two consecutive presses on an unchanged state answer **identically**. The UI
+  must not suppress the warning on a no-op just because nothing changed — that
+  would make the second press read as "all good" while a member is still
+  unprotected.
+- The press result and the UI's per-member "not kept apart" line must
+  **agree**. They are two views of one state, on one screen; if the press says
+  "Rangi was not kept apart" and the member row says nothing, the UI
+  contradicts itself.
+
+A **refusal** drops the advisory list: `Result.Failure` carries none
+(`Result.cs:79-80`), so an all-withdrawn team answers with `noLiveMembers` alone
+and no skipped-member list. That is accepted at the engine; the UI reads
+withdrawals from the roster anyway (it already flags `withdrawn` per member at
+`ScoringTeamsPanel.tsx:115`).
+
+### The derived name
+
+`"<team> (team)"` on the first press. If that name is taken, the **smallest
+free integer ≥ 2**: `"<team> (team) 2"`, `"<team> (team) 3"`, … The comparison
+is case-insensitive (`OrdinalIgnoreCase`) and runs against **protection groups
+only** — a scoring team with the same name is irrelevant. The suffix is
+re-derived from the base each time; the numbering continues from nothing, and
+there is no cap and no `nameTaken` failure (`Competition.cs:3563-3582`).
+
+The name is cosmetic: the link is the join. A manually created group called
+`"Kahu (team)"` is **not** adopted — the engine finds the team's group by
+`ScoringTeamRef` only, so it creates a *new* linked group with the next free
+suffix. Two consequences for the UI: the group name is not the team's
+protection state (never infer the link from a name the UI reads), and an
+existing linked group keeps whatever name it has — the name is derived
+**only** when the group is created, so a group whose name came from some
+other route is topped up under that name, never renamed.
+
+### The open design questions, answered
+
+1. **Atomicity shape** → a new decide owns the whole intent:
+   `Competition.ProtectScoringTeam(teamRef, newGroupId, at)`
+   (`Competition.cs:3338`) returns a decision carrying the ordered events, and
+   the handler does one `AppendAsync`. Not a handler-composed fan-out over
+   `DefineProtectionGroup` + `AddProtectionGroupMember` — that was considered
+   and rejected, because the checks and the name derivation would leak into
+   the Application layer.
+2. **Warning type** → **generalised**: `DrawWarning` → `Advisory`, now
+   carrying a non-draw producer's advisories.
+3. **One advisory per skipped member, or one naming them all?** → **one per
+   skipped member**, each with exactly one subject.
+4. **Should the no-op append nothing, or a no-change event?** → **nothing**.
+   No events, no version spent.
+5. **Exact code and advisory strings** → the codes above, and the advisory
+   message is the engine's names-free fallback — the UI words its own.
+6. **Which read carries the link?** → **both**. The UI needs no new read.
+
+### Everything else that differs from this story's assumptions
+
+- **The advisory code is new, not `addProtectionMember.competitorWithdrawn`.**
+  D4 said the engine "refuses withdrawn members per member
+  (`addProtectionMember.competitorWithdrawn`)"; the shipped code does not
+  reuse that code. It skips the member and raises
+  `protectScoringTeam.memberSkippedWithdrawn` as an **advisory**. The UI's
+  `explainCommand.ts` already words `addProtectionMember.competitorWithdrawn`
+  (`:94-95`); the new code is a different thing and needs its own wording —
+  and because it is an advisory it belongs with the advisories, not with the
+  command-failure switch.
+- **`noLiveMembers` is literal D4**: refused even when the team already has a
+  linked group, because "a team with no live members is refused" and a success
+  there would report work it cannot do.
+- **Two organisers pressing at once**: one wins, the loser gets
+  `eventStore.concurrencyConflict` (409). There is no retry loop. Two linked
+  groups for one team are impossible by construction — the link is only ever
+  written by this command, which finds by link before it creates.
+- **A member removed from the team stays in the group** — D1's accepted
+  consequence, unchanged. The engine does **no** reverse-drift detection
+  ("kept apart but no longer on the team"); D6's line is still the UI's to
+  derive from the two reads.
+- **The freeze gate is checked before the team exists** (see the refusal
+  order above): the UI's disabled-while-frozen control is the right guard, but
+  the wording order matters — "reject the draw first" beats "no such team".
+- **The engine's advisory equality is reference-based on the subject list** —
+  a record with a list member compares that member by reference, so two
+  advisories with equal subjects are not equal. Engine-side only, but it is
+  why the engine's own tests assert on `code` and `subjects` contents; the
+  UI's `fakeEngine` should mirror the *payload*, not the equality.
+- **The `Advisory` rename is a schema-component rename, not a JSON change** —
+  every existing draw warning's payload is unchanged, so the UI's draw-warning
+  rendering needs no edit beyond the type name.

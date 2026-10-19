@@ -1401,7 +1401,7 @@ export class FakeEngine {
     return json({ value: competitor.id })
   }
 
-  // Protection groups (kanban/in-progress/protection-groups.md WI-5): the
+  // Protection groups (kanban/completed/protection-groups.md WI-5): the
   // engine's exact request shapes and refusal codes, in the engine's gate
   // order. Defining has no phase gate; membership edits freeze while any
   // live phase exists (drawn or accepted) and reopen when a rejection

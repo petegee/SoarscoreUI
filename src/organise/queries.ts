@@ -197,7 +197,7 @@ export function useRejectDraw(competitionId: string) {
   })
 }
 
-// Protection groups (kanban/in-progress/protection-groups.md WI-1). One
+// Protection groups (kanban/completed/protection-groups.md WI-1). One
 // command each (law 5), following the useRejectDraw template: the
 // competitionRef id-object the protection schemas have. Membership lives in
 // /competition alone, so each re-reads only that (law 7).

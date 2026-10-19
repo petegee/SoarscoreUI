@@ -1,5 +1,5 @@
 // Protection groups on the setup page
-// (kanban/in-progress/protection-groups.md WI-5).
+// (kanban/completed/protection-groups.md WI-5).
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

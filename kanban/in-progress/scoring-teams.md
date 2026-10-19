@@ -2,8 +2,8 @@
 
 **Status:** In progress — built and verified, awaiting review · **Raised:** 2026-10-03 (split from
 `competition-setup.md`, where it was optional for v1) · **2026-10-16:** the
-protection-groups half split out to `in-progress/protection-groups.md` (built
-and verified, awaiting review); this file keeps the scoring-teams half.
+protection-groups half split out to `completed/protection-groups.md`
+(completed); this file keeps the scoring-teams half.
 
 ## What
 
@@ -11,7 +11,7 @@ and verified, awaiting review); this file keeps the scoring-teams half.
   - define teams and assign members, one team per competitor;
   - set contribution eligibility;
   - `/configure-team-classification`.
-- Protection groups live in `in-progress/protection-groups.md` (built and verified, awaiting review).
+- Protection groups live in `completed/protection-groups.md` (completed).
 
 ## Why it matters
 
@@ -246,7 +246,7 @@ and that UI is unreachable.
 
 ## Out of scope
 
-- Protection groups (`in-progress/protection-groups.md`) — shares only the
+- Protection groups (`completed/protection-groups.md`) — shares only the
   setup-page placement; see WI-2. (No shared hook: each panel reads the
   `competition` prop.)
 - Renaming or deleting a team (the engine models neither,

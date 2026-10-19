@@ -1,6 +1,6 @@
 # Story — Protection groups (Organise)
 
-**Status:** In progress — built and verified, awaiting review · **Raised:** 2026-10-16 (split out of
+**Status:** Completed · **Raised:** 2026-10-16 (split out of
 `scoring-teams.md`, which keeps the scoring-teams half)
 
 ## What

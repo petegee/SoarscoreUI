@@ -1,6 +1,6 @@
 # Story — Competitions page: paging and filtering
 
-**Status:** In progress — built and verified, awaiting review · **Raised:** 2026-10-07
+**Status:** Completed · **Raised:** 2026-10-07
 
 ## What
 

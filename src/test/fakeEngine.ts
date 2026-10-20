@@ -163,7 +163,14 @@ export interface FakeCompetition {
   finaliseRequiresComplete?: boolean
   /** Scores exist against the draw, so /reject-draw is refused. */
   entriesExist?: boolean
-  protectionGroups?: { id: { value: string }; name: string }[]
+  /** The stored team link rides on the group, as GET /competition emits it. */
+  protectionGroups?: { id: { value: string }; name: string; scoringTeamRef?: { value: string } | null }[]
+  /**
+   * Advisories /protect-scoring-team returns instead of the ones it derives from
+   * the team (test knob for the no-subject fallback, as a draw warning with
+   * `"subjects": null` arrives).
+   */
+  protectWarnings?: { code: string; message: string; subjects?: { kind: string; id: string }[] | null }[]
   /** Scoring-team names only, so the protection-group name-taken test can prove cross-kind coincidence is allowed. */
   scoringTeams?: { id: { value: string }; name: string }[]
   /** Scoring-team memberships, as POST /assign-scoring-team-membership stores them. */
@@ -385,6 +392,8 @@ export class FakeEngine {
         return this.withCompetition(body.competitionRef.value, (c) => this.clearScoringTeamMembership(c, body))
       case 'POST /configure-team-classification':
         return this.withCompetition(body.competitionRef.value, (c) => this.configureTeamClassification(c, body))
+      case 'POST /protect-scoring-team':
+        return this.withCompetition(body.competitionRef.value, (c) => this.protectScoringTeam(c, body))
       case 'GET /draw-matrix':
         return this.withCompetition(query.CompetitionRef, (c) =>
           c.phase ? json(this.drawMatrix(c)) : refuse('drawMatrix.phaseNotFound', 404),
@@ -1529,6 +1538,70 @@ export class FakeEngine {
       (m) => m.competitorRef.value !== body.competitorRef.value,
     )
     return json({ value: c.id })
+  }
+
+  // The team protection link (kanban/completed/team-protection-link.md
+  // WI-5): the engine's decide order — freeze first (even for an unknown
+  // team id), then the team, then its live members. The group is found by the
+  // stored link only; the derived name is cosmetic and never adopted. Live
+  // members are appended one by one in competitor-number order, and nobody is
+  // ever removed. A no-op still reports the same advisories, because they
+  // describe the team's state, not the press's delta.
+  private protectScoringTeam(c: FakeCompetition, body: { teamRef: { value: string } }): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    if (c.phase) return refuse('protectScoringTeam.drawExists')
+    const team = (c.scoringTeams ?? []).find((t) => t.id.value === body.teamRef.value)
+    if (!team) return refuse('protectScoringTeam.teamNotFound')
+    const memberships = (c.scoringTeamMemberships ?? []).filter((m) => m.teamRef.value === team.id.value)
+    const competitorOf = (id: string) => c.competitors!.find((k) => k.id === id)
+    const live = memberships
+      .map((m) => competitorOf(m.competitorRef.value))
+      .filter((k): k is FakeCompetitor => k !== undefined && !k.withdrawnAt)
+      .sort((a, b) => a.number - b.number)
+    if (live.length === 0) return refuse('protectScoringTeam.noLiveMembers')
+
+    let group = (c.protectionGroups ?? []).find((g) => g.scoringTeamRef?.value === team.id.value)
+    if (!group) {
+      // The smallest free suffix from the base, compared case-insensitively
+      // against protection groups only (a scoring team may share the name).
+      const base = `${team.name} (team)`
+      const taken = new Set((c.protectionGroups ?? []).map((g) => g.name.toLowerCase()))
+      let name = base
+      for (let suffix = 2; taken.has(name.toLowerCase()); suffix++) name = `${base} ${suffix}`
+      group = { id: { value: this.id('pg') }, name, scoringTeamRef: { value: team.id.value } }
+      c.protectionGroups = [...(c.protectionGroups ?? []), group]
+    }
+    const inGroup = new Set(
+      (c.protectionGroupMemberships ?? [])
+        .filter((m) => m.groupRef.value === group.id.value)
+        .map((m) => m.competitorRef.value),
+    )
+    const missing = live.filter((k) => !inGroup.has(k.id))
+    if (missing.length > 0) {
+      c.protectionGroupMemberships = [
+        ...(c.protectionGroupMemberships ?? []),
+        ...missing.map((k) => ({ competitorRef: { value: k.id }, groupRef: { value: group.id.value } })),
+      ]
+    }
+
+    const warnings =
+      c.protectWarnings ??
+      memberships
+        .map((m) => competitorOf(m.competitorRef.value))
+        .filter((k): k is FakeCompetitor => k !== undefined && k.withdrawnAt !== null)
+        .filter((k) => !inGroup.has(k.id))
+        .sort((a, b) => a.number - b.number)
+        .map((k) => ({
+          code: 'protectScoringTeam.memberSkippedWithdrawn',
+          message: `Competitor #${k.number} has withdrawn, so was not kept apart.`,
+          subjects: [{ kind: 'competitor', id: k.id }],
+        }))
+    // `value` is a ProtectionGroupId, so the envelope nests the id exactly as
+    // the bare response does — `{ value: { value }, warnings }`.
+    return warnings.length > 0
+      ? json({ value: group.id, warnings })
+      : json({ value: group.id.value })
   }
 
   private configureTeamClassification(c: FakeCompetition, body: { enabled: boolean; by: string }): Response {

@@ -86,6 +86,7 @@ export function explainCommandFailure(error: unknown): string {
       return 'There is already a protection group with that name. Names are matched without regard to case, but a scoring team may share the name.'
     case 'addProtectionMember.drawExists':
     case 'removeProtectionMember.drawExists':
+    case 'protectScoringTeam.drawExists':
       return 'Membership is frozen while a draw exists. Reject the draw first, then edit, then redraw.'
     case 'addProtectionMember.groupNotFound':
       return 'That group is gone. Look again.'
@@ -111,6 +112,10 @@ export function explainCommandFailure(error: unknown): string {
       return 'They are already in another team. Clear that membership first.'
     case 'clearTeamMembership.membershipNotFound':
       return 'They hold no team membership to clear. Look again.'
+    case 'protectScoringTeam.teamNotFound':
+      return 'That team is gone. Look again.'
+    case 'protectScoringTeam.noLiveMembers':
+      return 'No one on this team is flying, so there is no one to keep apart.'
     case 'completeTaskRound.alreadyComplete':
       return 'This task-round is already complete. Look again.'
     case 'completeTaskRound.annulled':

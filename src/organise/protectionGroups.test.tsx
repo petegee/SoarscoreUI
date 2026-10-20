@@ -273,7 +273,7 @@ describe('the freeze while a draw exists', () => {
 
       const alert = await screen.findByRole('alert', { name: 'Membership is frozen' })
       expect(alert).toHaveTextContent(
-        'Membership is frozen while a draw exists. Reject the draw on the Draw page to edit, then redraw.',
+        'Membership is frozen while a draw exists. Reject the draw first, then edit, then redraw.',
       )
       expect(within(alert).getByRole('link', { name: 'See the draw' })).toHaveAttribute(
         'href',

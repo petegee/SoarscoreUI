@@ -19,6 +19,7 @@ export type Schema<Name extends keyof components['schemas']> = components['schem
 export interface Warning {
   code: string
   message: string
+  subjects?: { kind: string; id: string }[] | null
 }
 
 /** A command's result: its value, plus any warnings (none when the engine sent none). */

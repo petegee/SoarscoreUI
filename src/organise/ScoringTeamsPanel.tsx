@@ -7,13 +7,16 @@
 
 import { Badge, Button, Checkbox, Group, NativeSelect, Stack, Switch, Text, TextInput, Title } from '@mantine/core'
 import { useState } from 'react'
-import type { Schema } from '../api/client'
+import type { Schema, Warning } from '../api/client'
+import { ButtonLink } from '../shell/links'
+import { livePhase } from './draw'
 import { explainCommandFailure } from './explainCommand'
 import {
   useAssignScoringTeamMembership,
   useClearScoringTeamMembership,
   useConfigureTeamClassification,
   useDefineScoringTeam,
+  useProtectScoringTeam,
 } from './queries'
 
 type Competition = Schema<'Competition'>
@@ -76,6 +79,10 @@ function ScoringTeamBlock({
   roster: Roster
   team: Schema<'ScoringTeam'>
 }) {
+  const [advisories, setAdvisories] = useState<Warning[] | null>(null)
+  const [nothingToAdd, setNothingToAdd] = useState(false)
+  const protect = useProtectScoringTeam(competitionId)
+  const frozen = livePhase(competition) !== undefined
   const nameOf = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry.name]))
   const competitors = new Map((competition.competitors ?? []).map((competitor) => [competitor.id.value, competitor]))
   const memberships = (competition.scoringTeamMemberships ?? [])
@@ -86,6 +93,75 @@ function ScoringTeamBlock({
         (competitors.get(b.competitorRef.value)?.competitorNumber ?? 0),
     )
 
+  // The stored link is the join: a group is this team's only because it says
+  // so, never because it shares the team's name (team-protection-link D2).
+  const linkedGroup = team.id.value
+    ? (competition.protectionGroups ?? []).find(
+        (group) => group.scoringTeamRef?.value === team.id.value,
+      )
+    : undefined
+  const groupMemberships = linkedGroup
+    ? (competition.protectionGroupMemberships ?? []).filter(
+        (membership) => membership.groupRef.value === linkedGroup.id.value,
+      )
+    : []
+  const groupMemberIds = new Set(groupMemberships.map((membership) => membership.competitorRef.value))
+  const teamMemberIds = new Set(memberships.map((membership) => membership.competitorRef.value))
+
+  // Counts and badges use live current members only. A withdrawn member is
+  // skipped by the command, and a group member no longer on the team is the
+  // reverse drift reported below.
+  const liveMemberships = memberships.filter((membership) => {
+    const competitor = competitors.get(membership.competitorRef.value)
+    // A membership whose competitor is missing from /competition cannot be
+    // assumed live: only a known, non-withdrawn competitor counts.
+    return competitor !== undefined && competitor.withdrawnAt == null
+  })
+  const liveCount = liveMemberships.length
+  const liveKeptApart = liveMemberships.filter((membership) =>
+    groupMemberIds.has(membership.competitorRef.value),
+  ).length
+  const complete = liveCount > 0 && liveKeptApart === liveCount
+  const stateLine =
+    liveCount === 0
+      ? 'No live members, so there is no one to keep apart.'
+      : !linkedGroup
+        ? 'Not kept apart in the draw yet.'
+        : liveKeptApart < liveCount
+          ? `Kept apart: ${liveKeptApart} of ${liveCount} live ${liveCount === 1 ? 'member' : 'members'}.`
+          : liveCount === 1
+            ? 'The live member is kept apart.'
+            : `All ${liveCount} live members are kept apart.`
+  const driftedMemberships = groupMemberships.filter(
+    (membership) => !teamMemberIds.has(membership.competitorRef.value),
+  )
+
+  const nameFor = (competitorId: string) =>
+    nameOf.get(competitorId) ?? `Competitor #${competitors.get(competitorId)?.competitorNumber ?? '?'}`
+  const advisoryText = (warning: Warning) => {
+    if (warning.code === 'protectScoringTeam.memberSkippedWithdrawn') {
+      const subjectId = warning.subjects?.[0]?.id
+      if (subjectId) return `${nameFor(subjectId)} has withdrawn, so was not kept apart.`
+    }
+    return warning.message
+  }
+
+  const pressProtect = () => {
+    const completeBeforePress = complete
+    setAdvisories(null)
+    setNothingToAdd(false)
+    protect.mutate(team.id, {
+      onSuccess: (outcome) => {
+        setAdvisories(outcome.warnings)
+        setNothingToAdd(completeBeforePress)
+      },
+      onError: () => {
+        setAdvisories(null)
+        setNothingToAdd(false)
+      },
+    })
+  }
+
   return (
     <Stack gap="xs" role="listitem" aria-label={team.name}>
       <Text fw={500}>{team.name}</Text>
@@ -94,29 +170,85 @@ function ScoringTeamBlock({
           No one in this team yet.
         </Text>
       ) : (
-        <Stack gap={6} role="list" aria-label={`Members of ${team.name}`}>
-          {memberships.map((membership) => {
-            const competitorId = membership.competitorRef.value ?? ''
-            const competitor = competitors.get(competitorId)
-            const personName = nameOf.get(competitorId) ?? `Competitor #${competitor?.competitorNumber ?? '?'}`
-            const label =
-              nameOf.get(competitorId) !== undefined && competitor !== undefined
-                ? `${competitor.competitorNumber} ${personName}`
-                : personName
-            return (
-              <MemberRow
-                key={competitorId}
-                competitionId={competitionId}
-                competitorId={competitorId}
-                label={label}
-                personName={personName}
-                team={team}
-                contributes={membership.contributes}
-                withdrawn={competitor?.withdrawnAt != null}
-              />
-            )
-          })}
-        </Stack>
+        <>
+          <Text size="sm" c="dimmed">
+            {stateLine}
+          </Text>
+          <Stack gap={6} role="list" aria-label={`Members of ${team.name}`}>
+            {memberships.map((membership) => {
+              const competitorId = membership.competitorRef.value ?? ''
+              const competitor = competitors.get(competitorId)
+              const personName = nameOf.get(competitorId) ?? `Competitor #${competitor?.competitorNumber ?? '?'}`
+              const label =
+                nameOf.get(competitorId) !== undefined && competitor !== undefined
+                  ? `${competitor.competitorNumber} ${personName}`
+                  : personName
+              return (
+                <MemberRow
+                  key={competitorId}
+                  competitionId={competitionId}
+                  competitorId={competitorId}
+                  label={label}
+                  personName={personName}
+                  team={team}
+                  contributes={membership.contributes}
+                  withdrawn={competitor?.withdrawnAt != null}
+                  keptApart={groupMemberIds.has(competitorId)}
+                />
+              )
+            })}
+          </Stack>
+        </>
+      )}
+      {driftedMemberships.map((membership) => {
+        const competitorId = membership.competitorRef.value ?? ''
+        return (
+          <Text key={competitorId} size="sm" c="dimmed">
+            {nameFor(competitorId)} is kept apart but is no longer on the team.
+          </Text>
+        )
+      })}
+      <Group gap="xs" wrap="wrap" align="center">
+        <Button
+          size="compact-sm"
+          variant="light"
+          disabled={frozen}
+          loading={protect.isPending}
+          aria-label={`Keep this team apart in the draw — ${team.name}`}
+          onClick={pressProtect}
+        >
+          Keep this team apart in the draw
+        </Button>
+        {frozen && (
+          <>
+            <Text size="sm" c="dimmed">
+              Membership is frozen while a draw exists. Reject the draw first, then edit, then redraw.
+            </Text>
+            <ButtonLink
+              to="/competitions/$competitionId/organise/draw"
+              params={{ competitionId }}
+              size="compact-sm"
+              variant="light"
+            >
+              See the draw
+            </ButtonLink>
+          </>
+        )}
+      </Group>
+      {nothingToAdd && complete && (
+        <Text size="xs" c="dimmed" role="status">
+          Nothing to add — every live member is already kept apart.
+        </Text>
+      )}
+      {advisories?.map((warning, index) => (
+        <Text key={index} size="sm">
+          {advisoryText(warning)}
+        </Text>
+      ))}
+      {protect.isError && (
+        <Text size="xs" c="red" role="alert">
+          {explainCommandFailure(protect.error)}
+        </Text>
       )}
       <AssignMemberPicker competitionId={competitionId} competition={competition} roster={roster} team={team} />
     </Stack>
@@ -131,6 +263,7 @@ function MemberRow({
   team,
   contributes,
   withdrawn,
+  keptApart,
 }: {
   competitionId: string
   competitorId: string
@@ -139,6 +272,7 @@ function MemberRow({
   team: Schema<'ScoringTeam'>
   contributes: boolean
   withdrawn: boolean
+  keptApart: boolean
 }) {
   const [confirming, setConfirming] = useState(false)
   const assign = useAssignScoringTeamMembership(competitionId)
@@ -158,6 +292,11 @@ function MemberRow({
           {withdrawn && (
             <Badge color="gray" variant="light">
               Withdrawn
+            </Badge>
+          )}
+          {!withdrawn && (
+            <Badge color={keptApart ? 'green' : 'gray'} variant="light">
+              {keptApart ? 'Kept apart' : 'Not kept apart'}
             </Badge>
           )}
         </Group>

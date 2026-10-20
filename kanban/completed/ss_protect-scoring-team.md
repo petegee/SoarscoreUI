@@ -1,14 +1,17 @@
 # SS Story — Protect a scoring team in the draw
 
-**Status:** Unblocked on the engine — SoarScore2 shipped
+**Status:** Completed 2026-10-20 — SoarScore2 shipped
 `POST /protect-scoring-team` on 2026-10-20; the as-built shape and every
 divergence from this story's assumptions are in §What the engine shipped
-(SoarScore2, 2026-10-20) below. **The UI's own work has not started.**
+(SoarScore2, 2026-10-20) below. **The UI's own work landed in
+`kanban/completed/team-protection-link.md`.** `api:check` against the deployed
+engine stays pending that build's deployment.
 · **Raised:** 2026-10-20, out of `kanban/blocked/team-protection-link.md`
 · **Decisions settled with the owner:** 2026-10-20 (worked examples below) ·
 **Engine observed:** read-only against the local SoarScore2 tree. No commit
 hash: law 1 (CLAUDE.md) forbids git commands in that repo, so every engine
-fact cites `path:line` instead. · **UI at:** `7893364`
+fact cites `path:line` instead. · **UI at:** `7893364`, UI work started at
+`55059ac`
 
 ## What
 
@@ -392,7 +395,7 @@ has *then* — repeatedly. The client-side alternatives are all worse:
 
 ## SoarscoreUI's part as it lands
 
-`kanban/blocked/team-protection-link.md` is rewritten around this command (it
+`kanban/completed/team-protection-link.md` is rewritten around this command (it
 assumed a define-form checkbox that cannot work, since a defined team has no
 members). Roughly:
 
@@ -407,8 +410,10 @@ members). Roughly:
    per-member kept-apart state from the link; and the reverse-drift line (D6).
 4. `ProtectionGroupsPanel`: label a linked group with its team (D6).
 5. `explainCommand.ts`: the new refusal codes in the UI's own words.
-   Advisories are rendered from the engine's `warning.message`; the UI never
-   switches on an advisory code.
+   As built, every advisory except `protectScoringTeam.memberSkippedWithdrawn`
+   renders `warning.message`; that one is branched on by code so the UI can
+   name the member from `subjects[0].id`, because the engine's message is a
+   names-free fallback.
 6. `fakeEngine.ts` + `scoringTeams.test.tsx`: mirror the command, its gates,
    the top-up, the skip-withdrawn rule and the advisories; cover atomicity and
    the divergence rendering.
@@ -418,13 +423,17 @@ members). Roughly:
 
 ## Acceptance (this story)
 
-- [ ] SoarScore2 ships `/protect-scoring-team` per its acceptance above, and
+- [x] SoarScore2 ships `/protect-scoring-team` per its acceptance above, and
   what shipped (the command shape and the OpenAPI document, or its hash) is
   recorded here on unblocking.
-- [ ] `kanban/blocked/team-protection-link.md` is rewritten against the shipped
-  shape and moved to `kanban/in-progress/` when that work starts.
-- [ ] `npm run lint`, `npm run build`, `npm test` and `npm run api:check` clean
-  once the UI work lands.
+- [x] `kanban/completed/team-protection-link.md` is rewritten against the
+  shipped shape and moved to `kanban/in-progress/` when that work starts.
+- [x] The UI landed in `kanban/completed/team-protection-link.md`; its
+  `npm test` (348 tests), `npm run lint` and `npm run build` are clean, and the
+  browser pass at 375 px passed.
+- [ ] `npm run api:check` clean once this engine build is deployed. Generating
+  from the local engine (`http://127.0.0.1:5199`) is byte-identical to
+  `src/api/schema.d.ts`.
 
 ## What the engine shipped (SoarScore2, 2026-10-20)
 
@@ -438,6 +447,12 @@ here was re-verified against the engine tree and against this tree at
 `7893364`, and the UI citations in this file have **not** moved
 (`ScoringTeamsPanel.tsx:79` and `:101`, `DrawPage.tsx:83`,
 `client.ts:19-22`).
+
+The served document the UI regenerated from on 2026-10-20 (a local build of
+this engine tree) has SHA-256
+`8da09e63b40d37635db4116d6b9c4d6c7ef86da5b16cdca6668223d71d60dea4`. The
+deployed engine still serves the pre-story document, so `npm run api:check`
+against the default URL stays pending that deployment.
 
 ### The shipped command
 

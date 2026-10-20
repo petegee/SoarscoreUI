@@ -4,7 +4,7 @@
 // from the engine (law 7), so the screen never shows a guess.
 
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
-import type { Schema } from '../api/client'
+import type { Outcome, Schema } from '../api/client'
 import { useEngine } from '../api/engine'
 
 export type PeopleCriterion = { Name: string } | { Email: string }
@@ -313,6 +313,24 @@ export function useConfigureTeamClassification(competitionId: string) {
         competitionRef: { value: competitionId },
         enabled,
         by,
+      }),
+    onSuccess: () => refetch(keys.competition(competitionId)),
+  })
+}
+
+// The team protection link (kanban/completed/team-protection-link.md
+// WI-1): one press is one compound command (law 5), so the engine owns the
+// whole top-up. The group, its memberships and the link all live in
+// /competition, so it re-reads only that (law 7). It resolves with the group
+// id and any warnings, so the caller can show who the engine skipped.
+export function useProtectScoringTeam(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (teamRef: Schema<'ScoringTeamId'>): Promise<Outcome<Schema<'ProtectionGroupId'>>> =>
+      engine.command('/protect-scoring-team', {
+        competitionRef: { value: competitionId },
+        teamRef,
       }),
     onSuccess: () => refetch(keys.competition(competitionId)),
   })

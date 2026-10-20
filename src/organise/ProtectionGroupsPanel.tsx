@@ -40,7 +40,7 @@ export function ProtectionGroupsPanel({
         <Alert color="blue" title="Membership is frozen">
           <Stack gap="xs" align="flex-start">
             <Text size="sm">
-              Membership is frozen while a draw exists. Reject the draw on the Draw page to edit, then redraw.
+              Membership is frozen while a draw exists. Reject the draw first, then edit, then redraw.
             </Text>
             <ButtonLink
               to="/competitions/$competitionId/organise/draw"
@@ -95,10 +95,23 @@ function ProtectionGroupBlock({
     .map((membership) => membership.competitorRef.value)
     .filter((id): id is string => id !== undefined)
   const members = [...new Set(memberIds)].sort()
+  // A team-linked group is otherwise ordinary (D6); the link only labels it.
+  const teamRef = group.scoringTeamRef?.value
+  const teamName =
+    teamRef === undefined
+      ? undefined
+      : (competition.scoringTeams ?? []).find((team) => team.id.value === teamRef)?.name
 
   return (
     <Stack gap="xs" role="listitem" aria-label={group.name}>
-      <Text fw={500}>{group.name}</Text>
+      <Group gap="xs" wrap="wrap">
+        <Text fw={500}>{group.name}</Text>
+        {teamName !== undefined && (
+          <Text size="sm" c="dimmed">
+            keeps the {teamName} scoring team apart
+          </Text>
+        )}
+      </Group>
       {members.length === 0 ? (
         <Text size="sm" c="dimmed">
           No one in this group yet.

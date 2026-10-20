@@ -80,7 +80,7 @@ function Draw({ competitionId }: { competitionId: string }) {
  * the field drawing as one group) are blue information. The UI branches on
  * the code's suffix — the draw commands share them — never on the message.
  */
-function DrawWarnings({ warnings }: { warnings: Schema<'DrawWarning'>[] }) {
+function DrawWarnings({ warnings }: { warnings: Schema<'Advisory'>[] }) {
   const operational = warnings.filter((warning) =>
     /(^|\.)(operationalGroups|targetGroupSizeTooLarge)$/.test(warning.code),
   )

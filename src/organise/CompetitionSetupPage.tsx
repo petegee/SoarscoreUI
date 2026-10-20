@@ -90,14 +90,14 @@ function CompetitionSetupLoaded({
     <Stack gap="xl">
       <FieldPanel competitionId={competitionId} competition={competition} roster={roster} />
       <Divider />
-      <ProtectionGroupsPanel competitionId={competitionId} competition={competition} roster={roster} />
-      <Divider />
       <ScoringTeamsPanel
         competitionId={competitionId}
         competition={competition}
         roster={roster}
         personName={personName}
       />
+      <Divider />
+      <ProtectionGroupsPanel competitionId={competitionId} competition={competition} roster={roster} />
       <Divider />
       <SetupForm
         competitionId={competitionId}

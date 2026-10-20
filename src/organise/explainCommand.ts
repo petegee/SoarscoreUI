@@ -10,6 +10,10 @@ export function explainCommandFailure(error: unknown): string {
   switch (error.code) {
     case 'network.unreachable':
       return "SoarScore can't be reached. Check your connection, then try again."
+    case 'http.404':
+      // A non-ProblemDetails 404 means no route matched: the engine build is
+      // older than the UI, not that the record is missing.
+      return 'SoarScore does not offer this command. The engine may need updating.'
     case 'auth.notAuthenticated':
       return 'Your sign-in has expired. Sign out, then sign in again.'
     case 'auth.forbidden':

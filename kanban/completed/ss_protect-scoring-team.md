@@ -5,7 +5,8 @@
 divergence from this story's assumptions are in §What the engine shipped
 (SoarScore2, 2026-10-20) below. **The UI's own work landed in
 `kanban/completed/team-protection-link.md`.** `api:check` against the deployed
-engine stays pending that build's deployment.
+engine now serves the same document as the UI's schema; `api:check` will pass
+once that schema change is committed.
 · **Raised:** 2026-10-20, out of `kanban/blocked/team-protection-link.md`
 · **Decisions settled with the owner:** 2026-10-20 (worked examples below) ·
 **Engine observed:** read-only against the local SoarScore2 tree. No commit
@@ -431,9 +432,9 @@ members). Roughly:
 - [x] The UI landed in `kanban/completed/team-protection-link.md`; its
   `npm test` (348 tests), `npm run lint` and `npm run build` are clean, and the
   browser pass at 375 px passed.
-- [ ] `npm run api:check` clean once this engine build is deployed. Generating
-  from the local engine (`http://127.0.0.1:5199`) is byte-identical to
-  `src/api/schema.d.ts`.
+- [ ] `npm run api:check` clean once the UI's schema change is committed. The
+  local engine (`http://127.0.0.1:5199`) and the deployed engine both generate
+  `src/api/schema.d.ts` byte for byte.
 
 ## What the engine shipped (SoarScore2, 2026-10-20)
 

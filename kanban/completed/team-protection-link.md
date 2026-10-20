@@ -1,9 +1,9 @@
 # Story — Team protection link (Organise)
 
 **Status:** Completed 2026-10-20 — implemented, tested and checked in the
-browser at 375 px. `api:check` against the deployed engine stays pending that
-engine build's deployment; the local engine's document is byte-identical to
-`src/api/schema.d.ts`. The engine shipped `POST /protect-scoring-team` on
+browser at 375 px. The deployed engine now serves the same document as
+`src/api/schema.d.ts`; `api:check` will pass once this schema change is
+committed. The engine shipped `POST /protect-scoring-team` on
 2026-10-20 and this plan was rewritten against the shipped shape the same day.
 · **Raised:** 2026-10-19 (new scope found during `scoring-teams.md` build;
 never added there silently) · **Revised:** 2026-10-20 — the engine landed and
@@ -94,8 +94,9 @@ before starting. The facts this plan renders:
 
 ## Before starting
 
-- `npm run api:generate` must be run against an engine **running this build**
-  (the deployed engine predates the command). See WI-0.
+- `npm run api:generate` must be run against an engine **running this build**.
+  At the time the deployed engine predated the command (it has since been
+  deployed). See WI-0.
 - Depends on the code from `scoring-teams.md` and `protection-groups.md` —
   both built (`scoring-teams.md` awaits review; `protection-groups.md` is
   completed).
@@ -107,8 +108,8 @@ before starting. The facts this plan renders:
 
 ### WI-0 — regenerate the schema and absorb the rename
 
-**Done 2026-10-20** (against a local engine build; the deployed engine still
-serves the old document):
+**Done 2026-10-20** (against a local engine build; the deployed engine has
+since been updated to the same document):
 
 - [x] `api:generate` run against `http://127.0.0.1:5199` — a local build of the
   engine tree, copied to `/tmp` so nothing was written into the SoarScore2
@@ -125,13 +126,13 @@ serves the old document):
   `/add-pilot-group-member`, `/remove-pilot-group-member`,
   `/delete-pilot-group`, `/pilot-groups`, `/pilot-group`, with their schemas).
   It is generated type surface only: build no UI for it here.
-- [x] `npm run api:check` uses the deployed URL by default, so it can only pass
-  once this engine build is deployed. Recorded: generating from
-  `http://127.0.0.1:5199` is byte-identical to `src/api/schema.d.ts`; the
-  default check fails against the older deployed document, which has no
-  `/protect-scoring-team`. With `ENGINE_URL` pointed locally, `api:check`
-  still exits 1 because the script ends in `git diff --exit-code` and the
-  schema change is uncommitted; that is a worktree-state result, not drift.
+- [x] `npm run api:check` recorded: generating from the local engine
+  (`http://127.0.0.1:5199`) is byte-identical to `src/api/schema.d.ts`, and the
+  deployed engine now serves the same document (rechecked 2026-10-20,
+  SHA-256 `4237a93aef7a4e1e78499adc6694b4193a22abff6f05183becf4c335f62d0d25`).
+  The check still exits 1 while the schema change is uncommitted because the
+  script ends in `git diff --exit-code`; that is a worktree-state result, not
+  drift.
 
 `npm run lint` and `npm test` (318 tests) are clean at the regenerated schema.
 
@@ -316,9 +317,9 @@ Branch on `code`, never on `detail` or HTTP status:
     Scoring teams section measured 343/343. Badges wrap, the state line and
     button stack, and only Mantine's internal switch track reports a
     non-visible 41/38.
-- `npm test` (20 files, 348 tests), `npm run lint` and `npm run build` clean.
-  `api:check` remains pending engine deployment, as WI-0 records; generating
-  from the local engine is byte-identical to `src/api/schema.d.ts`.
+- `npm test` (20 files, 349 tests), `npm run lint` and `npm run build` clean.
+  `api:check` will pass once the schema change is committed; the deployed and
+  local engine documents already match `src/api/schema.d.ts`.
 - Moved to `completed/`; `tech-debt.md` and `deferred-decisions.md` have no
   entries to reconcile. `ss_protect-scoring-team.md` moves to `completed/`
   with its UI acceptance recorded.
@@ -335,9 +336,9 @@ Branch on `code`, never on `detail` or HTTP status:
 - **A bulk "set up the competition" command.** Declined engine-side; see the
   hand-over's "Not requested (and why)".
 - **Protection groups without teams** — already `protection-groups.md`.
-- **Pilot groups** — generated types for them may appear when the schema is
-  regenerated from the local engine, but the deployed engine does not expose
-  them and they are a separate story. Do not build a surface for them here.
+- **Pilot groups** — generated types for them appeared when the schema was
+  regenerated, and the engine now exposes them, but they are a separate story.
+  Do not build a surface for them here.
 - **Any new read.** The link arrives on `/competition`; `/competition-teams` is
   not to be adopted.
 
@@ -363,5 +364,5 @@ Branch on `code`, never on `detail` or HTTP status:
       status.
 - [x] The protection panel labels a linked group and leaves it ordinary.
 - [x] Tests, lint and build clean; 375 px browser pass as Pete.
-- [ ] `api:check` clean once the engine build is deployed (the local engine's
-      document already generates this schema byte for byte).
+- [ ] `api:check` passes once this schema change is committed; the local and
+      deployed engine documents already generate it byte for byte.

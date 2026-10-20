@@ -1034,6 +1034,12 @@ describe('protect-scoring-team refusal wordings', () => {
     })
   }
 
+  it('explains a route-level 404 as an engine that needs updating', () => {
+    expect(explainCommandFailure(new ApiError(404, 'http.404'))).toBe(
+      'SoarScore does not offer this command. The engine may need updating.',
+    )
+  })
+
   it('returns a nested ProtectionGroupId in the warnings envelope', async () => {
     const fake = kahuEngine({
       scoringTeamMemberships: inKahu('tama', 'rangi'),

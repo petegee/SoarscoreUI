@@ -168,7 +168,7 @@ no commit hash — law 1 forbids git commands there — so every fact cites
     (architecture §7).
 - **WI-2, the panel** (new `src/organise/ProtectionGroupsPanel.tsx`):
   - **Placement.** The setup page stacks FieldPanel →
-    ProtectionGroupsPanel → ScoringTeamsPanel → SetupForm → DrawPanel in
+    ScoringTeamsPanel → ProtectionGroupsPanel → SetupForm → DrawPanel in
     `CompetitionSetupLoaded` (`src/organise/CompetitionSetupPage.tsx:88-101`),
     with a `Divider` between each panel. Protection is draw input, frozen
     after the draw, so it sits with the field above; teams config is

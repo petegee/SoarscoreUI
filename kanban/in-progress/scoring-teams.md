@@ -119,7 +119,7 @@ and that UI is unreachable.
     to its own 20 s / 5 s poll (`src/results/queries.ts:63-73`) — that
     screen is not mounted from here.
 - **WI-2, the panel** (new `ScoringTeamsPanel.tsx`, placed on the setup page
-  as **FieldPanel → ProtectionGroupsPanel → ScoringTeamsPanel → SetupForm →
+  as **FieldPanel → ScoringTeamsPanel → ProtectionGroupsPanel → SetupForm →
   DrawPanel**, with a `Divider` between each in `CompetitionSetupLoaded`
   (`src/organise/CompetitionSetupPage.tsx:88-101`) — protection is draw
   input, frozen after the draw, so it sits with the field above; teams

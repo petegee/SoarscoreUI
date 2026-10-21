@@ -92,6 +92,14 @@ const competitionDrawRoute = createRoute({
   component: lazyRouteComponent(() => import('./organise/DrawPage'), 'DrawPage'),
 })
 
+// The engine's immutable log, for the organiser's audit
+// (kanban/in-progress/competition-event-history.md WI-3).
+const competitionHistoryRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'organise/history',
+  component: lazyRouteComponent(() => import('./organise/EventHistoryPage'), 'EventHistoryPage'),
+})
+
 const organiseRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'organise',
@@ -116,6 +124,7 @@ const routeTree = rootRoute.addChildren([
     resultsDetailedRoute,
     competitionOrganiseRoute,
     competitionDrawRoute,
+    competitionHistoryRoute,
   ]),
   organiseRoute,
   newCompetitionRoute,

@@ -3,7 +3,7 @@
 // mutation. It resolves only once everything it touched has been re-read
 // from the engine (law 7), so the screen never shows a guess.
 
-import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import type { Outcome, Schema } from '../api/client'
 import { useEngine } from '../api/engine'
 
@@ -20,6 +20,8 @@ export const keys = {
   tapes: ['tapes'] as const,
   drawMatrix: (competitionId: string) => ['draw-matrix', competitionId] as const,
   drawDiagnostics: (competitionId: string) => ['draw-diagnostics', competitionId] as const,
+  eventLog: (competitionId: string, includePayload: boolean) =>
+    ['competition-event-log', competitionId, includePayload] as const,
 }
 
 /** The competition's full record: competitors, phases, capture policy and the rest. */
@@ -38,6 +40,49 @@ export function useRoster(competitionId: string) {
     queryKey: keys.roster(competitionId),
     queryFn: () => engine.query('/competition-roster', { CompetitionRef: competitionId }),
   })
+}
+
+/**
+ * The competition's immutable event log: the competition stream, then every
+ * entry stream in contest order (kanban/in-progress/competition-event-history.md
+ * WI-1). Payloads are opt-in on the engine, so the key carries the choice and
+ * the previous shape stays on screen while the other arrives.
+ */
+export function useCompetitionEventLog(competitionId: string, includePayload: boolean) {
+  const engine = useEngine()
+  return useQuery({
+    queryKey: keys.eventLog(competitionId, includePayload),
+    queryFn: () =>
+      engine.query('/competition-event-log', { Id: competitionId, IncludePayload: includePayload }),
+    // Keep the same competition's other shape while the toggle's read lands;
+    // never show one competition's log under another's id.
+    placeholderData: (previous) =>
+      previous?.id.value?.toLowerCase() === competitionId.toLowerCase() ? previous : undefined,
+  })
+}
+
+/**
+ * Names for the given people, by id, for labelling who did what. Each reads
+ * `/person` through the shared person cache; one the engine won't give (gone,
+ * or refused) is simply absent from `names`, so the caller shows "unknown"
+ * rather than an id. `settled` is true once every lookup has answered.
+ */
+export function usePersonNames(personIds: readonly string[]) {
+  const engine = useEngine()
+  const lookups = useQueries({
+    queries: personIds.map((personId) => ({
+      queryKey: keys.person(personId),
+      queryFn: () => engine.query('/person', { Id: personId }),
+      staleTime: 5 * 60 * 1000,
+      retry: false,
+    })),
+  })
+  const names = new Map<string, string>()
+  personIds.forEach((personId, index) => {
+    const name = lookups[index]?.data?.name
+    if (name) names.set(personId, name)
+  })
+  return { names, settled: lookups.every((lookup) => !lookup.isPending) }
 }
 
 /** People found by a name or an exact email. Organisers only; never without a criterion. */

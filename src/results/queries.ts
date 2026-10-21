@@ -127,11 +127,15 @@ export function useRoundEntries(refs: TaskRoundRef[], poll?: number) {
   })
 }
 
-/** The competition's event log with payloads, once: the detailed view reads penalties off it. */
+/**
+ * The competition's event log with payloads, once: the detailed view reads
+ * penalties off it. The key carries the payload choice so it never shares a
+ * cache entry with the compact history read (organise/queries.ts).
+ */
 export function useEventLog(competitionId: string) {
   const engine = useEngine()
   return useQuery({
-    queryKey: ['competition-event-log', competitionId],
+    queryKey: ['competition-event-log', competitionId, true],
     queryFn: () => engine.query('/competition-event-log', { Id: competitionId, IncludePayload: true }),
     retry: retryUnlessRefused,
   })

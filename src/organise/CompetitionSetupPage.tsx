@@ -13,6 +13,7 @@ import type { Schema } from '../api/client'
 import { useEngine } from '../api/engine'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
+import { AnchorLink } from '../shell/links'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { CapturePolicyPanel, type Listed } from './CapturePolicyPanel'
 import { BackToBackPanel } from './BackToBackPanel'
@@ -88,6 +89,16 @@ function CompetitionSetupLoaded({
   )
   return (
     <Stack gap="xl">
+      <Group justify="space-between" align="center" wrap="wrap">
+        <Text fw={600}>Setup</Text>
+        <AnchorLink
+          to="/competitions/$competitionId/organise/history"
+          params={{ competitionId }}
+          size="sm"
+        >
+          Event history →
+        </AnchorLink>
+      </Group>
       <FieldPanel competitionId={competitionId} competition={competition} roster={roster} />
       <Divider />
       <ScoringTeamsPanel

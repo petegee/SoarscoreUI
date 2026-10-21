@@ -57,7 +57,13 @@ export interface FakeEntry {
   role: 'Original' | 'Entitled' | 'Filler'
   annulled?: boolean
   /** Penalties recorded against the entry, as the event log lists them. */
-  penalties?: { infractionType: string; scope: string; by?: string }[]
+  penalties?: {
+    infractionType: string
+    scope: string
+    by?: string
+    /** The log's actor: a person id, or null for an event with none; omitted means Pete. */
+    actorId?: string | null
+  }[]
   flights: {
     sequence: number
     measurements: Record<string, Value>
@@ -480,7 +486,9 @@ export class FakeEngine {
           json(c.teamStandings ?? { derived: null, declared: null }),
         )
       case 'GET /competition-event-log':
-        return this.withCompetition(query.Id, (c) => json(this.eventLog(c)))
+        return this.withCompetition(query.Id, (c) =>
+          json(this.eventLog(c, query.IncludePayload === 'true')),
+        )
       case 'GET /task-round-result':
         return this.withCompetition(query.CompetitionRef, (c) =>
           this.result(c, Number(query.RoundOrdinal), query.GroupRef, Number(query.TaskRoundOrdinal) || 1),
@@ -811,11 +819,21 @@ export class FakeEngine {
     return `${prefix}-${this.nextId++}`
   }
 
-  // The competition's event log as the detailed view reads it: the
-  // competition stream's aggregate penalties, then each penalised entry's
-  // stream with its opening (who, which task-round) and its penalties.
-  private eventLog(c: FakeCompetition) {
+  // The competition's event log: the competition stream's aggregate
+  // penalties, then each penalised entry's stream with its opening (who,
+  // which task-round) and its penalties. Mirrors the engine's opt-in payloads
+  // and append-time actors.
+  private eventLog(c: FakeCompetition, includePayload: boolean) {
     const streams: unknown[] = []
+    const payload = (value: unknown) => (includePayload ? value : null)
+    // Append time: one minute per version from a fixed start, so tests can name it.
+    const recordedAt = (version: number) => new Date(Date.UTC(2026, 9, 3, 1, version)).toISOString()
+    const actor = (personId: string) => ({
+      kind: 'Person',
+      personId: { value: personId },
+      provider: null,
+      subject: null,
+    })
     const aggregate = (c.penalties ?? []) as {
       infractionType: string
       scope: string
@@ -825,25 +843,34 @@ export class FakeEngine {
     }[]
     if (aggregate.length > 0) {
       streams.push({
-        streamId: { value: c.id },
+        streamId: c.id,
         kind: 'competition',
         label: null,
         events: aggregate.map((penalty, index) => ({
           version: index + 1,
           name: 'penaltyRecorded',
           summary: `Penalty recorded (${penalty.scope}): ${penalty.infractionType}`,
-          payload: { $kind: 'penaltyRecorded', penalty },
+          payload: payload({ $kind: 'penaltyRecorded', penalty }),
+          actor: actor('p-pete'),
+          recordedAt: recordedAt(index + 1),
         })),
       })
     }
     for (const entry of c.entries!) {
       if (!entry.penalties?.length) continue
+      const competitor = c.competitors!.find((k) => k.id === entry.competitorId)
+      const rosterEntry = this.roster(c).entries.find(
+        (e) => e.competitorRef.value === entry.competitorId,
+      )
+      const label = rosterEntry
+        ? `${rosterEntry.name} (#${rosterEntry.competitorNumber}) — task-round 0.${entry.round}.${entry.taskRound ?? 1}`
+        : null
       const events: unknown[] = [
         {
           version: 1,
           name: 'entryOpened',
           summary: `${entry.competitorId} entered task-round 0.${entry.round}.${entry.taskRound ?? 1}`,
-          payload: {
+          payload: payload({
             $kind: 'entryOpened',
             id: { value: entry.id },
             competitionRef: { value: c.id },
@@ -853,7 +880,9 @@ export class FakeEngine {
             groupRef: { value: entry.groupId },
             competitorRef: { value: entry.competitorId },
             role: entry.role,
-          },
+          }),
+          actor: competitor ? actor(competitor.personId) : null,
+          recordedAt: recordedAt(1),
         },
       ]
       entry.penalties.forEach((penalty, index) => {
@@ -861,13 +890,15 @@ export class FakeEngine {
           version: index + 2,
           name: 'penaltyRecorded',
           summary: `Penalty recorded (${penalty.scope}): ${penalty.infractionType}`,
-          payload: {
+          payload: payload({
             $kind: 'penaltyRecorded',
             penalty: { infractionType: penalty.infractionType, scope: penalty.scope, by: penalty.by ?? null },
-          },
+          }),
+          actor: penalty.actorId === null ? null : actor(penalty.actorId ?? 'p-pete'),
+          recordedAt: recordedAt(index + 2),
         })
       })
-      streams.push({ streamId: { value: entry.id }, kind: 'entry', label: null, events })
+      streams.push({ streamId: entry.id, kind: 'entry', label, events })
     }
     return { id: { value: c.id }, name: c.name, streams }
   }

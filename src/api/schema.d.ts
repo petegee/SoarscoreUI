@@ -7232,6 +7232,8 @@ export interface components {
             summary: null | string;
             payload: null | components["schemas"]["JsonElement"];
             actor: null | components["schemas"]["Actor"];
+            /** Format: date-time */
+            recordedAt: string;
         };
         EventLogStreamView: {
             /** Format: uuid */

@@ -5,7 +5,20 @@
 import { Alert, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { explainCommandFailure } from '../common/explainCommand'
-import { currentValue, defaultFor, formatMeasured, initialInput, isParameterFrozen, parameterDescription, perRoundParameters, setupParameters, toTypedInput, unboundBeforeFlyingParameters, unboundSetupParameters, withoutValidDrafts } from './parameters'
+import {
+  currentValue,
+  defaultFor,
+  formatMeasured,
+  initialInput,
+  isParameterFrozen,
+  parameterDescription,
+  perRoundParameters,
+  setupParameters,
+  toTypedInput,
+  unboundBeforeFlyingParameters,
+  unboundSetupParameters,
+  withoutValidDrafts,
+} from './parameters'
 import { parameterLabel, withParameterLabels, type ClassParameter } from '../common/parameterLabels'
 
 export function ParametersPanel({

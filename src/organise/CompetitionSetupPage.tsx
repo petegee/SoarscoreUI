@@ -22,7 +22,15 @@ import { isAccepted, livePhase } from './draw'
 import { FieldPanel } from './FieldPanel'
 import { ProtectionGroupsPanel } from './ProtectionGroupsPanel'
 import { ScoringTeamsPanel } from './ScoringTeamsPanel'
-import { initialInput, inputProblem, isParameterFrozen, setupParameters, toMeasuredInput, unboundSetupParameters, type MeasuredValue } from './parameters'
+import {
+  initialInput,
+  inputProblem,
+  isParameterFrozen,
+  setupParameters,
+  toMeasuredInput,
+  unboundSetupParameters,
+  type MeasuredValue,
+} from './parameters'
 import type { ClassParameter } from '../common/parameterLabels'
 import { ParametersPanel } from './ParametersPanel'
 import { queryKeys, useCompetitionRecord, useRoster } from '../common/queries'

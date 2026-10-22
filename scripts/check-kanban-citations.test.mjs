@@ -22,7 +22,13 @@ describe('findCitations', () => {
     ])
   })
 
-  it.each(['kanban/completed/draw-group-size.md', 'completed/draw-group-size.md', 'kanban/blocked/draw-group-size.md'])(
+  it.each([
+    'kanban/completed/draw-group-size.md',
+    'completed/draw-group-size.md',
+    'kanban/blocked/draw-group-size.md',
+    '../kanban/in-progress/draw-group-size.md',
+    './backlog/draw-group-size.md',
+  ])(
     'marks a citation written with its lane: %s',
     (token) => {
       expect(findCitations(`see \`${token}\``)).toEqual([{ name: 'draw-group-size.md', line: 1, token, laneStyle: true }])
@@ -76,6 +82,9 @@ describe('checkRepo', () => {
       write('kanban/completed/old-story.md', 'History cites `kanban/backlog/gone.md`, and is not scanned.')
       write('kanban/backlog/next.md', 'Follows `old-story.md` WI-2.')
       write('src/a.ts', '// (next.md WI-1; docs/architecture.md; CLAUDE.md)\n// (missing.md)')
+      write('.claude/worktrees/copy/kanban/completed/old-story.md', 'A worktree copy cites `kanban/backlog/gone.md`.')
+      write('.claude/worktrees/copy/src/a.ts', '// (also-missing.md)')
+      write('nginx.conf', '# (next.md WI-3)')
 
       const board = readBoard(root)
       expect([...board.stories].sort()).toEqual(['next.md', 'old-story.md'])

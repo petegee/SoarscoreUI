@@ -1,9 +1,8 @@
 // Which collected metrics a task-round's results show, and their values, for
 // the Results area's drill-down and finalised detailed view
 // (results-and-standings.md; engineering-rigour.md WI-3). They only pick and
-// order what the engine sent: every number is the engine's (law 3). They
-// live outside src/results/ because ordering them compares numbers, which
-// that folder's law-3 lint forbids outright.
+// order what the engine sent, by the task's declaration order and flight
+// sequence, never by score: every number is the engine's (law 3).
 
 import type { Schema } from '../api/client'
 import type { MeasuredValue, MetricDefinition } from './metricDisplay'

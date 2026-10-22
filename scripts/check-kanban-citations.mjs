@@ -10,7 +10,8 @@
 // `SoarScore2/...`) isn't a story citation and is left alone.
 //
 // kanban/completed/ is not scanned: completed stories are history, written in
-// the convention of their day.
+// the convention of their day. Only the story is checked, not that the cited
+// `WI-n` exists in it.
 //
 // Usage: node scripts/check-kanban-citations.mjs   (exit 1 on a bad citation)
 
@@ -27,6 +28,11 @@ export const SCANNED = [
   '.claude',
   '.github',
   'eslint.config.js',
+  'vite.config.ts',
+  'nginx.conf',
+  'fly.toml',
+  'Dockerfile',
+  'README.md',
   'kanban/tech-debt.md',
   'kanban/deferred-decisions.md',
   'kanban/backlog',
@@ -38,11 +44,17 @@ export const SCANNED = [
 // cite stories that don't exist on purpose).
 const SKIPPED = ['src/api/schema.d.ts', 'scripts/check-kanban-citations.test.mjs']
 
+// Never walked: dependencies, build output, and Claude Code's worktrees (whole
+// copies of the repo, kanban/completed/ included).
+const SKIPPED_DIRS = ['node_modules', 'dist', '.git', '.claude/worktrees']
+
 // Where the repo's other markdown documents live (besides the repo root).
 const DOCUMENT_DIRS = ['docs', '.claude', 'kanban']
 
 const TOKEN = /(?<![\w./~-])[\w./~-]*[\w-]\.md\b/g
-const LANE_PATH = new RegExp(`^(?:kanban/)?(?:${LANES.join('|')})/([\\w.-]+\\.md)$`)
+// A lane path anywhere in the token (`kanban/<lane>/<name>.md`, `../<lane>/<name>.md`),
+// unless it is SoarScore2's own board.
+const LANE_PATH = new RegExp(`(?:^|/)(?:${LANES.join('|')})/([\\w.-]+\\.md)$`)
 
 /**
  * The story citations in a text, each with its line. A citation is a bare
@@ -53,7 +65,7 @@ export function findCitations(text) {
   text.split('\n').forEach((line, index) => {
     for (const match of line.matchAll(TOKEN)) {
       const token = match[0]
-      const lane = LANE_PATH.exec(token)
+      const lane = token.includes('SoarScore2/') ? null : LANE_PATH.exec(token)
       if (lane) found.push({ name: lane[1], line: index + 1, token, laneStyle: true })
       else if (!token.includes('/')) found.push({ name: token, line: index + 1, token, laneStyle: false })
     }
@@ -86,7 +98,7 @@ function walk(root, relative, out) {
   if (!fs.existsSync(full)) return out
   if (fs.statSync(full).isDirectory()) {
     for (const entry of fs.readdirSync(full)) {
-      if (entry === 'node_modules') continue
+      if (SKIPPED_DIRS.includes(entry) || SKIPPED_DIRS.includes(path.posix.join(relative, entry))) continue
       walk(root, path.posix.join(relative, entry), out)
     }
   } else {

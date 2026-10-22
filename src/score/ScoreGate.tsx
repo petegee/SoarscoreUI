@@ -13,8 +13,14 @@ import { useCompetition } from '../competitions/useCompetitions'
 import { useCompetitionRecord } from '../common/queries'
 import { usePerson } from '../session/person'
 import type { Person } from '../session/useSession'
-import { canScore, canScoreRecord, competitorEntry, scoringRefusal, withdrawnRefusal } from '../shell/access'
-import type { CompetitionSummary } from '../shell/access'
+import {
+  canScore,
+  canScoreRecord,
+  competitorEntry,
+  scoringRefusal,
+  withdrawnRefusal,
+  type CompetitionSummary,
+} from '../shell/access'
 import { LoadFailed, Refused } from '../shell/notices'
 
 export function ScoreGate({ competitionId, children }: { competitionId: string; children: ReactNode }) {

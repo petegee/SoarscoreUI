@@ -213,3 +213,10 @@ a story. See `CLAUDE.md`, "House-keeping".
     (`src/test/fakeEngine.ts`) cast parameters, bindings and instruments
     with `as never` instead of typing them from `schema.d.ts`, so a schema
     change won't show in them. Same review.
+- [ ] The inline confirm step drops focus.
+  - Pressing an action that asks first unmounts it, and No or a success
+    unmounts Yes and No, so focus falls to `<body>` on every confirm step
+    (`src/shell/InlineConfirm.tsx`, both shapes); on a phone the scorer or
+    organiser loses their place. It always did; now it can be fixed once:
+    focus Yes on open and the action on close, with a test. Found by the
+    `ui-reviewer` pass on `engineering-rigour.md` WI-3 (2026-10-23).

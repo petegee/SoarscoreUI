@@ -66,13 +66,15 @@ function YesNo({
 
 /** A failure, or several, as alerts: each one the caller has already put in words. */
 function Failures({ errors, size }: { errors: ReactNode[]; size: 'xs' | 'sm' }) {
-  return errors
-    .filter((error) => error !== undefined && error !== null && error !== false && error !== '')
-    .map((error, index) => (
+  // Keyed by place in the caller's list, so one failure clearing never
+  // re-keys another onto its node.
+  return errors.map((error, index) =>
+    error === undefined || error === null || error === false || error === '' ? null : (
       <Text key={index} size={size} c="red" role="alert">
         {error}
       </Text>
-    ))
+    ),
+  )
 }
 
 /**

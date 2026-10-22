@@ -13,7 +13,13 @@ import { ButtonLink } from '../shell/links'
 import { livePhase } from './draw'
 import { explainCommandFailure } from '../common/explainCommand'
 import { InlineConfirmRow } from '../shell/InlineConfirm'
-import { useAssignScoringTeamMembership, useClearScoringTeamMembership, useConfigureTeamClassification, useDefineScoringTeam, useProtectScoringTeam } from './queries'
+import {
+  useAssignScoringTeamMembership,
+  useClearScoringTeamMembership,
+  useConfigureTeamClassification,
+  useDefineScoringTeam,
+  useProtectScoringTeam,
+} from './queries'
 
 type Competition = Schema<'Competition'>
 type Roster = Schema<'CompetitionRosterView'>

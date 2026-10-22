@@ -126,7 +126,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     `ApiError.code`, never on `detail`".
   - The fix is a structured subject on the refusal (the task-round or task
     code), which needs an `ss_` story. Found by the `ui-reviewer` pass on
-    `in-progress/draw-group-size.md` (2026-10-23).
+    `completed/draw-group-size.md` (2026-10-23).
 - [ ] The competitions page forgets its filters and page.
   - Filters and page are component state (`src/competitions/CompetitionsPage.tsx`),
     so opening a competition from page 2 of a filtered list and coming back

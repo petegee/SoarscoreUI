@@ -1,6 +1,6 @@
 # Story — Competition event history (Organise)
 
-**Status:** In progress — reviewed and browser-checked 2026-10-23, ready to complete on the owner's sign-off · **Raised:** 2026-10-20
+**Status:** Complete, built and reviewed; signed off by the owner 2026-10-23 · **Raised:** 2026-10-20
 
 ## What
 

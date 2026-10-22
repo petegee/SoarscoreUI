@@ -1,6 +1,6 @@
 # Story — Scoring teams (Organise)
 
-**Status:** In progress — reviewed and browser-checked 2026-10-23, ready to complete on the owner's sign-off · **Raised:** 2026-10-03 (split from
+**Status:** Complete, built and reviewed; signed off by the owner 2026-10-23 · **Raised:** 2026-10-03 (split from
 `competition-setup.md`, where it was optional for v1) · **2026-10-16:** the
 protection-groups half split out to `completed/protection-groups.md`
 (completed); this file keeps the scoring-teams half.

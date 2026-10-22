@@ -164,7 +164,7 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
   - Reduce `PilotLoaded`'s 11 props.
 - [ ] P2 Build the inline confirm step for commands once, as a shared
   component. It is rebuilt in six components today.
-- [ ] P2 Raise `ss_required-id-values` (ss_). There are now 46
+- [ ] P2 Raise `ss_required-id-values.md` (ss_). There are now 46
   `value ?? ''` fallbacks outside tests, which is the trigger in `tech-debt.md`
   ("The generated ID types have an optional `value`").
 - [ ] P2 Add a formatter: Prettier or Biome, plus `.editorconfig`.

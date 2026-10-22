@@ -47,6 +47,9 @@ a story. See `CLAUDE.md`, "House-keeping".
   - The engine always sends `value`. If the fallbacks spread, raise an `ss_`
     story asking the engine to mark id `value` as required
     (`app-shell-and-navigation.md`).
+  - **Raised 2026-10-23** as `ss_required-id-values.md`, at 46 fallbacks
+    outside tests (`engineering-rigour.md` WI-3). Once it lands, regenerate
+    the types and drop the fallbacks.
 - [x] The Score area hasn't been checked in a browser.
   - `score-capture.md` was verified by tests and by driving its capture code
     against the local engine, but its screens weren't opened at 375 px: the

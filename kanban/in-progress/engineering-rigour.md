@@ -1,6 +1,6 @@
 # Story — Engineering rigour (whole app)
 
-**Status:** In progress (WI-2) · **Raised:** 2026-10-22 (owner-requested review of the
+**Status:** In progress (WI-2 done) · **Raised:** 2026-10-22 (owner-requested review of the
 repo against usability, security, maintainability, agent guardrails, React,
 TypeScript and testing practice, at `0ca02d2`)
 
@@ -104,11 +104,9 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
     `'unsafe-eval'` and extension hashes stay out of the policy.
 - [x] P0 Add `permissions: contents: read` to
   `.github/workflows/build-and-test.yml`.
-- [ ] P1 Put the deploy job behind a GitHub Environment (`production`) that
-  holds the Fly token (`FLY_IO_DEPLOY_TOKEN`). Whether to add required
-  reviewers is part of WI-10's review gate. GitHub offers environments in
-  private repos only on paid plans, so check the plan before the workflow
-  names one. (owner)
+- [x] P1 GitHub Environment for the deploy: **deferred 2026-10-23** (owner).
+  There is one environment for now. See `deferred-decisions.md`, "One
+  environment, no deploy formality".
 - [x] P2 Dependabot (`.github/dependabot.yml`) covers npm (minor and patch
   grouped), GitHub Actions and Docker.
   - Every update waits 7 days after release.
@@ -129,14 +127,8 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
     retry after sign-out, of a value the engine stored rounded, now shows
     "already recorded" with a correction offered, instead of being adopted.
   - **Tests:** in `draft.test.ts`, `score.test.tsx` and `App.test.tsx`.
-- [ ] P2 Keep the Auth0 configuration as code, with the Terraform provider or
-  the deploy CLI:
-  - callback, logout and web origins;
-  - refresh-token rotation and lifetimes;
-  - MFA for organisers.
-
-  It needs a Management API client on the tenant. Decide whether production
-  keeps the `dev-…` tenant. (owner)
+- [x] P2 Auth0 configuration as code: **deferred 2026-10-23** (owner), for
+  the same reason (`deferred-decisions.md`).
 
 ### WI-3 — Maintainability
 

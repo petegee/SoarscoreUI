@@ -56,3 +56,17 @@ and delete it from here, carrying the reasoning across.
     2026-10-06) and then withdrawn the same day when the owner chose the
     seed-only stance. Reopen deliberately: it needs engine storage plus the
     snapshot-vs-reference decision, raised through a new hand-over.
+
+## Delivery
+
+- **One environment, no deploy formality.** **Decided 2026-10-23** (owner,
+  `kanban/in-progress/engineering-rigour.md` WI-2).
+  - Fly's `soarscore-ui` and the Auth0 `dev-…` tenant are the only
+    environment, and every push to `main` deploys to it.
+  - No GitHub Environment or required reviewers on the deploy job. (Private
+    repos get environments only on paid GitHub plans in any case.)
+  - No Auth0 configuration as code: the tenant is set up by hand.
+  - Reopen when a separate production environment is set up. That is when a
+    gated deploy and a reproducible tenant (Terraform provider or deploy CLI:
+    origins, refresh-token rotation and lifetimes, MFA for organisers) start
+    to pay. WI-10's review-gate decision may reopen the first part sooner.

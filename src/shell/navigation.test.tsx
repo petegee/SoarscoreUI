@@ -255,7 +255,7 @@ describe('filtering the competitions', () => {
     })
   }
 
-  it('offers location, date range and class, and clears them together', async () => {
+  it('offers location, date range and class, none set at first', async () => {
     renderApp({ respond: filtered([]) })
 
     expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
@@ -325,6 +325,25 @@ describe('filtering the competitions', () => {
     expect(screen.queryByText('Special 1')).not.toBeInTheDocument()
   })
 
+  it('clears every filter together', async () => {
+    renderApp({ respond: filtered([{ location: 'Wellington' }]) })
+
+    await screen.findByText('Waikato Champs')
+    await userEvent.type(screen.getByLabelText('Location'), 'well')
+    // jsdom's date inputs don't take typed text, so the date is set directly.
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2020-01-01' } })
+    await userEvent.click(screen.getByRole('combobox', { name: 'Class' }))
+    await userEvent.click(screen.getByRole('option', { name: 'F5J' }))
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
+
+    expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
+    expect(screen.getByLabelText('Location')).toHaveValue('')
+    expect(screen.getByLabelText('From')).toHaveValue('')
+    expect(screen.getByRole('combobox', { name: 'Class' })).toHaveValue('All classes')
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+  })
+
   it('says so, and offers clearing, when nothing matches', async () => {
     renderApp({ respond: filtered([]) })
 
@@ -367,5 +386,22 @@ describe('paging the competitions', () => {
     expect(rest).toHaveLength(2)
     expect(within(rest[0]).getByRole('heading').textContent).toBe('Season 10')
     expect(within(rest[1]).getByRole('heading').textContent).toBe('Season 11')
+  })
+
+  it('returns to page one when a filter changes', async () => {
+    renderApp({ respond: twelve() })
+
+    await screen.findAllByRole('article')
+    await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+    expect(await screen.findByRole('heading', { name: 'Season 10' })).toBeInTheDocument()
+
+    // Every competition still matches, so only the reset (not the clamp) can
+    // bring back page one.
+    await userEvent.type(screen.getByLabelText('Location'), 'taup')
+
+    const articles = await screen.findAllByRole('article')
+    expect(articles).toHaveLength(10)
+    expect(within(articles[0]).getByRole('heading').textContent).toBe('Season 0')
+    expect(screen.getByRole('button', { name: 'Page 1, current' })).toBeInTheDocument()
   })
 })

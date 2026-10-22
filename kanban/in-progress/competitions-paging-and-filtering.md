@@ -1,6 +1,6 @@
 # Story — Competitions page: paging and filtering
 
-**Status:** Completed · **Raised:** 2026-10-07
+**Status:** In progress — built, reviewed and browser-checked 2026-10-23, ready to complete on the owner's sign-off · **Raised:** 2026-10-07
 
 ## What
 
@@ -64,6 +64,34 @@ the day's field back in two taps; paging keeps a phone-length list readable.
 - `src/shell/navigation.test.tsx` covers the page: filtering by location,
   class, range and the switch, paging onto page 2, and the filtered-empty
   message.
-- The browser check at 375 px against the local engine is left for the
+- The browser check at 375 px against the local engine was left for the
   owner's review pass (the dev sign-in needs a persona token, which this
   agent doesn't handle).
+- **375 px browser check, 2026-10-23**, as Pete against the running local
+  engine and the dev UI: the filter bar is one column, the cards and the
+  four-page pagination fit, and there is no sideways scroll.
+
+## Review (2026-10-23)
+
+`ui-reviewer` over 12a1036 and 7d1b4c4. No law breaks. Findings and what was
+done:
+
+- **P2, fixed.** The status said Completed while the file sat in
+  `in-progress/`. The status now says in progress, ready to complete; the
+  owner moves it.
+- **P2, fixed.** "Changing a filter returns to page 1" and clearing several
+  filters at once had no tests. Added both to `src/shell/navigation.test.tsx`
+  (the page-one test keeps every competition matching, so only the reset can
+  pass it).
+- **P3, fixed.** A card's `key` used the optional id `value` with no
+  fallback.
+- **P3, recorded** in `tech-debt.md` ("The competitions page forgets its
+  filters and page"): filters and page lost on back, focus after a page
+  change, the organise switch shown to non-organisers, and the stale "on its
+  way" copy.
+- **P3, left to `engineering-rigour.md` WI-3.** The page cites
+  `in-progress/app-shell-and-navigation.md`, which is completed.
+- **P3, noted.** The date-range tests use `fireEvent.change` because jsdom's
+  date inputs don't take typed text; the new clear test says so.
+
+`npm run lint`, `npm run build` and `npm test` pass after the fixes.

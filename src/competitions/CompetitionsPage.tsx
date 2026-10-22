@@ -102,7 +102,7 @@ export function CompetitionsPage() {
             <>
               {shown.map((competition) => (
                 <CompetitionCard
-                  key={competition.id.value}
+                  key={competition.id.value ?? competition.name}
                   competition={competition}
                   classText={competitionClassLabel(competition, classes.data)}
                   areas={areasFor(person, competition)}

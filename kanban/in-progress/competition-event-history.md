@@ -1,6 +1,6 @@
 # Story — Competition event history (Organise)
 
-**Status:** In progress — built and verified, awaiting review · **Raised:** 2026-10-20
+**Status:** In progress — reviewed and browser-checked 2026-10-23, ready to complete on the owner's sign-off · **Raised:** 2026-10-20
 
 ## What
 
@@ -78,5 +78,36 @@ wanted.
   correctly. No console errors, no horizontal overflow.
 - The engine omits `actor` (rather than sending `null`) for events from before
   attribution; the helpers accept both.
-- Not done: a screenshot or a true 375 px pass (the desktop window wasn't
-  visible to the browser tool).
+- Not done (as built): a screenshot or a true 375 px pass (the desktop window
+  wasn't visible to the browser tool).
+- **375 px browser check, 2026-10-23**, as Pete against the running local
+  engine and the dev UI, on "EventHisttory1" (32 events): heading, Refresh,
+  Search, "Done by" (Everyone / Pete (32)), the payload switch and the
+  competition stream's cards all fit with no sideways scroll. With payloads
+  on, each payload block scrolls inside its card and the page stays 375 px
+  wide. Times showed in local time.
+
+## Review (2026-10-23)
+
+`ui-reviewer` over the story's code (ec76e18). No law breaks, nothing at P0
+or P1. Findings and what was done:
+
+- **P2, fixed.** No test covered a refused log read or a failing `/person`
+  lookup. Added: the log refused with `auth.forbidden` shows "Couldn't load
+  this" with Try again; a `/person` failure shows "Who did this couldn't be
+  read." and never an id.
+- **P2, left to `engineering-rigour.md` WI-6.** The fake's `eventLog()`
+  builds untyped streams and events; typing `fakeEngine.ts` against the
+  schema is that work item.
+- **P3, fixed.** The page header said the log "has cross-stream timeline";
+  it now says "no". The page and route cite the right work items (WI-3, WI-4).
+- **P3, fixed.** Two or more people whose names can't be read now show as
+  "Unknown person 1", "Unknown person 2" in "Done by", never as identical
+  labels. Tested.
+- **P3, fixed.** Only the first load waits for names. A later read that
+  brings a new actor (Refresh, the payload switch) keeps the page and its
+  filters in place.
+- **P3, noted.** The in-progress lane is wide; this story is ready to leave
+  it.
+
+`npm run lint`, `npm run build` and `npm test` pass after the fixes.

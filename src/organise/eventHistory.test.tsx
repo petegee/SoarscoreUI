@@ -86,6 +86,65 @@ describe('the competition event history', () => {
     expect(screen.queryByText(/p-pete|p-tama|p-gone/)).not.toBeInTheDocument()
   })
 
+  it('numbers people whose names cannot be read, so the picker never repeats a label', async () => {
+    const fake = engine({
+      entries: [
+        {
+          id: 'e-1',
+          round: 1,
+          groupId: 'g-1',
+          competitorId: 'k-tama',
+          role: 'Original',
+          penalties: [
+            { infractionType: 'Out of bounds', scope: 'Entry', actorId: 'p-gone' },
+            { infractionType: 'Early launch', scope: 'Entry', actorId: 'p-gone-too' },
+          ],
+          flights: [],
+        },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: historyPath })
+    await screen.findByText('Penalty recorded (Competition): Late landing')
+
+    const labels = within(screen.getByRole('combobox', { name: 'Done by' }))
+      .getAllByRole('option')
+      .map((o) => o.textContent)
+    expect(labels).toContain('Unknown person 1 (1)')
+    expect(labels).toContain('Unknown person 2 (1)')
+    expect(screen.queryByText(/p-gone/)).not.toBeInTheDocument()
+  })
+
+  it('offers a retry when the engine refuses the log', async () => {
+    const fake = engine()
+    const respond = async (request: Request) =>
+      new URL(request.url).pathname === '/competition-event-log'
+        ? new Response(JSON.stringify({ title: 'auth.forbidden', status: 403 }), {
+            status: 403,
+            headers: { 'Content-Type': 'application/problem+json' },
+          })
+        : fake.respond(request)
+    renderApp({ respond, path: historyPath })
+
+    expect(await screen.findByText("Couldn't load this")).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
+  it('shows a person whose lookup fails as unknown, never by id', async () => {
+    const fake = engine()
+    const respond = async (request: Request) =>
+      new URL(request.url).pathname === '/person'
+        ? new Response(JSON.stringify({ title: 'http.500', status: 500 }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/problem+json' },
+          })
+        : fake.respond(request)
+    renderApp({ respond, path: historyPath })
+
+    const competitionCard = await card('Penalty recorded, event 1')
+    expect(competitionCard.getByText('Who did this couldn’t be read.')).toBeInTheDocument()
+    expect(screen.queryByText(/p-pete|p-tama/)).not.toBeInTheDocument()
+  })
+
   it('filters to one person, and says who is who in the picker', async () => {
     await open()
     await userEvent.click(screen.getByText('Tama (#1) — task-round 0.1.1'))
@@ -96,7 +155,7 @@ describe('the competition event history', () => {
       'Everyone',
       'Pete (2)',
       'Tama (1)',
-      'Unknown person (1)',
+      'Unknown person 1 (1)',
       'No named person (1)',
     ])
 

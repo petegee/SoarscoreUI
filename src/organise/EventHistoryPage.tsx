@@ -1,11 +1,11 @@
 // The competition's event history: the engine's immutable log, read directly
 // and grouped as the engine groups it
-// (kanban/in-progress/competition-event-history.md WI-2). This is the audit
+// (kanban/in-progress/competition-event-history.md WI-3). This is the audit
 // surface GET /competition cannot be: setup, draw decisions, task-round
 // lifecycle, rulings and penalties live on the competition stream, and every
 // entry has a stream of its own. Display only — the engine's summaries and
 // payloads are shown as they arrive, never parsed or re-ordered. The log has
-// cross-stream timeline in its shape, so the streams stay as the engine groups
+// no cross-stream timeline in its shape, so the streams stay as the engine groups
 // them; each card shows the engine's recordedAt (append time) in local time.
 //
 // Every event is one card of the same shape: what happened, the engine's
@@ -70,7 +70,10 @@ function EventHistory({ competitionId }: { competitionId: string }) {
 
   if (log.isError)
     return <LoadFailed error={log.error} onRetry={() => void log.refetch()} />;
-  if (log.isPending || !settled)
+  // Only the first load waits for names. A later read that brings a new actor
+  // (Refresh, the payload switch) keeps the page and its filters in place,
+  // and the name fills in when it lands.
+  if (log.isPending || (!settled && names.size === 0))
     return <PageLoader label="Loading the event history…" />;
 
   const nameOf = (event: EventLogEvent) =>
@@ -211,13 +214,28 @@ function personOptions(
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
   }
+  // People whose names can't be read are numbered, so two of them never
+  // share a label; an id is never shown.
+  let unknown = 0;
   const people = [...counts.entries()]
     .filter(([key]) => key !== NO_PERSON)
-    .map(([key, count]) => ({
+    .map(([key, count]) => {
+      const name = names.get(key);
+      return { key, count, name };
+    })
+    .sort((a, b) =>
+      a.name === undefined
+        ? b.name === undefined
+          ? 0
+          : 1
+        : b.name === undefined
+          ? -1
+          : a.name.localeCompare(b.name),
+    )
+    .map(({ key, count, name }) => ({
       value: key,
-      label: `${names.get(key) ?? "Unknown person"} (${count})`,
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+      label: `${name ?? `Unknown person ${++unknown}`} (${count})`,
+    }));
   const unnamed = counts.get(NO_PERSON);
   return [
     { value: "", label: "Everyone" },

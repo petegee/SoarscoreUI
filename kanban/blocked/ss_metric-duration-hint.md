@@ -19,8 +19,8 @@ minutes and seconds, so the UI can read the hint instead of the name.
   class whose duration metric has another name (`glideTime`, `targetTime`)
   gets plain seconds, and that the UI knows a class's vocabulary.
 - **When it lands**, a small UI change regenerates `src/api/schema.d.ts`,
-  reads the hint in `src/score/capture.ts` (`formatMeasurement`,
-  `isFlightTime`, `formatConsumed`), drops the three
+  reads the hint in `src/common/metricDisplay.ts` (`formatMeasurement`,
+  `formatConsumed`) and `src/score/typed.ts` (`isFlightTime`), drops the three
   `eslint-disable-next-line laws/no-class-specific-logic` lines there, and
   ticks the tech-debt entry.
 
@@ -63,7 +63,8 @@ Observed read-only on 2026-10-23 in the SoarScore2 working tree (branch
 ### Why it matters to the UI
 
 - **Law 4** (SoarscoreUI CLAUDE.md): nothing in the UI may branch on a class,
-  metric, task or penalty name. `src/score/capture.ts` does, in three places,
+  metric, task or penalty name. The UI does, in three places
+  (`src/common/metricDisplay.ts` and `src/score/typed.ts`),
   each carrying a lint disable that points at the `flightTime` entry in
   `kanban/tech-debt.md`.
 - **Scorers on phones.** Typing `425` for a 7:05 flight is slow and

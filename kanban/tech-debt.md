@@ -95,9 +95,10 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Re-point the link at each fix when `organiser-day-board.md` builds it
     (`results-and-standings.md` D5).
 - [ ] The Score area knows the metric named `flightTime` (law 4).
-  - `src/score/capture.ts` treats a metric named `flightTime` as a duration,
-    typed as minutes and seconds and shown as M:SS (`formatMeasurement`,
-    `isFlightTime`, `formatConsumed`). That's a name a class declares, so it
+  - The UI treats a metric named `flightTime` as a duration, typed as
+    minutes and seconds and shown as M:SS (`formatMeasurement` and
+    `formatConsumed` in `src/common/metricDisplay.ts`, `isFlightTime` in
+    `src/score/typed.ts`). That's a name a class declares, so it
     bends law 4: a class whose duration metric has another name gets plain
     seconds.
   - The lint rule `laws/no-class-specific-logic` (`eslint.config.js`) flags

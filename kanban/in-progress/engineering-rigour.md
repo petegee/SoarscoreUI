@@ -222,7 +222,8 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
   the generated types nowhere.
 - [ ] P1 Pull `e2e-against-the-real-engine.md`, which has waited since
   2026-10-02. It has its own plan.
-- [ ] P1 Add unit and property tests (fast-check) for `src/score/capture.ts`:
+- [ ] P1 Add unit and property tests (fast-check) for `src/score/capture.ts`
+  and `src/score/typed.ts`:
   - the save journal and the adoption of a replayed save;
   - duration parsing, including the round trip `parse(format(x)) === x`.
 - [ ] P2 Add a coverage report (vitest v8) to CI, for information only and

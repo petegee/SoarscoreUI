@@ -10,7 +10,8 @@
 // the draft, so it goes with it.
 
 import { DRAFT_PREFIX, readDraft, removeDraft, writeDraft } from '../drafts/store'
-import type { FlightRow, Journal } from './capture'
+import type { FlightRow } from './typed'
+import type { Journal } from './capture'
 import type { TaskDefinition, TaskRoundRef } from '../common/taskRounds'
 
 export interface AmendDraft {

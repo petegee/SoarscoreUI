@@ -160,7 +160,7 @@ export default tseslint.config([
     // code does no arithmetic at all (results-and-standings.md
     // WI-11). Scores are shown through src/shell/formatScore.ts. The same holds
     // for the Score area's engine result (EntryResult.tsx). Capture's own
-    // parsing of what a scorer types (src/score/capture.ts) isn't score
+    // parsing of what a scorer types (src/score/typed.ts) isn't score
     // arithmetic and stays outside the rule.
     files: ['src/results/**/*.{ts,tsx}', 'src/score/EntryResult.tsx'],
     ignores: TESTS,

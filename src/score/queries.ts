@@ -7,7 +7,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Schema } from '../api/client'
 import { useEngine } from '../api/engine'
 import { queryKeys, reads } from '../common/queries'
-import { findOriginalEntry, saveFlights, type AlreadyRecorded, type Journal, type PlannedFlight, type SaveTarget } from './capture'
+import { findOriginalEntry, saveFlights, type AlreadyRecorded, type Journal, type SaveTarget } from './capture'
+import type { PlannedFlight } from './typed'
 import type { TaskRoundRef } from '../common/taskRounds'
 
 /** The competitor's `Original` entry in the task-round, if there is exactly one. */

@@ -7,7 +7,8 @@
 
 import { Alert, Button, Card, Checkbox, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useState } from 'react'
-import { captureKey, instrumentFor, isFlightTime, isSingleFlight, joinDuration, maxLaunches, parseSequence, planSave, readingOptions, rowKey, splitDuration, type AlreadyRecorded, type DeclaredInstrument, type FlightRow, type SaveTarget } from './capture'
+import { captureKey, type AlreadyRecorded, type SaveTarget } from './capture'
+import { instrumentFor, isFlightTime, isSingleFlight, joinDuration, maxLaunches, parseSequence, planSave, readingOptions, rowKey, splitDuration, type DeclaredInstrument, type FlightRow } from './typed'
 import { formatValue, metricLabelFor, metricName, type MetricDefinition } from '../common/metricDisplay'
 import type { TaskDefinition } from '../common/taskRounds'
 import type { Draft } from './draft'

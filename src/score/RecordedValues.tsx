@@ -5,7 +5,7 @@
 import { Button, Card, Group, Stack, Text, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { formatValue, metricLabelFor, type MeasuredValue } from '../common/metricDisplay'
-import { isSingleFlight, type DeclaredInstrument } from './capture'
+import { isSingleFlight, type DeclaredInstrument } from './typed'
 import type { TaskDefinition } from '../common/taskRounds'
 
 type EntryView = Schema<'EntryView'>

@@ -141,3 +141,59 @@ a story. See `CLAUDE.md`, "House-keeping".
       way", but `/organise/new-competition` exists.
   - Found by the `ui-reviewer` pass on
     `completed/competitions-paging-and-filtering.md` (2026-10-23).
+- [ ] The setup page's one Save sends several commands (law 5).
+  - Since `e15ae67` (2026-10-07), Save on the setup page
+    (`src/organise/CompetitionSetupPage.tsx`, `runSave`) sends one command
+    per changed setting: `/bind-parameter` for each value, then
+    `/declare-instruments` or `/correct-instrument-declaration`,
+    `/configure-capture-policy` and `/configure-back-to-back-policy`. Save &
+    Draw does the same, then opens the draw.
+  - Stories since have called this "one command per changed setting (law
+    5)", but law 5 and LADR-0001 say a batch of commands never hides behind
+    one button, and no LADR or `deferred-decisions.md` entry records an
+    exception.
+  - **Owner to decide:** amend law 5 and LADR-0001 to allow a page-level
+    Save of independent drafts (a `docs/` edit), or go back to a save per
+    setting. Found as a P0 by the `ui-reviewer` pass on
+    `in-progress/class-parameters-and-instruments.md` (2026-10-23), and left
+    for the owner because the design is the page's, not that story's.
+- [ ] Landing tapes lock at draw acceptance; the engine doesn't.
+  - `TapesPanel.tsx` and `CompetitionSetupPage.tsx` (`tapeDirty`) stop tape
+    changes once the latest phase's draw is accepted (added in `4a38228`).
+    SoarScore2's `DeclareInstruments` and `CorrectInstrumentDeclaration`
+    (`src/Soarscore.Domain/Competitions/Competition.cs`, read 2026-10-23)
+    have no draw gate: a correction with a reason is the engine's path for a
+    tape found wrong mid-event, and it re-scores from the raw record. So a
+    club can't fix a wrong tape after the draw, nor declare one if none was
+    picked. The test "locks the tapes once the draw is accepted" holds the
+    current behaviour.
+  - The same setup-page gates (tapes, capture policy, hiding Save & Draw)
+    read only the latest phase, where the engine's parameter freeze asks
+    whether any phase has an accepted draw.
+  - **Owner to decide:** keep the repick-with-reason after the draw (law 6
+    by analogy, law 7), or record the lock as a deliberate choice in
+    `deferred-decisions.md`. Found as a P1 by the `ui-reviewer` pass on
+    `in-progress/class-parameters-and-instruments.md` (2026-10-23).
+- [ ] Tape readings on the scorer's form have no tests and no browser check.
+  - `4a38228` (2026-10-08) made capture and amend read a declared tape: the
+    metric offers the tape's readings (`MetricInput` in
+    `src/score/CaptureForm.tsx`), and `/capture-measurement` and
+    `/amend-measurement` carry `instrument` (`saveFlights` in
+    `src/score/capture.ts`, `AmendForm.tsx`). `readingNotOnScale` has plain
+    words (`explainCapture.ts`) and the fake refuses off-tape readings.
+  - No test declares instruments on the Score side, and no 375 px check has
+    covered it. `class-parameters-and-instruments.md` had deferred this
+    field; it was built outside that story.
+  - Add tests (readings offered, `instrument` in the bodies, the refusal in
+    plain words) and a phone check with a tape declared.
+- [ ] Setup Save leaves focus on the button after a refusal.
+  - When a Save is refused, the alerts appear by their fields but focus
+    stays on Save (`CompetitionSetupPage.tsx`); on a phone the refusal can
+    be off screen. Move focus to the first alert. Found by the `ui-reviewer`
+    pass on `in-progress/class-parameters-and-instruments.md` (2026-10-23).
+- [ ] Class-parameter test fixtures cast with `as never`.
+  - `src/organise/classParameters.test.tsx` and the fake's
+    `bindParameter`, `declareInstruments` and `correctInstruments`
+    (`src/test/fakeEngine.ts`) cast parameters, bindings and instruments
+    with `as never` instead of typing them from `schema.d.ts`, so a schema
+    change won't show in them. Same review.

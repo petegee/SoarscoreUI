@@ -7,13 +7,14 @@
 // (`finalise.notEnoughRounds`, `finalise.notEnoughTasks`), the same dialog
 // offers to complete every still-open round first, then declares.
 
-import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core'
+import { Button, Stack, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
 import { isApiError } from '../api/errors'
 import { explainCommandFailure } from '../common/explainCommand'
 import { withParameterLabels } from '../common/parameterLabels'
 import { useCompetitionRecord } from '../common/queries'
 import { drawAccepted, drawnTaskRounds, isClosed } from '../common/taskRounds'
+import { InlineConfirm } from '../shell/InlineConfirm'
 import { useCompleteTaskRound, useFinaliseCompetition } from './queries'
 
 export function FinaliseCompetition({
@@ -103,66 +104,54 @@ export function FinaliseCompetition({
     }
   }
 
+  const explain = (error: unknown) =>
+    withParameterLabels(explainCommandFailure(error), competition?.adoptedRules.definition.parameters)
+  const canCompleteAll = shortOfRounds && openRounds.length > 0
+
   return (
-    <Alert color="blue" title="Finalise this competition?" role="group">
-      <Stack gap="sm">
-        <Text size="sm">
-          This declares the current standings as the final results, kept on the record with your name. The
-          standings then show what was declared beside anything that changes after.
-        </Text>
-        {personName ? (
-          <Text size="sm" c="dimmed">
-            {`Recorded as ${personName}.`}
-          </Text>
-        ) : (
-          <TextInput
-            label="Your name"
-            description="Kept with the competition's record"
-            value={byName}
-            onChange={(event) => setByName(event.currentTarget.value)}
-            w={240}
-          />
-        )}
-        {missingName && (
-          <Text size="sm" c="red" role="alert">
-            Give your name so the record shows who did this.
-          </Text>
-        )}
-        {finalise.isError && (
-          <Text size="sm" c="red" role="alert">
-            {withParameterLabels(
-              explainCommandFailure(finalise.error),
-              competition?.adoptedRules.definition.parameters,
-            )}
-          </Text>
-        )}
-        {completeError != null && (
-          <Text size="sm" c="red" role="alert">
-            {withParameterLabels(
-              explainCommandFailure(completeError),
-              competition?.adoptedRules.definition.parameters,
-            )}
-          </Text>
-        )}
-        <Group gap="xs">
-          <Button loading={finalise.isPending && !completing} onClick={confirm}>
-            Yes, finalise
+    <InlineConfirm
+      title="Finalise this competition?"
+      errors={[
+        missingName && 'Give your name so the record shows who did this.',
+        finalise.isError && explain(finalise.error),
+        completeError != null && explain(completeError),
+      ]}
+      confirm={{ label: 'Yes, finalise' }}
+      pending={finalise.isPending && !completing}
+      onConfirm={confirm}
+      onCancel={() => setConfirming(false)}
+      extraAction={
+        canCompleteAll && (
+          <Button loading={completing} variant="light" onClick={() => void completeAll()}>
+            {`Complete all rounds`}
           </Button>
-          {shortOfRounds && openRounds.length > 0 && (
-            <Button loading={completing} variant="light" onClick={() => void completeAll()}>
-              {`Complete all rounds`}
-            </Button>
-          )}
-          <Button variant="default" onClick={() => setConfirming(false)}>
-            No
-          </Button>
-        </Group>
-        {shortOfRounds && openRounds.length > 0 && (
+        )
+      }
+      footer={
+        canCompleteAll && (
           <Text size="sm" c="dimmed">
             {`Completing marks each still-open round as flown, then declares. No new pilots can be entered for those rounds afterwards.`}
           </Text>
-        )}
-      </Stack>
-    </Alert>
+        )
+      }
+    >
+      <Text size="sm">
+        This declares the current standings as the final results, kept on the record with your name. The
+        standings then show what was declared beside anything that changes after.
+      </Text>
+      {personName ? (
+        <Text size="sm" c="dimmed">
+          {`Recorded as ${personName}.`}
+        </Text>
+      ) : (
+        <TextInput
+          label="Your name"
+          description="Kept with the competition's record"
+          value={byName}
+          onChange={(event) => setByName(event.currentTarget.value)}
+          w={240}
+        />
+      )}
+    </InlineConfirm>
   )
 }

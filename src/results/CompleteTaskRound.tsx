@@ -3,10 +3,11 @@
 // be entered until an organiser reopens it. The competition re-read
 // settles the badge (law 7).
 
-import { Alert, Button, Group, Stack, Text } from '@mantine/core'
+import { Button, Text } from '@mantine/core'
 import { useState } from 'react'
 import { explainCommandFailure } from '../common/explainCommand'
 import type { TaskRoundRef } from '../common/taskRounds'
+import { InlineConfirm } from '../shell/InlineConfirm'
 import { useCompleteTaskRound } from './queries'
 
 export function CompleteTaskRound({ target, label }: { target: TaskRoundRef; label: string }) {
@@ -22,28 +23,17 @@ export function CompleteTaskRound({ target, label }: { target: TaskRoundRef; lab
   }
 
   return (
-    <Alert color="blue" title={`Complete ${label}?`} role="group">
-      <Stack gap="sm">
-        <Text size="sm">
-          No new pilots can be entered for it afterwards. Scores already entered stay as they are.
-        </Text>
-        {complete.isError && (
-          <Text size="sm" c="red" role="alert">
-            {explainCommandFailure(complete.error)}
-          </Text>
-        )}
-        <Group gap="xs">
-          <Button
-            loading={complete.isPending}
-            onClick={() => complete.mutate(target, { onSuccess: () => setConfirming(false) })}
-          >
-            Yes, complete
-          </Button>
-          <Button variant="default" onClick={() => setConfirming(false)}>
-            No
-          </Button>
-        </Group>
-      </Stack>
-    </Alert>
+    <InlineConfirm
+      title={`Complete ${label}?`}
+      errors={[complete.isError && explainCommandFailure(complete.error)]}
+      confirm={{ label: 'Yes, complete' }}
+      pending={complete.isPending}
+      onConfirm={() => complete.mutate(target, { onSuccess: () => setConfirming(false) })}
+      onCancel={() => setConfirming(false)}
+    >
+      <Text size="sm">
+        No new pilots can be entered for it afterwards. Scores already entered stay as they are.
+      </Text>
+    </InlineConfirm>
   )
 }

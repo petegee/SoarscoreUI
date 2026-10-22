@@ -1,11 +1,12 @@
 // Accepting or rejecting the draw (draw-review.md WI-5).
 // Each is one command, sent only after the organiser confirms.
 
-import { Alert, Button, Group, Stack, Text, Textarea } from '@mantine/core'
+import { Button, Group, Stack, Text, Textarea } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { isAccepted, isOperationalNote } from './draw'
 import { explainCommandFailure } from '../common/explainCommand'
+import { InlineConfirm } from '../shell/InlineConfirm'
 import { useAcceptDraw, useRejectDraw } from './queries'
 
 type Step = 'idle' | 'accepting' | 'rejecting'
@@ -22,44 +23,33 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
     // notes are information (draw-group-size review, 2026-10-23).
     const warnings = (phase.warnings ?? []).filter((warning) => !isOperationalNote(warning.code))
     return (
-      <Alert color="blue" title="Accept this draw?" role="group">
-        <Stack gap="sm">
-          <Text size="sm">
-            Scores can be entered once it's accepted. Entries close: no one else can be entered,
-            though competitors can still withdraw.
-          </Text>
-          {warnings.length > 0 && (
-            <Stack gap={4}>
-              <Text size="sm">
-                This draw carries {warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'} —
-                accepting keeps {warnings.length === 1 ? 'it' : 'them'} on the record:
-              </Text>
-              {/* A fixed list for this phase; the position disambiguates repeats. */}
-              {warnings.map((warning, index) => (
-                <Text key={`${warning.code}|${index}`} size="sm">
-                  {warning.message}
-                </Text>
-              ))}
-            </Stack>
-          )}
-          {accept.isError && (
-            <Text size="sm" c="red" role="alert">
-              {explainCommandFailure(accept.error)}
+      <InlineConfirm
+        title="Accept this draw?"
+        errors={[accept.isError && explainCommandFailure(accept.error)]}
+        confirm={{ label: 'Yes, accept' }}
+        pending={accept.isPending}
+        onConfirm={() => accept.mutate(undefined, { onSuccess: () => setStep('idle') })}
+        onCancel={() => setStep('idle')}
+      >
+        <Text size="sm">
+          Scores can be entered once it's accepted. Entries close: no one else can be entered,
+          though competitors can still withdraw.
+        </Text>
+        {warnings.length > 0 && (
+          <Stack gap={4}>
+            <Text size="sm">
+              This draw carries {warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'} —
+              accepting keeps {warnings.length === 1 ? 'it' : 'them'} on the record:
             </Text>
-          )}
-          <Group gap="xs">
-            <Button
-              loading={accept.isPending}
-              onClick={() => accept.mutate(undefined, { onSuccess: () => setStep('idle') })}
-            >
-              Yes, accept
-            </Button>
-            <Button variant="default" onClick={() => setStep('idle')}>
-              No
-            </Button>
-          </Group>
-        </Stack>
-      </Alert>
+            {/* A fixed list for this phase; the position disambiguates repeats. */}
+            {warnings.map((warning, index) => (
+              <Text key={`${warning.code}|${index}`} size="sm">
+                {warning.message}
+              </Text>
+            ))}
+          </Stack>
+        )}
+      </InlineConfirm>
     )
   }
 
@@ -77,35 +67,30 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
           })
         }}
       >
-        <Alert color="red" title="Reject this draw?" role="group">
-          <Stack gap="sm">
-            <Text size="sm">
-              The draw is discarded{accepted && ' and entries reopen'}. You can then draw again.
-            </Text>
-            <Textarea
-              label="Why"
-              description="Kept with the competition's record"
-              required
-              autosize
-              minRows={2}
-              value={reason}
-              onChange={(event) => setReason(event.currentTarget.value)}
-            />
-            {reject.isError && (
-              <Text size="sm" c="red" role="alert">
-                {explainCommandFailure(reject.error)}
-              </Text>
-            )}
-            <Group gap="xs">
-              <Button type="submit" color="red" disabled={!reason.trim()} loading={reject.isPending}>
-                Reject the draw
-              </Button>
-              <Button variant="default" onClick={() => setStep('idle')}>
-                Keep it
-              </Button>
-            </Group>
-          </Stack>
-        </Alert>
+        <InlineConfirm
+          title="Reject this draw?"
+          color="red"
+          errors={[reject.isError && explainCommandFailure(reject.error)]}
+          confirm={{ label: 'Reject the draw', color: 'red' }}
+          cancelLabel="Keep it"
+          submit
+          disabled={!reason.trim()}
+          pending={reject.isPending}
+          onCancel={() => setStep('idle')}
+        >
+          <Text size="sm">
+            The draw is discarded{accepted && ' and entries reopen'}. You can then draw again.
+          </Text>
+          <Textarea
+            label="Why"
+            description="Kept with the competition's record"
+            required
+            autosize
+            minRows={2}
+            value={reason}
+            onChange={(event) => setReason(event.currentTarget.value)}
+          />
+        </InlineConfirm>
       </form>
     )
   }

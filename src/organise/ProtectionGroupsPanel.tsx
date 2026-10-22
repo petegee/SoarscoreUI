@@ -8,6 +8,7 @@ import type { Schema } from '../api/client'
 import { ButtonLink } from '../shell/links'
 import { livePhase } from './draw'
 import { explainCommandFailure } from '../common/explainCommand'
+import { InlineConfirmRow } from '../shell/InlineConfirm'
 import { useAddProtectionGroupMember, useDefineProtectionGroup, useRemoveProtectionGroupMember } from './queries'
 
 type Competition = Schema<'Competition'>
@@ -158,7 +159,6 @@ function MemberRow({
   group: Schema<'ProtectionGroup'>
   frozen: boolean
 }) {
-  const [confirming, setConfirming] = useState(false)
   const remove = useRemoveProtectionGroupMember(competitionId)
 
   const competitor = (competition.competitors ?? []).find((c) => c.id.value === competitorId)
@@ -170,60 +170,26 @@ function MemberRow({
   const withdrawn = competitor?.withdrawnAt != null
 
   return (
-    <Stack gap={2} role="listitem" aria-label={label}>
-      <Group justify="space-between" wrap="nowrap" gap="xs">
-        <Group gap="xs" wrap="nowrap">
-          <Text size="sm">{label}</Text>
-          {withdrawn && (
-            <Badge color="gray" variant="light">
-              Withdrawn
-            </Badge>
-          )}
-        </Group>
-        {!frozen &&
-          (confirming ? (
-            <Group gap={4} wrap="nowrap">
-              <Button
-                size="compact-sm"
-                color="red"
-                loading={remove.isPending}
-                aria-label={`Yes, remove ${personName} from ${group.name}`}
-                onClick={() =>
-                  remove.mutate(
-                    { competitorRef: { value: competitorId }, groupRef: group.id },
-                    { onSuccess: () => setConfirming(false) },
-                  )
-                }
-              >
-                Yes, remove
-              </Button>
-              <Button size="compact-sm" variant="default" onClick={() => setConfirming(false)}>
-                No
-              </Button>
-            </Group>
-          ) : (
-            <Button
-              size="compact-sm"
-              variant="light"
-              color="red"
-              aria-label={`Remove ${personName} from ${group.name}`}
-              onClick={() => setConfirming(true)}
-            >
-              Remove
-            </Button>
-          ))}
+    <InlineConfirmRow
+      label={label}
+      trigger={frozen ? undefined : { label: 'Remove', ariaLabel: `Remove ${personName} from ${group.name}` }}
+      question={`Remove ${personName} from ${group.name}?`}
+      confirm={{ label: 'Yes, remove', ariaLabel: `Yes, remove ${personName} from ${group.name}` }}
+      pending={remove.isPending}
+      error={remove.isError && explainCommandFailure(remove.error)}
+      onConfirm={(close) =>
+        remove.mutate({ competitorRef: { value: competitorId }, groupRef: group.id }, { onSuccess: close })
+      }
+    >
+      <Group gap="xs" wrap="nowrap">
+        <Text size="sm">{label}</Text>
+        {withdrawn && (
+          <Badge color="gray" variant="light">
+            Withdrawn
+          </Badge>
+        )}
       </Group>
-      {confirming && !remove.isError && (
-        <Text size="xs" c="dimmed">
-          Remove {personName} from {group.name}?
-        </Text>
-      )}
-      {remove.isError && (
-        <Text size="xs" c="red" role="alert">
-          {explainCommandFailure(remove.error)}
-        </Text>
-      )}
-    </Stack>
+    </InlineConfirmRow>
   )
 }
 

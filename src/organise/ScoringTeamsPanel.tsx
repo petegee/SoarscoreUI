@@ -12,6 +12,7 @@ import { isApiError } from '../api/errors'
 import { ButtonLink } from '../shell/links'
 import { livePhase } from './draw'
 import { explainCommandFailure } from '../common/explainCommand'
+import { InlineConfirmRow } from '../shell/InlineConfirm'
 import { useAssignScoringTeamMembership, useClearScoringTeamMembership, useConfigureTeamClassification, useDefineScoringTeam, useProtectScoringTeam } from './queries'
 
 type Competition = Schema<'Competition'>
@@ -272,7 +273,6 @@ function MemberRow({
   withdrawn: boolean
   keptApart: boolean
 }) {
-  const [confirming, setConfirming] = useState(false)
   const assign = useAssignScoringTeamMembership(competitionId)
   const clear = useClearScoringTeamMembership(competitionId)
   const flipLabel = contributes
@@ -280,90 +280,50 @@ function MemberRow({
     : `Count ${personName} toward ${team.name}`
 
   return (
-    <Stack gap={2} role="listitem" aria-label={label}>
-      <Group justify="space-between" wrap="wrap" gap="xs">
-        <Group gap="xs" wrap="wrap">
-          <Text size="sm">{label}</Text>
-          <Badge color={contributes ? 'green' : 'gray'} variant="light">
-            {contributes ? 'Counting' : 'Not counting'}
+    <InlineConfirmRow
+      label={label}
+      wrap="wrap"
+      idle={
+        // The engine refuses any assign for a withdrawn competitor, the
+        // same-team flip included (CompetitorNotWithdrawn runs first), so a
+        // withdrawn row offers only Clear: a structural refusal.
+        !withdrawn && (
+          <Button
+            size="compact-sm"
+            variant="light"
+            loading={assign.isPending}
+            aria-label={flipLabel}
+            onClick={() => assign.mutate({ competitorRef: { value: competitorId }, teamRef: team.id, contributes: !contributes })}
+          >
+            {contributes ? 'Stop counting' : 'Count'}
+          </Button>
+        )
+      }
+      trigger={{ label: 'Clear', ariaLabel: `Clear ${personName} from ${team.name}` }}
+      question={`Clear ${personName} from ${team.name}?`}
+      confirm={{ label: 'Yes, clear', ariaLabel: `Yes, clear ${personName} from ${team.name}` }}
+      pending={clear.isPending}
+      error={clear.isError && explainCommandFailure(clear.error)}
+      otherErrors={[assign.isError && explainCommandFailure(assign.error)]}
+      onConfirm={(close) => clear.mutate({ value: competitorId }, { onSuccess: close })}
+    >
+      <Group gap="xs" wrap="wrap">
+        <Text size="sm">{label}</Text>
+        <Badge color={contributes ? 'green' : 'gray'} variant="light">
+          {contributes ? 'Counting' : 'Not counting'}
+        </Badge>
+        {withdrawn && (
+          <Badge color="gray" variant="light">
+            Withdrawn
           </Badge>
-          {withdrawn && (
-            <Badge color="gray" variant="light">
-              Withdrawn
-            </Badge>
-          )}
-          {!withdrawn && (
-            <Badge color={keptApart ? 'green' : 'gray'} variant="light">
-              {keptApart ? 'Kept apart' : 'Not kept apart'}
-            </Badge>
-          )}
-        </Group>
-        {confirming ? (
-          <Group gap={4} wrap="wrap">
-            <Button
-              size="compact-sm"
-              color="red"
-              loading={clear.isPending}
-              aria-label={`Yes, clear ${personName} from ${team.name}`}
-              onClick={() =>
-                clear.mutate(
-                  { value: competitorId },
-                  { onSuccess: () => setConfirming(false) },
-                )
-              }
-            >
-              Yes, clear
-            </Button>
-            <Button size="compact-sm" variant="default" onClick={() => setConfirming(false)}>
-              No
-            </Button>
-          </Group>
-        ) : (
-          <Group gap={4} wrap="wrap">
-            {/* The engine refuses any assign for a withdrawn competitor, the
-                same-team flip included (CompetitorNotWithdrawn runs first), so
-                a withdrawn row offers only Clear: a structural refusal. */}
-            {!withdrawn && (
-              <Button
-                size="compact-sm"
-                variant="light"
-                loading={assign.isPending}
-                aria-label={flipLabel}
-                onClick={() =>
-                  assign.mutate({ competitorRef: { value: competitorId }, teamRef: team.id, contributes: !contributes })
-                }
-              >
-                {contributes ? 'Stop counting' : 'Count'}
-              </Button>
-            )}
-            <Button
-              size="compact-sm"
-              variant="light"
-              color="red"
-              aria-label={`Clear ${personName} from ${team.name}`}
-              onClick={() => setConfirming(true)}
-            >
-              Clear
-            </Button>
-          </Group>
+        )}
+        {!withdrawn && (
+          <Badge color={keptApart ? 'green' : 'gray'} variant="light">
+            {keptApart ? 'Kept apart' : 'Not kept apart'}
+          </Badge>
         )}
       </Group>
-      {confirming && !clear.isError && (
-        <Text size="xs" c="dimmed">
-          Clear {personName} from {team.name}?
-        </Text>
-      )}
-      {assign.isError && (
-        <Text size="xs" c="red" role="alert">
-          {explainCommandFailure(assign.error)}
-        </Text>
-      )}
-      {clear.isError && (
-        <Text size="xs" c="red" role="alert">
-          {explainCommandFailure(clear.error)}
-        </Text>
-      )}
-    </Stack>
+    </InlineConfirmRow>
   )
 }
 

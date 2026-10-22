@@ -1,10 +1,10 @@
 // The competition's field: who is entered, entering more, and withdrawing
 // (competition-setup.md WI-3).
 
-import { Alert, Badge, Button, Group, Stack, Text, Title } from '@mantine/core'
-import { useState } from 'react'
+import { Alert, Badge, Button, Stack, Text, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { explainCommandFailure } from '../common/explainCommand'
+import { InlineConfirmRow } from '../shell/InlineConfirm'
 import { isFieldFrozen } from './field'
 import { PeopleSearch, type PersonSummary } from './PeopleSearch'
 import { useRegisterCompetitor, useWithdrawCompetitor } from './queries'
@@ -80,56 +80,27 @@ function CompetitorRow({
   competitor: Competitor
   name: string
 }) {
-  const [confirming, setConfirming] = useState(false)
   const withdraw = useWithdrawCompetitor(competitionId)
 
   return (
-    <Stack gap={2} role="listitem" aria-label={name}>
-      <Group justify="space-between" wrap="nowrap" gap="xs">
-        <Text size="sm">
-          {name}
-        </Text>
-        {competitor.withdrawnAt ? (
+    <InlineConfirmRow
+      label={name}
+      idle={
+        competitor.withdrawnAt ? (
           <Badge color="gray" variant="light">
             Withdrawn
           </Badge>
-        ) : confirming ? (
-          <Group gap={4} wrap="nowrap">
-            <Button
-              size="compact-sm"
-              color="red"
-              loading={withdraw.isPending}
-              onClick={() => withdraw.mutate(competitor.id, { onSuccess: () => setConfirming(false) })}
-            >
-              Yes, withdraw
-            </Button>
-            <Button size="compact-sm" variant="default" onClick={() => setConfirming(false)}>
-              No
-            </Button>
-          </Group>
-        ) : (
-          <Button
-            size="compact-sm"
-            variant="light"
-            color="red"
-            aria-label={`Withdraw ${name}`}
-            onClick={() => setConfirming(true)}
-          >
-            Withdraw
-          </Button>
-        )}
-      </Group>
-      {confirming && !withdraw.isError && (
-        <Text size="xs" c="dimmed">
-          Withdraw {name} from this competition?
-        </Text>
-      )}
-      {withdraw.isError && (
-        <Text size="xs" c="red" role="alert">
-          {explainCommandFailure(withdraw.error)}
-        </Text>
-      )}
-    </Stack>
+        ) : undefined
+      }
+      trigger={competitor.withdrawnAt ? undefined : { label: 'Withdraw', ariaLabel: `Withdraw ${name}` }}
+      question={`Withdraw ${name} from this competition?`}
+      confirm={{ label: 'Yes, withdraw' }}
+      pending={withdraw.isPending}
+      error={withdraw.isError && explainCommandFailure(withdraw.error)}
+      onConfirm={(close) => withdraw.mutate(competitor.id, { onSuccess: close })}
+    >
+      <Text size="sm">{name}</Text>
+    </InlineConfirmRow>
   )
 }
 

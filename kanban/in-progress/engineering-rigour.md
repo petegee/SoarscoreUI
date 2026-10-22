@@ -143,7 +143,9 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
   - Add a CI check, a script in `scripts/`, that every cited story exists.
   - **Done 2026-10-23** (`77d1d07`): cite by filename (owner), rule and
     citations rewritten; `scripts/check-kanban-citations.mjs` runs in `npm test`.
-- [ ] P1 Fix the documentation drift (`docs/`, so owner OK first):
+- [x] P1 Fix the documentation drift (`docs/`, so owner OK first). **Done
+  2026-10-23** (`1419897`): §10 and LADR-0001 now describe the fake engine,
+  §8 lists the law lint rules, and the docs cite stories by filename.
   - `docs/architecture.md` §10 and LADR-0001 say the tests use MSW. They
     inject `fetch` into the real client and use `FakeEngine`.
   - Architecture §8 says the law-3 lint covers only `src/results/`. It now

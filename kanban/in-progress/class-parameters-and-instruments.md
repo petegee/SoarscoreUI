@@ -26,9 +26,9 @@ seed read landed the same day (`completed/ss_seed-tapes-read.md`, SoarScore2
   bug, fixed with a test.
 - **Left before completing:** the owner's sign-off. The review, the
   deferrals and a second browser check were done later the same day (see
-  "Review (2026-10-23)" and Verification). Two review findings wait on the
-  owner's ruling, recorded in `tech-debt.md`; neither is this story's code to
-  change alone.
+  "Review (2026-10-23)" and Verification). The owner ruled on the tape lock
+  the same day, and settled the law 5 finding by amending law 5 (settings
+  exception, CLAUDE.md and LADR-0001).
 
 ## Blocking note (2026-10-06, superseded)
 
@@ -207,8 +207,12 @@ correctly.
     are the engine corpus's to add.
 - **Review re-check, 2026-10-23**, after the review fixes:
   - `npm run lint` clean; `npm run build` passes, bundle check clean;
-    `npm test` passes 545 (32 in `src/organise/classParameters.test.tsx`,
-    10 of them new from the review, each failing on the code before it).
+    `npm test` passes 546 (33 in `src/organise/classParameters.test.tsx`,
+    12 of them new from the review, each failing on the code before it;
+    the tape-lock test gave way to two after the owner's decision).
+  - Not re-checked in the browser after the tape unlock (skipped as not
+    quick: it needs the engine restarted and a draw-accepted competition
+    with a landing table); the two new tests cover it.
   - Browser, as Pete against a local engine started for the check (build of
     2026-10-21, `mock` mode) and the running dev UI. At desktop size on
     "Winter series": `flyoffMaxGroup` 14 → 12, Save sent one
@@ -236,22 +240,26 @@ what was done:
   button, and nothing records an exception. The page design is `e15ae67`'s
   and is shared with the capture policy and
   `completed/back-to-back-policy.md`, so it isn't reversed here. Recorded
-  in `tech-debt.md` ("The setup page's one Save sends several commands") for
-  the owner to rule on: amend law 5 and LADR-0001, or go back to a save per
-  setting.
+  in `tech-debt.md` ("The setup page's one Save sends several commands").
+  **Settled 2026-10-23 (owner):** law 5 and LADR-0001 now have a settings
+  exception. Save sends one command per changed setting, each named as the
+  API names it, with refusals shown against their setting. The page already
+  works that way, so no code changed.
 - **P1, fixed.** Parameter drafts were a copy of every binding taken at
   mount and never refreshed. After a re-read showed another organiser's
   binding, the stale copy counted as a change, and Save would rebind the old
   value over theirs. Drafts now hold only what was typed; an untouched row
   reads the server's value at render, and a bound row's draft clears once
   the re-read lands. Save & Draw's check uses the same fallback. Two tests.
-- **P1, for the owner.** Tapes lock once the draw is accepted (added in
-  `4a38228`), but SoarScore2's declare and correct have no draw gate, and a
-  correction with a reason is its path for a tape found wrong mid-event.
-  The lock may be deliberate; nothing records it. Recorded in `tech-debt.md`
-  ("Landing tapes lock at draw acceptance; the engine doesn't") for the owner
-  to choose: keep the repick after the draw, or record the lock in
-  `deferred-decisions.md`.
+- **P1, fixed on the owner's decision.** Tapes locked once the draw was
+  accepted (added in `4a38228`), but SoarScore2's declare and correct have
+  no draw gate, and a correction with a reason is its path for a tape found
+  wrong mid-event. The owner decided on 2026-10-23 to allow repick with a
+  reason after the draw (law 6 in spirit: block nothing the engine wouldn't
+  refuse). `TapesPanel.tsx` and the setup page's Save no longer lock tapes;
+  the fake already gated as the engine does. The lock test gave way to two:
+  a repick after the draw needs a reason and saves, and a refused one is
+  explained. The `tech-debt.md` entry is ticked.
 - **P2, fixed.** The parameter freeze read only the latest phase; the engine
   freezes when any phase has an accepted draw (`HasAnAcceptedDraw`).
   `isParameterFrozen` now asks the same. Unit-tested. The other setup gates

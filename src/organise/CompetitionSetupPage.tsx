@@ -194,8 +194,8 @@ function SetupForm({
     .filter(({ param, typed }) => typed.trim() !== '' && typed !== initialOf(param))
 
   const effectiveMetric = metrics.length === 1 ? metrics[0] : tapeMetric || metrics[0]
+  // Tapes have no draw gate (the engine has none; owner, 2026-10-23).
   const tapeDirty =
-    !drawAccepted &&
     tapesApply &&
     tapeSelection !== '' &&
     !(declared !== null && tapeSelection === 'none' && declared.length === 0)

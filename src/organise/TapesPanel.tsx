@@ -2,13 +2,14 @@
 // (kanban/in-progress/class-parameters-and-instruments.md WI-3). No tape
 // authoring anywhere (owner MVP stance). The pick is an input until the
 // page's one Save declares or corrects it; the picked scale is copied
-// field-for-field.
+// field-for-field. No draw gate: the engine refuses none, and a correction
+// with a reason is its path for a tape found wrong mid-event (owner,
+// 2026-10-23; law 6 in spirit).
 
 import { Alert, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { metricName } from '../score/capture'
 import { LoadFailed, PageLoader } from '../shell/notices'
-import { isAccepted, livePhase } from './draw'
 import { explainCommandFailure } from './explainCommand'
 import { useTapes } from './queries'
 import { landingMetrics, tapeLabel } from './tapes'
@@ -41,37 +42,6 @@ export function TapesPanel({
   const tapes = useTapes()
   const declared = competition.declaredInstruments?.instruments ?? null
   const metrics = landingMetrics(competition)
-  const phase = livePhase(competition)
-  const frozen = phase !== undefined && isAccepted(phase)
-
-  if (frozen) {
-    const tapeValue =
-      declared === null
-        ? 'No tapes picked — plain distances'
-        : declared.length === 0
-          ? 'Distances only'
-          : declared.map((d) => `${d.instrument} on ${metricName(d.metric).toLowerCase()}`).join(', ')
-    return (
-      <Stack gap="md">
-        <Title order={2} size="h3">
-          Landing tapes
-        </Title>
-        {metrics.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            This class scores no landing tables, so there is nothing a tape could read.
-          </Text>
-        ) : (
-          <Stack gap="xs">
-            <TextInput label="Tape" value={tapeValue} onChange={() => {}} w={320} disabled />
-            <Text size="sm" c="dimmed">
-              The draw has been accepted, so the tapes can no longer be changed.
-            </Text>
-          </Stack>
-        )}
-      </Stack>
-    )
-  }
-
   if (tapes.isError) return <LoadFailed error={tapes.error} onRetry={() => void tapes.refetch()} />
   if (tapes.isPending) return <PageLoader label="Loading the tapes…" />
 

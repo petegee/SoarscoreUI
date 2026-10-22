@@ -141,7 +141,7 @@ a story. See `CLAUDE.md`, "House-keeping".
       way", but `/organise/new-competition` exists.
   - Found by the `ui-reviewer` pass on
     `completed/competitions-paging-and-filtering.md` (2026-10-23).
-- [ ] The setup page's one Save sends several commands (law 5).
+- [x] The setup page's one Save sends several commands (law 5).
   - Since `e15ae67` (2026-10-07), Save on the setup page
     (`src/organise/CompetitionSetupPage.tsx`, `runSave`) sends one command
     per changed setting: `/bind-parameter` for each value, then
@@ -157,7 +157,11 @@ a story. See `CLAUDE.md`, "House-keeping".
     setting. Found as a P0 by the `ui-reviewer` pass on
     `in-progress/class-parameters-and-instruments.md` (2026-10-23), and left
     for the owner because the design is the page's, not that story's.
-- [ ] Landing tapes lock at draw acceptance; the engine doesn't.
+  - **Discharged 2026-10-23** (owner): law 5 gained a settings exception
+    (CLAUDE.md law 5, LADR-0001 "A task-based UI over intent commands").
+    One Save may send each changed setting as its own command; the page
+    already conforms.
+- [x] Landing tapes lock at draw acceptance; the engine doesn't.
   - `TapesPanel.tsx` and `CompetitionSetupPage.tsx` (`tapeDirty`) stop tape
     changes once the latest phase's draw is accepted (added in `4a38228`).
     SoarScore2's `DeclareInstruments` and `CorrectInstrumentDeclaration`
@@ -174,6 +178,14 @@ a story. See `CLAUDE.md`, "House-keeping".
     by analogy, law 7), or record the lock as a deliberate choice in
     `deferred-decisions.md`. Found as a P1 by the `ui-reviewer` pass on
     `in-progress/class-parameters-and-instruments.md` (2026-10-23).
+  - **Discharged 2026-10-23** (owner decided 2026-10-23: allow repick with
+    reason). The tapes panel no longer locks after the draw, so the UI
+    gates tapes only as the engine does: a first set is a declaration, a
+    change needs a reason. Tested in
+    `src/organise/classParameters.test.tsx`
+    (`in-progress/class-parameters-and-instruments.md`). The other
+    setup-page gates that read only the latest phase (capture policy,
+    hiding Save & Draw) are untouched by this.
 - [ ] Tape readings on the scorer's form have no tests and no browser check.
   - `4a38228` (2026-10-08) made capture and amend read a declared tape: the
     metric offers the tape's readings (`MetricInput` in

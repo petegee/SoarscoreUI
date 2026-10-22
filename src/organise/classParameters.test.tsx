@@ -371,24 +371,49 @@ describe('seed tapes', () => {
     expect(await screen.findByText(/cannot score this class/)).toBeInTheDocument()
   })
 
-  it('locks the tapes once the draw is accepted', async () => {
-    renderApp({
-      respond: engine({
-        classPhase: LANDING_PHASE,
-        declaredInstruments: [
-          { instrument: 'NZ F3J side', metric: 'landingDistance', scale: { unit: 'm', marks: [{ upTo: 1, reading: 50 }], offScaleReading: 0 } },
-        ],
-        drawAccepted: true,
-      }).respond,
-      path: setupPath,
+  it('repicks after the draw is accepted, with a reason, as the engine allows', async () => {
+    const fake = engine({
+      classPhase: LANDING_PHASE,
+      declaredInstruments: [
+        { instrument: 'NZ F3J side', metric: 'landingDistance', scale: { unit: 'm', marks: [{ upTo: 1, reading: 50 }], offScaleReading: 0 } },
+      ],
+      drawAccepted: true,
     })
+    renderApp({ respond: fake.respond, path: setupPath })
 
-    const tape = await screen.findByRole('textbox', { name: 'Tape' })
-    expect(tape).toBeDisabled()
-    expect(tape).toHaveValue('NZ F3J side on landing distance')
-    expect(screen.getByText(/tapes can no longer be changed/)).toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: 'Tape' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Save & Draw' })).toBeNull()
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Tape' }), 'tape-measure')
+    expect(screen.queryByText(/tapes can no longer be changed/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText(/Say why you are changing/)).toBeInTheDocument()
+    expect(fake.commands).not.toContain('POST /correct-instrument-declaration')
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Why the change' }), 'Wrong side of the tape')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(fake.commands).toContain('POST /correct-instrument-declaration'))
+    expect(fake.calls.find((c) => c.path === '/correct-instrument-declaration')?.body).toMatchObject({
+      reason: 'Wrong side of the tape',
+      instruments: [{ instrument: 'Tape measure', metric: 'landingDistance' }],
+    })
+    expect(await screen.findByText(/Tape measure on landing distance/)).toBeInTheDocument()
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+  })
+
+  it('explains a refused repick after the draw is accepted', async () => {
+    const fake = engine({
+      classPhase: LANDING_PHASE,
+      declaredInstruments: [
+        { instrument: 'NZ F3J side', metric: 'landingDistance', scale: { unit: 'm', marks: [{ upTo: 1, reading: 50 }], offScaleReading: 0 } },
+      ],
+      drawAccepted: true,
+      declareRefusal: 'tapeComposition.unitMismatch',
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Tape' }), 'tape-measure')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Why the change' }), 'Wrong side of the tape')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText(/cannot score this class/)).toBeInTheDocument()
   })
 
   it('says so when the class scores no landing tables', async () => {

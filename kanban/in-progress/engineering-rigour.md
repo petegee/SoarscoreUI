@@ -135,38 +135,50 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
 
 ### WI-3 — Maintainability
 
-- [ ] P1 Fix the stale kanban citations. 58 of about 80 citations in `src/`
+- [x] P1 Fix the stale kanban citations. 58 of about 80 citations in `src/`
   name a lane that the story has since left (`git mv` breaks them).
   - Decide whether to cite by filename alone. That changes CLAUDE.md "Working
     the board" step 1 and `.claude/skills/kanban/`. (owner)
   - Then rewrite the citations.
   - Add a CI check, a script in `scripts/`, that every cited story exists.
+  - **Done 2026-10-23** (`77d1d07`): cite by filename (owner), rule and
+    citations rewritten; `scripts/check-kanban-citations.mjs` runs in `npm test`.
 - [ ] P1 Fix the documentation drift (`docs/`, so owner OK first):
   - `docs/architecture.md` §10 and LADR-0001 say the tests use MSW. They
     inject `fetch` into the real client and use `FakeEngine`.
   - Architecture §8 says the law-3 lint covers only `src/results/`. It now
     also covers `src/score/EntryResult.tsx`, and §8 doesn't mention the law-4,
     fetch and storage rules.
-- [ ] P2 Consolidate the query options: one `queryOptions` per engine read,
+- [x] P2 Consolidate the query options: one `queryOptions` per engine read,
   with a single key factory.
   - Remove the inline keys, such as `['competition', id]` and
     `['competition-event-log', id, true]` in `src/results/queries.ts`.
   - Results imports `organise/queries` and `score/capture`, and Score imports
     `organise/queries`. Move what they share somewhere common, then add a lint
     rule for import boundaries between the areas.
-- [ ] P2 Split `src/score/capture.ts` (about 810 lines) into four parts:
+  - **Done 2026-10-23** (`4fdbbe8`): `src/common/queries.ts`, shared code in
+    `src/common/`, area import boundaries in `eslint.config.js`.
+- [x] P2 Split `src/score/capture.ts` (about 810 lines) into four parts:
   - the save composite and journal;
   - parsing what is typed;
   - display formatting;
   - the helpers Results uses.
-- [ ] P2 `src/score/PilotPage.tsx`:
+  - **Done 2026-10-23** (`3bb43f8`, with `4fdbbe8`): `score/capture.ts`,
+    `score/typed.ts`, `common/metricDisplay.ts`, `common/resultMetrics.ts`.
+- [x] P2 `src/score/PilotPage.tsx`:
   - Pull the six-branch refusal ternary into a pure, tested function.
   - Reduce `PilotLoaded`'s 11 props.
-- [ ] P2 Build the inline confirm step for commands once, as a shared
+  - **Done 2026-10-23** (`44b49c9`): `captureRefusal` in `score/status.ts`,
+    tested; `PilotLoaded` takes 5 props.
+- [x] P2 Build the inline confirm step for commands once, as a shared
   component. It is rebuilt in six components today.
-- [ ] P2 Raise `ss_required-id-values.md` (ss_). There are now 46
+  - **Done 2026-10-23** (`a066827`): `src/shell/InlineConfirm.tsx`, used by
+    all six. Its dropped focus (unchanged) is in `tech-debt.md`.
+- [x] P2 Raise `ss_required-id-values.md` (ss_). There are now 46
   `value ?? ''` fallbacks outside tests, which is the trigger in `tech-debt.md`
   ("The generated ID types have an optional `value`").
+  - **Raised 2026-10-23** (`fb8c48e`) as `ss_required-id-values.md`, linked
+    from the tech-debt entry. Review fixes: `ce1d05f`.
 - [ ] P2 Add a formatter: Prettier or Biome, plus `.editorconfig`.
   - Check it in CI.
   - Reformat in one commit of its own.

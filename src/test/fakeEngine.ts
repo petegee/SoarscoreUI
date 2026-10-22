@@ -1513,7 +1513,7 @@ export class FakeEngine {
     return json({ value: c.id })
   }
 
-  // Scoring teams (kanban/in-progress/scoring-teams.md WI-5): the engine's
+  // Scoring teams (kanban/completed/scoring-teams.md WI-5): the engine's
   // exact request shapes and refusal codes, in the engine's decide order —
   // withdrawn is checked before existing membership. Uniqueness is within
   // the team kind only, so a protection group may share a name. A same-team

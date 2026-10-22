@@ -44,7 +44,7 @@ export function useRoster(competitionId: string) {
 
 /**
  * The competition's immutable event log: the competition stream, then every
- * entry stream in contest order (kanban/in-progress/competition-event-history.md
+ * entry stream in contest order (kanban/completed/competition-event-history.md
  * WI-1). Payloads are opt-in on the engine, so the key carries the choice and
  * the previous shape stays on screen while the other arrives.
  */
@@ -297,7 +297,7 @@ export function useRemoveProtectionGroupMember(competitionId: string) {
   })
 }
 
-// Scoring teams (kanban/in-progress/scoring-teams.md WI-1). One command
+// Scoring teams (kanban/completed/scoring-teams.md WI-1). One command
 // each (law 5), following the protection-group hooks above: the
 // competitionRef id-object the team schemas have. Membership and
 // classification live in /competition alone, so each re-reads only that

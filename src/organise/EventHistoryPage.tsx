@@ -1,6 +1,6 @@
 // The competition's event history: the engine's immutable log, read directly
 // and grouped as the engine groups it
-// (kanban/in-progress/competition-event-history.md WI-3). This is the audit
+// (kanban/completed/competition-event-history.md WI-3). This is the audit
 // surface GET /competition cannot be: setup, draw decisions, task-round
 // lifecycle, rulings and penalties live on the competition stream, and every
 // entry has a stream of its own. Display only — the engine's summaries and

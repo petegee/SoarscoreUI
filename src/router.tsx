@@ -93,7 +93,7 @@ const competitionDrawRoute = createRoute({
 })
 
 // The engine's immutable log, for the organiser's audit
-// (kanban/in-progress/competition-event-history.md WI-4).
+// (kanban/completed/competition-event-history.md WI-4).
 const competitionHistoryRoute = createRoute({
   getParentRoute: () => competitionRoute,
   path: 'organise/history',

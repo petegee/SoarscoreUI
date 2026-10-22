@@ -205,7 +205,7 @@ export function previewGroupSizes(fieldSize: number, target: number): number[] {
  * so 12 pilots asked for 20 with a minimum of 4 draw 3 groups of 4, not one
  * of 12. Every other request shapes as asked (a SHALL breach is refused, and
  * the form flags it before sending). Pure preview; the engine decides
- * (kanban/in-progress/draw-group-size.md WI-1).
+ * (kanban/completed/draw-group-size.md WI-1).
  */
 export function shapingSize(
   requested: number,

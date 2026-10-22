@@ -94,3 +94,14 @@ a story. See `CLAUDE.md`, "House-keeping".
     rulings, annul entries and re-record penalties don't exist yet.
   - Re-point the link at each fix when `organiser-day-board.md` builds it
     (`completed/results-and-standings.md` D5).
+- [ ] The Score area knows the metric named `flightTime` (law 4).
+  - `src/score/capture.ts` treats a metric named `flightTime` as a duration,
+    typed as minutes and seconds and shown as M:SS (`formatMeasurement`,
+    `isFlightTime`, `formatConsumed`). That's a name a class declares, so it
+    bends law 4: a class whose duration metric has another name gets plain
+    seconds.
+  - The lint rule `laws/no-class-specific-logic` (`eslint.config.js`) flags
+    it. The three lines carry an `eslint-disable-next-line` pointing here.
+  - The fix is a duration hint the engine declares on the metric definition,
+    which needs an `ss_` story. Once it lands, read the hint and drop the
+    disables.

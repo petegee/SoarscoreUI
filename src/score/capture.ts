@@ -229,12 +229,14 @@ export function formatValue(value: MeasuredValue | null | undefined): string {
  */
 export function formatMeasurement(metric: MetricDefinition | undefined, value: MeasuredValue): string {
   if (value.kind === 'Flag') return value.flag ? 'yes' : 'no'
+  // eslint-disable-next-line laws/no-class-specific-logic -- law 4 debt: see kanban/tech-debt.md
   if (metric?.name === 'flightTime' && typeof value.number === 'number') return formatFlightTime(value.number)
   return formatValue(value)
 }
 
 /** Whether the metric takes a flight time, entered as minutes plus seconds. */
 export function isFlightTime(metric: MetricDefinition): boolean {
+  // eslint-disable-next-line laws/no-class-specific-logic -- law 4 debt: see kanban/tech-debt.md
   return metric.kind === 'Number' && metric.name === 'flightTime'
 }
 
@@ -632,6 +634,7 @@ export function formatFlightTime(totalSeconds: number): string {
 /** A consumed metric as people read it: a flight time as M:SS, a flag as yes/no. Display only. */
 export function formatConsumed(metric: MetricDefinition | undefined, metricRef: string, consumed: number): string {
   if (metric?.kind === 'Flag') return consumed ? 'yes' : 'no'
+  // eslint-disable-next-line laws/no-class-specific-logic -- law 4 debt: see kanban/tech-debt.md
   if (metricRef === 'flightTime' || metric?.name === 'flightTime') return formatFlightTime(consumed)
   return String(consumed)
 }

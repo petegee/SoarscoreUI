@@ -177,6 +177,31 @@ inventories at `kanban/` root:
   the UI seems to need one, stop and raise it with the owner; it belongs in
   the engine's glossary, via a hand-over.
 
+## Definition of done
+
+A story is done, and moves to `completed/`, when:
+
+- `npm run lint`, `npm run build` and `npm test` are green;
+- `npm run api:check` passes, if the engine contract changed;
+- every screen it touched has had its 375 px check;
+- the `ui-reviewer` agent has been run over the diff, and each finding is
+  fixed or recorded in `tech-debt.md`;
+- the board is reconciled ("Working the board", step 5).
+
+The tooling behind this:
+
+- **Skills:** `ui-review` (`.claude/skills/ui-review/`) is the review
+  procedure and checklist, and `kanban` (`.claude/skills/kanban/`) walks
+  through the board's start, park, complete and `ss_` hand-over steps.
+- **Reviewer:** `.claude/agents/ui-reviewer.md` runs `ui-review` read-only
+  over the current diff.
+- **Hooks and permissions** (`.claude/settings.json`, scripts in
+  `.claude/hooks/`):
+  - Bash that would write into SoarScore2 is blocked (law 1);
+  - `git push` waits for lint, build and test;
+  - `src/api/schema.d.ts` can't be edited;
+  - edits under `kanban/completed/` and `docs/` ask the owner first.
+
 ## Domain glossary (excerpt)
 
 Condensed from `SoarScore2/docs/soaring-domain-glossary.md`, which is

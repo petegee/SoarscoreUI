@@ -108,6 +108,7 @@ function ResultCard({ result }: { result: Result }) {
               <Table.Tbody>
                 {flight.terms.map((term) => (
                   <Table.Tr key={term.termIndex}>
+                    {/* eslint-disable-next-line no-restricted-syntax -- law 3: numbers the term's label from 1; not score arithmetic */}
                     <Table.Td>{term.metricRef ? metricName(term.metricRef) : `Term ${term.termIndex + 1}`}</Table.Td>
                     <Table.Td ta="right">{term.metricRef ? term.metricConsumed : ''}</Table.Td>
                     <Table.Td ta="right">{formatScore(term.points)}</Table.Td>

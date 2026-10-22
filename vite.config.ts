@@ -14,6 +14,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: false,
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    // The Claude Code hooks' own tests (.claude/hooks) run here too.
+    include: ['src/**/*.test.{ts,tsx}', '.claude/hooks/**/*.test.mjs'],
   },
 })

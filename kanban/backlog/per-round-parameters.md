@@ -1,7 +1,7 @@
 # Story — Per-round class values (Organise)
 
 **Status:** Backlog · **Raised:** 2026-10-23 (deferred from
-`in-progress/class-parameters-and-instruments.md`, "Scope agreed
+`completed/class-parameters-and-instruments.md`, "Scope agreed
 2026-10-05")
 
 ## What

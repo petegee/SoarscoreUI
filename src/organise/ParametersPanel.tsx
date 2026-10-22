@@ -1,5 +1,5 @@
 // The class's setup parameters as inputs, saved by the page's one Save
-// (kanban/in-progress/class-parameters-and-instruments.md WI-2). Each row
+// (kanban/completed/class-parameters-and-instruments.md WI-2). Each row
 // shows the saved binding or default; edits are drafts until saved.
 
 import { Alert, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'

@@ -1,6 +1,6 @@
 // Landing-tape setup shared by the setup form: what the class scores a tape
 // against, and a catalogue tape copied into a declaration field-for-field
-// (kanban/in-progress/class-parameters-and-instruments.md WI-3).
+// (kanban/completed/class-parameters-and-instruments.md WI-3).
 
 import type { Schema } from '../api/client'
 

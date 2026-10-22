@@ -47,7 +47,7 @@ and delete it from here, carrying the reasoning across.
   - Anonymous reads would need SoarScore2's
     `kanban/backlog/public-read-surface.md`, raised through a hand-over.
 - **No tape authoring in the UI; no tape library.** **Decided 2026-10-06**
-  (owner MVP stance, `kanban/in-progress/class-parameters-and-instruments.md`).
+  (owner MVP stance, `kanban/completed/class-parameters-and-instruments.md`).
   - Setup offers the seeded tapes or distances only. A club needing a new
     tape asks the owner, who adds it to the engine's seed catalogue out of
     band.

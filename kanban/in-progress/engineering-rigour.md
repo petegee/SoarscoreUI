@@ -47,7 +47,7 @@ hold:
 ### WI-1 — Usability
 
 - [x] P1 Do the owed 375 px checks on `in-progress/draw-group-size.md`,
-  `in-progress/class-parameters-and-instruments.md` and
+  `completed/class-parameters-and-instruments.md` and
   `in-progress/competition-event-history.md`, and record each check in its
   story.
   - **Done 2026-10-23** against the local engine, each recorded under its

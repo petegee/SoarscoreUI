@@ -1,5 +1,5 @@
 // Class parameters the organiser must bind before flying
-// (kanban/in-progress/class-parameters-and-instruments.md WI-2). Everything
+// (kanban/completed/class-parameters-and-instruments.md WI-2). Everything
 // comes from the adopted class definition (law 4): the UI never names a class.
 
 import type { Schema } from '../api/client'

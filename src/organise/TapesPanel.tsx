@@ -1,5 +1,5 @@
 // Picking the landing tapes in force from the seeded catalogue
-// (kanban/in-progress/class-parameters-and-instruments.md WI-3). No tape
+// (kanban/completed/class-parameters-and-instruments.md WI-3). No tape
 // authoring anywhere (owner MVP stance). The pick is an input until the
 // page's one Save declares or corrects it; the picked scale is copied
 // field-for-field. No draw gate: the engine refuses none, and a correction

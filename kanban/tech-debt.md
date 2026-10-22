@@ -155,7 +155,7 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **Owner to decide:** amend law 5 and LADR-0001 to allow a page-level
     Save of independent drafts (a `docs/` edit), or go back to a save per
     setting. Found as a P0 by the `ui-reviewer` pass on
-    `in-progress/class-parameters-and-instruments.md` (2026-10-23), and left
+    `completed/class-parameters-and-instruments.md` (2026-10-23), and left
     for the owner because the design is the page's, not that story's.
   - **Discharged 2026-10-23** (owner): law 5 gained a settings exception
     (CLAUDE.md law 5, LADR-0001 "A task-based UI over intent commands").
@@ -177,13 +177,13 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **Owner to decide:** keep the repick-with-reason after the draw (law 6
     by analogy, law 7), or record the lock as a deliberate choice in
     `deferred-decisions.md`. Found as a P1 by the `ui-reviewer` pass on
-    `in-progress/class-parameters-and-instruments.md` (2026-10-23).
+    `completed/class-parameters-and-instruments.md` (2026-10-23).
   - **Discharged 2026-10-23** (owner decided 2026-10-23: allow repick with
     reason). The tapes panel no longer locks after the draw, so the UI
     gates tapes only as the engine does: a first set is a declaration, a
     change needs a reason. Tested in
     `src/organise/classParameters.test.tsx`
-    (`in-progress/class-parameters-and-instruments.md`). The other
+    (`completed/class-parameters-and-instruments.md`). The other
     setup-page gates that read only the latest phase (capture policy,
     hiding Save & Draw) are untouched by this.
 - [ ] Tape readings on the scorer's form have no tests and no browser check.
@@ -202,7 +202,7 @@ a story. See `CLAUDE.md`, "House-keeping".
   - When a Save is refused, the alerts appear by their fields but focus
     stays on Save (`CompetitionSetupPage.tsx`); on a phone the refusal can
     be off screen. Move focus to the first alert. Found by the `ui-reviewer`
-    pass on `in-progress/class-parameters-and-instruments.md` (2026-10-23).
+    pass on `completed/class-parameters-and-instruments.md` (2026-10-23).
 - [ ] Class-parameter test fixtures cast with `as never`.
   - `src/organise/classParameters.test.tsx` and the fake's
     `bindParameter`, `declareInstruments` and `correctInstruments`

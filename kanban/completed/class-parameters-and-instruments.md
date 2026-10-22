@@ -1,7 +1,7 @@
 # Story — Class parameters and seed tapes (Organise)
 
-**Status:** In progress — reviewed and browser-checked 2026-10-23, ready to
-complete on the owner's sign-off · **Raised:** 2026-10-03 (split from
+**Status:** Complete, built and reviewed; signed off by the owner
+2026-10-23 · **Raised:** 2026-10-03 (split from
 `competition-setup.md`)
 
 ## State on 2026-10-23

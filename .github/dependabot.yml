@@ -1,0 +1,38 @@
+# Dependency updates as pull requests (kanban/in-progress/engineering-rigour.md
+# WI-2). Each PR runs the Build and Test workflow, which never deploys from a
+# pull request. Updates wait a week after release (cooldown), so a compromised
+# or broken release has time to be pulled first.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      # Minor and patch bumps arrive together; majors come one PR each.
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Pinned to a master commit on purpose: its latest release (1.5) still
+      # runs on the node20 runtime GitHub is retiring (build-and-test.yml).
+      - dependency-name: superfly/flyctl-actions*
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Node majors move by hand, LTS to LTS (node:25 is not an LTS line).
+      - dependency-name: node
+        update-types: [version-update:semver-major]

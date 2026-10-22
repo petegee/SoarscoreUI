@@ -11,6 +11,11 @@ on:
     - cron: '17 18 * * *'
   workflow_dispatch:
 
+# Read-only token: no job writes to the repository. The deploy authenticates to
+# Fly with its own secret, not this token.
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-26.04

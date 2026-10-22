@@ -1449,7 +1449,7 @@ export class FakeEngine {
   // live phase exists (drawn or accepted) and reopen when a rejection
   // removes the phase.
 
-  /** Only organisers may define protection groups, as the engine's OrganiserPolicy requires. */
+  /** Organiser-only commands, as the engine's OrganiserPolicy requires (CommandPolicyTable.cs). */
   private organiserOnly(): Response | null {
     return this.me.roles.includes('Organiser') ? null : refuse('auth.forbidden', 403)
   }
@@ -1646,6 +1646,8 @@ export class FakeEngine {
   }
 
   private bindParameter(c: FakeCompetition, body: { parameterName: string; value: { kind: string }; by: string }): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
     if (!body.by?.trim()) return refuse('competition.parameter.byRequired')
     const param = (c.parameters ?? []).find((p) => p.name === body.parameterName)
     if (!param) return refuse('competition.parameter.notDeclared')
@@ -1657,6 +1659,8 @@ export class FakeEngine {
   }
 
   private declareInstruments(c: FakeCompetition, body: { instruments: never[]; by: string }): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
     if (c.declareRefusal) return refuse(c.declareRefusal)
     if (!body.by?.trim()) return refuse('competition.instruments.byRequired')
     if (c.declaredInstruments !== undefined && c.declaredInstruments !== null) {
@@ -1667,6 +1671,8 @@ export class FakeEngine {
   }
 
   private correctInstruments(c: FakeCompetition, body: { instruments: never[]; reason: string; by: string }): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
     if (c.declareRefusal) return refuse(c.declareRefusal)
     if (c.declaredInstruments === undefined || c.declaredInstruments === null) {
       return refuse('correctInstrumentDeclaration.notDeclared')

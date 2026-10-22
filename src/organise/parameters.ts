@@ -3,7 +3,7 @@
 // comes from the adopted class definition (law 4): the UI never names a class.
 
 import type { Schema } from '../api/client'
-import { isAccepted, livePhase } from './draw'
+import { isAccepted } from './draw'
 
 type Competition = Schema<'Competition'>
 // Label and Description on Parameter (ClassDefinition.cs) are display-only:
@@ -47,6 +47,7 @@ export function toTypedInput(value: MeasuredValue): string {
 /** A typed input as the engine takes it: a value, empty, or invalid. */
 export function toMeasuredInput(param: ClassParameter, typed: string): MeasuredValue | undefined | 'invalid' {
   const kind = param.kind ?? 'Number'
+  typed = typed.trim()
   if (typed === '') return undefined
   if (kind === 'Flag') {
     if (typed === 'yes') return { kind: 'Flag', flag: true }
@@ -119,16 +120,19 @@ export function formatMeasured(value: MeasuredValue): string {
   return value.number == null ? '' : String(value.number)
 }
 
-export function formatDefault(value: MeasuredValue | null): string {
-  if (!value) return ''
-  return formatMeasured(value)
-}
-
-/** Setup-bound parameters lock once any draw is accepted. */
+/**
+ * Setup-bound parameters lock once any phase's draw is accepted, as the
+ * engine's `HasAnAcceptedDraw` asks (SoarScore2 Competition.cs), not only
+ * the latest phase's.
+ */
 export function isParameterFrozen(competition: Competition, param: ClassParameter): boolean {
   if ((param.boundAt ?? 'CompetitionSetup') !== 'CompetitionSetup') return false
-  const phase = livePhase(competition)
-  return phase !== undefined && isAccepted(phase)
+  return competition.phases.some(isAccepted)
+}
+
+/** What a blank input leaves in force: the latest binding, else the class default. */
+export function currentValue(competition: Competition, param: ClassParameter): MeasuredValue | null {
+  return bindingFor(competition, param.name)?.boundValue ?? defaultFor(param)
 }
 
 /**

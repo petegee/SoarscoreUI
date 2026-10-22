@@ -1,7 +1,7 @@
 # Story — Class parameters and seed tapes (Organise)
 
-**Status:** In progress — both halves built and browser-checked; ready to
-resume for review and completion · **Raised:** 2026-10-03 (split from
+**Status:** In progress — reviewed and browser-checked 2026-10-23, ready to
+complete on the owner's sign-off · **Raised:** 2026-10-03 (split from
 `competition-setup.md`)
 
 ## State on 2026-10-23
@@ -24,13 +24,11 @@ seed read landed the same day (`completed/ss_seed-tapes-read.md`, SoarScore2
   the drift warning under "Resumed" no longer applies.
 - **375 px browser check: done 2026-10-23** (see Verification). It found one
   bug, fixed with a test.
-- **Left before completing:**
-  - a `ui-reviewer` pass over the story's code (CLAUDE.md "Definition of
-    done"), with its findings fixed or recorded;
-  - reconcile the two deferrals in "Scope agreed" (the `PerRound` parameter
-    UI, and the scorer form's `instrument` field): neither is yet a
-    `deferred-decisions.md` entry or a `backlog/` stub;
-  - the owner's sign-off.
+- **Left before completing:** the owner's sign-off. The review, the
+  deferrals and a second browser check were done later the same day (see
+  "Review (2026-10-23)" and Verification). Two review findings wait on the
+  owner's ruling, recorded in `tech-debt.md`; neither is this story's code to
+  change alone.
 
 ## Blocking note (2026-10-06, superseded)
 
@@ -70,7 +68,8 @@ locally meanwhile: it rewinds the schema to the deployed shape.
   only. No tape authoring in the UI; new tapes are added to the seed
   catalogue out of band. Blocked on `ss_seed-tapes-read.md`.
 - Deferred: `PerRound` parameter UI (day's running) and the scorer form's
-  `instrument` field (capture stays plain distances).
+  `instrument` field (capture stays plain distances). Where each went is
+  under "Review (2026-10-23)", "Deferrals".
 
 ## What
 
@@ -206,3 +205,101 @@ correctly.
     (`flyoffMaxGroup`) and "Reads landingDistance." The UI falls back to the
     name when the class gives no label, as designed; F3J has labels. Labels
     are the engine corpus's to add.
+- **Review re-check, 2026-10-23**, after the review fixes:
+  - `npm run lint` clean; `npm run build` passes, bundle check clean;
+    `npm test` passes 545 (32 in `src/organise/classParameters.test.tsx`,
+    10 of them new from the review, each failing on the code before it).
+  - Browser, as Pete against a local engine started for the check (build of
+    2026-10-21, `mock` mode) and the running dev UI. At desktop size on
+    "Winter series": `flyoffMaxGroup` 14 → 12, Save sent one
+    `/bind-parameter` (200) and one `/competition` re-read; the input read
+    12, its placeholder "Blank keeps 12", Save went disabled and "Saved."
+    showed. Set back to 14 the same way. Landing tapes read "ALES M 10 m tape
+    on landing distance" and "Reads Landing distance."
+  - At 375 px: Class values and Landing tapes fit, with no sideways scroll
+    (page scroll width 375).
+  - Not re-checked in the browser: the unit beside an input (no seeded
+    class on the local engine gives its parameters a unit; covered by a
+    test), and the multi-metric repick (no seeded class has two landing
+    tables there; covered by a test).
+  - `api:check` not run: this review changed no engine contract.
+
+## Review (2026-10-23)
+
+`ui-reviewer` over the story's code as it stands in the tree (the picker and
+parameters, with `e15ae67` and `fcd22b7` in the same files). Findings and
+what was done:
+
+- **P0, for the owner.** The setup page's one Save sends a command per
+  changed setting (binds, tapes, capture policy, back-to-back), and Save &
+  Draw does the same. Law 5 and LADR-0001 say no batch hides behind one
+  button, and nothing records an exception. The page design is `e15ae67`'s
+  and is shared with the capture policy and
+  `completed/back-to-back-policy.md`, so it isn't reversed here. Recorded
+  in `tech-debt.md` ("The setup page's one Save sends several commands") for
+  the owner to rule on: amend law 5 and LADR-0001, or go back to a save per
+  setting.
+- **P1, fixed.** Parameter drafts were a copy of every binding taken at
+  mount and never refreshed. After a re-read showed another organiser's
+  binding, the stale copy counted as a change, and Save would rebind the old
+  value over theirs. Drafts now hold only what was typed; an untouched row
+  reads the server's value at render, and a bound row's draft clears once
+  the re-read lands. Save & Draw's check uses the same fallback. Two tests.
+- **P1, for the owner.** Tapes lock once the draw is accepted (added in
+  `4a38228`), but SoarScore2's declare and correct have no draw gate, and a
+  correction with a reason is its path for a tape found wrong mid-event.
+  The lock may be deliberate; nothing records it. Recorded in `tech-debt.md`
+  ("Landing tapes lock at draw acceptance; the engine doesn't") for the owner
+  to choose: keep the repick after the draw, or record the lock in
+  `deferred-decisions.md`.
+- **P2, fixed.** The parameter freeze read only the latest phase; the engine
+  freezes when any phase has an accepted draw (`HasAnAcceptedDraw`).
+  `isParameterFrozen` now asks the same. Unit-tested. The other setup gates
+  that read the latest phase are noted in the tape entry above.
+- **P2, fixed.** A whitespace-only value parsed as 0, binding 0 and hiding
+  the "Values still needed" warning. Input is trimmed first. Tested.
+- **P2, fixed.** A parameter's `unit` was never shown. It now sits beside
+  the input and in each allowed value ("70 m"). Tested.
+- **P2, fixed.** A correction always sent one instrument, so where tapes
+  were declared for two metrics, repicking one dropped the other. The new
+  set keeps the other metrics' tapes and swaps the chosen one; distances
+  only still clears all, and the note now says so. Tested.
+- **P2, fixed.** No test covered `auth.forbidden` or `valueNotAllowed`, and
+  the fake's bind, declare and correct skipped the engine's organiser-only
+  policy. The fake now refuses non-organisers (tested), and screen tests
+  cover a forbidden bind, a forbidden declaration and a value not allowed.
+  The `/competition` re-read after a bind is covered by the stale-draft
+  tests.
+- **P2, recorded.** Test fixtures and the fake cast with `as never`
+  (`tech-debt.md`).
+- **P3, fixed.** The placeholder said "Blank keeps <default>" even with a
+  binding in force; it now names what a blank keeps (the binding, else the
+  default).
+- **P3, fixed.** Each value's group was named by slug; it is now named by
+  its label, like the input.
+- **P3, fixed.** Tapes named metrics by slug ("Reads landingDistance."); they
+  now use `metricName` from `src/score/capture.ts` ("Reads Landing
+  distance.").
+- **P3, recorded.** Focus stays on Save after a refusal (`tech-debt.md`).
+- **P3, fixed.** Leftover indentation in `runSave`, a comment with no code
+  under it, the unused `formatDefault`, and a stale comment on `useTapes`.
+  The setup page's header now cites `competition-setup.md` and
+  `draw-review.md` in `completed/`.
+- **P3, fixed.** `deferred-decisions.md` cited this story in `blocked/`; it
+  now cites `in-progress/`. The completion move should repoint it again.
+
+### Deferrals
+
+- **`PerRound` parameter UI → `kanban/backlog/per-round-parameters.md`.**
+  The owner scoped it out on 2026-10-05 as the day's running, but nothing
+  records a decision against it, so it is waiting work. No engine change is
+  needed as far as read: round-scoped binds and their refusals are in
+  SoarScore2.
+- **The scorer form's `instrument` field → built outside this story;
+  `tech-debt.md`.** `4a38228` (2026-10-08) already made capture and amend
+  offer a declared tape's readings and send `instrument`, with
+  `readingNotOnScale` in plain words. So it is neither a deferred decision
+  nor a backlog feature. What it lacks is tests and a phone check, recorded
+  as "Tape readings on the scorer's form have no tests and no browser
+  check".
+

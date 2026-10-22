@@ -382,9 +382,9 @@ export function useProtectScoringTeam(competitionId: string) {
 }
 
 // Landing tapes (kanban/in-progress/class-parameters-and-instruments.md
-// WI-3). The catalogue is frozen reference data, so it is kept for a while;
-// declaring copies a picked scale field-for-field, then re-reads the
-// competition whose record carries the declared set (law 7).
+// WI-3). The catalogue is frozen reference data, so it is kept for a while.
+// The setup page's Save declares or corrects the picked scale and re-reads
+// the competition (CompetitionSetupPage.tsx).
 export function useTapes() {
   const engine = useEngine()
   return useQuery({

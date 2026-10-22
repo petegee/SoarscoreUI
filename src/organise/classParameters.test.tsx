@@ -1,8 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import type { Schema } from '../api/client'
+import { ApiError } from '../api/errors'
 import { renderApp } from '../test/app'
 import { FakeEngine, type FakePerson } from '../test/fakeEngine'
+import { explainCommandFailure } from './explainCommand'
+import { isParameterFrozen, type ClassParameter } from './parameters'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 
@@ -185,7 +189,7 @@ describe('parameter labels and descriptions', () => {
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
-    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    const group = await screen.findByRole('group', { name: 'Value Pilots per group' })
     expect(within(group).getByText('Pilots per group')).toBeInTheDocument()
     expect(within(group).getByText('How many pilots fly together in each group. See rule 5.3.')).toBeInTheDocument()
     await userEvent.type(within(group).getByRole('textbox', { name: 'Pilots per group' }), '6')
@@ -230,7 +234,7 @@ describe('parameter labels and descriptions', () => {
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
-    const group = await screen.findByRole('group', { name: 'Value nlh' })
+    const group = await screen.findByRole('group', { name: 'Value No-landing height' })
     expect(within(group).getByText('No-landing height')).toBeInTheDocument()
     expect(within(group).getByText('Height bands score zero. See rule 7.1.')).toBeInTheDocument()
     expect(within(group).getByText('Can be changed after the draw.')).toBeInTheDocument()
@@ -284,7 +288,7 @@ describe('seed tapes', () => {
     renderApp({ respond: fake.respond, path: setupPath })
 
     const picker = await screen.findByRole('combobox', { name: 'Tape' })
-    expect(screen.getByText('Reads landingDistance.')).toBeInTheDocument()
+    expect(screen.getByText('Reads Landing distance.')).toBeInTheDocument()
     await userEvent.selectOptions(picker, 'tape-nz-f3j-side')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -334,7 +338,7 @@ describe('seed tapes', () => {
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
-    expect(await screen.findByText(/NZ F3J side on landingDistance/)).toBeInTheDocument()
+    expect(await screen.findByText(/NZ F3J side on landing distance/)).toBeInTheDocument()
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tape' }), 'tape-measure')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText(/Say why you are changing/)).toBeInTheDocument()
@@ -351,7 +355,7 @@ describe('seed tapes', () => {
     })
 
     // Saved: the pick and reason settle, so nothing is left to re-send.
-    expect(await screen.findByText(/Tape measure on landingDistance/)).toBeInTheDocument()
+    expect(await screen.findByText(/Tape measure on landing distance/)).toBeInTheDocument()
     expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(screen.getByRole('textbox', { name: 'Why the change' })).toHaveValue('')
@@ -381,7 +385,7 @@ describe('seed tapes', () => {
 
     const tape = await screen.findByRole('textbox', { name: 'Tape' })
     expect(tape).toBeDisabled()
-    expect(tape).toHaveValue('NZ F3J side on landingDistance')
+    expect(tape).toHaveValue('NZ F3J side on landing distance')
     expect(screen.getByText(/tapes can no longer be changed/)).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Tape' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Save & Draw' })).toBeNull()
@@ -392,5 +396,185 @@ describe('seed tapes', () => {
     renderApp({ respond: fake.respond, path: setupPath })
     expect(await screen.findByText(/no landing tables/)).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Tape' })).toBeNull()
+  })
+})
+
+function refusing(fake: FakeEngine, path: string, status: number, code: string) {
+  return async (request: Request) =>
+    new URL(request.url).pathname === path
+      ? new Response(JSON.stringify({ title: code, status }), {
+          status,
+          headers: { 'Content-Type': 'application/problem+json' },
+        })
+      : fake.respond(request)
+}
+
+describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', () => {
+  it('lets a re-read binding replace an untouched value, sending nothing back over it', async () => {
+    const fake = engine({
+      parameterBindings: [{ parameterName: 'groupSize', boundValue: { kind: 'Number', number: 6 }, by: 'Pete' }],
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    expect(within(group).getByRole('textbox', { name: 'groupSize' })).toHaveValue('6')
+    // Another organiser rebinds while this page is open; this Save re-reads.
+    fake.competitions[0].parameterBindings = [
+      ...(fake.competitions[0].parameterBindings ?? []),
+      { parameterName: 'groupSize', boundValue: { kind: 'Number', number: 8 }, by: 'Tama' },
+    ]
+    await userEvent.click(screen.getByRole('radio', { name: 'Organisers only' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(within(group).getByRole('textbox', { name: 'groupSize' })).toHaveValue('8'))
+    expect(fake.commands).not.toContain('POST /bind-parameter')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  it('settles a saved value to the re-read binding', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+
+    fake.competitions[0].parameterBindings = [
+      ...(fake.competitions[0].parameterBindings ?? []),
+      { parameterName: 'groupSize', boundValue: { kind: 'Number', number: 8 }, by: 'Tama' },
+    ]
+    await userEvent.click(screen.getByRole('radio', { name: 'Organisers only' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(within(group).getByRole('textbox', { name: 'groupSize' })).toHaveValue('8'))
+    expect(fake.commands.filter((c) => c === 'POST /bind-parameter')).toHaveLength(1)
+  })
+
+  it('treats a whitespace-only value as blank, binding nothing', async () => {
+    const fake = engine({
+      parameters: [{ name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' } as never],
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '   ')
+    expect(screen.getByRole('group', { name: 'Values still needed' })).toBeInTheDocument()
+    // Save still sends the unsaved capture policy, but binds nothing.
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(fake.commands).toContain('POST /configure-capture-policy'))
+    expect(fake.commands).not.toContain('POST /bind-parameter')
+  })
+
+  it('shows the unit, and what a blank keeps', async () => {
+    const fake = engine({
+      parameters: [
+        { name: 'launchHeight', kind: 'Number', unit: 'm', defaultValue: { kind: 'Number', number: 60 }, boundAt: 'BeforeFlying' },
+        { name: 'nlh', kind: 'Number', unit: 'm', allowedValues: [{ kind: 'Number', number: 60 }, { kind: 'Number', number: 70 }], boundAt: 'BeforeFlying' },
+      ] as never,
+      parameterBindings: [{ parameterName: 'launchHeight', boundValue: { kind: 'Number', number: 65 }, by: 'Pete' }],
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const height = await screen.findByRole('group', { name: 'Value launchHeight' })
+    expect(within(height).getByText('m')).toBeInTheDocument()
+    expect(within(height).getByRole('textbox', { name: 'launchHeight' })).toHaveAttribute('placeholder', 'Blank keeps 65 m')
+    const nlh = screen.getByRole('group', { name: 'Value nlh' })
+    expect(within(nlh).getByRole('option', { name: '70 m' })).toBeInTheDocument()
+  })
+
+  it('freezes setup values once any phase has an accepted draw, as the engine does', () => {
+    const param = { name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' } as ClassParameter
+    const competition = (statuses: string[]) =>
+      ({ phases: statuses.map((status) => ({ draw: { status } })) }) as unknown as Schema<'Competition'>
+    expect(isParameterFrozen(competition(['accepted', 'drawn']), param)).toBe(true)
+    expect(isParameterFrozen(competition(['drawn']), param)).toBe(false)
+    expect(isParameterFrozen(competition([]), param)).toBe(false)
+  })
+
+  it('explains a bind the engine forbids', async () => {
+    const fake = engine()
+    renderApp({ respond: refusing(fake, '/bind-parameter', 403, 'auth.forbidden'), path: setupPath })
+
+    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await within(group).findByRole('alert')).toHaveTextContent(
+      explainCommandFailure(new ApiError(403, 'auth.forbidden')),
+    )
+  })
+
+  it('explains a value the class does not allow', async () => {
+    const fake = engine()
+    renderApp({ respond: refusing(fake, '/bind-parameter', 400, 'competition.parameter.valueNotAllowed'), path: setupPath })
+
+    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await within(group).findByRole('alert')).toHaveTextContent(
+      explainCommandFailure(new ApiError(400, 'competition.parameter.valueNotAllowed')),
+    )
+  })
+
+  it('explains a tape change the engine forbids', async () => {
+    const fake = engine({ classPhase: LANDING_PHASE })
+    renderApp({ respond: refusing(fake, '/declare-instruments', 403, 'auth.forbidden'), path: setupPath })
+
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Tape' }), 'tape-nz-f3j-side')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(explainCommandFailure(new ApiError(403, 'auth.forbidden')))
+  })
+
+  it('refuses a non-organiser bind, declaration and correction in the fake, as the engine does', async () => {
+    const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
+    const fake = new FakeEngine(tama, { competitions: [{ id: 'c-1', name: 'Club day', parameters: PARAMS as never }] })
+    for (const [path, body] of [
+      ['/bind-parameter', { competitionRef: { value: 'c-1' }, parameterName: 'groupSize', value: { kind: 'Number', number: 6 }, by: 'Tama' }],
+      ['/declare-instruments', { competitionRef: { value: 'c-1' }, instruments: [], by: 'Tama' }],
+      ['/correct-instrument-declaration', { competitionRef: { value: 'c-1' }, instruments: [], reason: 'x', by: 'Tama' }],
+    ] as const) {
+      const response = await fake.respond(new Request(`https://engine.test${path}`, { method: 'POST', body: JSON.stringify(body) }))
+      expect(response.status).toBe(403)
+      expect((await response.json()).title).toBe('auth.forbidden')
+    }
+    expect(fake.competitions[0].parameterBindings ?? []).toHaveLength(0)
+  })
+
+  it('re-picking one metric keeps the tapes the other metrics read', async () => {
+    const twoTables = {
+      tasks: [
+        {
+          code: 'T',
+          name: 'Two tables',
+          metrics: [
+            { name: 'landingDistance', kind: 'Number', unit: 'm' },
+            { name: 'spotDistance', kind: 'Number', unit: 'm' },
+          ],
+          lookups: ['landingDistance', 'spotDistance'],
+        },
+      ],
+    }
+    const scale = { unit: 'm', marks: [{ upTo: 1, reading: 50 }], offScaleReading: 0 }
+    const fake = engine({
+      classPhase: twoTables,
+      declaredInstruments: [
+        { instrument: 'NZ F3J side', metric: 'landingDistance', scale },
+        { instrument: 'NZ F3J side', metric: 'spotDistance', scale },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Reads' }), 'spotDistance')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tape' }), 'tape-measure')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Why the change' }), 'Spot tape swapped')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(fake.commands).toContain('POST /correct-instrument-declaration'))
+    expect(fake.calls.find((c) => c.path === '/correct-instrument-declaration')?.body).toMatchObject({
+      instruments: [
+        { instrument: 'NZ F3J side', metric: 'landingDistance' },
+        { instrument: 'Tape measure', metric: 'spotDistance' },
+      ],
+    })
   })
 })

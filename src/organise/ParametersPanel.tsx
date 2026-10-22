@@ -2,10 +2,11 @@
 // (kanban/in-progress/class-parameters-and-instruments.md WI-2). Each row
 // shows the saved binding or default; edits are drafts until saved.
 
-import { Alert, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { explainCommandFailure } from './explainCommand'
 import {
+  currentValue,
   defaultFor,
   formatMeasured,
   initialInput,
@@ -112,11 +113,10 @@ function ParameterRow({
   const fallback = defaultFor(param)
   const frozen = isParameterFrozen(competition, param)
   const help = parameterDescription(param)
-  // Mandatory means the class sets no default, so the competition cannot
-  // proceed without a binding — whether one is bound yet or not.
+  const kept = currentValue(competition, param)
 
   return (
-    <Stack gap="xs" role="group" aria-label={`Value ${param.name}`}>
+    <Stack gap="xs" role="group" aria-label={`Value ${parameterLabel(param)}`}>
       <Text size="sm" fw={600}>
         {parameterLabel(param)}
         {!fallback && (
@@ -133,13 +133,20 @@ function ParameterRow({
       )}
       {frozen ? (
         <>
-          <ParameterInput param={param} name={parameterLabel(param)} value={initialInput(competition, param)} onChange={() => {}} disabled />
+          <ParameterInput
+            param={param}
+            name={parameterLabel(param)}
+            value={initialInput(competition, param)}
+            kept={kept}
+            onChange={() => {}}
+            disabled
+          />
           <Text size="sm" c="dimmed">
             The draw has been accepted, so this value can no longer be changed.
           </Text>
         </>
       ) : (
-        <ParameterInput param={param} name={parameterLabel(param)} value={value} onChange={onChange} />
+        <ParameterInput param={param} name={parameterLabel(param)} value={value} kept={kept} onChange={onChange} />
       )}
       {problem && (
         <Text size="sm" c="red" role="alert">
@@ -159,6 +166,7 @@ function ParameterInput({
   param,
   name,
   value,
+  kept,
   onChange,
   disabled,
 }: {
@@ -166,17 +174,21 @@ function ParameterInput({
   /** The field's display label, as the input's accessible name (no visible label). */
   name: string
   value: string
+  /** What a blank input leaves in force: the binding, else the default. */
+  kept: Schema<'MeasuredValue'> | null
   onChange: (value: string) => void
   disabled?: boolean
 }) {
   const allowed = param.allowedValues ?? []
+  const unit = param.unit?.trim() || null
+  const withUnit = (text: string) => (unit ? `${text} ${unit}` : text)
   if (allowed.length > 0) {
     return (
       <NativeSelect
         aria-label={name}
         value={value}
         onChange={(e) => onChange(e.currentTarget.value)}
-        data={[{ value: '', label: 'Choose' }, ...allowed.map((v) => ({ value: toTypedInput(v), label: formatMeasured(v) }))]}
+        data={[{ value: '', label: 'Choose' }, ...allowed.map((v) => ({ value: toTypedInput(v), label: withUnit(formatMeasured(v)) }))]}
         w={240}
         disabled={disabled}
       />
@@ -199,16 +211,23 @@ function ParameterInput({
     )
   }
   return (
-    <TextInput
-      aria-label={name}
-      inputMode="decimal"
-      autoComplete="off"
-      placeholder={param.defaultValue ? `Blank keeps ${formatMeasured(param.defaultValue)}` : undefined}
-      value={value}
-      onChange={(e) => onChange(e.currentTarget.value)}
-      w={240}
-      disabled={disabled}
-    />
+    <Group gap="xs" wrap="nowrap" align="center">
+      <TextInput
+        aria-label={name}
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder={kept ? `Blank keeps ${withUnit(formatMeasured(kept))}` : undefined}
+        value={value}
+        onChange={(e) => onChange(e.currentTarget.value)}
+        w={240}
+        disabled={disabled}
+      />
+      {unit && (
+        <Text size="sm" c="dimmed">
+          {unit}
+        </Text>
+      )}
+    </Group>
   )
 }
 

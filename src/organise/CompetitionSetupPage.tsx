@@ -1,9 +1,9 @@
 // A competition's Organise area: setting it up before the draw
-// (kanban/in-progress/competition-setup.md). Class values, tapes and who
+// (kanban/completed/competition-setup.md). Class values, tapes and who
 // can enter scores are drafts until the page's one Save sends them — one
 // command per changed setting (law 5) — or Save & Draw saves and opens the
 // draw. Entering and withdrawing competitors stays immediate per person.
-// The draw has its own page (kanban/in-progress/draw-review.md).
+// The draw has its own page (kanban/completed/draw-review.md).
 
 import { Button, Divider, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useNavigate, useParams } from '@tanstack/react-router'
@@ -83,10 +83,11 @@ function CompetitionSetupLoaded({
   personName: string | null
 }) {
   // Parameter drafts live here so the draw note below agrees with the class
-  // values warning: a valid typed value hides both until Save binds it.
-  const [paramDrafts, setParamDrafts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(setupParameters(competition).map((p) => [p.name, initialInput(competition, p)])),
-  )
+  // values warning: a valid typed value hides both until Save binds it. Only
+  // what the organiser typed is held; an untouched row reads the server's
+  // value at render, so a re-read never leaves a stale copy that Save would
+  // send back over another organiser's binding (law 7).
+  const [paramDrafts, setParamDrafts] = useState<Record<string, string>>({})
   return (
     <Stack gap="xl">
       <Group justify="space-between" align="center" wrap="wrap">
@@ -117,6 +118,9 @@ function CompetitionSetupLoaded({
         personName={personName}
         paramDrafts={paramDrafts}
         onParamDraft={(name, value) => setParamDrafts((drafts) => ({ ...drafts, [name]: value }))}
+        onParamsSaved={(names) =>
+          setParamDrafts((drafts) => Object.fromEntries(Object.entries(drafts).filter(([name]) => !names.includes(name))))
+        }
       />
       <Divider />
       <DrawPanel competitionId={competitionId} competition={competition} drafts={paramDrafts} />
@@ -136,6 +140,7 @@ function SetupForm({
   personName,
   paramDrafts,
   onParamDraft,
+  onParamsSaved,
 }: {
   competitionId: string
   competition: Competition
@@ -143,6 +148,8 @@ function SetupForm({
   personName: string | null
   paramDrafts: Record<string, string>
   onParamDraft: (name: string, value: string) => void
+  /** Bound and re-read: these rows settle back to the server's value. */
+  onParamsSaved: (names: string[]) => void
 }) {
   const engine = useEngine()
   const queryClient = useQueryClient()
@@ -184,7 +191,7 @@ function SetupForm({
   const changedParams = params
     .filter((param) => !isParameterFrozen(competition, param))
     .map((param) => ({ param, typed: paramDrafts[param.name] ?? initialOf(param) }))
-    .filter(({ param, typed }) => typed !== '' && typed !== initialOf(param))
+    .filter(({ param, typed }) => typed.trim() !== '' && typed !== initialOf(param))
 
   const effectiveMetric = metrics.length === 1 ? metrics[0] : tapeMetric || metrics[0]
   const tapeDirty =
@@ -209,7 +216,7 @@ function SetupForm({
   // Save & Draw is blocked like the draw form is: every setup value must
   // have a value — already bound, or a valid draft this save will bind.
   const drawBlocked = unboundSetupParameters(competition).some((param) => {
-    const typed = paramDrafts[param.name] ?? ''
+    const typed = paramDrafts[param.name] ?? initialInput(competition, param)
     const value = toMeasuredInput(param, typed)
     return value === undefined || value === 'invalid'
   })
@@ -240,91 +247,99 @@ function SetupForm({
           ? []
           : (() => {
               const picked = tapesCatalogue.data?.find((t) => t.key === tapeSelection)
-              return picked && effectiveMetric ? [asDeclaredInstrument(picked, effectiveMetric)] : null
+              if (!picked || !effectiveMetric) return null
+              // A correction replaces the whole set: keep the tapes other
+              // metrics read, swapping only the chosen metric's.
+              const others = (declared ?? []).filter((d) => d.metric !== effectiveMetric)
+              return [...others, asDeclaredInstrument(picked, effectiveMetric)]
             })()
       if (instruments !== null) tapeOp = { kind: declared === null ? 'declare' : 'correct', instruments }
     }
 
     setSaveErrors({ params: {}, tapes: null, policy: null, backToBack: null })
     const paramErrors: Record<string, unknown> = {}
+    const boundNames: string[] = []
     let ok = true
-      for (const { param, value } of binds) {
-        try {
-          await engine.command('/bind-parameter', {
+    for (const { param, value } of binds) {
+      try {
+        await engine.command('/bind-parameter', {
+          competitionRef: { value: competitionId },
+          parameterName: param.name,
+          value,
+          by: effectiveBy,
+        })
+        boundNames.push(param.name)
+      } catch (error) {
+        paramErrors[param.name] = error
+        ok = false
+      }
+    }
+    let tapesError: unknown = null
+    if (tapeOp) {
+      try {
+        if (tapeOp.kind === 'declare') {
+          await engine.command('/declare-instruments', {
             competitionRef: { value: competitionId },
-            parameterName: param.name,
-            value,
+            instruments: tapeOp.instruments,
             by: effectiveBy,
           })
-        } catch (error) {
-          paramErrors[param.name] = error
-          ok = false
-        }
-      }
-      let tapesError: unknown = null
-      if (tapeOp) {
-        try {
-          if (tapeOp.kind === 'declare') {
-            await engine.command('/declare-instruments', {
-              competitionRef: { value: competitionId },
-              instruments: tapeOp.instruments,
-              by: effectiveBy,
-            })
-          } else {
-            await engine.command('/correct-instrument-declaration', {
-              competitionRef: { value: competitionId },
-              instruments: tapeOp.instruments,
-              reason: tapeReason.trim(),
-              by: effectiveBy,
-            })
-          }
-          // Saved: the pick and its reason settle back to "keep as is", so
-          // the page reads clean and a second Save can't re-send them with a
-          // stale reason (class-parameters-and-instruments browser check,
-          // 2026-10-23).
-          setTapeSelection('')
-          setTapeReason('')
-        } catch (error) {
-          tapesError = error
-          ok = false
-        }
-      }
-      let policyError: unknown = null
-      if (policyDirty) {
-        try {
-          await engine.command('/configure-capture-policy', {
+        } else {
+          await engine.command('/correct-instrument-declaration', {
             competitionRef: { value: competitionId },
-            policy: { mode: policyMode, capturers },
-          })
-        } catch (error) {
-          policyError = error
-          ok = false
-        }
-      }
-      let backToBackError: unknown = null
-      if (backToBackDirty) {
-        try {
-          await engine.command('/configure-back-to-back-policy', {
-            competitionRef: { value: competitionId },
-            allowBackToBacks: !preventBackToBack,
+            instruments: tapeOp.instruments,
+            reason: tapeReason.trim(),
             by: effectiveBy,
           })
-        } catch (error) {
-          backToBackError = error
-          ok = false
         }
+        // Saved: the pick and its reason settle back to "keep as is", so
+        // the page reads clean and a second Save can't re-send them with a
+        // stale reason (class-parameters-and-instruments browser check,
+        // 2026-10-23).
+        setTapeSelection('')
+        setTapeReason('')
+      } catch (error) {
+        tapesError = error
+        ok = false
       }
-      setSaveErrors({ params: paramErrors, tapes: tapesError, policy: policyError, backToBack: backToBackError })
-      if (binds.length > 0 || tapeOp || policyDirty || backToBackDirty) {
-        // Re-read what was touched (law 7), so saved rows settle to clean.
-        await queryClient.invalidateQueries({ queryKey: keys.competition(competitionId) })
-        if (policyDirty && policyError === null) {
-          // The competition list carries the policy too: it decides who sees Score.
-          await queryClient.invalidateQueries({ queryKey: keys.competitions })
-        }
+    }
+    let policyError: unknown = null
+    if (policyDirty) {
+      try {
+        await engine.command('/configure-capture-policy', {
+          competitionRef: { value: competitionId },
+          policy: { mode: policyMode, capturers },
+        })
+      } catch (error) {
+        policyError = error
+        ok = false
       }
-      if (ok) setSavedOk(true)
-      return ok
+    }
+    let backToBackError: unknown = null
+    if (backToBackDirty) {
+      try {
+        await engine.command('/configure-back-to-back-policy', {
+          competitionRef: { value: competitionId },
+          allowBackToBacks: !preventBackToBack,
+          by: effectiveBy,
+        })
+      } catch (error) {
+        backToBackError = error
+        ok = false
+      }
+    }
+    setSaveErrors({ params: paramErrors, tapes: tapesError, policy: policyError, backToBack: backToBackError })
+    if (binds.length > 0 || tapeOp || policyDirty || backToBackDirty) {
+      // Re-read what was touched (law 7), so saved rows settle to clean.
+      await queryClient.invalidateQueries({ queryKey: keys.competition(competitionId) })
+      // Bound rows now read the re-read binding, not the draft.
+      if (boundNames.length > 0) onParamsSaved(boundNames)
+      if (policyDirty && policyError === null) {
+        // The competition list carries the policy too: it decides who sees Score.
+        await queryClient.invalidateQueries({ queryKey: keys.competitions })
+      }
+    }
+    if (ok) setSavedOk(true)
+    return ok
   }
 
   const save = async () => {

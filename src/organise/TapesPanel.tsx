@@ -6,6 +6,7 @@
 
 import { Alert, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
+import { metricName } from '../score/capture'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { isAccepted, livePhase } from './draw'
 import { explainCommandFailure } from './explainCommand'
@@ -49,7 +50,7 @@ export function TapesPanel({
         ? 'No tapes picked — plain distances'
         : declared.length === 0
           ? 'Distances only'
-          : declared.map((d) => `${d.instrument} on ${d.metric}`).join(', ')
+          : declared.map((d) => `${d.instrument} on ${metricName(d.metric).toLowerCase()}`).join(', ')
     return (
       <Stack gap="md">
         <Title order={2} size="h3">
@@ -158,7 +159,7 @@ function MetricPicker({
       label="Reads"
       value={metricChoice}
       onChange={(e) => onChange(e.currentTarget.value)}
-      data={metrics.map((m) => ({ value: m, label: m }))}
+      data={metrics.map((m) => ({ value: m, label: metricName(m) }))}
       w={240}
     />
   )
@@ -246,8 +247,8 @@ function RepickTapes({
       <Text size="sm" c="dimmed">
         {current.length === 0
           ? 'Distances only: landings are plain distances.'
-          : `${current.map((d) => `${d.instrument} on ${d.metric}`).join(', ')}.`}{' '}
-        Changing the pick replaces the whole set and re-scores from the raw record.
+          : `${current.map((d) => `${d.instrument} on ${metricName(d.metric).toLowerCase()}`).join(', ')}.`}{' '}
+        Changing the pick re-scores from the raw record; distances only clears every tape.
       </Text>
       <MetricPicker metric={metric} metrics={metrics} metricChoice={metricChoice} onChange={onMetricChange} />
       <TapeSelect tapes={tapes} selection={selection} keepLabel="Keep as is" onChange={onSelectionChange} />
@@ -260,7 +261,7 @@ function RepickTapes({
 function MetricLine({ metric }: { metric: string }) {
   return (
     <Text size="sm" c="dimmed">
-      Reads {metric}.
+      Reads {metricName(metric)}.
     </Text>
   )
 }

@@ -3,7 +3,13 @@
 // docs/architecture.md §7). One draft per competition, task-round and pilot.
 // It is a convenience: storage that is missing, full or blocked never stops
 // the form working, and the engine stays the source of truth (law 7).
+//
+// Whose a draft is, how long it lasts and when it goes are decided in
+// src/drafts/store.ts (kanban/in-progress/engineering-rigour.md WI-2), the
+// only place drafts touch browser storage. The save journal travels inside
+// the draft, so it goes with it.
 
+import { DRAFT_PREFIX, readDraft, removeDraft, writeDraft } from '../drafts/store'
 import type { FlightRow, Journal, TaskDefinition, TaskRoundRef } from './capture'
 
 export interface AmendDraft {
@@ -28,35 +34,40 @@ export interface Draft {
   amend?: AmendDraft
 }
 
-const PREFIX = 'soarscore.capture.v1'
-
 export function draftKey(ref: TaskRoundRef, competitorId: string): string {
-  return [PREFIX, ref.competitionId, ref.phaseOrdinal, ref.roundOrdinal, ref.taskRoundOrdinal, competitorId].join(':')
+  return [DRAFT_PREFIX, ref.competitionId, ref.phaseOrdinal, ref.roundOrdinal, ref.taskRoundOrdinal, competitorId].join(':')
 }
 
-export function loadDraft(key: string): Draft | undefined {
-  try {
-    const text = window.localStorage.getItem(key)
-    if (!text) return undefined
-    const draft = JSON.parse(text) as Draft
-    return Array.isArray(draft.rows) && draft.journal ? draft : undefined
-  } catch {
-    return undefined
-  }
+/** The person's draft under `key`, if it is theirs and fresh. */
+export function loadDraft(key: string, owner: string, now = Date.now()): Draft | undefined {
+  return readDraft(key, owner, isDraft, now)
 }
 
-export function saveDraft(key: string, draft: Draft): void {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(draft))
-  } catch {
-    // Private mode or a full store: the form still works, just without a net.
-  }
+export function saveDraft(key: string, draft: Draft, owner: string, now = Date.now()): void {
+  writeDraft(key, draft, owner, now)
 }
 
 export function clearDraft(key: string): void {
-  try {
-    window.localStorage.removeItem(key)
-  } catch {
-    // As above.
-  }
+  removeDraft(key)
+}
+
+/** Whether a stored value has a draft's shape: rows, and a journal of the right kinds. */
+function isDraft(value: unknown): value is Draft {
+  if (!isRecord(value) || !Array.isArray(value.rows) || !isRecord(value.journal)) return false
+  const { entryId, opened, captured, sent } = value.journal
+  return (
+    (entryId === undefined || typeof entryId === 'string') &&
+    Array.isArray(opened) &&
+    isStrings(captured) &&
+    isStrings(sent) &&
+    (value.amend === undefined || isRecord(value.amend))
+  )
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isStrings(value: unknown): value is Record<string, string> {
+  return isRecord(value) && Object.values(value).every((v) => typeof v === 'string')
 }

@@ -37,6 +37,7 @@ import {
   type TaskRoundRef,
 } from './capture'
 import { CaptureForm } from './CaptureForm'
+import { draftOwner } from '../drafts/store'
 import { clearDraft, draftKey, type Draft } from './draft'
 import { EntryResult } from './EntryResult'
 import { useEntryView, useGroupResult, useOriginalEntry, useRecording } from './queries'
@@ -400,7 +401,11 @@ function PilotWork({
   const person = usePerson()
   // Read once, when the draft is made: the form is remounted after each save.
   const initial = useCallback((): Draft => ({ rows: initialRows(task, entered, gaps), journal: emptyJournal() }), [task, entered, gaps])
-  const { draft, restored, update, discard } = useDraft(draftKey(target, target.competitorId), initial)
+  const { draft, restored, update, discard } = useDraft(
+    draftKey(target, target.competitorId),
+    draftOwner(person),
+    initial,
+  )
 
   const correctRecorded = (sequence: number, metric: string, current: MeasuredValue) =>
     update((d) => ({

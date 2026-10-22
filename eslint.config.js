@@ -112,12 +112,12 @@ const LAW_4 = [
 // API is the only server). Server state lives in TanStack Query, and the
 // browser keeps only unsaved drafts and sign-in bookkeeping (law 7: no client
 // copy of server state).
-const STORAGE_FILES = ['src/score/draft.ts', 'src/auth/resume.ts', 'src/auth/DevSession.tsx']
+const STORAGE_FILES = ['src/drafts/store.ts', 'src/auth/resume.ts', 'src/auth/DevSession.tsx']
 const WINDOWS = ['window', 'globalThis', 'self']
 const FETCH_MESSAGE =
   'Call the engine through useEngine() (src/api/client.ts), never fetch directly (CLAUDE.md code conventions; law 2: the SoarScore2 API is the only server).'
 const STORAGE_MESSAGE =
-  'No client copy of server state (law 7): server state lives in TanStack Query. Browser storage is only for unsaved drafts (src/score/draft.ts) and sign-in bookkeeping (src/auth/).'
+  'No client copy of server state (law 7): server state lives in TanStack Query. Browser storage is only for unsaved drafts (src/drafts/store.ts) and sign-in bookkeeping (src/auth/).'
 const ban = (names, message) => ({
   globals: names.map((name) => ({ name, message })),
   properties: WINDOWS.flatMap((object) => names.map((property) => ({ object, property, message }))),

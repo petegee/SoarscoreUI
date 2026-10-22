@@ -4,9 +4,10 @@
 
 import { Alert, Button, Container, Group, Loader, Stack, Text, Title } from '@mantine/core'
 import { RouterProvider } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useAuth } from './auth/auth'
 import type { AppRouter } from './router'
+import { draftOwner, pruneDrafts } from './drafts/store'
 import { explainSignInFailure } from './session/explain'
 import { PersonContext, useSignOut } from './session/person'
 import { useSession } from './session/useSession'
@@ -15,6 +16,14 @@ export default function App({ router }: { router: AppRouter }) {
   const auth = useAuth()
   const session = useSession()
   const signOut = useSignOut()
+
+  // On a borrowed phone, the last person's unsaved drafts go as soon as the
+  // next one is known; expired ones go at start-up whoever it is
+  // (src/drafts/store.ts).
+  const personId = session.state === 'signedIn' ? draftOwner(session.person) : undefined
+  useEffect(() => {
+    pruneDrafts(personId)
+  }, [personId])
 
   if (session.state === 'signedIn') {
     return (

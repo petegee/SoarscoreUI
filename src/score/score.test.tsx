@@ -1,7 +1,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
-import { renderApp } from '../test/app'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fakeAuth, renderApp, type Respond } from '../test/app'
 import {
   DURATION_METRICS,
   FakeEngine,
@@ -10,6 +10,8 @@ import {
   type FakePerson,
   type FakePhase,
 } from '../test/fakeEngine'
+import { DRAFT_LIFETIME_MS } from '../drafts/store'
+import { draftKey } from './draft'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
@@ -49,6 +51,7 @@ const captures = (fake: FakeEngine) =>
 
 afterEach(() => {
   window.localStorage.clear()
+  vi.useRealTimers()
 })
 
 describe('choosing the task-round', () => {
@@ -567,6 +570,137 @@ describe('drafts and replays', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Discard it' }))
     expect(within(screen.getByRole('group', { name: 'Flight 1' })).getByRole('textbox', { name: 'Flight time (min)' })).toHaveValue('')
     expect(within(screen.getByRole('group', { name: 'Flight 1' })).getByRole('textbox', { name: 'Flight time (sec)' })).toHaveValue('')
+  })
+
+  describe('on a shared phone', () => {
+    const rangi: FakePerson = { id: 'p-rangi', name: 'Rangi', email: 'rangi@example.org', roles: ['Organiser'] }
+
+    function renderShared(respond: Respond = engine().respond) {
+      const auth = fakeAuth()
+      renderApp({ auth, respond, path: tamaR1 })
+      return { auth }
+    }
+
+    async function typeFlightTime(minutes: string) {
+      const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+      await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), minutes)
+    }
+
+    const key = draftKey({ competitionId: 'c-1', phaseOrdinal: 0, roundOrdinal: 1, taskRoundOrdinal: 1 }, 'k-tama')
+
+    async function signOut() {
+      await userEvent.click(screen.getByRole('button', { name: 'Pete' }))
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
+      expect(await screen.findByText('Signing out discards 1 unsaved entry on this device.')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Yes, sign out' }))
+    }
+
+    async function expectNothingRestored() {
+      const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+      expect(flight.getByRole('textbox', { name: 'Flight time (min)' })).toHaveValue('')
+      expect(screen.queryByText('Unsaved entry restored')).not.toBeInTheDocument()
+    }
+
+    it('clears the drafts at sign-out, after saying how many', async () => {
+      const { auth } = renderShared()
+      await typeFlightTime('7')
+      expect(window.localStorage.getItem(key)).not.toBeNull()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Pete' }))
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
+      expect(await screen.findByText('Signing out discards 1 unsaved entry on this device.')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'No' }))
+      expect(auth.signOut).not.toHaveBeenCalled()
+      expect(window.localStorage.getItem(key)).not.toBeNull()
+
+      // The menu is still open, so the sign-out is one tap away again.
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Yes, sign out' }))
+      expect(auth.signOut).toHaveBeenCalledOnce()
+      expect(window.localStorage.getItem(key)).toBeNull()
+
+      cleanup()
+      renderApp({ respond: engine().respond, path: tamaR1 })
+
+      await expectNothingRestored()
+    })
+
+    it("doesn't show one person's draft to the next to sign in", async () => {
+      renderApp({ respond: engine().respond, path: tamaR1 })
+      await typeFlightTime('7')
+
+      // Closed without signing out; someone else signs in on the same phone.
+      cleanup()
+      renderApp({ respond: engine({}, rangi).respond, path: tamaR1 })
+      await expectNothingRestored()
+
+      // Nor is it there when the first person comes back.
+      cleanup()
+      renderApp({ respond: engine().respond, path: tamaR1 })
+      await expectNothingRestored()
+    })
+
+    it('discards a draft a week old', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(Date.UTC(2026, 9, 22, 9))
+      renderApp({ respond: engine().respond, path: tamaR1 })
+      await typeFlightTime('7')
+
+      cleanup()
+      vi.setSystemTime(Date.UTC(2026, 9, 22, 9) + DRAFT_LIFETIME_MS)
+      renderApp({ respond: engine().respond, path: tamaR1 })
+
+      await expectNothingRestored()
+    })
+
+    it('gives a draft saved before drafts had owners to the first person to sign in', async () => {
+      renderApp({ respond: engine().respond, path: tamaR1 })
+      await typeFlightTime('7')
+      // Rewrite it as this app stored drafts before: the bare draft, no owner or time.
+      const stored = JSON.parse(window.localStorage.getItem(key)!)
+      window.localStorage.setItem(key, JSON.stringify(stored.draft))
+
+      cleanup()
+      renderApp({ respond: engine().respond, path: tamaR1 })
+      expect(await screen.findByText('Unsaved entry restored')).toBeInTheDocument()
+      expect(JSON.parse(window.localStorage.getItem(key)!)).toMatchObject({ owner: 'p-pete' })
+
+      // From then on it is theirs alone.
+      cleanup()
+      renderApp({ respond: engine({}, rangi).respond, path: tamaR1 })
+      await expectNothingRestored()
+    })
+
+    it("doesn't let a save still in flight write its draft back after sign-out", async () => {
+      const fake = engine()
+      let release!: () => void
+      const held = new Promise<void>((resolve) => (release = resolve))
+      let sent = 0
+      // The first capture waits; the second never arrives, so no success clears the draft.
+      const respond: Respond = async (request) => {
+        if (new URL(request.url).pathname !== '/capture-measurement') return fake.respond(request)
+        sent += 1
+        if (sent > 1) throw new TypeError('Failed to fetch')
+        await held
+        return fake.respond(request)
+      }
+      renderShared(respond)
+      const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+      await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
+      await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32')
+      await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '4')
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(sent).toBe(1))
+      expect(window.localStorage.getItem(key)).not.toBeNull()
+
+      await signOut()
+      expect(window.localStorage.getItem(key)).toBeNull()
+      release()
+
+      expect(await screen.findByText(/can't be reached/)).toBeInTheDocument()
+      expect(sent).toBe(2)
+      expect(window.localStorage.getItem(key)).toBeNull()
+    })
   })
 
   it('resumes a save whose answer was lost, adopting the replayed capture as done', async () => {

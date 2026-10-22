@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { countDrafts, writeDraft } from './drafts/store'
 import { engineAnswering, fakeAuth, json, renderApp, type Respond } from './test/app'
 
 const tama = {
@@ -63,6 +64,26 @@ describe('App, signing in', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(auth.signOut).toHaveBeenCalledOnce()
+  })
+
+  it("keeps this device's drafts when signing out from a failed sign-in", async () => {
+    // Whoever signs in next is usually the same scorer; a different person's
+    // sign-in discards them anyway (src/drafts/store.ts).
+    writeDraft('soarscore.capture.v1:c-1:0:1:1:k-tama', { rows: [] }, 'p-1')
+    const auth = fakeAuth()
+    renderApp({
+      auth,
+      respond: engineAnswering({
+        'POST /link-sign-in': () =>
+          json({ title: 'auth.signIn.emailNotVerified', status: 403, detail: 'Not verified.' }, 403),
+      }),
+    })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+    expect(auth.signOut).toHaveBeenCalledOnce()
+    expect(countDrafts()).toBe(1)
+    window.localStorage.clear()
   })
 
   it('retries when the engine could not be reached, and on request', async () => {

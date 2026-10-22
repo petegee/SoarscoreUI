@@ -3,9 +3,11 @@
 // small screen the navigation folds behind the menu button and closes once a
 // link is chosen.
 
-import { AppShell, Burger, Button, Group, Menu, Text } from '@mantine/core'
+import { AppShell, Burger, Button, Group, Menu, Stack, Text } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Outlet, useRouterState } from '@tanstack/react-router'
+import { useState } from 'react'
+import { countDrafts } from '../drafts/store'
 import { usePerson, useSignOut } from '../session/person'
 import type { Person } from '../session/useSession'
 import { isOrganiser } from './access'
@@ -14,7 +16,7 @@ import { Logo } from './Logo'
 
 export function Shell() {
   const person = usePerson()
-  const signOut = useSignOut()
+  const signOut = useSignOut({ discardDrafts: true })
   const [navOpen, nav] = useDisclosure(false)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
 
@@ -69,10 +71,13 @@ export function Shell() {
   )
 }
 
+// Signing out discards this device's unsaved drafts (src/drafts/store.ts),
+// so when there are any it asks first, saying how many.
 function PersonMenu({ person, onSignOut }: { person: Person; onSignOut: () => void }) {
   const roles = person.roles.length > 0 ? person.roles.join(', ') : 'No role yet'
+  const [unsaved, setUnsaved] = useState(0)
   return (
-    <Menu position="bottom-end" width={200}>
+    <Menu position="bottom-end" width={220} onClose={() => setUnsaved(0)}>
       <Menu.Target>
         <Button variant="subtle" size="compact-md" maw={180}>
           <Text truncate="end" inherit>
@@ -82,7 +87,34 @@ function PersonMenu({ person, onSignOut }: { person: Person; onSignOut: () => vo
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>{roles}</Menu.Label>
-        <Menu.Item onClick={onSignOut}>Sign out</Menu.Item>
+        {unsaved > 0 ? (
+          <Stack gap={4} p="xs">
+            <Text size="xs" c="dimmed">
+              {unsaved === 1
+                ? 'Signing out discards 1 unsaved entry on this device.'
+                : `Signing out discards ${unsaved} unsaved entries on this device.`}
+            </Text>
+            <Group gap={4} wrap="nowrap">
+              <Button size="compact-sm" color="red" onClick={onSignOut}>
+                Yes, sign out
+              </Button>
+              <Button size="compact-sm" variant="default" onClick={() => setUnsaved(0)}>
+                No
+              </Button>
+            </Group>
+          </Stack>
+        ) : (
+          <Menu.Item
+            closeMenuOnClick={false}
+            onClick={() => {
+              const count = countDrafts()
+              if (count > 0) setUnsaved(count)
+              else onSignOut()
+            }}
+          >
+            Sign out
+          </Menu.Item>
+        )}
       </Menu.Dropdown>
     </Menu>
   )

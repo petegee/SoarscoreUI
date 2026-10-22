@@ -1,5 +1,6 @@
 // The pilot's draft as React state, written through to local storage on
-// every change (kanban/in-progress/score-capture.md WI-7).
+// every change (kanban/in-progress/score-capture.md WI-7). It is kept for the
+// signed-in person alone (src/drafts/store.ts).
 
 import { useCallback, useRef, useState } from 'react'
 import { clearDraft, loadDraft, saveDraft, type Draft } from './draft'
@@ -14,9 +15,13 @@ export function hasContent(draft: Draft): boolean {
   return typed || progress || amend
 }
 
-export function useDraft(key: string, initial: () => Draft) {
+/**
+ * `owner` is the signed-in person's id. Without one there is no one to keep a
+ * draft for, so the form works without the net.
+ */
+export function useDraft(key: string, owner: string | undefined, initial: () => Draft) {
   const [state, setState] = useState(() => {
-    const stored = loadDraft(key)
+    const stored = owner ? loadDraft(key, owner) : undefined
     return stored && hasContent(stored)
       ? { draft: stored, restored: true }
       : { draft: initial(), restored: false }
@@ -28,11 +33,11 @@ export function useDraft(key: string, initial: () => Draft) {
     (change: (draft: Draft) => Draft) => {
       const next = change(latest.current)
       latest.current = next
-      if (hasContent(next)) saveDraft(key, next)
+      if (owner && hasContent(next)) saveDraft(key, next, owner)
       else clearDraft(key)
       setState((s) => ({ ...s, draft: next }))
     },
-    [key],
+    [key, owner],
   )
 
   const discard = useCallback(() => {

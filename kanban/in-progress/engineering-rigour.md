@@ -1,6 +1,6 @@
 # Story — Engineering rigour (whole app)
 
-**Status:** In progress (WI-2 done) · **Raised:** 2026-10-22 (owner-requested review of the
+**Status:** In progress (WI-2 and WI-10 done) · **Raised:** 2026-10-22 (owner-requested review of the
 repo against usability, security, maintainability, agent guardrails, React,
 TypeScript and testing practice, at `0ca02d2`)
 
@@ -311,23 +311,30 @@ Still open:
 
 ### WI-10 — Release and deploy
 
-- [ ] P0 Find out whether the last deploy failed.
-  - The live `index.html` was last modified on 2026-10-20 at 03:35 UTC.
-  - That's older than `ec76e18` (2026-10-21 04:01 UTC), which changed `src/`.
-  - Check the Actions run. The `gh` account on this machine
-    (`peterglassey-mwnz`) can't see the repo.
-- [ ] P1 Decide on a review gate before production. Today every push to
-  `main` deploys, with 0 merge commits in the last 61. Options:
-  - branch protection with required CI;
-  - PRs per story;
-  - required reviewers on the WI-2 environment.
+Closed 2026-10-23 (owner).
 
-  (owner)
-- [ ] P2 Deploy the artifact CI tested. `flyctl deploy --remote-only` rebuilds
-  the image, so what runs isn't what CI built.
-- [ ] P2 Decide how the API drift check gates deploys. Today `api:check`
-  failing on engine drift also blocks UI deploys that have nothing to do with
-  it. (owner)
+- [x] P0 Find out whether the last deploy failed. The live `index.html` was
+  older than `ec76e18`, which changed `src/`.
+  - **Pipeline:** it works. All three pushes on 2026-10-22 and 2026-10-23
+    deployed, and the new headers were seen live.
+  - **Likely cause:** the deployed engine had added two reads, so `api:check`
+    failed and the deploy job never ran. The UI's types were regenerated in
+    `66cd44b`.
+  - **Not confirmed:** this machine's `gh` account can't see the Actions
+    history.
+- [x] P1 Review gate before production: **deferred 2026-10-23** (owner). For
+  now, review is `ui-reviewer` (CLAUDE.md "Definition of done") plus the
+  pre-push gate. See `deferred-decisions.md`, "One environment, no deploy
+  formality".
+- [x] P2 Deploy the artifact CI tested: **deferred 2026-10-23** (owner), for
+  the same reason (`deferred-decisions.md`).
+- [x] P2 How the API drift check gates deploys: **decided 2026-10-23**
+  (owner). It stays blocking: the UI doesn't ship against an engine contract
+  it hasn't seen.
+  - When `api:check` fails, run `npm run api:generate`, fix what `tsc`
+    flags, and commit.
+  - The daily scheduled run raises drift while the UI is idle, so keep
+    GitHub's failed-run emails on.
 
 ### WI-11 — Performance
 

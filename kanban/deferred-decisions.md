@@ -60,13 +60,16 @@ and delete it from here, carrying the reasoning across.
 ## Delivery
 
 - **One environment, no deploy formality.** **Decided 2026-10-23** (owner,
-  `kanban/in-progress/engineering-rigour.md` WI-2).
+  `kanban/in-progress/engineering-rigour.md` WI-2 and WI-10).
   - Fly's `soarscore-ui` and the Auth0 `dev-…` tenant are the only
     environment, and every push to `main` deploys to it.
   - No GitHub Environment or required reviewers on the deploy job. (Private
     repos get environments only on paid GitHub plans in any case.)
   - No Auth0 configuration as code: the tenant is set up by hand.
+  - No review gate before a deploy (branch protection, PRs per story) and no
+    shipping of the CI-built image (Fly rebuilds it remotely). Review is
+    `ui-reviewer` plus the pre-push gate (CLAUDE.md "Definition of done").
   - Reopen when a separate production environment is set up. That is when a
     gated deploy and a reproducible tenant (Terraform provider or deploy CLI:
     origins, refresh-token rotation and lifetimes, MFA for organisers) start
-    to pay. WI-10's review-gate decision may reopen the first part sooner.
+    to pay, along with a review gate and deploying the CI-built image.

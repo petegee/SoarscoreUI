@@ -1,9 +1,38 @@
 # Story — Class parameters and seed tapes (Organise)
 
-**Status:** In progress · **Raised:** 2026-10-03 (split from
+**Status:** In progress — both halves built and browser-checked; ready to
+resume for review and completion · **Raised:** 2026-10-03 (split from
 `competition-setup.md`)
 
-## Blocking note (2026-10-06)
+## State on 2026-10-23
+
+Nothing blocks this story. The notes below from 2026-10-06 are history: the
+seed read landed the same day (`completed/ss_seed-tapes-read.md`, SoarScore2
+`fc3dfcf`), and the picker was built on it.
+
+- **Built and in the tree:**
+  - parameters (`ParametersPanel.tsx`, `parameters.ts`) and the seed-tape
+    picker (`TapesPanel.tsx`, `tapes.ts`, `useTapes`);
+  - since `e15ae67` (2026-10-07) both are drafts saved by the setup page's
+    one Save (`CompetitionSetupPage.tsx`), which sends one command per changed
+    setting (`/bind-parameter`, `/declare-instruments` or
+    `/correct-instrument-declaration`). The per-panel Save and mutation
+    hooks in WI-1/WI-2 below gave way to it;
+  - `src/organise/classParameters.test.tsx`, 22 tests.
+- **The schema is no longer local-only.** `schema.d.ts` carries `/tapes` and
+  `/tape` from the deployed engine (regenerated in `66cd44b`, 2026-10-22), so
+  the drift warning under "Resumed" no longer applies.
+- **375 px browser check: done 2026-10-23** (see Verification). It found one
+  bug, fixed with a test.
+- **Left before completing:**
+  - a `ui-reviewer` pass over the story's code (CLAUDE.md "Definition of
+    done"), with its findings fixed or recorded;
+  - reconcile the two deferrals in "Scope agreed" (the `PerRound` parameter
+    UI, and the scorer form's `instrument` field): neither is yet a
+    `deferred-decisions.md` entry or a `backlog/` stub;
+  - the owner's sign-off.
+
+## Blocking note (2026-10-06, superseded)
 
 Parked on `blocked/ss_seed-tapes-read.md`: the owner set an MVP stance —
 no tape authoring in the UI; setup picks from pre-defined seeded tapes and
@@ -22,7 +51,7 @@ Unblock: engine serves the seeds → build the picker, browser-check, move to
 `completed/`.
 
 
-## Resumed 2026-10-06 — engine shipped `GET /tapes` + `GET /tape`
+## Resumed 2026-10-06 — engine shipped `GET /tapes` + `GET /tape` (superseded)
 
 SoarScore2 `fc3dfcf` (`kanban/completed/ss_tape-catalogue-on-the-wire.md`):
 read-only catalogue, `TapeView{key, displayName, unit, marks, offTapeReading}`,
@@ -155,3 +184,25 @@ correctly.
 - **Not done here:** the 375 px browser pass as Pete (no browser in this
   session). Worth one before completing: bind, pick a seed tape,
   distances-only, repick with reason, frozen params after accepting a draw.
+- **375 px browser check, 2026-10-23**, as Pete against the running local
+  engine (build of 2026-10-21) and the dev UI. Interacted at desktop size,
+  checked layout at 375 px:
+  - "Winter series" (F5J, being set up): bound `flyoffMinRounds` to 2 (one
+    `/bind-parameter`, 200, "Saved."); picked the NZ F3J side tape (one
+    `/declare-instruments`, 200); repicked ALES M 10 m: Save without a reason
+    sent nothing, and with one sent one `/correct-instrument-declaration`
+    (200). Distances only was drafted, shown and discarded unsaved.
+  - "EventHisttory1" (F3J, draw accepted): every class value and the tapes
+    say they can no longer be changed.
+  - At 375 px, Class values and Landing tapes (with the reason field) fit
+    with no sideways scroll.
+  - **Bug found and fixed:** after a tape save, the pick and its reason
+    stayed as drafts, so the page stayed unsaved and a second Save would
+    re-send the correction with the old reason. `CompetitionSetupPage.tsx`
+    now clears both once the tape command succeeds; the repick test checks
+    that Save goes disabled, the reason clears and only one correction is
+    sent.
+  - Seen, not changed: "Winter series" shows F5J's parameters by name
+    (`flyoffMaxGroup`) and "Reads landingDistance." The UI falls back to the
+    name when the class gives no label, as designed; F3J has labels. Labels
+    are the engine corpus's to add.

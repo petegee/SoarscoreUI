@@ -349,6 +349,13 @@ describe('seed tapes', () => {
       by: 'Pete',
       instruments: [{ instrument: 'Tape measure', metric: 'landingDistance' }],
     })
+
+    // Saved: the pick and reason settle, so nothing is left to re-send.
+    expect(await screen.findByText(/Tape measure on landingDistance/)).toBeInTheDocument()
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(screen.getByRole('textbox', { name: 'Why the change' })).toHaveValue('')
+    expect(fake.commands.filter((c) => c === 'POST /correct-instrument-declaration')).toHaveLength(1)
   })
 
   it('explains an engine refusal in plain words', async () => {

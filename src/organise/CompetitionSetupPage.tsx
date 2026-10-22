@@ -278,6 +278,12 @@ function SetupForm({
               by: effectiveBy,
             })
           }
+          // Saved: the pick and its reason settle back to "keep as is", so
+          // the page reads clean and a second Save can't re-send them with a
+          // stale reason (class-parameters-and-instruments browser check,
+          // 2026-10-23).
+          setTapeSelection('')
+          setTapeReason('')
         } catch (error) {
           tapesError = error
           ok = false

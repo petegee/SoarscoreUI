@@ -83,7 +83,7 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
     origins from the same `fly.toml` build args as the bundle, and has tests.
   - Checked locally in Docker: `curl -I` on every path type, and a clean
     console on the signed-out landing.
-- [ ] P0 Check the CSP in production. After the deploy, run `curl -I` on
+- [x] P0 Check the CSP in production. After the deploy, run `curl -I` on
   https://soarscore-ui.fly.dev, then sign in, record a capture, open Results
   and reload a signed-in tab with the console open. This covers the parts a
   local run can't reach:
@@ -94,6 +94,14 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
 
   If the Auth0 trip breaks, relax `Referrer-Policy` to
   `strict-origin-when-cross-origin`. (owner, needs a real sign-in)
+  - **Checked 2026-10-23 by the owner** in Firefox and Chrome: sign-in,
+    capture, Results and reload. The headers arrived as built, and the app
+    raised no CSP violation. The only reports came from browser extensions:
+    - an injected inline script in Firefox;
+    - an `eval` probe in Chrome, from a wallet extension's `contentscript.js`.
+
+    No `eval` or `Function(` appears in any built chunk, so
+    `'unsafe-eval'` and extension hashes stay out of the policy.
 - [x] P0 Add `permissions: contents: read` to
   `.github/workflows/build-and-test.yml`.
 - [ ] P1 Put the deploy job behind a GitHub Environment (`production`) that

@@ -1,5 +1,5 @@
-// Who may use the Score area (kanban/in-progress/score-capture.md WI-2;
-// kanban/in-progress/capture-policy-modes.md WI-3). The capture policy
+// Who may use the Score area (score-capture.md WI-2;
+// capture-policy-modes.md WI-3). The capture policy
 // decides, mirrored by `canScore`; it only decides what to show, and the
 // engine still authorises every command (`auth.capturePolicy.denied`,
 // `auth.capturePolicy.notOwnEntry`).

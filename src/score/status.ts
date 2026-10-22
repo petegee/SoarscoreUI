@@ -1,5 +1,5 @@
 // Where each pilot stands in a task-round, from the engine's recording view
-// (kanban/in-progress/score-capture.md WI-3, WI-4). The view states facts and
+// (score-capture.md WI-3, WI-4). The view states facts and
 // never a verdict, so neither does this: "recorded" means nothing the class
 // can't assume is missing, not that the scores are right or final.
 

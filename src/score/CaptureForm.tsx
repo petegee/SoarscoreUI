@@ -1,4 +1,4 @@
-// The capture form (kanban/in-progress/score-capture.md WI-5, WI-6). Built
+// The capture form (score-capture.md WI-5, WI-6). Built
 // from the task's metrics in the class definition (law 4): a number is a
 // decimal input, a flight time minutes plus seconds, a flag a tri-state
 // checkbox (not recorded, yes or no). Each flight carries its own number,

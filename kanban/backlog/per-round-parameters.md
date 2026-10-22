@@ -1,7 +1,7 @@
 # Story — Per-round class values (Organise)
 
 **Status:** Backlog · **Raised:** 2026-10-23 (deferred from
-`completed/class-parameters-and-instruments.md`, "Scope agreed
+`class-parameters-and-instruments.md`, "Scope agreed
 2026-10-05")
 
 ## What
@@ -31,11 +31,11 @@ default.
   decision against building them, so this is waiting work, not a deferred
   decision.
 - **Where it lives.** Decide with the owner whether this belongs on the
-  organiser's day board (`backlog/organiser-day-board.md`) or beside the
+  organiser's day board (`organiser-day-board.md`) or beside the
   draw's rounds.
 - **No engine change found.** SoarScore2 already takes round-scoped binds
   (`BindParameter{phaseOrdinal?, roundOrdinal?}` in `src/api/schema.d.ts`;
-  SoarScore2 `kanban/completed/per-round-parameter-bindings-plan.md`). Its
+  `SoarScore2/kanban/completed/per-round-parameter-bindings-plan.md`). Its
   refusals (SoarScore2 `src/Soarscore.Domain/Competitions/Competition.cs`,
   `ValidateRoundScope`, read 2026-10-23): `roundScopeIncomplete`,
   `roundScopeNotPermitted`, `roundNotFound`, `notConsumedByTask` and

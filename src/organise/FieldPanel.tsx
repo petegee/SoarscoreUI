@@ -1,5 +1,5 @@
 // The competition's field: who is entered, entering more, and withdrawing
-// (kanban/in-progress/competition-setup.md WI-3).
+// (competition-setup.md WI-3).
 
 import { Alert, Badge, Button, Group, Stack, Text, Title } from '@mantine/core'
 import { useState } from 'react'

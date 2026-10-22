@@ -1,5 +1,5 @@
 // The frame around every signed-in page
-// (kanban/in-progress/app-shell-and-navigation.md WI-3). Phone first: on a
+// (app-shell-and-navigation.md WI-3). Phone first: on a
 // small screen the navigation folds behind the menu button and closes once a
 // link is chosen.
 

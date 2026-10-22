@@ -1,5 +1,5 @@
 // The scoring teams: named sets of competitors with a team classification
-// alongside the individual one (kanban/completed/scoring-teams.md WI-2).
+// alongside the individual one (scoring-teams.md WI-2).
 // Defining, assigning and clearing stay editable at any time (no draw or
 // finalisation gate); one team per competitor is enforced in the UX, and
 // flipping a member's eligibility is a same-team assign with the opposite

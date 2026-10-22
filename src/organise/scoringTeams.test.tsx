@@ -1,5 +1,5 @@
 // Scoring teams on the setup page
-// (kanban/completed/scoring-teams.md WI-5).
+// (scoring-teams.md WI-5).
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

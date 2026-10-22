@@ -1,4 +1,4 @@
-// Reviewing the live draw (kanban/in-progress/draw-review.md WI-4): its groups,
+// Reviewing the live draw (draw-review.md WI-4): its groups,
 // how evenly pairs meet, and any protected pairs put together. Aggregate
 // figures are the engine's; per-task matrices partition the engine's
 // per-task-round groups, so they sum back to the aggregate.

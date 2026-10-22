@@ -1,4 +1,4 @@
-// One task-round's results (kanban/in-progress/results-and-standings.md
+// One task-round's results (results-and-standings.md
 // WI-6): group by group in draw order, each pilot's score as the engine gives
 // it, with the engine's group winner marked. Never sorted by score: that
 // would be a placing the engine didn't give (D3, law 3).

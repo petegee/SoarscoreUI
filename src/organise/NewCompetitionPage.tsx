@@ -1,4 +1,4 @@
-// Creating a competition (kanban/in-progress/competition-setup.md WI-2). One
+// Creating a competition (competition-setup.md WI-2). One
 // form, one /create-competition. The new competition's setup opens next.
 
 import { Alert, Button, Group, Select, Stack, TextInput, Title } from '@mantine/core'

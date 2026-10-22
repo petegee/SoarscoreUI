@@ -1,5 +1,5 @@
 // The organiser's act that declares the final results
-// (kanban/backlog/organiser-day-board.md). Shown on the Results page while
+// (organiser-day-board.md). Shown on the Results page while
 // the competition is still provisional, organisers only. Confirming sends one
 // command; the standings re-read settles the screen (law 7).
 //

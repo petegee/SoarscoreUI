@@ -1,5 +1,5 @@
 // The one way the UI talks to the SoarScore2 engine
-// (kanban/in-progress/generated-api-client.md WI-2; docs/architecture.md §5
+// (generated-api-client.md WI-2; docs/architecture.md §5
 // and §9). The types come from the engine's own OpenAPI document
 // (`schema.d.ts`, from `npm run api:generate`). This module adds what the
 // document can't say:

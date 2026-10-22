@@ -1,5 +1,5 @@
 // The draw's state on the setup page, with the way to the Draw page
-// (kanban/in-progress/draw-review.md WI-2).
+// (draw-review.md WI-2).
 
 import { Stack, Text, Title } from '@mantine/core'
 import type { Schema } from '../api/client'

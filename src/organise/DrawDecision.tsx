@@ -1,4 +1,4 @@
-// Accepting or rejecting the draw (kanban/in-progress/draw-review.md WI-5).
+// Accepting or rejecting the draw (draw-review.md WI-5).
 // Each is one command, sent only after the organiser confirms.
 
 import { Alert, Button, Group, Stack, Text, Textarea } from '@mantine/core'

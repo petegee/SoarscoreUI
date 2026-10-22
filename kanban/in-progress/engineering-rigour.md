@@ -35,8 +35,8 @@ hold:
 - The counts and `file:line` references below were measured at `0ca02d2`.
   Re-verify one before acting on it.
 - **Larger items keep their own stories**, and this one only points at them:
-  - end-to-end tests: `backlog/e2e-against-the-real-engine.md`;
-  - locale: `backlog/internationalisation.md`;
+  - end-to-end tests: `e2e-against-the-real-engine.md`;
+  - locale: `internationalisation.md`;
   - bundle size: `tech-debt.md`, "The bundle is large for phones".
 - **New scope found while doing an item** becomes its own story, as usual.
 - **Anything under `docs/` needs the owner's OK first** (CLAUDE.md
@@ -46,9 +46,9 @@ hold:
 
 ### WI-1 — Usability
 
-- [x] P1 Do the owed 375 px checks on `in-progress/draw-group-size.md`,
-  `completed/class-parameters-and-instruments.md` and
-  `in-progress/competition-event-history.md`, and record each check in its
+- [x] P1 Do the owed 375 px checks on `draw-group-size.md`,
+  `class-parameters-and-instruments.md` and
+  `competition-event-history.md`, and record each check in its
   story.
   - **Done 2026-10-23** against the local engine, each recorded under its
     story's Verification. The parameters check found a stale tape draft after
@@ -164,7 +164,7 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
   - Reduce `PilotLoaded`'s 11 props.
 - [ ] P2 Build the inline confirm step for commands once, as a shared
   component. It is rebuilt in six components today.
-- [ ] P2 Raise `ss_required-id-values.md` (ss_). There are now 46
+- [ ] P2 Raise `ss_required-id-values` (ss_). There are now 46
   `value ?? ''` fallbacks outside tests, which is the trigger in `tech-debt.md`
   ("The generated ID types have an optional `value`").
 - [ ] P2 Add a formatter: Prettier or Biome, plus `.editorconfig`.
@@ -220,7 +220,7 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
 - [ ] P1 Type `src/test/fakeEngine.ts` (1,758 lines) against
   `src/api/schema.d.ts`, so a change in the engine breaks `tsc`. Today it uses
   the generated types nowhere.
-- [ ] P1 Pull `backlog/e2e-against-the-real-engine.md`, which has waited since
+- [ ] P1 Pull `e2e-against-the-real-engine.md`, which has waited since
   2026-10-02. It has its own plan.
 - [ ] P1 Add unit and property tests (fast-check) for `src/score/capture.ts`:
   - the save journal and the adoption of a replayed save;
@@ -285,7 +285,7 @@ Still open:
 - [x] P2 Raise `ss_metric-duration-hint.md` (ss_): the engine declares that a
   metric is a duration. This discharges the law-4 `flightTime` entry in
   `tech-debt.md` and the three lint disables in `capture.ts`.
-  - **Raised 2026-10-23** as `blocked/ss_metric-duration-hint.md`, linked
+  - **Raised 2026-10-23** as `ss_metric-duration-hint.md`, linked
     from the tech-debt entry.
 - [x] P2 Decide whether review becomes a gate, for example a branch and PR per
   story with `ui-reviewer` in CI. This ties to WI-10. (owner)

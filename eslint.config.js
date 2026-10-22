@@ -154,7 +154,7 @@ export default tseslint.config([
   },
   {
     // Law 3: Results renders the engine's scores and never computes one, so its
-    // code does no arithmetic at all (kanban/in-progress/results-and-standings.md
+    // code does no arithmetic at all (results-and-standings.md
     // WI-11). Scores are shown through src/shell/formatScore.ts. The same holds
     // for the Score area's engine result (EntryResult.tsx). Capture's own
     // parsing of what a scorer types (src/score/capture.ts) isn't score

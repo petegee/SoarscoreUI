@@ -1,5 +1,5 @@
 // Score reads the engine refuses by design (integrators guide §7.10;
-// kanban/in-progress/results-and-standings.md D5). Each is a state the
+// results-and-standings.md D5). Each is a state the
 // competition is in until an organiser acts, not a failure: viewers are told
 // what the results are waiting on, organisers what to do. The UI branches on
 // the code, never on the text.

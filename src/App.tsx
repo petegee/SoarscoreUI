@@ -1,5 +1,5 @@
-// Signing in, then the app (kanban/completed/sign-in-and-identity.md WI-4;
-// kanban/in-progress/app-shell-and-navigation.md WI-3). Until the engine says
+// Signing in, then the app (sign-in-and-identity.md WI-4;
+// app-shell-and-navigation.md WI-3). Until the engine says
 // who the person is, the sign-in screens show. After that, the routes do.
 
 import { Alert, Button, Container, Group, Loader, Stack, Text, Title } from '@mantine/core'

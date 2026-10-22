@@ -1,7 +1,7 @@
 # Story — Engine: localised class labels (ss_)
 
 **Status:** Blocked (awaiting SoarScore2) · **Raised:** 2026-10-22 · **Waiting
-on the engine owner.** Phase 2 of `kanban/backlog/internationalisation.md`;
+on the engine owner.** Phase 2 of `internationalisation.md`;
 the UI does not wait on it for phase 1.
 
 ## Hand-over to SoarScore2

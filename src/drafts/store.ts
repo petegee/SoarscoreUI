@@ -1,5 +1,5 @@
 // This device's unsaved drafts in local storage
-// (kanban/in-progress/engineering-rigour.md WI-2). The one place drafts touch
+// (engineering-rigour.md WI-2). The one place drafts touch
 // browser storage: what a draft holds is its owner's business
 // (src/score/draft.ts); whose it is and how long it lasts is decided here.
 //

@@ -1,5 +1,5 @@
 // A competition's page: what it is, and links to the areas the person may use
-// (kanban/in-progress/app-shell-and-navigation.md WI-3). The area itself
+// (app-shell-and-navigation.md WI-3). The area itself
 // renders below, in the Outlet.
 
 import { Group, Stack, Text, Title } from '@mantine/core'

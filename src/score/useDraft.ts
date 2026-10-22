@@ -1,5 +1,5 @@
 // The pilot's draft as React state, written through to local storage on
-// every change (kanban/in-progress/score-capture.md WI-7). It is kept for the
+// every change (score-capture.md WI-7). It is kept for the
 // signed-in person alone (src/drafts/store.ts).
 
 import { useCallback, useRef, useState } from 'react'

@@ -19,7 +19,7 @@ the checklist and CLAUDE.md disagree; report the disagreement as a finding.
 - **A branch:** `git diff main...HEAD` and `git log main..HEAD`.
 - **A story:** read `kanban/<lane>/<story>.md` (What, its `WI-n` plan,
   Verification). Find its code with `git log --grep <story>` and
-  `rg "kanban/.*/<story>.md"`, then diff those commits.
+  `rg "<story>.md"`, then diff those commits.
 
 List the files in scope before judging anything. Skip generated files
 (`src/api/schema.d.ts`) except to note whether they changed.

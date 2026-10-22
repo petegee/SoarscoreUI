@@ -8,7 +8,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     `actions/checkout@v4` / `actions/setup-node@v4` track a major version.
     Both mirror the NdcScore workflow.
   - Pin to a release tag or commit SHA when the workflow next changes
-    (`kanban/completed/walking-skeleton.md` WI-3).
+    (`walking-skeleton.md` WI-3).
   - **Discharged 2026-10-02** (`sign-in-and-identity.md`). Every action is
     pinned to a commit SHA, with its version in a comment:
     - `actions/checkout` v7.0.1;
@@ -38,7 +38,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     - Mantine's per-component CSS instead of `styles.css`;
     - a smaller OIDC client in place of the Auth0 SDK. That changes LADR-0001,
       so it needs the owner.
-  - First raised by `completed/sign-in-and-identity.md` at 498 kB.
+  - First raised by `sign-in-and-identity.md` at 498 kB.
 - [ ] The generated ID types have an optional `value`.
   - The engine's OpenAPI document doesn't mark `value` as required on its id
     schemas (`CompetitionId`, `PersonId`, …), so `src/api/schema.d.ts` gives
@@ -53,7 +53,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     session couldn't sign the dev UI in.
   - Check: choose a task-round and pilot, save, see the result, reload with a
     draft, correct a value, as Pete and as Tama, with the console clean.
-  - **Checked as Pete 2026-10-03** (`completed/recorded-values-on-capture.md`,
+  - **Checked as Pete 2026-10-03** (`recorded-values-on-capture.md`,
     "Browser check"): all of the above at 375 px against the local engine.
   - **Checked as Tama 2026-10-04**: capture, correction and the capture-policy
     refusal (same story, "Browser check"). Discharged.
@@ -64,7 +64,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     class-specific one (law 4).
   - Settle before `results-and-standings.md`, which renders many more: a
     UI-wide display rule, or an `ss_` story asking the engine for one.
-  - **Discharged 2026-10-04** (`completed/results-and-standings.md` D1, owner's
+  - **Discharged 2026-10-04** (`results-and-standings.md` D1, owner's
     choice): a UI-wide display rule, `src/shell/formatScore.ts`, at most 2
     decimals and never padded, used by Results and `EntryResult.tsx`
     (`docs/architecture.md` §8, "Showing scores").
@@ -73,9 +73,9 @@ a story. See `CLAUDE.md`, "House-keeping".
     sent the same value before (`src/score/capture.ts` `saveFlights`). The
     engine can't yet say what it stored, so a different value another device
     captured between a lost send and its retry would be taken as ours.
-  - Discharged by `completed/recorded-values-on-capture.md` (engine side landed, `completed/ss_entry-measurements-read.md`): compare with the
+  - Discharged by `recorded-values-on-capture.md` (engine side landed, `ss_entry-measurements-read.md`): compare with the
     stored value instead.
-  - **Discharged 2026-10-03** (`completed/recorded-values-on-capture.md`):
+  - **Discharged 2026-10-03** (`recorded-values-on-capture.md`):
     `saveFlights` reads `/entry` on `alreadyCaptured` and adopts only when the
     stored value matches (kind, number/flag, instrument) or the journal shows
     this phone sent it (covers engine rounding); otherwise the stored value is
@@ -86,14 +86,14 @@ a story. See `CLAUDE.md`, "House-keeping".
     scale; a competition-wide recording read in the engine would make it one.
   - Results' Rounds list (`src/results/ResultsHome.tsx`) does the same every
     20 s, and every 5 s on a big screen: 8 reads every 5 s for one screen
-    (`completed/results-and-standings.md`).
+    (`results-and-standings.md`).
 - [ ] Results' refusal notice sends organisers to Organise, not to the fix.
   - A score read refused by design (`score.reflightRequiresRuling` and the
     rest) tells an organiser what to do and links to the competition's
     Organise page (`src/results/RefusalNotice.tsx`). The screens that record
     rulings, annul entries and re-record penalties don't exist yet.
   - Re-point the link at each fix when `organiser-day-board.md` builds it
-    (`completed/results-and-standings.md` D5).
+    (`results-and-standings.md` D5).
 - [ ] The Score area knows the metric named `flightTime` (law 4).
   - `src/score/capture.ts` treats a metric named `flightTime` as a duration,
     typed as minutes and seconds and shown as M:SS (`formatMeasurement`,
@@ -105,10 +105,10 @@ a story. See `CLAUDE.md`, "House-keeping".
   - The fix is a duration hint the engine declares on the metric definition,
     which needs an `ss_` story. Once it lands, read the hint and drop the
     disables.
-  - **Raised 2026-10-23** as `kanban/blocked/ss_metric-duration-hint.md`
-    (`in-progress/engineering-rigour.md` WI-7).
+  - **Raised 2026-10-23** as `ss_metric-duration-hint.md`
+    (`engineering-rigour.md` WI-7).
 - [ ] The agent hooks have three known limits
-  (`in-progress/engineering-rigour.md` WI-7).
+  (`engineering-rigour.md` WI-7).
   - **A hook fails open** if `node` can't start, because Claude Code here is
     2.1.278. From 2.1.295, set `onFailure: "block"` on each hook in
     `.claude/settings.json` (check the field name in the hooks docs then).
@@ -126,7 +126,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     `ApiError.code`, never on `detail`".
   - The fix is a structured subject on the refusal (the task-round or task
     code), which needs an `ss_` story. Found by the `ui-reviewer` pass on
-    `completed/draw-group-size.md` (2026-10-23).
+    `draw-group-size.md` (2026-10-23).
 - [ ] The competitions page forgets its filters and page.
   - Filters and page are component state (`src/competitions/CompetitionsPage.tsx`),
     so opening a competition from page 2 of a filtered list and coming back
@@ -140,7 +140,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     - an organiser with no competitions is told creating one "is on its
       way", but `/organise/new-competition` exists.
   - Found by the `ui-reviewer` pass on
-    `completed/competitions-paging-and-filtering.md` (2026-10-23).
+    `competitions-paging-and-filtering.md` (2026-10-23).
 - [x] The setup page's one Save sends several commands (law 5).
   - Since `e15ae67` (2026-10-07), Save on the setup page
     (`src/organise/CompetitionSetupPage.tsx`, `runSave`) sends one command
@@ -155,7 +155,7 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **Owner to decide:** amend law 5 and LADR-0001 to allow a page-level
     Save of independent drafts (a `docs/` edit), or go back to a save per
     setting. Found as a P0 by the `ui-reviewer` pass on
-    `completed/class-parameters-and-instruments.md` (2026-10-23), and left
+    `class-parameters-and-instruments.md` (2026-10-23), and left
     for the owner because the design is the page's, not that story's.
   - **Discharged 2026-10-23** (owner): law 5 gained a settings exception
     (CLAUDE.md law 5, LADR-0001 "A task-based UI over intent commands").
@@ -177,13 +177,13 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **Owner to decide:** keep the repick-with-reason after the draw (law 6
     by analogy, law 7), or record the lock as a deliberate choice in
     `deferred-decisions.md`. Found as a P1 by the `ui-reviewer` pass on
-    `completed/class-parameters-and-instruments.md` (2026-10-23).
+    `class-parameters-and-instruments.md` (2026-10-23).
   - **Discharged 2026-10-23** (owner decided 2026-10-23: allow repick with
     reason). The tapes panel no longer locks after the draw, so the UI
     gates tapes only as the engine does: a first set is a declaration, a
     change needs a reason. Tested in
     `src/organise/classParameters.test.tsx`
-    (`completed/class-parameters-and-instruments.md`). The other
+    (`class-parameters-and-instruments.md`). The other
     setup-page gates that read only the latest phase (capture policy,
     hiding Save & Draw) are untouched by this.
 - [ ] Tape readings on the scorer's form have no tests and no browser check.
@@ -202,7 +202,7 @@ a story. See `CLAUDE.md`, "House-keeping".
   - When a Save is refused, the alerts appear by their fields but focus
     stays on Save (`CompetitionSetupPage.tsx`); on a phone the refusal can
     be off screen. Move focus to the first alert. Found by the `ui-reviewer`
-    pass on `completed/class-parameters-and-instruments.md` (2026-10-23).
+    pass on `class-parameters-and-instruments.md` (2026-10-23).
 - [ ] Class-parameter test fixtures cast with `as never`.
   - `src/organise/classParameters.test.tsx` and the fake's
     `bindParameter`, `declareInstruments` and `correctInstruments`

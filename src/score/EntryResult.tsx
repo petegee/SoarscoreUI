@@ -1,5 +1,5 @@
 // The engine's result for a pilot's entry, as confirmation
-// (kanban/in-progress/score-capture.md WI-8). Every figure is the engine's,
+// (score-capture.md WI-8). Every figure is the engine's,
 // shown by the UI-wide display rule (law 3): nothing here adds, scales or
 // compares scores.
 

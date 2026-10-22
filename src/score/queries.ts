@@ -1,4 +1,4 @@
-// Reads and commands for entering scores (kanban/in-progress/score-capture.md
+// Reads and commands for entering scores (score-capture.md
 // WI-1). Every read here is open to any signed-in caller, so a scorer who
 // isn't an organiser can use them all. `/competition` is read per screen and
 // never polled; the recording view is the live one.

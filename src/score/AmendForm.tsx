@@ -1,4 +1,4 @@
-// Correcting a recorded value (kanban/in-progress/score-capture.md WI-9).
+// Correcting a recorded value (score-capture.md WI-9).
 // Capture is first-value-only, so a correction is one `amend-measurement`
 // with a reason, kept beside the original. `by` is the signed-in person's
 // name from /who-am-i, asked for only when SoarScore has none.

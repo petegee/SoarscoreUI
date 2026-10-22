@@ -44,15 +44,15 @@ and delete it from here, carrying the reasoning across.
 - **No anonymous (public) standings in v1.** **Decided 2026-10-02** (owner's
   v1 scope: results and standings for signed-in people).
   - Every engine query requires authentication.
-  - Anonymous reads would need SoarScore2's
-    `kanban/backlog/public-read-surface.md`, raised through a hand-over.
+  - Anonymous reads would need
+    `SoarScore2/kanban/backlog/public-read-surface.md`, raised through a hand-over.
 - **No tape authoring in the UI; no tape library.** **Decided 2026-10-06**
-  (owner MVP stance, `kanban/completed/class-parameters-and-instruments.md`).
+  (owner MVP stance, `class-parameters-and-instruments.md`).
   - Setup offers the seeded tapes or distances only. A club needing a new
     tape asks the owner, who adds it to the engine's seed catalogue out of
     band.
   - A club-wide library with its own screen, and setup picking a subset
-    from it, was handed over (`kanban/blocked/ss_tape-library.md`,
+    from it, was handed over (as `ss_tape-library`,
     2026-10-06) and then withdrawn the same day when the owner chose the
     seed-only stance. Reopen deliberately: it needs engine storage plus the
     snapshot-vs-reference decision, raised through a new hand-over.
@@ -60,7 +60,7 @@ and delete it from here, carrying the reasoning across.
 ## Delivery
 
 - **One environment, no deploy formality.** **Decided 2026-10-23** (owner,
-  `kanban/in-progress/engineering-rigour.md` WI-2 and WI-10).
+  `engineering-rigour.md` WI-2 and WI-10).
   - Fly's `soarscore-ui` and the Auth0 `dev-…` tenant are the only
     environment, and every push to `main` deploys to it.
   - No GitHub Environment or required reviewers on the deploy job. (Private

@@ -1,5 +1,5 @@
 // Display helpers for the event history
-// (kanban/completed/competition-event-history.md). Pure: they only decide
+// (competition-event-history.md). Pure: they only decide
 // how the engine's log reads, never what it says.
 
 import type { Schema } from '../api/client'

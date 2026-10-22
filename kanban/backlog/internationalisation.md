@@ -29,7 +29,7 @@ reading a second language is slow and error-prone. Doing this early is cheap:
   owns. Show engine text (class labels, `ApiError.detail`) as received, and
   look up our own message by `ApiError.code`, falling back to `detail`.
   Phase 2: ask SoarScore2 to localise class labels via the hand-over in
-  `kanban/blocked/ss_localised-class-labels.md`. No client translation table
+  `ss_localised-class-labels.md`. No client translation table
   (law 4); the UI stories wait on that hand-over, not this one.
 - **Preference** in browser `localStorage`, defaulting from
   `navigator.languages`, overridable by a switcher. No engine change.

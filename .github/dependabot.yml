@@ -1,4 +1,4 @@
-# Dependency updates as pull requests (kanban/in-progress/engineering-rigour.md
+# Dependency updates as pull requests (engineering-rigour.md
 # WI-2). Each PR runs the Build and Test workflow, which never deploys from a
 # pull request. Updates wait a week after release (cooldown), so a compromised
 # or broken release has time to be pulled first.

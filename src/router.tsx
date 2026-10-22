@@ -1,4 +1,4 @@
-// The app's URLs (kanban/in-progress/app-shell-and-navigation.md WI-2;
+// The app's URLs (app-shell-and-navigation.md WI-2;
 // docs/architecture.md §4). Code-based TanStack Router routes, typed end to
 // end: a Link to a path or params that don't exist fails `tsc`.
 
@@ -38,7 +38,7 @@ const competitionIndexRoute = createRoute({
   },
 })
 
-// Entering scores loads on first use too (kanban/in-progress/score-capture.md
+// Entering scores loads on first use too (score-capture.md
 // WI-2): choose a task-round, then a pilot, then fill in the form.
 const scoreRoute = createRoute({
   getParentRoute: () => competitionRoute,
@@ -58,7 +58,7 @@ const scorePilotRoute = createRoute({
   component: lazyRouteComponent(() => import('./score/PilotPage'), 'PilotPage'),
 })
 
-// Results load on first use as well (kanban/in-progress/results-and-standings.md
+// Results load on first use as well (results-and-standings.md
 // WI-3): the standings, then one task-round's results.
 const resultsRoute = createRoute({
   getParentRoute: () => competitionRoute,
@@ -93,7 +93,7 @@ const competitionDrawRoute = createRoute({
 })
 
 // The engine's immutable log, for the organiser's audit
-// (kanban/completed/competition-event-history.md WI-4).
+// (competition-event-history.md WI-4).
 const competitionHistoryRoute = createRoute({
   getParentRoute: () => competitionRoute,
   path: 'organise/history',

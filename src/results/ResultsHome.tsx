@@ -1,4 +1,4 @@
-// The Results area (kanban/in-progress/results-and-standings.md WI-4 to
+// The Results area (results-and-standings.md WI-4 to
 // WI-10): the current standings with pending ties and anything changed since
 // finalisation, team standings where there are any, and how much of each
 // task-round is recorded. Everything is polled while the page is open.

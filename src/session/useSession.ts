@@ -1,5 +1,5 @@
 // Who the signed-in person is to SoarScore
-// (kanban/in-progress/sign-in-and-identity.md WI-3; docs/architecture.md §6).
+// (sign-in-and-identity.md WI-3; docs/architecture.md §6).
 
 import { useQuery } from '@tanstack/react-query'
 import type { Schema } from '../api/client'

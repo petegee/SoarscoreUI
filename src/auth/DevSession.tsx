@@ -1,4 +1,4 @@
-// Development only (kanban/in-progress/sign-in-and-identity.md WI-2).
+// Development only (sign-in-and-identity.md WI-2).
 //
 // Signs in with a `mock` persona token pasted from the engine's console: an
 // engine in mock auth mode prints one per persona at startup (README,

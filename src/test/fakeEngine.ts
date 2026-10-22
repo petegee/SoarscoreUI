@@ -1443,7 +1443,7 @@ export class FakeEngine {
     return json({ value: competitor.id })
   }
 
-  // Protection groups (kanban/completed/protection-groups.md WI-5): the
+  // Protection groups (protection-groups.md WI-5): the
   // engine's exact request shapes and refusal codes, in the engine's gate
   // order. Defining has no phase gate; membership edits freeze while any
   // live phase exists (drawn or accepted) and reopen when a rejection
@@ -1513,7 +1513,7 @@ export class FakeEngine {
     return json({ value: c.id })
   }
 
-  // Scoring teams (kanban/completed/scoring-teams.md WI-5): the engine's
+  // Scoring teams (scoring-teams.md WI-5): the engine's
   // exact request shapes and refusal codes, in the engine's decide order —
   // withdrawn is checked before existing membership. Uniqueness is within
   // the team kind only, so a protection group may share a name. A same-team
@@ -1573,7 +1573,7 @@ export class FakeEngine {
     return json({ value: c.id })
   }
 
-  // The team protection link (kanban/completed/team-protection-link.md
+  // The team protection link (team-protection-link.md
   // WI-5): the engine's decide order — freeze first (even for an unknown
   // team id), then the team, then its live members. The group is found by the
   // stored link only; the derived name is cosmetic and never adopted. Live

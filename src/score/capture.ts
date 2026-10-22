@@ -1,5 +1,5 @@
 // What the scorer's screens read from the competition, and the capture
-// composite itself (kanban/in-progress/score-capture.md). Everything that
+// composite itself (score-capture.md). Everything that
 // varies by class comes from the class definition the competition adopted
 // (law 4); every number shown as a score is the engine's (law 3).
 
@@ -124,7 +124,7 @@ export function groupOf(taskRound: Schema<'TaskRound'>, competitorId: string): S
 
 /**
  * The pilot's next task-round in draw order holding them, after `at`
- * (kanban/in-progress/capture-policy-modes.md WI-4). Own-entry navigation: a
+ * (capture-policy-modes.md WI-4). Own-entry navigation: a
  * pilot entering their own score goes to their own next group, not the
  * round's next unrecorded pilot. Draw order only — recording state is not
  * consulted, so an already-recorded next group still offers corrections.

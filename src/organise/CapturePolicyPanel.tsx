@@ -1,5 +1,5 @@
 // Who may enter scores for the competition
-// (kanban/in-progress/competition-setup.md WI-4). Choosing is local; the
+// (competition-setup.md WI-4). Choosing is local; the
 // page's one Save sends one /configure-capture-policy (law 5).
 
 import { Alert, Badge, Button, Group, Radio, Stack, Text, Title } from '@mantine/core'

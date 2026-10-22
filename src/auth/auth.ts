@@ -1,6 +1,6 @@
 // One way to ask "who is signed in, and with what token?", whichever source
 // answers it: Auth0, or the development token source
-// (kanban/in-progress/sign-in-and-identity.md WI-2).
+// (sign-in-and-identity.md WI-2).
 
 import { createContext, useContext } from 'react'
 

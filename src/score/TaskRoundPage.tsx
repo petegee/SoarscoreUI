@@ -1,4 +1,4 @@
-// Choosing the pilot (kanban/in-progress/score-capture.md WI-4). Group by
+// Choosing the pilot (score-capture.md WI-4). Group by
 // group in draw order, each pilot flagged from the engine's recording view,
 // which is polled while the page is open, with the values entered so far
 // alongside.

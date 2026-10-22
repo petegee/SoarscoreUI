@@ -1,5 +1,5 @@
 // How a failed engine call reaches the UI (docs/architecture.md §5;
-// kanban/in-progress/generated-api-client.md WI-2). The engine answers every
+// generated-api-client.md WI-2). The engine answers every
 // failure with an RFC 9457 ProblemDetails whose `title` is a stable code, so
 // screens branch on `code` and never on `detail`.
 

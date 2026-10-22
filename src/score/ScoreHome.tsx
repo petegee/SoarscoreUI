@@ -1,4 +1,4 @@
-// Choosing the task-round (kanban/in-progress/score-capture.md WI-3). Every
+// Choosing the task-round (score-capture.md WI-3). Every
 // task-round of the draw, in any order the scorer likes (law 6), each with how
 // many drawn pilots are still unrecorded.
 

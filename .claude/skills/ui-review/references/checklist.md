@@ -82,8 +82,9 @@ Breaking one is a design error, so it's a `P0`.
 - **C8 Domain vocabulary.**
   - Names, types and copy use SoarScore2's glossary terms.
   - A new domain concept is raised with the owner, not invented.
-- **C9 Story citations.** Code cites `kanban/<lane>/<story>.md WI-n`, and
-  the path exists.
+- **C9 Story citations.** Code cites `<story>.md WI-n` by filename, never by
+  lane, and the story exists (`scripts/check-kanban-citations.mjs` checks it
+  in `npm test`).
 
 ## React
 

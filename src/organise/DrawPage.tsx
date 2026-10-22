@@ -1,5 +1,5 @@
 // A competition's draw: make it, review it, then accept or reject it
-// (kanban/in-progress/draw-review.md WI-2 to WI-5). Accepting is what lets
+// (draw-review.md WI-2 to WI-5). Accepting is what lets
 // entries open, so the organiser sees the groups, their fairness and any
 // protection breaches before deciding.
 

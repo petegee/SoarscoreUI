@@ -1,4 +1,4 @@
-// Resuming a session after a reload (kanban/in-progress/sign-in-and-identity.md
+// Resuming a session after a reload (sign-in-and-identity.md
 // WI-2).
 //
 // LADR-0001 keeps tokens in memory, so a reload ends the app's session while

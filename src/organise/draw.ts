@@ -1,5 +1,5 @@
 // What the draw screens read from the competition's record
-// (kanban/in-progress/draw-review.md). Everything that varies by class comes
+// (draw-review.md). Everything that varies by class comes
 // from the class definition the competition adopted (law 4).
 
 import type { Schema } from '../api/client'
@@ -205,7 +205,7 @@ export function previewGroupSizes(fieldSize: number, target: number): number[] {
  * so 12 pilots asked for 20 with a minimum of 4 draw 3 groups of 4, not one
  * of 12. Every other request shapes as asked (a SHALL breach is refused, and
  * the form flags it before sending). Pure preview; the engine decides
- * (kanban/completed/draw-group-size.md WI-1).
+ * (draw-group-size.md WI-1).
  */
 export function shapingSize(
   requested: number,

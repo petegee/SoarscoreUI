@@ -1,9 +1,9 @@
 // A competition's Organise area: setting it up before the draw
-// (kanban/completed/competition-setup.md). Class values, tapes and who
+// (competition-setup.md). Class values, tapes and who
 // can enter scores are drafts until the page's one Save sends them — one
 // command per changed setting (law 5) — or Save & Draw saves and opens the
 // draw. Entering and withdrawing competitors stays immediate per person.
-// The draw has its own page (kanban/completed/draw-review.md).
+// The draw has its own page (draw-review.md).
 
 import { Button, Divider, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useNavigate, useParams } from '@tanstack/react-router'

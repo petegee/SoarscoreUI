@@ -1,7 +1,7 @@
 # SS Story — A duration hint on the metric definition
 
 **Status:** Blocked (awaiting SoarScore2) · **Raised:** 2026-10-23
-(`in-progress/engineering-rigour.md` WI-7; discharges the law-4 `flightTime`
+(`engineering-rigour.md` WI-7; discharges the law-4 `flightTime`
 entry in `kanban/tech-debt.md`)
 
 ## What

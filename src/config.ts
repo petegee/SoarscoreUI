@@ -1,5 +1,5 @@
 // What the build bakes in (docs/architecture.md §11;
-// kanban/in-progress/sign-in-and-identity.md WI-1). These are public values
+// sign-in-and-identity.md WI-1). These are public values
 // only: in production they come from fly.toml [build.args], and in
 // development from a git-ignored .env (see .env.example). They are read once
 // at startup. A bad value stops the app with a visible message, rather than

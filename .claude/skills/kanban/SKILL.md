@@ -21,8 +21,11 @@ The lane a file sits in is its status. Prose never is.
 ## Raise a story
 
 1. Create `kanban/backlog/<name>.md`, named for the work
-   (`score-capture.md`). The name is permanent: code cites stories by path and
-   work item (`kanban/<lane>/<name>.md WI-n`).
+   (`score-capture.md`). The name is permanent and unique across lanes: code
+   and the board cite stories by filename and work item, never by lane
+   (`<name>.md WI-n`), so a `git mv` breaks no citation. `npm test` fails on a
+   citation to a story that doesn't exist
+   (`scripts/check-kanban-citations.mjs`).
 2. Start it as a short stub, with a title, a status line, then What, Why it
    matters and Before starting:
 
@@ -37,7 +40,7 @@ The lane a file sits in is its status. Prose never is.
    ```
 
 3. Cross-check the requirement before it lands: against
-   `docs/architecture.md`, the LADRs, and the engine's `users.md` and NFRs. If
+   `docs/architecture.md`, the LADRs, and the engine's `docs/users.md` and NFRs. If
    you find an inconsistency, flag it, propose a fix, and ask before applying
    it.
 
@@ -56,7 +59,7 @@ The plan grows in place later, as `WI-n` work items.
    ```
 
 3. Write the plan as `WI-n` work items in the file, and cite them from code
-   by path and number.
+   by filename and number (`<name>.md WI-n`).
 
 ## While working
 

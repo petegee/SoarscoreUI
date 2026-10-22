@@ -1,11 +1,11 @@
 // Unsaved capture input, kept in the browser so a reload or a failed save
-// loses nothing (kanban/in-progress/score-capture.md WI-7;
+// loses nothing (score-capture.md WI-7;
 // docs/architecture.md §7). One draft per competition, task-round and pilot.
 // It is a convenience: storage that is missing, full or blocked never stops
 // the form working, and the engine stays the source of truth (law 7).
 //
 // Whose a draft is, how long it lasts and when it goes are decided in
-// src/drafts/store.ts (kanban/in-progress/engineering-rigour.md WI-2), the
+// src/drafts/store.ts (engineering-rigour.md WI-2), the
 // only place drafts touch browser storage. The save journal travels inside
 // the draft, so it goes with it.
 

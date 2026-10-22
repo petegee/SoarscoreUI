@@ -1,7 +1,7 @@
 # Story — Draw diagnostics names the task-round (multi-task follow-on)
 
 **Status:** Backlog · **Raised:** 2026-10-09 (split from
-`kanban/in-progress/ss_multi-task-round-draws.md` WI-5 audit; engine shipped
+`ss_multi-task-round-draws.md` WI-5 audit; engine shipped
 SoarScore2 `a148f53`)
 
 ## What

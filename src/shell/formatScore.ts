@@ -1,4 +1,4 @@
-// How every score the engine sends is shown (kanban/in-progress/results-and-standings.md
+// How every score the engine sends is shown (results-and-standings.md
 // D1, owner 2026-10-04): at most 2 decimals, never padded, no thousands
 // separator. Display only: the engine's value is never changed, and placings
 // and comparisons stay the engine's (law 3). The same rule for every class

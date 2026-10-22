@@ -1,4 +1,4 @@
-// The standings as rows (kanban/in-progress/results-and-standings.md WI-4,
+// The standings as rows (results-and-standings.md WI-4,
 // WI-7, WI-9). Every place and score is the engine's: rows are ordered by the
 // engine's placing (D3), a shared place is equal placings, and a declared
 // result is set beside the derived one, never reconciled with it (D4).

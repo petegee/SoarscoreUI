@@ -1,5 +1,5 @@
 // Finding people, and registering someone who isn't there yet
-// (kanban/in-progress/competition-setup.md WI-3). Registering is its own
+// (competition-setup.md WI-3). Registering is its own
 // action and its own command (law 5). Whatever the caller offers for each
 // person found (entering them, listing them) is a separate one.
 

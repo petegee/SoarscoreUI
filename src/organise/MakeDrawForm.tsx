@@ -1,4 +1,4 @@
-// Making the draw (kanban/in-progress/draw-review.md WI-3). The class decides
+// Making the draw (draw-review.md WI-3). The class decides
 // whether a task is chosen for each round and the minimum group size; the
 // organiser may ask for larger groups (or, where the class scores
 // individually, opt into smaller ones). One Draw sends one /draw-phase (law 5).

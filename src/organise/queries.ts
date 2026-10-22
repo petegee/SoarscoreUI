@@ -1,5 +1,5 @@
 // Reads and commands for organising a competition
-// (kanban/in-progress/competition-setup.md WI-1). Each command is one
+// (competition-setup.md WI-1). Each command is one
 // mutation. It resolves only once everything it touched has been re-read
 // from the engine (law 7), so the screen never shows a guess.
 
@@ -44,7 +44,7 @@ export function useRoster(competitionId: string) {
 
 /**
  * The competition's immutable event log: the competition stream, then every
- * entry stream in contest order (kanban/completed/competition-event-history.md
+ * entry stream in contest order (competition-event-history.md
  * WI-1). Payloads are opt-in on the engine, so the key carries the choice and
  * the previous shape stays on screen while the other arrives.
  */
@@ -119,7 +119,7 @@ export function useClassDefinitions(options?: { enabled?: boolean }) {
 
 /**
  * How often each pair of competitors meets in the live draw, with the engine's
- * own summary figures (kanban/in-progress/draw-review.md WI-1). Read only
+ * own summary figures (draw-review.md WI-1). Read only
  * while a phase exists.
  */
 export function useDrawMatrix(competitionId: string) {
@@ -185,7 +185,7 @@ export function useWithdrawCompetitor(competitionId: string) {
   })
 }
 
-// The draw (kanban/in-progress/draw-review.md WI-1). Each re-reads the
+// The draw (draw-review.md WI-1). Each re-reads the
 // competition, the list (its summary state follows the draw) and the draw's
 // reviews, which describe whatever phase is now live.
 function drawKeys(competitionId: string): QueryKey[] {
@@ -242,7 +242,7 @@ export function useRejectDraw(competitionId: string) {
   })
 }
 
-// Protection groups (kanban/completed/protection-groups.md WI-1). One
+// Protection groups (protection-groups.md WI-1). One
 // command each (law 5), following the useRejectDraw template: the
 // competitionRef id-object the protection schemas have. Membership lives in
 // /competition alone, so each re-reads only that (law 7).
@@ -297,7 +297,7 @@ export function useRemoveProtectionGroupMember(competitionId: string) {
   })
 }
 
-// Scoring teams (kanban/completed/scoring-teams.md WI-1). One command
+// Scoring teams (scoring-teams.md WI-1). One command
 // each (law 5), following the protection-group hooks above: the
 // competitionRef id-object the team schemas have. Membership and
 // classification live in /competition alone, so each re-reads only that
@@ -363,7 +363,7 @@ export function useConfigureTeamClassification(competitionId: string) {
   })
 }
 
-// The team protection link (kanban/completed/team-protection-link.md
+// The team protection link (team-protection-link.md
 // WI-1): one press is one compound command (law 5), so the engine owns the
 // whole top-up. The group, its memberships and the link all live in
 // /competition, so it re-reads only that (law 7). It resolves with the group
@@ -381,7 +381,7 @@ export function useProtectScoringTeam(competitionId: string) {
   })
 }
 
-// Landing tapes (kanban/completed/class-parameters-and-instruments.md
+// Landing tapes (class-parameters-and-instruments.md
 // WI-3). The catalogue is frozen reference data, so it is kept for a while.
 // The setup page's Save declares or corrects the picked scale and re-reads
 // the competition (CompetitionSetupPage.tsx).

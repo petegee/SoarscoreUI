@@ -1,6 +1,6 @@
 // A score read refused by design, as the state it is (D5): what the results
 // are waiting on for everyone, and for organisers what to do, with the way to
-// Organise. The screens that do it come with kanban/backlog/organiser-day-board.md.
+// Organise. The screens that do it come with organiser-day-board.md.
 
 import { Alert, Stack, Text } from '@mantine/core'
 import { withParameterLabels, type ClassParameter } from '../organise/parameters'

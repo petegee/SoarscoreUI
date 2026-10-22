@@ -1,5 +1,5 @@
 // Who may use which area (docs/architecture.md §4 and §6;
-// kanban/in-progress/app-shell-and-navigation.md WI-1). These rules decide
+// app-shell-and-navigation.md WI-1). These rules decide
 // only what to show. The engine authorises every call, and its refusal is
 // final.
 
@@ -32,7 +32,7 @@ export function isOrganiser(person: Person): boolean {
  * (`CompetitorsOnly`, `OwnEntryOnly`) admit optimistically here: anyone
  * linked to a person sees Score, and the area gate (`canScoreRecord`, with
  * the full record) plus the engine refuse honestly. See
- * kanban/in-progress/capture-policy-modes.md WI-1.
+ * capture-policy-modes.md WI-1.
  */
 export function canScore(person: Person, competition: CompetitionSummary): boolean {
   if (isOrganiser(person)) return true

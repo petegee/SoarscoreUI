@@ -1,6 +1,6 @@
 // Every competition, with a way into each area the person may use
-// (kanban/in-progress/app-shell-and-navigation.md WI-4), filtered and paged
-// in the client (kanban/completed/competitions-paging-and-filtering.md
+// (app-shell-and-navigation.md WI-4), filtered and paged
+// in the client (competitions-paging-and-filtering.md
 // WI-2) — the list query takes no criteria.
 
 import {

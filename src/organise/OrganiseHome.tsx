@@ -1,5 +1,5 @@
 // The organiser's work that isn't tied to one competition
-// (kanban/in-progress/competition-setup.md WI-5).
+// (competition-setup.md WI-5).
 
 import { Stack, Text, Title } from '@mantine/core'
 import { usePerson } from '../session/person'

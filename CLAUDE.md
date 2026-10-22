@@ -125,8 +125,10 @@ inventories at `kanban/` root:
 1. **One story is one markdown file**, named for the work
    (`score-capture.md`). It starts as a short stub in `backlog/`, with What,
    Why it matters and Before starting, and grows its plan (`WI-n` work items)
-   in place. Code cites work items by path and number; keep the filename
-   stable so those citations survive.
+   in place. Code and the board cite a work item by filename and number,
+   never by lane (`draw-group-size.md WI-1`), so moving lanes breaks nothing.
+   Filenames are unique across lanes and permanent; `npm test` fails on a
+   citation to a story that doesn't exist (`scripts/check-kanban-citations.mjs`).
 2. **Move the file between lane folders as the work progresses**, with
    `git mv` so history follows. That move *is* the status change; the lane,
    not prose, is the truth. Update the `**Status:**` header line in the same

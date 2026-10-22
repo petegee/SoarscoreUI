@@ -1,4 +1,4 @@
-// Reads for the Results area (kanban/in-progress/results-and-standings.md
+// Reads for the Results area (results-and-standings.md
 // WI-2). Every one is open to any signed-in caller and is polled while its
 // screen is open: the engine re-derives on each read, which is the designed
 // pattern (integrators guide §8.3). `/competition`, the roster and the

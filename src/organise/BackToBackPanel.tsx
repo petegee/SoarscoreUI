@@ -1,6 +1,6 @@
 // Whether the draw may fly pilots back-to-back: the last group of one
 // round and the first group of the next
-// (kanban/in-progress/back-to-back-policy.md WI-1). Choosing is local; the
+// (back-to-back-policy.md WI-1). Choosing is local; the
 // page's one Save sends one /configure-back-to-back-policy (law 5).
 
 import { Alert, Checkbox, Stack, Text, Title } from '@mantine/core'

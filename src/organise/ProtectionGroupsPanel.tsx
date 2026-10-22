@@ -1,5 +1,5 @@
 // The draw's protection groups: named sets of competitors the generated
-// draw keeps apart (kanban/completed/protection-groups.md WI-2). Defining
+// draw keeps apart (protection-groups.md WI-2). Defining
 // has no phase gate; membership edits close while a live phase exists (WI-3).
 
 import { Alert, Badge, Button, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'

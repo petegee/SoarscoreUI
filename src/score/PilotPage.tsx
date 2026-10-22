@@ -1,5 +1,5 @@
 // One pilot in one task-round: the form, the engine's result, and
-// corrections (kanban/in-progress/score-capture.md WI-5 to WI-9). Capture is
+// corrections (score-capture.md WI-5 to WI-9). Capture is
 // offered whenever it is structurally possible (law 6): a closed task-round
 // or a withdrawn pilot refuses only a new entry, so a pilot already entered
 // can still have values added and corrected.

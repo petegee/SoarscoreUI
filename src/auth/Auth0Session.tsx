@@ -1,4 +1,4 @@
-// Signing in through Auth0 (kanban/in-progress/sign-in-and-identity.md WI-2;
+// Signing in through Auth0 (sign-in-and-identity.md WI-2;
 // docs/architecture.md §6). Authorization Code + PKCE, with refresh tokens
 // kept in memory (LADR-0001).
 

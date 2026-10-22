@@ -1,5 +1,5 @@
 // The engine's capture refusals in a scorer's words
-// (kanban/in-progress/score-capture.md WI-10). The UI branches on the code,
+// (score-capture.md WI-10). The UI branches on the code,
 // never on the text; an unknown code shows the engine's own `detail`.
 
 import { isApiError } from '../api/errors'

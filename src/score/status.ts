@@ -68,3 +68,33 @@ export function statusLabel(status: PilotStatus): { text: string; color: string 
       return { text: 'Not flying', color: 'gray' }
   }
 }
+
+/** What decides whether a new entry may be opened for the pilot here. */
+export interface CaptureFacts {
+  /** The engine already holds the pilot's live entry: values can always be added and corrected. */
+  hasEntry: boolean
+  /** The engine holds more than one `Original` entry and can't say which is live. */
+  ambiguous: boolean
+  withdrawn: boolean
+  /** Whether the phase's draw is accepted: entries open only then. */
+  drawAccepted: boolean
+  /** The task-round is complete or annulled (`openEntry.taskRoundClosed`). */
+  closed: boolean
+  status: PilotStatus
+}
+
+/**
+ * Why scores can't be entered for the pilot here, or `undefined` when they
+ * can. Only structural refusals (law 6): a pilot already entered can always
+ * have values added and corrected, so only opening a new entry is refused.
+ */
+export function captureRefusal(facts: CaptureFacts): string | undefined {
+  if (facts.hasEntry) return undefined
+  if (facts.ambiguous)
+    return "SoarScore holds more than one entry for this pilot here, and can't say which is live. Ask an organiser to look at it."
+  if (facts.withdrawn) return 'This pilot has withdrawn, so no new entry can be opened for them.'
+  if (!facts.drawAccepted) return "The draw hasn't been accepted yet, so scores can't be entered."
+  if (facts.closed && facts.status.kind === 'notRecorded')
+    return 'This task-round has been completed or annulled. An organiser must reopen it before this pilot can be entered.'
+  return undefined
+}

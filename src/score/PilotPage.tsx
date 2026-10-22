@@ -15,7 +15,7 @@ import { AnchorLink, ButtonLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { AmendForm } from './AmendForm'
-import { drawAccepted, ordinal, findTaskRound, groupOf, isClosed, nextOwnTaskRound, prevOwnTaskRound, taskDefinition, taskDisplayName, taskRoundLabel, type TaskDefinition, type TaskRoundRef } from '../common/taskRounds'
+import { drawAccepted, ordinal, findTaskRound, groupOf, isClosed, nextOwnTaskRound, prevOwnTaskRound, taskDefinition, taskDisplayName, taskRoundLabel, type DrawnTaskRound, type TaskDefinition, type TaskRoundRef } from '../common/taskRounds'
 import { emptyJournal, type SaveTarget } from './capture'
 import { initialFlightCount, measuredToTyped, rowKey, type FlightRow } from './typed'
 import type { MeasuredValue } from '../common/metricDisplay'
@@ -27,7 +27,7 @@ import { useEntryView, useGroupResult, useOriginalEntry } from './queries'
 import { useRecording } from '../common/queries'
 import { RecordedValues } from './RecordedValues'
 import { ScoreGate } from './ScoreGate'
-import { gapsOf, nextNotRecorded, pilotStatus, statusLabel } from './status'
+import { captureRefusal, gapsOf, nextNotRecorded, pilotStatus, statusLabel } from './status'
 import { useDraft } from './useDraft'
 
 type Recording = Schema<'TaskRoundRecordingView'>
@@ -64,55 +64,49 @@ function Pilot({ at, competitorId }: { at: TaskRoundRef; competitorId: string })
   if (record.isPending || roster.isPending || recording.isPending) return <PageLoader label="Loading the pilot…" />
 
   const { competition } = record.data
+  const found = findPilot(competition, roster.data, at, competitorId)
+  if (!found) return <NotFound what="pilot" />
+
+  return <PilotLoaded at={at} competitorId={competitorId} competition={competition} found={found} recording={recording.data} />
+}
+
+/** The pilot's place in the task-round: its draw, task and group, and their roster entry. */
+interface FoundPilot {
+  drawn: DrawnTaskRound
+  task: TaskDefinition
+  group: Schema<'Group'>
+  pilot: Schema<'CompetitionRosterEntry'>
+}
+
+function findPilot(
+  competition: Schema<'Competition'>,
+  roster: Schema<'CompetitionRosterView'>,
+  at: TaskRoundRef,
+  competitorId: string,
+): FoundPilot | undefined {
   const drawn = findTaskRound(competition, at)
   const task = drawn && taskDefinition(competition, drawn.taskRound.taskRef)
   const group = drawn && groupOf(drawn.taskRound, competitorId)
-  const pilot = roster.data.entries.find((entry) => entry.competitorRef.value === competitorId)
-  if (!drawn || !task || !group || !pilot) return <NotFound what="pilot" />
-
-  return (
-    <PilotLoaded
-      at={at}
-      competitorId={competitorId}
-      competition={competition}
-      label={taskRoundLabel(competition, drawn)}
-      closed={isClosed(drawn.taskRound)}
-      accepted={drawAccepted(competition, at.phaseOrdinal)}
-      task={task}
-      instruments={competition.declaredInstruments?.instruments ?? []}
-      group={group}
-      pilot={pilot}
-      recording={recording.data}
-    />
-  )
+  const pilot = roster.entries.find((entry) => entry.competitorRef.value === competitorId)
+  return drawn && task && group && pilot ? { drawn, task, group, pilot } : undefined
 }
 
 function PilotLoaded({
   at,
   competitorId,
   competition,
-  label,
-  closed,
-  accepted,
-  task,
-  instruments,
-  group,
-  pilot,
+  found: { drawn, task, group, pilot },
   recording,
 }: {
   at: TaskRoundRef
   competitorId: string
   competition: Schema<'Competition'>
-  label: string
-  closed: boolean
-  accepted: boolean
-  task: TaskDefinition
-  instruments: Schema<'DeclaredInstrument'>[]
-  group: Schema<'Group'>
-  pilot: Schema<'CompetitionRosterEntry'>
+  found: FoundPilot
   recording: Recording
 }) {
   const person = usePerson()
+  const label = taskRoundLabel(competition, drawn)
+  const instruments = competition.declaredInstruments?.instruments ?? []
   const status = pilotStatus(recording, competitorId)
   const gaps = gapsOf(recording, competitorId)
   // The recording view names the entry when it has gaps; otherwise ask /entries.
@@ -179,18 +173,14 @@ function PilotLoaded({
   // The form stays mounted while the entry is looked up: a save already knows
   // how to find it (`openEntry.alreadyOpen`), and unmounting mid-save would lose
   // its outcome.
-  const ambiguous = mayHaveEntry && !entryFromGaps && entry.isSuccess && entry.data === null && status.kind !== 'notExpected'
-  const refusal = entryId
-    ? undefined
-    : ambiguous
-      ? "SoarScore holds more than one entry for this pilot here, and can't say which is live. Ask an organiser to look at it."
-      : pilot.withdrawn
-        ? 'This pilot has withdrawn, so no new entry can be opened for them.'
-        : !accepted
-          ? "The draw hasn't been accepted yet, so scores can't be entered."
-          : closed && status.kind === 'notRecorded'
-            ? 'This task-round has been completed or annulled. An organiser must reopen it before this pilot can be entered.'
-            : undefined
+  const refusal = captureRefusal({
+    hasEntry: entryId !== undefined,
+    ambiguous: mayHaveEntry && !entryFromGaps && entry.isSuccess && entry.data === null && status.kind !== 'notExpected',
+    withdrawn: pilot.withdrawn,
+    drawAccepted: drawAccepted(competition, at.phaseOrdinal),
+    closed: isClosed(drawn.taskRound),
+    status,
+  })
 
   const target: SaveTarget = { ...at, groupId: group.id.value ?? '', competitorId, entryId }
   // Flight numbers already used come from the entry itself; the gap and

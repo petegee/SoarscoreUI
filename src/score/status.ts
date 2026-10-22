@@ -41,17 +41,6 @@ export function gapsOf(recording: Recording, competitorId: string): Schema<'Entr
     .filter((entry) => entry.competitorRef.value === competitorId && entry.role === 'Original')
 }
 
-/** How many expected pilots have no entry yet: the length of the engine's lists. */
-export function notRecordedCount(recording: Recording): { notRecorded: number; expected: number } {
-  return recording.groups.reduce(
-    (counts, group) => ({
-      notRecorded: counts.notRecorded + group.notRecordedCompetitorRefs.length,
-      expected: counts.expected + group.expectedCompetitorRefs.length,
-    }),
-    { notRecorded: 0, expected: 0 },
-  )
-}
-
 /** The next pilot after `competitorId` with no entry, in draw order, if any. */
 export function nextNotRecorded(recording: Recording, competitorId: string): string | undefined {
   const waiting = recording.groups.flatMap((group) =>

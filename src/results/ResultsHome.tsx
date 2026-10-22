@@ -5,9 +5,9 @@
 
 import { Alert, Badge, Group, Loader, NavLink, Stack, Table, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
-import { useCompetitionRecord, useRoster } from '../organise/queries'
-import { drawAccepted, drawnTaskRounds, isClosed, taskRoundLabel } from '../score/capture'
-import { useRecordings } from '../score/queries'
+import { useCompetitionRecord, useRoster } from '../common/queries'
+import { drawAccepted, drawnTaskRounds, isClosed, taskRoundLabel } from '../common/taskRounds'
+import { useRecordings } from '../common/queries'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { formatScore } from '../shell/formatScore'

@@ -22,18 +22,11 @@ import { isAccepted, livePhase } from './draw'
 import { FieldPanel } from './FieldPanel'
 import { ProtectionGroupsPanel } from './ProtectionGroupsPanel'
 import { ScoringTeamsPanel } from './ScoringTeamsPanel'
-import {
-  initialInput,
-  inputProblem,
-  isParameterFrozen,
-  setupParameters,
-  toMeasuredInput,
-  unboundSetupParameters,
-  type ClassParameter,
-  type MeasuredValue,
-} from './parameters'
+import { initialInput, inputProblem, isParameterFrozen, setupParameters, toMeasuredInput, unboundSetupParameters, type MeasuredValue } from './parameters'
+import type { ClassParameter } from '../common/parameterLabels'
 import { ParametersPanel } from './ParametersPanel'
-import { keys, useCompetitionRecord, useRoster, useTapes } from './queries'
+import { queryKeys, useCompetitionRecord, useRoster } from '../common/queries'
+import { useTapes } from './queries'
 import { asDeclaredInstrument, landingMetrics } from './tapes'
 import { TapesPanel } from './TapesPanel'
 
@@ -330,12 +323,12 @@ function SetupForm({
     setSaveErrors({ params: paramErrors, tapes: tapesError, policy: policyError, backToBack: backToBackError })
     if (binds.length > 0 || tapeOp || policyDirty || backToBackDirty) {
       // Re-read what was touched (law 7), so saved rows settle to clean.
-      await queryClient.invalidateQueries({ queryKey: keys.competition(competitionId) })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.competition(competitionId) })
       // Bound rows now read the re-read binding, not the draft.
       if (boundNames.length > 0) onParamsSaved(boundNames)
       if (policyDirty && policyError === null) {
         // The competition list carries the policy too: it decides who sees Score.
-        await queryClient.invalidateQueries({ queryKey: keys.competitions })
+        await queryClient.invalidateQueries({ queryKey: queryKeys.competitions })
       }
     }
     if (ok) setSavedOk(true)

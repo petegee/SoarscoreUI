@@ -17,8 +17,9 @@ import {
   shapingSize,
   suggestEvenSize,
 } from './draw'
-import { explainCommandFailure } from './explainCommand'
-import { parameterLabel, unboundBeforeFlyingParameters, unboundSetupParameters, withParameterLabels } from './parameters'
+import { explainCommandFailure } from '../common/explainCommand'
+import { parameterLabel, withParameterLabels } from '../common/parameterLabels'
+import { unboundBeforeFlyingParameters, unboundSetupParameters } from './parameters'
 import { useDrawPhase } from './queries'
 
 export function MakeDrawForm({

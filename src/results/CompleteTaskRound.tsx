@@ -5,8 +5,8 @@
 
 import { Alert, Button, Group, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
-import { explainCommandFailure } from '../organise/explainCommand'
-import type { TaskRoundRef } from '../score/capture'
+import { explainCommandFailure } from '../common/explainCommand'
+import type { TaskRoundRef } from '../common/taskRounds'
 import { useCompleteTaskRound } from './queries'
 
 export function CompleteTaskRound({ target, label }: { target: TaskRoundRef; label: string }) {

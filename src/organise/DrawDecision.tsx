@@ -5,7 +5,7 @@ import { Alert, Button, Group, Stack, Text, Textarea } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { isAccepted, isOperationalNote } from './draw'
-import { explainCommandFailure } from './explainCommand'
+import { explainCommandFailure } from '../common/explainCommand'
 import { useAcceptDraw, useRejectDraw } from './queries'
 
 type Step = 'idle' | 'accepting' | 'rejecting'

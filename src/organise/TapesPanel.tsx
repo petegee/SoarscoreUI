@@ -8,9 +8,9 @@
 
 import { Alert, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
-import { metricName } from '../score/capture'
+import { metricName } from '../common/metricDisplay'
 import { LoadFailed, PageLoader } from '../shell/notices'
-import { explainCommandFailure } from './explainCommand'
+import { explainCommandFailure } from '../common/explainCommand'
 import { useTapes } from './queries'
 import { landingMetrics, tapeLabel } from './tapes'
 

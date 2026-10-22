@@ -1,0 +1,182 @@
+// Every engine read, once (engineering-rigour.md WI-3). `queryKeys` is the one
+// key factory: a read's cache key and every invalidation of it come from here,
+// so a command's re-read (law 7) can't miss a read by spelling its key
+// differently. `reads` gives each engine read its `queryOptions`: the key and
+// the call, plus a cache lifetime where every use agrees on one. The areas add
+// polling, retry and `enabled` where they use them.
+//
+// The read hooks more than one area uses live here too. Each area's own
+// queries.ts keeps its area-only reads and its commands.
+
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import type { EngineClient } from '../api/client'
+import { useEngine } from '../api/engine'
+import type { TaskRoundRef } from './taskRounds'
+
+export type PeopleCriterion = { Name: string } | { Email: string }
+
+const at = (r: TaskRoundRef) => [r.competitionId, r.phaseOrdinal, r.roundOrdinal, r.taskRoundOrdinal] as const
+
+/**
+ * Cache keys. Invalidating a key also re-reads every key it prefixes: a
+ * task-round's results cover each group's, and its entries cover each
+ * competitor's `Original` entry.
+ */
+export const queryKeys = {
+  linkSignIn: ['session', 'link-sign-in'] as const,
+  whoAmI: ['session', 'who-am-i'] as const,
+  competitions: ['competitions'] as const,
+  competition: (competitionId: string) => ['competition', competitionId] as const,
+  roster: (competitionId: string) => ['competition-roster', competitionId] as const,
+  eventLog: (competitionId: string, includePayload: boolean) =>
+    ['competition-event-log', competitionId, includePayload] as const,
+  people: ['people'] as const,
+  peopleSearch: (criterion: PeopleCriterion) => ['people', criterion] as const,
+  person: (personId: string) => ['person', personId] as const,
+  classDefinitions: ['class-definitions'] as const,
+  tapes: ['tapes'] as const,
+  drawMatrix: (competitionId: string) => ['draw-matrix', competitionId] as const,
+  drawDiagnostics: (competitionId: string) => ['draw-diagnostics', competitionId] as const,
+  recording: (r: TaskRoundRef) => ['task-round-recording', ...at(r)] as const,
+  entries: (r: TaskRoundRef) => ['entries', ...at(r)] as const,
+  /** The competitor's live `Original` entry, found through `/entries` (score/capture.ts `findOriginalEntry`). */
+  originalEntry: (r: TaskRoundRef, competitorId: string) => ['entries', ...at(r), competitorId] as const,
+  entry: (entryId: string) => ['entry', entryId] as const,
+  taskRoundResult: (r: TaskRoundRef) => ['task-round-result', ...at(r)] as const,
+  groupResult: (r: TaskRoundRef, groupId: string) => ['task-round-result', ...at(r), groupId] as const,
+  standings: (competitionId: string) => ['competition-result', competitionId] as const,
+  pendingTieBreaks: (competitionId: string) => ['competition-pending-tie-breaks', competitionId] as const,
+  teamResult: (competitionId: string) => ['competition-team-result', competitionId] as const,
+}
+
+const FIVE_MINUTES = 5 * 60 * 1000
+
+const taskRoundParams = (r: TaskRoundRef) => ({
+  CompetitionRef: r.competitionId,
+  PhaseOrdinal: r.phaseOrdinal,
+  RoundOrdinal: r.roundOrdinal,
+  TaskRoundOrdinal: r.taskRoundOrdinal,
+})
+
+/** Each engine read's key and call. */
+export const reads = {
+  whoAmI: (engine: EngineClient) =>
+    queryOptions({ queryKey: queryKeys.whoAmI, queryFn: () => engine.query('/who-am-i') }),
+  competitions: (engine: EngineClient) =>
+    queryOptions({ queryKey: queryKeys.competitions, queryFn: () => engine.query('/competitions') }),
+  competition: (engine: EngineClient, competitionId: string) =>
+    queryOptions({
+      queryKey: queryKeys.competition(competitionId),
+      queryFn: () => engine.query('/competition', { Id: competitionId }),
+    }),
+  roster: (engine: EngineClient, competitionId: string) =>
+    queryOptions({
+      queryKey: queryKeys.roster(competitionId),
+      queryFn: () => engine.query('/competition-roster', { CompetitionRef: competitionId }),
+    }),
+  eventLog: (engine: EngineClient, competitionId: string, includePayload: boolean) =>
+    queryOptions({
+      queryKey: queryKeys.eventLog(competitionId, includePayload),
+      queryFn: () => engine.query('/competition-event-log', { Id: competitionId, IncludePayload: includePayload }),
+    }),
+  /** People found by a name or an exact email; without a criterion, the key only (callers disable it). */
+  people: (engine: EngineClient, criterion: PeopleCriterion | undefined) =>
+    queryOptions({
+      queryKey: criterion ? queryKeys.peopleSearch(criterion) : queryKeys.people,
+      queryFn: () => engine.query('/people', criterion),
+    }),
+  person: (engine: EngineClient, personId: string) =>
+    queryOptions({ queryKey: queryKeys.person(personId), queryFn: () => engine.query('/person', { Id: personId }) }),
+  /** The active class definitions. They change rarely, so they are kept for a while. */
+  classDefinitions: (engine: EngineClient) =>
+    queryOptions({
+      queryKey: queryKeys.classDefinitions,
+      queryFn: () => engine.query('/class-definitions', { ActiveOnly: true }),
+      staleTime: FIVE_MINUTES,
+    }),
+  /** The landing-tape catalogue: frozen reference data, kept for a while. */
+  tapes: (engine: EngineClient) =>
+    queryOptions({ queryKey: queryKeys.tapes, queryFn: () => engine.query('/tapes'), staleTime: FIVE_MINUTES }),
+  drawMatrix: (engine: EngineClient, competitionId: string) =>
+    queryOptions({
+      queryKey: queryKeys.drawMatrix(competitionId),
+      queryFn: () => engine.query('/draw-matrix', { CompetitionRef: competitionId }),
+    }),
+  drawDiagnostics: (engine: EngineClient, competitionId: string) =>
+    queryOptions({
+      queryKey: queryKeys.drawDiagnostics(competitionId),
+      queryFn: () => engine.query('/draw-diagnostics', { CompetitionRef: competitionId }),
+    }),
+  recording: (engine: EngineClient, r: TaskRoundRef) =>
+    queryOptions({
+      queryKey: queryKeys.recording(r),
+      queryFn: () => engine.query('/task-round-recording', taskRoundParams(r)),
+    }),
+  entries: (engine: EngineClient, r: TaskRoundRef) =>
+    queryOptions({ queryKey: queryKeys.entries(r), queryFn: () => engine.query('/entries', taskRoundParams(r)) }),
+  entry: (engine: EngineClient, entryId: string) =>
+    queryOptions({ queryKey: queryKeys.entry(entryId), queryFn: () => engine.query('/entry', { Id: entryId }) }),
+  taskRoundResult: (engine: EngineClient, r: TaskRoundRef) =>
+    queryOptions({
+      queryKey: queryKeys.taskRoundResult(r),
+      queryFn: () => engine.query('/task-round-result', taskRoundParams(r)),
+    }),
+  groupResult: (engine: EngineClient, r: TaskRoundRef, groupId: string) =>
+    queryOptions({
+      queryKey: queryKeys.groupResult(r, groupId),
+      queryFn: () => engine.query('/task-round-result', { ...taskRoundParams(r), GroupRef: groupId }),
+    }),
+  standings: (engine: EngineClient, competitionId: string) =>
+    queryOptions({
+      queryKey: queryKeys.standings(competitionId),
+      queryFn: () => engine.query('/competition-result', { CompetitionRef: competitionId }),
+    }),
+  pendingTieBreaks: (engine: EngineClient, competitionId: string) =>
+    queryOptions({
+      queryKey: queryKeys.pendingTieBreaks(competitionId),
+      queryFn: () => engine.query('/competition-pending-tie-breaks', { CompetitionRef: competitionId }),
+    }),
+  teamResult: (engine: EngineClient, competitionId: string) =>
+    queryOptions({
+      queryKey: queryKeys.teamResult(competitionId),
+      queryFn: () => engine.query('/competition-team-result', { CompetitionRef: competitionId }),
+    }),
+}
+
+// ---- Reads more than one area uses -------------------------------------------
+
+/** The competition's full record: competitors, phases, capture policy and the rest. */
+export function useCompetitionRecord(competitionId: string) {
+  const engine = useEngine()
+  return useQuery(reads.competition(engine, competitionId))
+}
+
+/** Competitor numbers and names, for anyone signed in. */
+export function useRoster(competitionId: string) {
+  const engine = useEngine()
+  return useQuery(reads.roster(engine, competitionId))
+}
+
+/** The active class definitions. */
+export function useClassDefinitions(options?: { enabled?: boolean }) {
+  const engine = useEngine()
+  return useQuery({ ...reads.classDefinitions(engine), enabled: options?.enabled ?? true })
+}
+
+/** Who is recorded in one task-round, and what is missing. Polled when `poll` (ms) is given. */
+export function useRecording(r: TaskRoundRef, poll?: number) {
+  const engine = useEngine()
+  return useQuery({ ...reads.recording(engine, r), refetchInterval: poll })
+}
+
+/** The recording view of several task-rounds at once, for the task-round lists. */
+export function useRecordings(refs: TaskRoundRef[], poll?: number) {
+  const engine = useEngine()
+  return useQueries({ queries: refs.map((r) => ({ ...reads.recording(engine, r), refetchInterval: poll })) })
+}
+
+/** Each entry's flights and measurements, for showing what has been entered. */
+export function useEntryViews(entryIds: string[], poll?: number) {
+  const engine = useEngine()
+  return useQueries({ queries: entryIds.map((id) => ({ ...reads.entry(engine, id), refetchInterval: poll })) })
+}

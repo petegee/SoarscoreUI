@@ -9,8 +9,9 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import type { Schema } from '../api/client'
 import { isApiError } from '../api/errors'
 import { LoadFailed } from '../shell/notices'
-import { explainCommandFailure } from './explainCommand'
-import { usePeopleSearch, useRegisterPerson, type PeopleCriterion } from './queries'
+import { explainCommandFailure } from '../common/explainCommand'
+import { usePeopleSearch, useRegisterPerson } from './queries'
+import type { PeopleCriterion } from '../common/queries'
 
 export type PersonSummary = Schema<'PersonSummary'>
 

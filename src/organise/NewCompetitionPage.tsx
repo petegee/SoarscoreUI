@@ -10,8 +10,9 @@ import { isOrganiser } from '../shell/access'
 import { ButtonLink } from '../shell/links'
 import { LoadFailed, OrganisersOnly } from '../shell/notices'
 import { classChoices } from './classes'
-import { explainCommandFailure } from './explainCommand'
-import { useClassDefinitions, useCreateCompetition } from './queries'
+import { explainCommandFailure } from '../common/explainCommand'
+import { useClassDefinitions } from '../common/queries'
+import { useCreateCompetition } from './queries'
 
 export function NewCompetitionPage() {
   const person = usePerson()

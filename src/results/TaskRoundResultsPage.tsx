@@ -6,21 +6,11 @@
 import { Alert, Badge, Button, Group, Stack, Table, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import type { Schema } from '../api/client'
-import { useCompetitionRecord, useRoster } from '../organise/queries'
-import {
-  findTaskRound,
-  formatConsumed,
-  metricName,
-  neighbours,
-  ordinal,
-  orderedMetricRefs,
-  detailValuesForMetric,
-  taskDefinition,
-  taskRoundLabel,
-  type TaskDefinition,
-  type TaskRoundRef,
-} from '../score/capture'
-import { useRecording } from '../score/queries'
+import { useCompetitionRecord, useRoster } from '../common/queries'
+import { findTaskRound, neighbours, ordinal, taskDefinition, taskRoundLabel, type TaskDefinition, type TaskRoundRef } from '../common/taskRounds'
+import { formatConsumed, metricName } from '../common/metricDisplay'
+import { orderedMetricRefs, detailValuesForMetric } from '../common/resultMetrics'
+import { useRecording } from '../common/queries'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { formatScore } from '../shell/formatScore'

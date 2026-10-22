@@ -12,21 +12,11 @@
 import { Button, Modal, Stack, Table, Text, Title } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
-import { useCompetitionRecord, useRoster } from '../organise/queries'
-import {
-  detailedMetricRefs,
-  detailValuesForMetric,
-  drawnTaskRounds,
-  flagIncidents,
-  formatConsumed,
-  formatMeasurement,
-  metricName,
-  recordedValuesForMetric,
-  taskDefinition,
-  taskRoundLabel,
-  type TaskDefinition,
-} from '../score/capture'
-import { useEntryViews } from '../score/queries'
+import { useCompetitionRecord, useRoster } from '../common/queries'
+import { detailedMetricRefs, detailValuesForMetric, flagIncidents, recordedValuesForMetric } from '../common/resultMetrics'
+import { drawnTaskRounds, taskDefinition, taskRoundLabel, type TaskDefinition } from '../common/taskRounds'
+import { formatConsumed, formatMeasurement, metricName } from '../common/metricDisplay'
+import { useEntryViews } from '../common/queries'
 import { formatScore } from '../shell/formatScore'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { logPenalties, penaltyText, type LoggedPenalty } from './penalties'

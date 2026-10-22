@@ -10,10 +10,10 @@
 import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
 import { isApiError } from '../api/errors'
-import { explainCommandFailure } from '../organise/explainCommand'
-import { withParameterLabels } from '../organise/parameters'
-import { useCompetitionRecord } from '../organise/queries'
-import { drawAccepted, drawnTaskRounds, isClosed } from '../score/capture'
+import { explainCommandFailure } from '../common/explainCommand'
+import { withParameterLabels } from '../common/parameterLabels'
+import { useCompetitionRecord } from '../common/queries'
+import { drawAccepted, drawnTaskRounds, isClosed } from '../common/taskRounds'
 import { useCompleteTaskRound, useFinaliseCompetition } from './queries'
 
 export function FinaliseCompetition({

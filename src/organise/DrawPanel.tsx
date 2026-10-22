@@ -5,7 +5,8 @@ import { Stack, Text, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { ButtonLink } from '../shell/links'
 import { isAccepted, livePhase } from './draw'
-import { parameterLabel, unboundSetupParameters, withoutValidDrafts } from './parameters'
+import { parameterLabel } from '../common/parameterLabels'
+import { unboundSetupParameters, withoutValidDrafts } from './parameters'
 
 export function DrawPanel({
   competitionId,

@@ -3,7 +3,7 @@
 
 import { Stack, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
-import { useCompetitionRecord } from '../organise/queries'
+import { useCompetitionRecord } from '../common/queries'
 import { AnchorLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { usePollInterval } from './queries'

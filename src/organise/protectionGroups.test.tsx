@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '../api/errors'
 import { renderApp } from '../test/app'
 import { FakeEngine, type FakeCompetition, type FakePerson } from '../test/fakeEngine'
-import { explainCommandFailure } from './explainCommand'
+import { explainCommandFailure } from '../common/explainCommand'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }

@@ -14,7 +14,7 @@ import { DrawDecision } from './DrawDecision'
 import { DrawReview } from './DrawReview'
 import { isAccepted, isOperationalNote, livePhase } from './draw'
 import { MakeDrawForm } from './MakeDrawForm'
-import { useCompetitionRecord, useRoster } from './queries'
+import { useCompetitionRecord, useRoster } from '../common/queries'
 
 export function DrawPage() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId/organise/draw' })

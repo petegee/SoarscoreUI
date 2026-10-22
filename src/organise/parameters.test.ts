@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parameterLabel, withParameterLabels, type ClassParameter } from './parameters'
+import { parameterLabel, withParameterLabels, type ClassParameter } from '../common/parameterLabels'
 
 const groupSize: ClassParameter = { name: 'groupSize', kind: 'Number', label: 'Pilots per group' }
 const nlh: ClassParameter = { name: 'nlh', kind: 'Number' }

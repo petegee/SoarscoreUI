@@ -10,7 +10,7 @@
 
 import type { ReactNode } from 'react'
 import { useCompetition } from '../competitions/useCompetitions'
-import { useCompetitionRecord } from '../organise/queries'
+import { useCompetitionRecord } from '../common/queries'
 import { usePerson } from '../session/person'
 import type { Person } from '../session/useSession'
 import { canScore, canScoreRecord, competitorEntry, scoringRefusal, withdrawnRefusal } from '../shell/access'

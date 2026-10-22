@@ -8,8 +8,8 @@ import { useMediaQuery } from '@mantine/hooks'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEngine } from '../api/engine'
 import { isApiError } from '../api/errors'
-import { scoreKeys } from '../score/queries'
-import type { TaskRoundRef } from '../score/capture'
+import { queryKeys, reads } from '../common/queries'
+import type { TaskRoundRef } from '../common/taskRounds'
 
 /** Phones and laptops: within the 15–30 s the architecture allows (docs/architecture.md §7). */
 export const POLL_MS = 20_000
@@ -19,14 +19,6 @@ export const BIG_SCREEN_POLL_MS = 5_000
 /** How often a results view re-reads: every 5 s on a screen at least 75em (1200 px) wide (D2). */
 export function usePollInterval(): number {
   return useMediaQuery('(min-width: 75em)') ? BIG_SCREEN_POLL_MS : POLL_MS
-}
-
-export const resultKeys = {
-  standings: (competitionId: string) => ['competition-result', competitionId] as const,
-  ties: (competitionId: string) => ['competition-pending-tie-breaks', competitionId] as const,
-  teams: (competitionId: string) => ['competition-team-result', competitionId] as const,
-  taskRound: (r: TaskRoundRef) =>
-    ['task-round-result', r.competitionId, r.phaseOrdinal, r.roundOrdinal, r.taskRoundOrdinal] as const,
 }
 
 /**
@@ -43,8 +35,7 @@ function retryUnlessRefused(failureCount: number, error: unknown): boolean {
 export function useStandings(competitionId: string, poll: number) {
   const engine = useEngine()
   return useQuery({
-    queryKey: resultKeys.standings(competitionId),
-    queryFn: () => engine.query('/competition-result', { CompetitionRef: competitionId }),
+    ...reads.standings(engine, competitionId),
     refetchInterval: poll,
     retry: retryUnlessRefused,
   })
@@ -54,8 +45,7 @@ export function useStandings(competitionId: string, poll: number) {
 export function usePendingTieBreaks(competitionId: string, poll: number) {
   const engine = useEngine()
   return useQuery({
-    queryKey: resultKeys.ties(competitionId),
-    queryFn: () => engine.query('/competition-pending-tie-breaks', { CompetitionRef: competitionId }),
+    ...reads.pendingTieBreaks(engine, competitionId),
     refetchInterval: poll,
     retry: retryUnlessRefused,
   })
@@ -65,8 +55,7 @@ export function usePendingTieBreaks(competitionId: string, poll: number) {
 export function useTeamStandings(competitionId: string, poll: number) {
   const engine = useEngine()
   return useQuery({
-    queryKey: resultKeys.teams(competitionId),
-    queryFn: () => engine.query('/competition-team-result', { CompetitionRef: competitionId }),
+    ...reads.teamResult(engine, competitionId),
     refetchInterval: poll,
     retry: retryUnlessRefused,
   })
@@ -76,14 +65,7 @@ export function useTeamStandings(competitionId: string, poll: number) {
 export function useTaskRoundResult(r: TaskRoundRef, poll: number) {
   const engine = useEngine()
   return useQuery({
-    queryKey: resultKeys.taskRound(r),
-    queryFn: () =>
-      engine.query('/task-round-result', {
-        CompetitionRef: r.competitionId,
-        PhaseOrdinal: r.phaseOrdinal,
-        RoundOrdinal: r.roundOrdinal,
-        TaskRoundOrdinal: r.taskRoundOrdinal,
-      }),
+    ...reads.taskRoundResult(engine, r),
     refetchInterval: poll,
     retry: retryUnlessRefused,
   })
@@ -94,14 +76,7 @@ export function useTaskRoundResults(refs: TaskRoundRef[], poll?: number) {
   const engine = useEngine()
   return useQueries({
     queries: refs.map((r) => ({
-      queryKey: resultKeys.taskRound(r),
-      queryFn: () =>
-        engine.query('/task-round-result', {
-          CompetitionRef: r.competitionId,
-          PhaseOrdinal: r.phaseOrdinal,
-          RoundOrdinal: r.roundOrdinal,
-          TaskRoundOrdinal: r.taskRoundOrdinal,
-        }),
+      ...reads.taskRoundResult(engine, r),
       refetchInterval: poll,
       retry: retryUnlessRefused,
     })),
@@ -113,14 +88,7 @@ export function useRoundEntries(refs: TaskRoundRef[], poll?: number) {
   const engine = useEngine()
   return useQueries({
     queries: refs.map((r) => ({
-      queryKey: scoreKeys.entries(r),
-      queryFn: () =>
-        engine.query('/entries', {
-          CompetitionRef: r.competitionId,
-          PhaseOrdinal: r.phaseOrdinal,
-          RoundOrdinal: r.roundOrdinal,
-          TaskRoundOrdinal: r.taskRoundOrdinal,
-        }),
+      ...reads.entries(engine, r),
       refetchInterval: poll,
       retry: retryUnlessRefused,
     })),
@@ -135,8 +103,7 @@ export function useRoundEntries(refs: TaskRoundRef[], poll?: number) {
 export function useEventLog(competitionId: string) {
   const engine = useEngine()
   return useQuery({
-    queryKey: ['competition-event-log', competitionId, true],
-    queryFn: () => engine.query('/competition-event-log', { Id: competitionId, IncludePayload: true }),
+    ...reads.eventLog(engine, competitionId, true),
     retry: retryUnlessRefused,
   })
 }
@@ -153,10 +120,10 @@ export function useFinaliseCompetition(competitionId: string) {
       engine.command('/finalise-competition', { competitionRef: { value: competitionId }, by }),
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['competition', competitionId] }),
-        queryClient.invalidateQueries({ queryKey: ['competitions'] }),
-        queryClient.invalidateQueries({ queryKey: resultKeys.standings(competitionId) }),
-        queryClient.invalidateQueries({ queryKey: resultKeys.teams(competitionId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.competition(competitionId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.competitions }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.standings(competitionId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.teamResult(competitionId) }),
       ]),
   })
 }
@@ -177,9 +144,9 @@ export function useCompleteTaskRound(competitionId: string) {
       }),
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['competition', competitionId] }),
-        queryClient.invalidateQueries({ queryKey: resultKeys.standings(competitionId) }),
-        queryClient.invalidateQueries({ queryKey: resultKeys.teams(competitionId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.competition(competitionId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.standings(competitionId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.teamResult(competitionId) }),
       ]),
   })
 }

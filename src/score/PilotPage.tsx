@@ -8,39 +8,22 @@ import { Alert, Badge, Button, Divider, Group, Stack, Text, Title } from '@manti
 import { useParams } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import type { Schema } from '../api/client'
-import { useCompetitionRecord, useRoster } from '../organise/queries'
+import { useCompetitionRecord, useRoster } from '../common/queries'
 import { usePerson } from '../session/person'
 import { competitorEntry, isLiveCompetitor, isOrganiser } from '../shell/access'
 import { AnchorLink, ButtonLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { AmendForm } from './AmendForm'
-import {
-  drawAccepted,
-  ordinal,
-  emptyJournal,
-  findTaskRound,
-  groupOf,
-  initialFlightCount,
-  isClosed,
-  measuredToTyped,
-  nextOwnTaskRound,
-  prevOwnTaskRound,
-  rowKey,
-  taskDefinition,
-  taskDisplayName,
-  taskRoundLabel,
-  type FlightRow,
-  type MeasuredValue,
-  type SaveTarget,
-  type TaskDefinition,
-  type TaskRoundRef,
-} from './capture'
+import { drawAccepted, ordinal, findTaskRound, groupOf, isClosed, nextOwnTaskRound, prevOwnTaskRound, taskDefinition, taskDisplayName, taskRoundLabel, type TaskDefinition, type TaskRoundRef } from '../common/taskRounds'
+import { emptyJournal, initialFlightCount, measuredToTyped, rowKey, type FlightRow, type SaveTarget } from './capture'
+import type { MeasuredValue } from '../common/metricDisplay'
 import { CaptureForm } from './CaptureForm'
 import { draftOwner } from '../drafts/store'
 import { clearDraft, draftKey, type Draft } from './draft'
 import { EntryResult } from './EntryResult'
-import { useEntryView, useGroupResult, useOriginalEntry, useRecording } from './queries'
+import { useEntryView, useGroupResult, useOriginalEntry } from './queries'
+import { useRecording } from '../common/queries'
 import { RecordedValues } from './RecordedValues'
 import { ScoreGate } from './ScoreGate'
 import { gapsOf, nextNotRecorded, pilotStatus, statusLabel } from './status'

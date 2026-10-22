@@ -3,7 +3,7 @@
 // Organise. The screens that do it come with organiser-day-board.md.
 
 import { Alert, Stack, Text } from '@mantine/core'
-import { withParameterLabels, type ClassParameter } from '../organise/parameters'
+import { withParameterLabels, type ClassParameter } from '../common/parameterLabels'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { ButtonLink } from '../shell/links'

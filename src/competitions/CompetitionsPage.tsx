@@ -27,7 +27,7 @@ import { formatDates, localToday, orderCompetitions, whenIs } from './dates'
 import { classOptions, filterCompetitions, filtersActive, NO_FILTERS, type CompetitionFilters } from './filters'
 import { AREA_PATH, classFilterLabel, competitionClassLabel, stateLabel } from './labels'
 import { useCompetitions } from './useCompetitions'
-import { useClassDefinitions } from '../organise/queries'
+import { useClassDefinitions } from '../common/queries'
 
 /** Cards per page: enough to scan, few enough to stay phone-length. */
 const PAGE_SIZE = 10

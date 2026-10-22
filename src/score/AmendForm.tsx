@@ -5,7 +5,9 @@
 
 import { Alert, Button, NativeSelect, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
 import { useState } from 'react'
-import { formatValue, instrumentFor, isSingleFlight, metricLabelFor, metricName, parseSequence, toMeasured, type DeclaredInstrument, type SaveTarget, type TaskDefinition } from './capture'
+import { formatValue, metricLabelFor, metricName } from '../common/metricDisplay'
+import { instrumentFor, isSingleFlight, parseSequence, toMeasured, type DeclaredInstrument, type SaveTarget } from './capture'
+import type { TaskDefinition } from '../common/taskRounds'
 import { MetricInput } from './CaptureForm'
 import { blankAmend, type AmendDraft, type Draft } from './draft'
 import { explainCaptureFailure } from './explainCapture'

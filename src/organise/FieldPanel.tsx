@@ -4,7 +4,7 @@
 import { Alert, Badge, Button, Group, Stack, Text, Title } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
-import { explainCommandFailure } from './explainCommand'
+import { explainCommandFailure } from '../common/explainCommand'
 import { isFieldFrozen } from './field'
 import { PeopleSearch, type PersonSummary } from './PeopleSearch'
 import { useRegisterCompetitor, useWithdrawCompetitor } from './queries'

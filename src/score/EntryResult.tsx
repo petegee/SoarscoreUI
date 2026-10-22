@@ -6,7 +6,8 @@
 import { Alert, Badge, Card, Group, Loader, Stack, Table, Text } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { formatScore } from '../shell/formatScore'
-import { metricName, type TaskRoundRef } from './capture'
+import { metricName } from '../common/metricDisplay'
+import type { TaskRoundRef } from '../common/taskRounds'
 import { explainScoreReadFailure } from './explainCapture'
 import { useGroupResult } from './queries'
 

@@ -5,8 +5,9 @@ import type { Schema } from '../api/client'
 import { ApiError } from '../api/errors'
 import { renderApp } from '../test/app'
 import { FakeEngine, type FakePerson } from '../test/fakeEngine'
-import { explainCommandFailure } from './explainCommand'
-import { isParameterFrozen, type ClassParameter } from './parameters'
+import { explainCommandFailure } from '../common/explainCommand'
+import { isParameterFrozen } from './parameters'
+import type { ClassParameter } from '../common/parameterLabels'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 

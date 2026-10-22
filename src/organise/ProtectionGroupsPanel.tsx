@@ -7,7 +7,7 @@ import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { ButtonLink } from '../shell/links'
 import { livePhase } from './draw'
-import { explainCommandFailure } from './explainCommand'
+import { explainCommandFailure } from '../common/explainCommand'
 import { useAddProtectionGroupMember, useDefineProtectionGroup, useRemoveProtectionGroupMember } from './queries'
 
 type Competition = Schema<'Competition'>

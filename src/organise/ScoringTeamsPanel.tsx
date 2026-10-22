@@ -11,14 +11,8 @@ import type { Schema, Warning } from '../api/client'
 import { isApiError } from '../api/errors'
 import { ButtonLink } from '../shell/links'
 import { livePhase } from './draw'
-import { explainCommandFailure } from './explainCommand'
-import {
-  useAssignScoringTeamMembership,
-  useClearScoringTeamMembership,
-  useConfigureTeamClassification,
-  useDefineScoringTeam,
-  useProtectScoringTeam,
-} from './queries'
+import { explainCommandFailure } from '../common/explainCommand'
+import { useAssignScoringTeamMembership, useClearScoringTeamMembership, useConfigureTeamClassification, useDefineScoringTeam, useProtectScoringTeam } from './queries'
 
 type Competition = Schema<'Competition'>
 type Roster = Schema<'CompetitionRosterView'>

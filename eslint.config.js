@@ -118,6 +118,9 @@ const FETCH_MESSAGE =
   'Call the engine through useEngine() (src/api/client.ts), never fetch directly (CLAUDE.md code conventions; law 2: the SoarScore2 API is the only server).'
 const STORAGE_MESSAGE =
   'No client copy of server state (law 7): server state lives in TanStack Query. Browser storage is only for unsaved drafts (src/drafts/store.ts) and sign-in bookkeeping (src/auth/).'
+const OPENAPI_FETCH = { name: 'openapi-fetch', message: FETCH_MESSAGE }
+// The app's areas, each a folder under src/ (CLAUDE.md "Users").
+const AREAS = ['organise', 'results', 'score']
 const ban = (names, message) => ({
   globals: names.map((name) => ({ name, message })),
   properties: WINDOWS.flatMap((object) => names.map((property) => ({ object, property, message }))),
@@ -195,14 +198,34 @@ export default tseslint.config([
     plugins: { laws },
     rules: { 'laws/no-class-specific-logic': ['error', ...LAW_4] },
   },
+  // Code conventions: openapi-fetch is src/api's business alone. And the
+  // areas keep to themselves: Organise, Score and Results never import each
+  // other's modules. What two areas share lives in src/common/ (engine reads
+  // and their keys in src/common/queries.ts). No-restricted-imports takes one
+  // option set per file, so each area's block repeats the openapi-fetch ban.
   {
-    // Code conventions: openapi-fetch is src/api's business alone.
     files: ['src/**/*.{ts,tsx}'],
-    ignores: [...TESTS, 'src/api/**'],
-    rules: {
-      'no-restricted-imports': ['error', { paths: [{ name: 'openapi-fetch', message: FETCH_MESSAGE }] }],
-    },
+    ignores: [...TESTS, 'src/api/**', ...AREAS.map((area) => `src/${area}/**`)],
+    rules: { 'no-restricted-imports': ['error', { paths: [OPENAPI_FETCH] }] },
   },
+  ...AREAS.map((area) => ({
+    files: [`src/${area}/**/*.{ts,tsx}`],
+    ignores: TESTS,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [OPENAPI_FETCH],
+          patterns: [
+            {
+              regex: String.raw`^(\.\./)+(${AREAS.filter((other) => other !== area).join('|')})(/|$)`,
+              message: `src/${area}/ doesn't import another area's modules. Move what areas share to src/common/ (engineering-rigour.md WI-3).`,
+            },
+          ],
+        },
+      ],
+    },
+  })),
   // Code conventions and law 7: direct fetch only in src/api, browser storage
   // only in the files that keep drafts and sign-in state. One block per file
   // set, so each file sees exactly the bans that apply to it.

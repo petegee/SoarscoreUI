@@ -12,7 +12,7 @@ import { LoadFailed, PageLoader } from '../shell/notices'
 import { formatDates } from './dates'
 import { AREA_PATH, competitionClassLabel } from './labels'
 import { useCompetition } from './useCompetitions'
-import { useClassDefinitions } from '../organise/queries'
+import { useClassDefinitions } from '../common/queries'
 
 export function CompetitionLayout() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId' })

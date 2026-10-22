@@ -3,58 +3,18 @@
 // isn't an organiser can use them all. `/competition` is read per screen and
 // never polled; the recording view is the live one.
 
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Schema } from '../api/client'
 import { useEngine } from '../api/engine'
-import {
-  findOriginalEntry,
-  saveFlights,
-  type AlreadyRecorded,
-  type Journal,
-  type PlannedFlight,
-  type SaveTarget,
-  type TaskRoundRef,
-} from './capture'
-
-const ref = (r: TaskRoundRef) => [r.competitionId, r.phaseOrdinal, r.roundOrdinal, r.taskRoundOrdinal] as const
-
-export const scoreKeys = {
-  recording: (r: TaskRoundRef) => ['task-round-recording', ...ref(r)] as const,
-  entries: (r: TaskRoundRef) => ['entries', ...ref(r)] as const,
-  entry: (r: TaskRoundRef, competitorId: string) => ['entries', ...ref(r), competitorId] as const,
-  entryView: (entryId: string) => ['entry', entryId] as const,
-  result: (r: TaskRoundRef, groupId: string) => ['task-round-result', ...ref(r), groupId] as const,
-}
-
-const recordingQuery = (engine: ReturnType<typeof useEngine>, r: TaskRoundRef, poll?: number) => ({
-  queryKey: scoreKeys.recording(r),
-  queryFn: () =>
-    engine.query('/task-round-recording', {
-      CompetitionRef: r.competitionId,
-      PhaseOrdinal: r.phaseOrdinal,
-      RoundOrdinal: r.roundOrdinal,
-      TaskRoundOrdinal: r.taskRoundOrdinal,
-    }),
-  refetchInterval: poll,
-})
-
-/** Who is recorded in one task-round, and what is missing. Polled when `poll` (ms) is given. */
-export function useRecording(r: TaskRoundRef, poll?: number) {
-  const engine = useEngine()
-  return useQuery(recordingQuery(engine, r, poll))
-}
-
-/** The recording view of several task-rounds at once, for the task-round list. */
-export function useRecordings(refs: TaskRoundRef[], poll?: number) {
-  const engine = useEngine()
-  return useQueries({ queries: refs.map((r) => recordingQuery(engine, r, poll)) })
-}
+import { queryKeys, reads } from '../common/queries'
+import { findOriginalEntry, saveFlights, type AlreadyRecorded, type Journal, type PlannedFlight, type SaveTarget } from './capture'
+import type { TaskRoundRef } from '../common/taskRounds'
 
 /** The competitor's `Original` entry in the task-round, if there is exactly one. */
 export function useOriginalEntry(r: TaskRoundRef, competitorId: string, enabled: boolean) {
   const engine = useEngine()
   return useQuery({
-    queryKey: scoreKeys.entry(r, competitorId),
+    queryKey: queryKeys.originalEntry(r, competitorId),
     queryFn: async () => (await findOriginalEntry(engine, { ...r, competitorId })) ?? null,
     enabled,
   })
@@ -63,57 +23,19 @@ export function useOriginalEntry(r: TaskRoundRef, competitorId: string, enabled:
 /** One entry's flights and measurements as SoarScore holds them, for showing what is recorded. */
 export function useEntryView(entryId: string | undefined, enabled: boolean) {
   const engine = useEngine()
-  return useQuery({
-    queryKey: scoreKeys.entryView(entryId ?? ''),
-    queryFn: () => engine.query('/entry', { Id: entryId! }),
-    enabled: enabled && entryId !== undefined,
-  })
+  return useQuery({ ...reads.entry(engine, entryId ?? ''), enabled: enabled && entryId !== undefined })
 }
 
 /** Every entry opened in one task-round, polled while its page is open. */
 export function useTaskRoundEntries(r: TaskRoundRef, poll?: number) {
   const engine = useEngine()
-  return useQuery({
-    queryKey: scoreKeys.entries(r),
-    queryFn: () =>
-      engine.query('/entries', {
-        CompetitionRef: r.competitionId,
-        PhaseOrdinal: r.phaseOrdinal,
-        RoundOrdinal: r.roundOrdinal,
-        TaskRoundOrdinal: r.taskRoundOrdinal,
-      }),
-    refetchInterval: poll,
-  })
-}
-
-/** Each entry's flights and measurements, for showing what has been entered. */
-export function useEntryViews(entryIds: string[], poll?: number) {
-  const engine = useEngine()
-  return useQueries({
-    queries: entryIds.map((id) => ({
-      queryKey: scoreKeys.entryView(id),
-      queryFn: () => engine.query('/entry', { Id: id }),
-      refetchInterval: poll,
-    })),
-  })
+  return useQuery({ ...reads.entries(engine, r), refetchInterval: poll })
 }
 
 /** The engine's scores for one group of a task-round. */
 export function useGroupResult(r: TaskRoundRef, groupId: string, enabled: boolean) {
   const engine = useEngine()
-  return useQuery({
-    queryKey: scoreKeys.result(r, groupId),
-    queryFn: () =>
-      engine.query('/task-round-result', {
-        CompetitionRef: r.competitionId,
-        PhaseOrdinal: r.phaseOrdinal,
-        RoundOrdinal: r.roundOrdinal,
-        TaskRoundOrdinal: r.taskRoundOrdinal,
-        GroupRef: groupId,
-      }),
-    enabled,
-    retry: false,
-  })
+  return useQuery({ ...reads.groupResult(engine, r, groupId), enabled, retry: false })
 }
 
 /**
@@ -126,12 +48,10 @@ function useRefetchCapture() {
   const queryClient = useQueryClient()
   return (target: SaveTarget) =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: scoreKeys.recording(target) }),
-      queryClient.invalidateQueries({ queryKey: scoreKeys.entry(target, target.competitorId) }),
-      ...(target.entryId
-        ? [queryClient.invalidateQueries({ queryKey: scoreKeys.entryView(target.entryId) })]
-        : []),
-      queryClient.invalidateQueries({ queryKey: scoreKeys.result(target, target.groupId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.recording(target) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.originalEntry(target, target.competitorId) }),
+      ...(target.entryId ? [queryClient.invalidateQueries({ queryKey: queryKeys.entry(target.entryId) })] : []),
+      queryClient.invalidateQueries({ queryKey: queryKeys.groupResult(target, target.groupId) }),
     ])
 }
 

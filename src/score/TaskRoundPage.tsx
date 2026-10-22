@@ -6,27 +6,19 @@
 import { Alert, Badge, NavLink, Stack, Text, Title } from '@mantine/core'
 import { Navigate, useParams } from '@tanstack/react-router'
 import type { Schema } from '../api/client'
-import { useCompetitionRecord, useRoster } from '../organise/queries'
+import { useCompetitionRecord, useRoster } from '../common/queries'
 import { usePerson } from '../session/person'
 import { competitorEntry, isLiveCompetitor, isOrganiser } from '../shell/access'
 import { AnchorLink, NavLinkLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader, Refused } from '../shell/notices'
-import {
-  findTaskRound,
-  formatMeasurement,
-  groupOf,
-  isClosed,
-  metricName,
-  ordinal,
-  taskDefinition,
-  taskRoundLabel,
-  type TaskDefinition,
-  type TaskRoundRef,
-} from './capture'
-import { useEntryViews, useRecording, useTaskRoundEntries } from './queries'
+import { findTaskRound, groupOf, isClosed, ordinal, taskDefinition, taskRoundLabel, type TaskDefinition, type TaskRoundRef } from '../common/taskRounds'
+import { formatMeasurement, metricName } from '../common/metricDisplay'
+import { useEntryViews, useRecording } from '../common/queries'
+import { useTaskRoundEntries } from './queries'
 import { ScoreGate } from './ScoreGate'
-import { notRecordedCount, pilotStatus, statusLabel, type PilotStatus } from './status'
+import { notRecordedCount } from '../common/recording'
+import { pilotStatus, statusLabel, type PilotStatus } from './status'
 
 const POLL_MS = 15_000
 

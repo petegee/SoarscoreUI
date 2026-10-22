@@ -6,41 +6,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import type { Outcome, Schema } from '../api/client'
 import { useEngine } from '../api/engine'
-
-export type PeopleCriterion = { Name: string } | { Email: string }
-
-export const keys = {
-  competitions: ['competitions'] as const,
-  competition: (competitionId: string) => ['competition', competitionId] as const,
-  roster: (competitionId: string) => ['competition-roster', competitionId] as const,
-  people: ['people'] as const,
-  peopleSearch: (criterion: PeopleCriterion) => ['people', criterion] as const,
-  person: (personId: string) => ['person', personId] as const,
-  classDefinitions: ['class-definitions'] as const,
-  tapes: ['tapes'] as const,
-  drawMatrix: (competitionId: string) => ['draw-matrix', competitionId] as const,
-  drawDiagnostics: (competitionId: string) => ['draw-diagnostics', competitionId] as const,
-  eventLog: (competitionId: string, includePayload: boolean) =>
-    ['competition-event-log', competitionId, includePayload] as const,
-}
-
-/** The competition's full record: competitors, phases, capture policy and the rest. */
-export function useCompetitionRecord(competitionId: string) {
-  const engine = useEngine()
-  return useQuery({
-    queryKey: keys.competition(competitionId),
-    queryFn: () => engine.query('/competition', { Id: competitionId }),
-  })
-}
-
-/** Competitor numbers and names, for anyone signed in. */
-export function useRoster(competitionId: string) {
-  const engine = useEngine()
-  return useQuery({
-    queryKey: keys.roster(competitionId),
-    queryFn: () => engine.query('/competition-roster', { CompetitionRef: competitionId }),
-  })
-}
+import { queryKeys, reads, type PeopleCriterion } from '../common/queries'
 
 /**
  * The competition's immutable event log: the competition stream, then every
@@ -51,9 +17,7 @@ export function useRoster(competitionId: string) {
 export function useCompetitionEventLog(competitionId: string, includePayload: boolean) {
   const engine = useEngine()
   return useQuery({
-    queryKey: keys.eventLog(competitionId, includePayload),
-    queryFn: () =>
-      engine.query('/competition-event-log', { Id: competitionId, IncludePayload: includePayload }),
+    ...reads.eventLog(engine, competitionId, includePayload),
     // Keep the same competition's other shape while the toggle's read lands;
     // never show one competition's log under another's id.
     placeholderData: (previous) =>
@@ -71,8 +35,7 @@ export function usePersonNames(personIds: readonly string[]) {
   const engine = useEngine()
   const lookups = useQueries({
     queries: personIds.map((personId) => ({
-      queryKey: keys.person(personId),
-      queryFn: () => engine.query('/person', { Id: personId }),
+      ...reads.person(engine, personId),
       staleTime: 5 * 60 * 1000,
       retry: false,
     })),
@@ -89,8 +52,7 @@ export function usePersonNames(personIds: readonly string[]) {
 export function usePeopleSearch(criterion: PeopleCriterion | undefined) {
   const engine = useEngine()
   return useQuery({
-    queryKey: criterion ? keys.peopleSearch(criterion) : keys.people,
-    queryFn: () => engine.query('/people', criterion),
+    ...reads.people(engine, criterion),
     enabled: criterion !== undefined,
     // Keep the last letters' results visible while the next ones arrive.
     placeholderData: (previous) => previous,
@@ -100,21 +62,7 @@ export function usePeopleSearch(criterion: PeopleCriterion | undefined) {
 /** One person's record, by id (organisers may read anyone's). */
 export function usePersonRecord(personId: string) {
   const engine = useEngine()
-  return useQuery({
-    queryKey: keys.person(personId),
-    queryFn: () => engine.query('/person', { Id: personId }),
-  })
-}
-
-/** The active class definitions. They change rarely, so they are kept for a while. */
-export function useClassDefinitions(options?: { enabled?: boolean }) {
-  const engine = useEngine()
-  return useQuery({
-    queryKey: keys.classDefinitions,
-    queryFn: () => engine.query('/class-definitions', { ActiveOnly: true }),
-    staleTime: 5 * 60 * 1000,
-    enabled: options?.enabled ?? true,
-  })
+  return useQuery(reads.person(engine, personId))
 }
 
 /**
@@ -124,20 +72,13 @@ export function useClassDefinitions(options?: { enabled?: boolean }) {
  */
 export function useDrawMatrix(competitionId: string) {
   const engine = useEngine()
-  return useQuery({
-    queryKey: keys.drawMatrix(competitionId),
-    queryFn: () => engine.query('/draw-matrix', { CompetitionRef: competitionId }),
-  })
+  return useQuery(reads.drawMatrix(engine, competitionId))
 }
 
 /** Protected pairs the live draw puts in the same group. Read only while a phase exists and protects someone. */
 export function useDrawDiagnostics(competitionId: string, enabled: boolean) {
   const engine = useEngine()
-  return useQuery({
-    queryKey: keys.drawDiagnostics(competitionId),
-    queryFn: () => engine.query('/draw-diagnostics', { CompetitionRef: competitionId }),
-    enabled,
-  })
+  return useQuery({ ...reads.drawDiagnostics(engine, competitionId), enabled })
 }
 
 /** Re-reads the given queries, resolving once they have arrived. */
@@ -152,7 +93,7 @@ export function useCreateCompetition() {
   const refetch = useRefetch()
   return useMutation({
     mutationFn: (body: Schema<'CreateCompetition'>) => engine.command('/create-competition', body),
-    onSuccess: () => refetch(keys.competitions),
+    onSuccess: () => refetch(queryKeys.competitions),
   })
 }
 
@@ -161,7 +102,7 @@ export function useRegisterPerson() {
   const refetch = useRefetch()
   return useMutation({
     mutationFn: (body: Schema<'RegisterPerson'>) => engine.command('/register-person', body),
-    onSuccess: () => refetch(keys.people),
+    onSuccess: () => refetch(queryKeys.people),
   })
 }
 
@@ -171,7 +112,7 @@ export function useRegisterCompetitor(competitionId: string) {
   return useMutation({
     mutationFn: (personId: Schema<'PersonId'>) =>
       engine.command('/register-competitor', { competitionId: { value: competitionId }, personId }),
-    onSuccess: () => refetch(keys.competition(competitionId), keys.roster(competitionId)),
+    onSuccess: () => refetch(queryKeys.competition(competitionId), queryKeys.roster(competitionId)),
   })
 }
 
@@ -181,7 +122,7 @@ export function useWithdrawCompetitor(competitionId: string) {
   return useMutation({
     mutationFn: (competitorId: Schema<'CompetitorId'>) =>
       engine.command('/withdraw-competitor', { competitionId: { value: competitionId }, competitorId }),
-    onSuccess: () => refetch(keys.competition(competitionId), keys.roster(competitionId)),
+    onSuccess: () => refetch(queryKeys.competition(competitionId), queryKeys.roster(competitionId)),
   })
 }
 
@@ -190,10 +131,10 @@ export function useWithdrawCompetitor(competitionId: string) {
 // reviews, which describe whatever phase is now live.
 function drawKeys(competitionId: string): QueryKey[] {
   return [
-    keys.competition(competitionId),
-    keys.competitions,
-    keys.drawMatrix(competitionId),
-    keys.drawDiagnostics(competitionId),
+    queryKeys.competition(competitionId),
+    queryKeys.competitions,
+    queryKeys.drawMatrix(competitionId),
+    queryKeys.drawDiagnostics(competitionId),
   ]
 }
 
@@ -253,7 +194,7 @@ export function useDefineProtectionGroup(competitionId: string) {
   return useMutation({
     mutationFn: (name: string) =>
       engine.command('/define-protection-group', { competitionRef: { value: competitionId }, name }),
-    onSuccess: () => refetch(keys.competition(competitionId)),
+    onSuccess: () => refetch(queryKeys.competition(competitionId)),
   })
 }
 
@@ -273,7 +214,7 @@ export function useAddProtectionGroupMember(competitionId: string) {
         competitorRef,
         groupRef,
       }),
-    onSuccess: () => refetch(keys.competition(competitionId)),
+    onSuccess: () => refetch(queryKeys.competition(competitionId)),
   })
 }
 
@@ -293,7 +234,7 @@ export function useRemoveProtectionGroupMember(competitionId: string) {
         competitorRef,
         groupRef,
       }),
-    onSuccess: () => refetch(keys.competition(competitionId)),
+    onSuccess: () => refetch(queryKeys.competition(competitionId)),
   })
 }
 
@@ -309,7 +250,7 @@ export function useDefineScoringTeam(competitionId: string) {
   return useMutation({
     mutationFn: (name: string) =>
       engine.command('/define-scoring-team', { competitionRef: { value: competitionId }, name }),
-    onSuccess: () => refetch(keys.competition(competitionId)),
+    onSuccess: () => refetch(queryKeys.competition(competitionId)),
   })
 }
 
@@ -332,7 +273,7 @@ export function useAssignScoringTeamMembership(competitionId: string) {
         teamRef,
         contributes,
       }),
-    onSuccess: () => refetch(keys.competition(competitionId)),
+    onSuccess: () => refetch(queryKeys.competition(competitionId)),
   })
 }
 
@@ -345,7 +286,7 @@ export function useClearScoringTeamMembership(competitionId: string) {
         competitionRef: { value: competitionId },
         competitorRef,
       }),
-    onSuccess: () => refetch(keys.competition(competitionId)),
+    onSuccess: () => refetch(queryKeys.competition(competitionId)),
   })
 }
 
@@ -359,7 +300,7 @@ export function useConfigureTeamClassification(competitionId: string) {
         enabled,
         by,
       }),
-    onSuccess: () => refetch(keys.competition(competitionId)),
+    onSuccess: () => refetch(queryKeys.competition(competitionId)),
   })
 }
 
@@ -377,7 +318,7 @@ export function useProtectScoringTeam(competitionId: string) {
         competitionRef: { value: competitionId },
         teamRef,
       }),
-    onSuccess: () => refetch(keys.competition(competitionId)),
+    onSuccess: () => refetch(queryKeys.competition(competitionId)),
   })
 }
 
@@ -387,9 +328,5 @@ export function useProtectScoringTeam(competitionId: string) {
 // the competition (CompetitionSetupPage.tsx).
 export function useTapes() {
   const engine = useEngine()
-  return useQuery({
-    queryKey: keys.tapes,
-    queryFn: () => engine.query('/tapes'),
-    staleTime: 5 * 60 * 1000,
-  })
+  return useQuery(reads.tapes(engine))
 }

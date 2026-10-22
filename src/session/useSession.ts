@@ -6,6 +6,7 @@ import type { Schema } from '../api/client'
 import { useEngine } from '../api/engine'
 import { isApiError } from '../api/errors'
 import { useAuth } from '../auth/auth'
+import { queryKeys, reads } from '../common/queries'
 
 export type Person = Schema<'CurrentUserView'>
 
@@ -29,7 +30,7 @@ export function useSession(): Session {
   // Sign-in is get-or-create and idempotent (integrators guide §3). It runs
   // once per signed-in page load, before anything reads as the person.
   const link = useQuery({
-    queryKey: ['session', 'link-sign-in'],
+    queryKey: queryKeys.linkSignIn,
     queryFn: () => engine.command('/link-sign-in'),
     enabled: signedIn,
     staleTime: Infinity,
@@ -39,8 +40,7 @@ export function useSession(): Session {
   // Roles come from here, never from the token. It refetches when the window
   // regains focus, so a role granted or revoked shows up.
   const whoAmI = useQuery({
-    queryKey: ['session', 'who-am-i'],
-    queryFn: () => engine.query('/who-am-i'),
+    ...reads.whoAmI(engine),
     enabled: signedIn && link.isSuccess,
     retry: retryUnreachable,
   })

@@ -6,7 +6,7 @@
 import { Alert, Checkbox, Stack, Text, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { livePhase } from './draw'
-import { explainCommandFailure } from './explainCommand'
+import { explainCommandFailure } from '../common/explainCommand'
 
 export function BackToBackPanel({
   competition,

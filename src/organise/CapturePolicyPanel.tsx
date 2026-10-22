@@ -5,7 +5,7 @@
 import { Alert, Badge, Button, Group, Radio, Stack, Text, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { isAccepted, livePhase } from './draw'
-import { explainCommandFailure } from './explainCommand'
+import { explainCommandFailure } from '../common/explainCommand'
 import { PeopleSearch } from './PeopleSearch'
 import { usePersonRecord } from './queries'
 

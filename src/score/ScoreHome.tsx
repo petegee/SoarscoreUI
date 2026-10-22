@@ -4,15 +4,16 @@
 
 import { Alert, Badge, Group, Loader, NavLink, Stack, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
-import { useCompetitionRecord } from '../organise/queries'
+import { useCompetitionRecord } from '../common/queries'
 import { usePerson } from '../session/person'
 import { competitorEntry, isOrganiser } from '../shell/access'
 import { NavLinkLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
-import { drawAccepted, drawnTaskRounds, groupOf, isClosed, taskRoundLabel } from './capture'
-import { useRecordings } from './queries'
+import { drawAccepted, drawnTaskRounds, groupOf, isClosed, taskRoundLabel } from '../common/taskRounds'
+import { useRecordings } from '../common/queries'
 import { ScoreGate } from './ScoreGate'
-import { notRecordedCount, pilotStatus } from './status'
+import { notRecordedCount } from '../common/recording'
+import { pilotStatus } from './status'
 
 const POLL_MS = 30_000
 

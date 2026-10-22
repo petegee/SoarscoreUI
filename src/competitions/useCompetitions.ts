@@ -1,13 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEngine } from '../api/engine'
+import { reads } from '../common/queries'
 
 /** Every competition, from `GET /competitions`, including each one's capture policy. */
 export function useCompetitions() {
   const engine = useEngine()
-  return useQuery({
-    queryKey: ['competitions'],
-    queryFn: () => engine.query('/competitions'),
-  })
+  return useQuery(reads.competitions(engine))
 }
 
 /** One competition, from the same cached list: no extra call. */

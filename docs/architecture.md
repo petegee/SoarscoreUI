@@ -279,9 +279,15 @@ decimals, never padded, no thousands separator (`1979.1873…` reads
 - It is the same rule for every class (law 4).
 - Measured values are shown as recorded.
 
-Law 3 is also enforced by a lint rule (`eslint.config.js`): code under
-`src/results/` may not use arithmetic operators, `Math`, `reduce` or
-`toFixed`.
+Lint rules in `eslint.config.js` back several laws (test code is exempt):
+
+- **Law 3:** code under `src/results/`, and `src/score/EntryResult.tsx`, may
+  not use arithmetic operators, `Math`, `reduce` or `toFixed`.
+- **Law 4:** `laws/no-class-specific-logic` flags comparisons with class
+  codes, and with metric, parameter, task, flight or penalty names.
+- **Laws 2 and 7:** `fetch` and `openapi-fetch` are used only in `src/api/`.
+  Browser storage is used only for drafts (`src/drafts/store.ts`) and for
+  sign-in bookkeeping (`src/auth/`).
 
 ## 9. API client
 
@@ -311,11 +317,15 @@ Law 3 is also enforced by a lint rule (`eslint.config.js`): code under
 
 ## 10. Testing
 
-- **Unit and component tests:** Vitest, Testing Library and MSW, in
-  `src/**/*.test.{ts,tsx}`.
+- **Unit and component tests:** Vitest and Testing Library, in
+  `src/**/*.test.{ts,tsx}`. No MSW: tests inject a `fetch` into the real
+  client (`src/test/app.tsx`), backed by a stateful fake engine
+  (`src/test/fakeEngine.ts`).
+- **Tooling tests:** the Claude Code hooks (`.claude/hooks/`) and the build
+  scripts (`scripts/`) are tested in the same `npm test` run.
 - **End to end:** Playwright against the **real** engine (SQLite, `mock`
   auth), started from outside the SoarScore2 tree (see `README.md`). Planned:
-  `kanban/backlog/e2e-against-the-real-engine.md`.
+  `e2e-against-the-real-engine.md`.
 
 ## 11. Build, deploy, configuration
 

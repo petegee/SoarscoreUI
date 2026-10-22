@@ -41,7 +41,7 @@ SoarScore2 `843ef25`):
   with three lines; see the hand-over.
 - **Some needs aren't served yet.** Non-organisers can't resolve pilot names,
   and production auth doesn't yet work against a real Auth0 tenant. These are
-  tracked in `kanban/blocked/ss_engine-prerequisites.md`.
+  tracked in `ss_engine-prerequisites.md`.
 
 ### The owner's decisions (2026-10-02)
 
@@ -138,7 +138,7 @@ SoarScore2 `843ef25`):
 | Server state | TanStack Query: GETs are queries (live views poll); commands are mutations that invalidate what they affect. |
 | Components | Mantine |
 | Installability | A PWA manifest (home-screen install); no offline service-worker queue. |
-| Tests | Vitest, Testing Library and MSW, plus Playwright end-to-end tests against the real engine in `mock` auth mode. |
+| Tests | Vitest and Testing Library, with a fake engine behind an injected `fetch` (amended 2026-10-23: MSW was planned but never used), plus Playwright end-to-end tests against the real engine in `mock` auth mode. |
 | CI/CD | GitHub Actions (lint, build, test), then deploy to Fly.io. |
 
 ### SoarScore2 is never edited from here
@@ -181,7 +181,7 @@ SoarScore2 `843ef25`):
 
 ## Consequences
 
-- **v1 depends on engine changes** (`kanban/blocked/ss_engine-prerequisites.md`,
+- **v1 depends on engine changes** (`ss_engine-prerequisites.md`,
   and `SOARSCORE2-HANDOVER.md` for the detail):
   - names readable by non-organisers;
   - production auth that works with a real Auth0 tenant;

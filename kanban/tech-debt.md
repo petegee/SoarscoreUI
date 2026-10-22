@@ -140,4 +140,4 @@ a story. See `CLAUDE.md`, "House-keeping".
     - an organiser with no competitions is told creating one "is on its
       way", but `/organise/new-competition` exists.
   - Found by the `ui-reviewer` pass on
-    `in-progress/competitions-paging-and-filtering.md` (2026-10-23).
+    `completed/competitions-paging-and-filtering.md` (2026-10-23).

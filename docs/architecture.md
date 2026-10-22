@@ -53,7 +53,8 @@ These are the rules everything else follows (also in `CLAUDE.md`):
 2. **Pure client.** There is no backend of our own.
 3. **No score arithmetic in the client.**
 4. **No class-specific logic.**
-5. **Task-based UI:** one action, one intent command.
+5. **Task-based UI:** one action, one intent command. A settings page's Save
+   sends one command per changed setting (LADR-0001, amended 2026-10-23).
 6. **Never gate on time or order** (engine NFR-4).
 7. **The server is the source of truth.** Re-query after commands, and poll
    live views.

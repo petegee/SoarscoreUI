@@ -63,6 +63,13 @@ The engine changes v1 needed landed on 2026-10-02
    - Never hide a batch of commands behind one button.
    - The one composite is recording a flight: `open-entry` → `open-flight` →
      `capture-measurement`.
+   - **Settings exception** (owner, 2026-10-23; LADR-0001):
+     - A settings page's one Save may send each setting the organiser
+       changed as its own command, named as the API names it, one after
+       another.
+     - It shows any refusal against its own setting.
+     - An unchanged setting sends nothing, and Save never adds an action the
+       organiser didn't make.
 6. **Never gate on time or order** (engine NFR-4).
    - Capture is offered whenever it is structurally possible.
    - Disable only on structural refusals (not drawn, withdrawn, entry already

@@ -35,6 +35,10 @@ Breaking one is a design error, so it's a `P0`.
     class.
 - **L5 Task-based UI.**
   - One user action issues one intent command, named as the API names it.
+  - Settings exception (CLAUDE.md law 5): a settings page's Save may send
+    one command per *changed* setting, in turn, with each refusal shown
+    against its setting. Flag a Save that sends unchanged settings or adds
+    an action the organiser didn't take.
   - No button fires a batch of commands. The one composite is recording a
     flight: `open-entry` → `open-flight` → `capture-measurement`.
 - **L6 Never gate on time or order.**

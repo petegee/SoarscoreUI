@@ -91,6 +91,15 @@ SoarScore2 `843ef25`):
   - The single deliberate composite is recording a flight:
     `open-entry` → `open-flight` → `capture-measurement`, adopting
     replay-conflict codes as already done.
+  - **Amended 2026-10-23 (owner): settings forms.** A settings page's one
+    Save may send each setting the organiser changed as its own command,
+    named as the API names it, one after another. It shows any refusal
+    against its own setting.
+    - An unchanged setting sends nothing, and Save never adds an action the
+      organiser didn't make.
+    - This records the setup page's design since `e15ae67` (2026-10-07):
+      binding parameters, declaring tapes, and the capture and back-to-back
+      policies. Each setting is still one intent the organiser chose.
 - **The server is the source of truth.**
   - After a command, the affected queries are re-read.
   - Live views poll.

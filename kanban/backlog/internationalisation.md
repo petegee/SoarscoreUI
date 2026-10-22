@@ -23,42 +23,32 @@ all read English first. Scorers work on phones, quickly and outdoors, where
 reading a second language is slow and error-prone. Doing this early is cheap:
 59 `.tsx` files today, and every new story adds more literals to extract.
 
-## Before starting
+## Decisions (owner, 2026-10-22)
 
-Settle these with the owner (`CLAUDE.md`: cross-check before landing, and ask
-before adding to `docs/`). They shape the whole plan.
+- **Engine text, phased.** Phase 1 (this story): translate only text the UI
+  owns. Show engine text (class labels, `ApiError.detail`) as received, and
+  look up our own message by `ApiError.code`, falling back to `detail`.
+  Phase 2: ask SoarScore2 to localise class labels via the hand-over in
+  `kanban/blocked/ss_localised-class-labels.md`. No client translation table
+  (law 4); the UI stories wait on that hand-over, not this one.
+- **Preference** in browser `localStorage`, defaulting from
+  `navigator.languages`, overridable by a switcher. No engine change.
+- **Library:** `i18next` with `react-i18next`. Check current docs (context7)
+  for versions. WI-1 still records it in a LADR (needs owner approval to add
+  under `docs/`).
+- **Right-to-left is out of scope for v1.** Record in `deferred-decisions.md`;
+  use logical CSS properties in new styling so it stays possible.
 
-- **Engine text is out of our hands.** SoarScore2 has no localisation
-  (checked 2026-10-22: no language, culture or i18n concept in its API,
-  guide, NFRs or LADRs). Two things we display arrive in English only:
-  - class-definition labels (metric, flight, penalty and parameter names,
-    from `GET /class-definition`) and any other engine-owned names;
-  - `ApiError.detail` and defect messages.
-  Law 4 forbids hard-coding class vocabulary in the client, so we **cannot**
-  translate those ourselves by branching on class code. Proposed stance:
-  translate only text we own; show engine text as received; **branch on
-  `ApiError.code`** (a stable code, per `CLAUDE.md`) and look up our own
-  message for it, falling back to the engine's `detail`. If owners want
-  class-label translation, that is an `ss_` hand-over to SoarScore2 (law 1),
-  not a client table. Do not decide this by building a table.
-- **Which languages first?** Needs an owner answer: the real second language,
-  and who translates and reviews it (scoring terms such as "reflight" and
-  "task-round" need domain-aware translators).
-- **Right-to-left?** Assume out of scope for v1; record it in
-  `deferred-decisions.md` unless the owner wants it. Prefer logical CSS
-  properties in any new styling so it stays possible.
-- **Where the preference lives.** Proposed: browser `localStorage`, defaulting
-  from `navigator.languages`. Per-person server-side storage would need an
-  engine change; defer (law 7 only forbids caching server state, and a
-  display preference is not server state).
+## Still to settle
+
+- **Which language comes second**, and who translates and reviews it. Scoring
+  terms such as "reflight" and "task-round" need domain-aware translators.
 
 ## Approach (best practice, to be refined into work items)
 
-**Library.** Use `i18next` with `react-i18next` (mature, typed keys, plurals
-via `Intl.PluralRules`, lazy-loaded namespaces). The alternative is
-`react-intl` / FormatJS, which is stricter about ICU message syntax. Pick
-with a short evaluation recorded in a LADR (`docs/ladr/`, owner approval
-first). Check current docs with context7 before choosing versions.
+**Library.** `i18next` with `react-i18next` (typed keys, plurals via
+`Intl.PluralRules`, lazy-loaded namespaces); `react-intl` was the considered
+alternative.
 
 **Messages.**
 - Keys are stable and semantic, namespaced by area to match `src/`
@@ -111,8 +101,8 @@ validation messages are translated too, not only visible text.
 
 ## Proposed work items
 
-- **WI-1** Decisions and LADR: library, languages, engine-text stance,
-  preference storage, RTL position. Cross-check against `docs/architecture.md`
+- **WI-1** LADR recording the decisions above (library, engine-text stance,
+  preference storage, RTL position). Cross-check against `docs/architecture.md`
   and LADR-0001.
 - **WI-2** Plumbing: provider, typed catalogue, locale detection and
   persistence, `<html lang>`, locale-aware `Intl` helpers, test utilities.
@@ -128,8 +118,8 @@ validation messages are translated too, not only visible text.
 
 ## Out of scope
 
-- Translating engine-supplied text (class labels, `detail`): an `ss_`
-  hand-over if wanted.
+- Translating engine-supplied text (class labels, `detail`): phase 2, via
+  `ss_localised-class-labels.md`.
 - Right-to-left layout, unless the owner pulls it in.
 - Per-person language stored on the engine.
 - Currency or unit conversion (scores and measurements are the engine's).

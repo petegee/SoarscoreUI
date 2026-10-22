@@ -1,6 +1,6 @@
 # Story — Engineering rigour (whole app)
 
-**Status:** Backlog · **Raised:** 2026-10-22 (owner-requested review of the
+**Status:** In progress (WI-2) · **Raised:** 2026-10-22 (owner-requested review of the
 repo against usability, security, maintainability, agent guardrails, React,
 TypeScript and testing practice, at `0ca02d2`)
 
@@ -66,43 +66,69 @@ hold:
 
 ### WI-2 — Security
 
-- [ ] P0 Add a CSP and security headers in `nginx.conf`:
-  - a Content-Security-Policy:
-    - `script-src 'self'`;
-    - `connect-src` limited to the engine and the Auth0 domain;
-    - `frame-ancestors 'none'`;
-    - check what Mantine needs for `style-src`, and whether Auth0 needs
-      `frame-src`;
-  - HSTS;
-  - `X-Content-Type-Options: nosniff`;
-  - `Referrer-Policy`;
-  - `Permissions-Policy`.
+Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
 
-  nginx drops server-level `add_header`s in any `location` that has its own,
-  so repeat (or `include`) them in `/assets/` and `= /index.html`.
+- [x] P0 Add a CSP and security headers in `nginx.conf`.
+  - Every response now carries all six headers: CSP, HSTS,
+    `X-Content-Type-Options`, `Referrer-Policy: same-origin`,
+    `Permissions-Policy` and `Cross-Origin-Opener-Policy`. They are declared
+    once, at server level, with `add_header_inherit merge` (nginx 1.29.3+).
+  - The CSP adds only what the app needs:
+    - `style-src 'unsafe-inline'`, because Mantine injects style elements;
+    - `worker-src`/`child-src blob:`, for auth0-spa-js's refresh-token
+      worker;
+    - `connect-src`, for the engine and Auth0.
+  - No `frame-src`: there is no iframe fallback.
+  - `nginx.conf` is a template. `scripts/render-nginx-conf.mjs` fills in the
+    origins from the same `fly.toml` build args as the bundle, and has tests.
+  - Checked locally in Docker: `curl -I` on every path type, and a clean
+    console on the signed-out landing.
+- [ ] P0 Check the CSP in production. After the deploy, run `curl -I` on
+  https://soarscore-ui.fly.dev, then sign in, record a capture, open Results
+  and reload a signed-in tab with the console open. This covers the parts a
+  local run can't reach:
+  - the Auth0 `/oauth/token` exchange and its refresh calls from the blob
+    worker;
+  - the engine's reads and commands, with CORS preflights;
+  - the round trip to Auth0 and logout under COOP.
 
-  Verify with `curl -I` on the deployed site, and with a clean console
-  through sign-in, capture and Results.
-- [ ] P0 Add `permissions: contents: read` to
-  `.github/workflows/build-and-test.yml`. No job needs write access.
+  If the Auth0 trip breaks, relax `Referrer-Policy` to
+  `strict-origin-when-cross-origin`. (owner, needs a real sign-in)
+- [x] P0 Add `permissions: contents: read` to
+  `.github/workflows/build-and-test.yml`.
 - [ ] P1 Put the deploy job behind a GitHub Environment (`production`) that
-  holds `FLY_API_TOKEN`. Whether to add required reviewers is part of WI-10's
-  review gate. (owner)
-- [ ] P2 Set up Dependabot or Renovate for npm, GitHub Actions and Docker
-  (14 packages were behind on patch or minor versions). Pin the Docker base
-  images by digest.
-- [ ] P2 Run nginx unprivileged, e.g. on `nginx-unprivileged`. It already
-  listens on 8080.
-- [ ] P2 Clear capture drafts at sign-out, and expire old ones
-  (`src/score/draft.ts`). On a borrowed phone, the next person sees the last
-  scorer's values and correction reasons. Test both.
+  holds the Fly token (`FLY_IO_DEPLOY_TOKEN`). Whether to add required
+  reviewers is part of WI-10's review gate. GitHub offers environments in
+  private repos only on paid plans, so check the plan before the workflow
+  names one. (owner)
+- [x] P2 Dependabot (`.github/dependabot.yml`) covers npm (minor and patch
+  grouped), GitHub Actions and Docker.
+  - Every update waits 7 days after release.
+  - `setup-flyctl` stays pinned to its master commit, and Node majors move by
+    hand.
+  - Both base images are pinned by digest.
+- [x] P2 nginx runs unprivileged, as uid 101, on
+  `nginxinc/nginx-unprivileged:1.29-alpine`.
+- [x] P2 Capture drafts are cleared at sign-out and expire after 7 days.
+  - **Ownership:** each draft belongs to the person who typed it
+    (`src/drafts/store.ts`) and is never shown to anyone else. A pre-change,
+    unowned draft goes to the first person who signs in.
+  - **Sign-out:** the person menu warns with a count before clearing. Signing
+    out from a failed sign-in keeps drafts. A save still in flight can't
+    write a draft back after sign-out.
+  - **Expiry:** a draft is discarded 7 days after it was last saved. The save
+    journal lives inside the draft, so it goes with it. The one case lost: a
+    retry after sign-out, of a value the engine stored rounded, now shows
+    "already recorded" with a correction offered, instead of being adopted.
+  - **Tests:** in `draft.test.ts`, `score.test.tsx` and `App.test.tsx`.
 - [ ] P2 Keep the Auth0 configuration as code, with the Terraform provider or
   the deploy CLI:
   - callback, logout and web origins;
   - refresh-token rotation and lifetimes;
   - MFA for organisers.
 
-  Decide whether production keeps the `dev-…` tenant. (owner)
+  It needs a Management API client on the tenant. Decide whether production
+  keeps the `dev-…` tenant. (owner)
 
 ### WI-3 — Maintainability
 

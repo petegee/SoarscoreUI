@@ -1,6 +1,6 @@
 # Story — Engineering rigour (whole app)
 
-**Status:** In progress (WI-2 and WI-10 done) · **Raised:** 2026-10-22 (owner-requested review of the
+**Status:** In progress (WI-2, WI-7 and WI-10 done) · **Raised:** 2026-10-22 (owner-requested review of the
 repo against usability, security, maintainability, agent guardrails, React,
 TypeScript and testing practice, at `0ca02d2`)
 
@@ -46,10 +46,13 @@ hold:
 
 ### WI-1 — Usability
 
-- [ ] P1 Do the owed 375 px checks on `in-progress/draw-group-size.md`,
+- [x] P1 Do the owed 375 px checks on `in-progress/draw-group-size.md`,
   `in-progress/class-parameters-and-instruments.md` and
   `in-progress/competition-event-history.md`, and record each check in its
   story.
+  - **Done 2026-10-23** against the local engine, each recorded under its
+    story's Verification. The parameters check found a stale tape draft after
+    Save, fixed with a test.
 - [ ] P2 Replace the flag metric's three-state checkbox. Today it cycles
   not recorded → yes → no (`src/score/CaptureForm.tsx`, the flag control).
   - Use a three-option control: not recorded, yes, no.
@@ -257,32 +260,47 @@ Done 2026-10-22, before this story was raised (see that day's commit):
 
 Still open:
 
-- [ ] P1 Run `ui-reviewer` over the three in-progress stories marked "built
+- [x] P1 Run `ui-reviewer` over the three in-progress stories marked "built
   and verified, awaiting review":
   - `draw-group-size.md`;
   - `competition-event-history.md`;
   - `scoring-teams.md`.
 
   Fix or record what it finds, then complete each with the owner's sign-off.
-- [ ] P1 Tidy the in-progress lane, which holds five stories against the
+  - **Done 2026-10-23.** Each story has a "Review" section and a 375 px check.
+    The two P1s (draw preview past the field under an advisory minimum; the
+    flip offered on a withdrawn team member) are fixed with tests. All three
+    await the owner's sign-off to move to `completed/`.
+- [x] P1 Tidy the in-progress lane, which holds five stories against the
   keep-it-thin rule:
   - `competitions-paging-and-filtering.md` says "Completed" but is still in
     `in-progress/`.
   - `class-parameters-and-instruments.md` says it is parked on
     `ss_seed-tapes-read.md`, which is completed. Resume it, or re-park it on
     its real blocker.
-- [ ] P2 Raise `ss_metric-duration-hint.md` (ss_): the engine declares that a
+  - **Done 2026-10-23.** Paging: reviewed, two missing tests added, status
+    set to ready to complete on the owner's sign-off. Parameters: nothing
+    blocks it; both halves are built and browser-checked, and the story says
+    what is left (a review and two deferrals to record).
+- [x] P2 Raise `ss_metric-duration-hint.md` (ss_): the engine declares that a
   metric is a duration. This discharges the law-4 `flightTime` entry in
   `tech-debt.md` and the three lint disables in `capture.ts`.
-- [ ] P2 Decide whether review becomes a gate, for example a branch and PR per
+  - **Raised 2026-10-23** as `blocked/ss_metric-duration-hint.md`, linked
+    from the tech-debt entry.
+- [x] P2 Decide whether review becomes a gate, for example a branch and PR per
   story with `ui-reviewer` in CI. This ties to WI-10. (owner)
-- [ ] P3 Hook limits:
+  - **Deferred 2026-10-23** (owner, WI-10): see `deferred-decisions.md`,
+    "One environment, no deploy formality".
+- [x] P3 Hook limits:
   - Use `onFailure: "block"` once Claude Code is 2.1.295 or later. Today a
     hook fails open if `node` can't start.
   - The shell guard is a best-effort parser. It misses recursive commands on a
     parent folder (`rm -rf ~/Source`).
   - The reviewer's own Bash hook doesn't run in `-p` mode or without
     workspace trust.
+  - **Moved to `tech-debt.md` 2026-10-23** ("The agent hooks have three known
+    limits"): Claude Code here is 2.1.278, older than the 2.1.295 that
+    `onFailure: "block"` needs.
 
 ### WI-8 — Accessibility
 

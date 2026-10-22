@@ -105,3 +105,39 @@ a story. See `CLAUDE.md`, "House-keeping".
   - The fix is a duration hint the engine declares on the metric definition,
     which needs an `ss_` story. Once it lands, read the hint and drop the
     disables.
+  - **Raised 2026-10-23** as `kanban/blocked/ss_metric-duration-hint.md`
+    (`in-progress/engineering-rigour.md` WI-7).
+- [ ] The agent hooks have three known limits
+  (`in-progress/engineering-rigour.md` WI-7).
+  - **A hook fails open** if `node` can't start, because Claude Code here is
+    2.1.278. From 2.1.295, set `onFailure: "block"` on each hook in
+    `.claude/settings.json` (check the field name in the hooks docs then).
+  - **The shell guard is a best-effort parser**
+    (`.claude/hooks/guard-soarscore2.mjs`). It misses recursive commands on a
+    parent folder, such as `rm -rf ~/Source`.
+  - **The reviewer's own Bash hook** (`.claude/agents/ui-reviewer.md`) doesn't
+    run in `-p` mode or without workspace trust, so a headless reviewer is
+    read-only by instruction only.
+- [ ] The draw form finds the offending per-task size by parsing `detail`.
+  - `offendingGroupField` (`src/organise/draw.ts`) reads the task code out of
+    the engine's human-readable refusal `detail` (`… ('A'): …`) to mark the
+    right per-task input. If the engine rewords the message, the marking
+    silently stops; the alert still shows. That bends "branch on
+    `ApiError.code`, never on `detail`".
+  - The fix is a structured subject on the refusal (the task-round or task
+    code), which needs an `ss_` story. Found by the `ui-reviewer` pass on
+    `in-progress/draw-group-size.md` (2026-10-23).
+- [ ] The competitions page forgets its filters and page.
+  - Filters and page are component state (`src/competitions/CompetitionsPage.tsx`),
+    so opening a competition from page 2 of a filtered list and coming back
+    starts again from nothing. On a phone that means setting them all again.
+    Router search params would keep them, and the URL in `src/router.tsx`.
+  - Smaller polish on the same page, from the same review:
+    - changing page leaves focus and scroll at the pagination, below the new
+      cards; move focus or scroll to the list;
+    - the "Competitions I organise" switch shows for people who organise
+      nothing, where it can only empty the list;
+    - an organiser with no competitions is told creating one "is on its
+      way", but `/organise/new-competition` exists.
+  - Found by the `ui-reviewer` pass on
+    `in-progress/competitions-paging-and-filtering.md` (2026-10-23).

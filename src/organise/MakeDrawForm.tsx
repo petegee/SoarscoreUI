@@ -7,7 +7,16 @@ import { Alert, Button, Checkbox, NativeSelect, NumberInput, Stack, Text } from 
 import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { AnchorLink } from '../shell/links'
-import { describeGroupSizes, drawShape, groupSizeInfo, localGroupFieldErrors, offendingGroupField, previewGroupSizes, suggestEvenSize } from './draw'
+import {
+  describeGroupSizes,
+  drawShape,
+  groupSizeInfo,
+  localGroupFieldErrors,
+  offendingGroupField,
+  previewGroupSizes,
+  shapingSize,
+  suggestEvenSize,
+} from './draw'
 import { explainCommandFailure } from './explainCommand'
 import { parameterLabel, unboundBeforeFlyingParameters, unboundSetupParameters, withParameterLabels } from './parameters'
 import { useDrawPhase } from './queries'
@@ -29,6 +38,12 @@ export function MakeDrawForm({
   const [taskSizes, setTaskSizes] = useState<(number | '')[]>(() => (group?.perTask ?? []).map((task) => task.minimum ?? ''))
   const [splitField, setSplitField] = useState(false)
   const draw = useDrawPhase(competitionId)
+  // An unbound size names its parameter as Class values does, never by its
+  // wire name (draw-group-size review, 2026-10-23).
+  const sizeParameter = (name: string | null): string => {
+    const declared = (competition.adoptedRules.definition.parameters ?? []).find((p) => p.name === name)
+    return declared ? parameterLabel(declared) : (name ?? 'a value')
+  }
 
   if (!shape) {
     return <Text c="dimmed">This competition's class has no further phase to draw.</Text>
@@ -220,7 +235,7 @@ export function MakeDrawForm({
                       ? task.enforcement === 'Should'
                         ? `Class advisory minimum ${task.minimum} — a smaller size still draws, with a recorded warning.`
                         : `Class minimum ${task.minimum}.`
-                      : `The class takes its size from ${task.paramName ?? 'a value'} — choose it under Class values first.`
+                      : `The class takes its size from ${sizeParameter(task.paramName)} — choose it under Class values first.`
                   }
                   min={2}
                   allowDecimal={false}
@@ -236,7 +251,12 @@ export function MakeDrawForm({
                   error={fieldInputError(task.code)}
                 />
               ))}
-              <MultiTaskShapePreview eligible={eligible} perTask={group.perTask} sizes={taskSizeValues} />
+              <MultiTaskShapePreview
+                eligible={eligible}
+                perTask={group.perTask}
+                sizes={taskSizeValues}
+                sizeParameter={sizeParameter}
+              />
             </Stack>
           ) : (
             <Stack gap="xs">
@@ -247,7 +267,7 @@ export function MakeDrawForm({
                     ? group.enforcement === 'Should'
                       ? `Class advisory minimum ${group.minimum} — a smaller size still draws, with a recorded warning.`
                       : `Class minimum ${group.minimum}.`
-                    : `The class takes its size from ${group.paramName ?? 'a value'} — choose it under Class values first.`
+                    : `The class takes its size from ${sizeParameter(group.paramName)} — choose it under Class values first.`
                 }
                 min={2}
                 allowDecimal={false}
@@ -259,7 +279,13 @@ export function MakeDrawForm({
                 error={fieldInputError(undefined)}
               />
               {targetGroupSize !== undefined ? (
-                <ShapePreview eligible={eligible} target={targetGroupSize} minAllowed={minAllowed} />
+                <ShapePreview
+                  eligible={eligible}
+                  target={targetGroupSize}
+                  minAllowed={minAllowed}
+                  minimum={group.minimum}
+                  enforcement={group.enforcement}
+                />
               ) : (
                 group.minimum !== null && (
                   <Text size="sm" c="dimmed">
@@ -292,7 +318,13 @@ export function MakeDrawForm({
                   error={fieldInputError(undefined)}
                 />
                 {targetGroupSize !== undefined && (
-                  <ShapePreview eligible={eligible} target={targetGroupSize} minAllowed={minAllowed} />
+                  <ShapePreview
+                    eligible={eligible}
+                    target={targetGroupSize}
+                    minAllowed={minAllowed}
+                    minimum={null}
+                    enforcement="Shall"
+                  />
                 )}
               </>
             )}
@@ -342,21 +374,34 @@ function ShapePreview({
   eligible,
   target,
   minAllowed,
+  minimum,
+  enforcement,
 }: {
   eligible: number
   target: number
   minAllowed: number
+  /** The class minimum, null for an operational split or an unbound one. */
+  minimum: number | null
+  enforcement: 'Shall' | 'Should'
 }) {
-  const suggestion = suggestEvenSize(eligible, target, minAllowed)
+  const shaping = shapingSize(target, eligible, minimum, enforcement)
+  const suggestion = shaping.keepsClassMinimum ? null : suggestEvenSize(eligible, target, minAllowed)
+  const competitors = `${eligible} ${eligible === 1 ? 'competitor' : 'competitors'}`
   return (
     <>
       <Text size="sm" c="dimmed" role="status">
-        {describeGroupSizes(previewGroupSizes(eligible, target))} from {eligible}{' '}
-        {eligible === 1 ? 'competitor' : 'competitors'}.
+        {!shaping.keepsClassMinimum
+          ? `${describeGroupSizes(previewGroupSizes(eligible, target))} from ${competitors}.`
+          : target === shaping.size
+            ? `The field is smaller than the advisory minimum (${shaping.size}), so the draw records a warning: ${describeGroupSizes(previewGroupSizes(eligible, shaping.size))} from ${competitors}.`
+            : `${target} is bigger than the field, so the draw keeps the class minimum (${shaping.size}) and records a warning: ${describeGroupSizes(previewGroupSizes(eligible, shaping.size))} from ${competitors}.`}
       </Text>
       {suggestion !== null && (
         <Text size="sm" c="dimmed">
-          {suggestion} would give {describeGroupSizes(previewGroupSizes(eligible, suggestion))}.
+          {suggestion} would give {describeGroupSizes(previewGroupSizes(eligible, suggestion))}
+          {minimum !== null && enforcement === 'Should' && suggestion < minimum
+            ? `, below the advisory minimum (${minimum}), so it draws with a recorded warning.`
+            : '.'}
         </Text>
       )}
     </>
@@ -373,10 +418,12 @@ function MultiTaskShapePreview({
   eligible,
   perTask,
   sizes,
+  sizeParameter,
 }: {
   eligible: number
   perTask: NonNullable<ReturnType<typeof groupSizeInfo>>['perTask']
   sizes: (number | undefined)[]
+  sizeParameter: (name: string | null) => string
 }) {
   const allBlank = sizes.every((size) => size === undefined)
   return (
@@ -392,15 +439,20 @@ function MultiTaskShapePreview({
         if (size === undefined) {
           return (
             <Text key={task.code} size="sm" c="dimmed">
-              {task.name}: size comes from {task.paramName ?? 'a value'} — choose it under Class values first.
+              {task.name}: size comes from {sizeParameter(task.paramName)} — choose it under Class values first.
             </Text>
           )
         }
         const entered = sizes[i] !== undefined
+        const shaping = shapingSize(size, eligible, task.minimum, task.enforcement)
         return (
           <Text key={task.code} size="sm" c="dimmed">
-            {task.name}: {describeGroupSizes(previewGroupSizes(eligible, size))}
-            {entered && task.minimum !== null && size < task.minimum
+            {task.name}: {describeGroupSizes(previewGroupSizes(eligible, shaping.size))}
+            {shaping.keepsClassMinimum
+              ? size === shaping.size
+                ? ` — the field is smaller than the advisory minimum (${shaping.size}); drawn with a warning.`
+                : ` — ${size} is bigger than the field, so the draw keeps the advisory minimum (${shaping.size}) and records a warning.`
+              : entered && task.minimum !== null && size < task.minimum
               ? task.enforcement === 'Should'
                 ? ` — below the advisory minimum (${task.minimum}); drawn with a warning.`
                 : ` — below the ${task.name} minimum (${task.minimum}); the engine will refuse it.`

@@ -3,7 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
 import { FakeEngine, TASK_CATALOGUE, type FakeClassPhase, type FakeCompetition, type FakePerson } from '../test/fakeEngine'
-import { describeGroupSizes, localGroupFieldErrors, offendingGroupField, previewGroupSizes, suggestEvenSize } from './draw'
+import {
+  describeGroupSizes,
+  localGroupFieldErrors,
+  offendingGroupField,
+  previewGroupSizes,
+  shapingSize,
+  suggestEvenSize,
+} from './draw'
 import { ApiError } from '../api/errors'
 import type { GroupSizeInfo } from './draw'
 
@@ -634,6 +641,60 @@ describe('shaping the draw with a group size', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Accept…' }))
     expect(screen.getByText(/accepting keeps it on the record/)).toBeInTheDocument()
+    // The accept step names the breach again, not just a count.
+    expect(screen.getAllByText(/smaller than the class's SHOULD-level minimum/)).toHaveLength(2)
+  })
+
+  it('previews and draws the class minimum when a size bigger than the field meets a SHOULD minimum', async () => {
+    // The engine keeps the advisory minimum as the shaping size and warns
+    // fieldTooSmall; it does not draw the whole field (review, 2026-10-23).
+    const SHOULD_TWO: FakeClassPhase = {
+      tasks: [{ code: 'F3J', name: 'Thermal duration', group: { minPerGroup: 2, minEnforcement: 'Should' } }],
+      rounds: { kind: 'FixedSequence', maxRounds: 20 },
+    }
+    const fake = engine({ classPhase: SHOULD_TWO })
+    renderApp({ respond: fake.respond, path: drawPath })
+
+    const size = await screen.findByRole('textbox', { name: 'Group size' })
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rounds' }), '1')
+    await userEvent.clear(size)
+    await userEvent.type(size, '9')
+    expect(
+      screen.getByText(
+        '9 is bigger than the field, so the draw keeps the class minimum (2) and records a warning: 2 groups: 2 + 2 from 4 competitors.',
+      ),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+
+    expect(await screen.findByText('SoarScore drew this with warnings')).toBeInTheDocument()
+    expect(fake.competitions[0].phase?.rounds[0].groups).toHaveLength(2)
+  })
+
+  it('says the field is short of an advisory minimum when the size is the minimum itself', async () => {
+    const SHOULD_SIX: FakeClassPhase = {
+      tasks: [{ code: 'F5J', name: 'Duration', group: { minPerGroup: 6, minEnforcement: 'Should' } }],
+      rounds: { kind: 'FixedSequence', maxRounds: 20 },
+    }
+    renderApp({ respond: engine({ classPhase: SHOULD_SIX }).respond, path: drawPath })
+
+    expect(
+      await screen.findByText(
+        'The field is smaller than the advisory minimum (6), so the draw records a warning: 1 group of 4 from 4 competitors.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('says when the even-split suggestion is below an advisory minimum', async () => {
+    const fake = engine({ classPhase: SHOULD_THREE })
+    renderApp({ respond: fake.respond, path: drawPath })
+
+    const size = await screen.findByRole('textbox', { name: 'Group size' })
+    await userEvent.clear(size)
+    await userEvent.type(size, '3')
+    // 4 at size 3 draws one group of 4; 2 lands no group bigger than asked.
+    expect(
+      screen.getByText('2 would give 2 groups: 2 + 2, below the advisory minimum (3), so it draws with a recorded warning.'),
+    ).toBeInTheDocument()
   })
 
   it('offers an individually-scored class an opt-in flying-order split', async () => {
@@ -659,6 +720,11 @@ describe('shaping the draw with a group size', () => {
       rounds: 1,
       targetGroupSize: 2,
     })
+
+    // An operational note is information, not a warning kept on the record.
+    await userEvent.click(screen.getByRole('button', { name: 'Accept…' }))
+    expect(screen.getByRole('group', { name: 'Accept this draw?' })).toBeInTheDocument()
+    expect(screen.queryByText(/accepting keeps/)).toBeNull()
   })
 
   it('suggests an even split when the size lands unevenly', async () => {
@@ -727,6 +793,14 @@ describe('previewing group shapes', () => {
     expect(suggestEvenSize(4, 3, 2)).toBe(2)
     expect(suggestEvenSize(12, 6, 2)).toBeNull()
     expect(suggestEvenSize(11, 5, 5)).toBeNull()
+  })
+
+  it('keeps an advisory class minimum when the request is bigger than the field', () => {
+    expect(shapingSize(20, 12, 4, 'Should')).toEqual({ size: 4, keepsClassMinimum: true })
+    expect(shapingSize(20, 12, 4, 'Shall')).toEqual({ size: 20, keepsClassMinimum: false })
+    expect(shapingSize(6, 12, 4, 'Should')).toEqual({ size: 6, keepsClassMinimum: false })
+    expect(shapingSize(3, 2, 4, 'Should')).toEqual({ size: 3, keepsClassMinimum: false })
+    expect(shapingSize(20, 12, null, 'Should')).toEqual({ size: 20, keepsClassMinimum: false })
   })
 })
 

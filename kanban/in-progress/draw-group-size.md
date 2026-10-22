@@ -1,6 +1,6 @@
 # Story — Draw group size (Organise)
 
-**Status:** In progress — built and verified, awaiting review · **Raised:** 2026-10-07 (engine hand-over: organiser-defined group sizes)
+**Status:** In progress — reviewed and browser-checked 2026-10-23, ready to complete on the owner's sign-off · **Raised:** 2026-10-07 (engine hand-over: organiser-defined group sizes)
 
 ## What
 
@@ -60,7 +60,19 @@ The UI is the only way an organiser reaches it.
   `operationalGroups`; F3K 12 pilots Y=6 → 2×6 clean; Y=3 → refused
   `groupBelowClassMinimum`; F3J 12 pilots Y=4 → 3×4 with the SHOULD warning;
   omitted → previous behaviour (bare value, same shape).
-- Not done: a 375 px browser pass of the new controls.
+- Not done (as built): a 375 px browser pass of the new controls.
+- **375 px browser check, 2026-10-23**, as Pete against the running local
+  engine (build of 2026-10-21) and the dev UI. Interacted at desktop size,
+  checked layout at 375 px:
+  - F3B "Breach" (12 pilots, three per-task inputs): prefilled minima and
+    per-task previews; Duration 4 and Speed 4 each marked below their SHALL
+    minimum, with the alert naming both. No sideways scroll; the per-task
+    errors wrap inside the 160 px inputs.
+  - F5J "Winter series" (single size, advisory minimum 6, no field yet): the
+    new wording for a field short of an advisory minimum reads correctly. No
+    sideways scroll.
+  - Not covered in the browser: the individually-scored opt-in split (no
+    local competition of that kind with a field and no draw). Tests cover it.
 
 ## Follow-up — even-split suggestion (2026-10-07)
 
@@ -71,3 +83,40 @@ bigger than requested (11 @4 → "3 would give 3 groups: 4 + 4 + 3"), silent
 where the request already lands evenly or a SHALL minimum forbids going lower.
 Shown under the preview via `ShapePreview` (`MakeDrawForm.tsx`); covered in
 `draw.test.tsx` (helper cases + the rendered line).
+
+## Review (2026-10-23)
+
+`ui-reviewer` over the story's code (b6ad23f, e15ae67, and the later per-task
+work in the same files). No law breaks. Findings and what was done:
+
+- **P1, fixed.** A size larger than the field under an advisory (SHOULD)
+  minimum previewed "1 group of N", but the engine keeps the class minimum as
+  the shaping size and warns `fieldTooSmall` (SoarScore2
+  `Competition.cs` `ResolveSchedule`). New `shapingSize()` in `draw.ts`; both
+  previews in `MakeDrawForm.tsx` use it and say why. When the size is the
+  minimum itself, the line says the field is short of the advisory minimum.
+- **P2, fixed.** The fake drew the whole field in that case; it now shapes
+  from the class minimum like the engine. Tests: a screen test that previews
+  and draws 2 + 2, one for the minimum-equals-size wording, and `shapingSize`
+  cases.
+- **P2, recorded.** `offendingGroupField` reads the task code out of the
+  refusal's `detail` to mark a per-task input. New `tech-debt.md` entry; the
+  fix needs an `ss_` story for a structured subject.
+- **P2, left to WI-3 of `engineering-rigour.md`.** No code cites this story,
+  and the draw files cite `in-progress/draw-review.md`, which is completed.
+  The new `shapingSize()` cites this story.
+- **P3, fixed.** An unbound size named its parameter by wire name; it now
+  uses `parameterLabel()`, like the banner.
+- **P3, fixed.** The even-split hint now says when its suggestion is below an
+  advisory minimum (drawn with a recorded warning). Tested.
+- **P3, fixed.** `groupSizeInfo()` stopped at the first unbound parameter, so
+  the enforcement could miss a later SHALL task; it now visits every task. The
+  `task.group!` assertions are gone (narrowed by `flatMap`).
+- **P3, fixed.** The accept confirmation counted the blue operational notes
+  as warnings. It now counts and names only the breaches
+  (`isOperationalNote()` in `draw.ts`, shared with `DrawPage.tsx`). Tested
+  both ways.
+- **P3, noted.** No commit names this story, so `git log --grep` finds none of
+  its code. History; nothing to change now.
+
+`npm run lint`, `npm run build` and `npm test` pass after the fixes.

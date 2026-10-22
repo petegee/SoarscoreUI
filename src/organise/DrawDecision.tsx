@@ -4,7 +4,7 @@
 import { Alert, Button, Group, Stack, Text, Textarea } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
-import { isAccepted } from './draw'
+import { isAccepted, isOperationalNote } from './draw'
 import { explainCommandFailure } from './explainCommand'
 import { useAcceptDraw, useRejectDraw } from './queries'
 
@@ -18,7 +18,9 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
   const accepted = isAccepted(phase)
 
   if (step === 'accepting') {
-    const warnings = phase.warnings ?? []
+    // Only breaches are kept on the record as warnings; the blue operational
+    // notes are information (draw-group-size review, 2026-10-23).
+    const warnings = (phase.warnings ?? []).filter((warning) => !isOperationalNote(warning.code))
     return (
       <Alert color="blue" title="Accept this draw?" role="group">
         <Stack gap="sm">
@@ -27,10 +29,18 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
             though competitors can still withdraw.
           </Text>
           {warnings.length > 0 && (
-            <Text size="sm">
-              This draw carries {warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'} (above) —
-              accepting keeps {warnings.length === 1 ? 'it' : 'them'} on the record.
-            </Text>
+            <Stack gap={4}>
+              <Text size="sm">
+                This draw carries {warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'} —
+                accepting keeps {warnings.length === 1 ? 'it' : 'them'} on the record:
+              </Text>
+              {/* A fixed list for this phase; the position disambiguates repeats. */}
+              {warnings.map((warning, index) => (
+                <Text key={`${warning.code}|${index}`} size="sm">
+                  {warning.message}
+                </Text>
+              ))}
+            </Stack>
           )}
           {accept.isError && (
             <Text size="sm" c="red" role="alert">

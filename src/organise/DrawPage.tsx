@@ -12,7 +12,7 @@ import { AnchorLink } from '../shell/links'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { DrawDecision } from './DrawDecision'
 import { DrawReview } from './DrawReview'
-import { isAccepted, livePhase } from './draw'
+import { isAccepted, isOperationalNote, livePhase } from './draw'
 import { MakeDrawForm } from './MakeDrawForm'
 import { useCompetitionRecord, useRoster } from './queries'
 
@@ -81,12 +81,8 @@ function Draw({ competitionId }: { competitionId: string }) {
  * the code's suffix — the draw commands share them — never on the message.
  */
 function DrawWarnings({ warnings }: { warnings: Schema<'Advisory'>[] }) {
-  const operational = warnings.filter((warning) =>
-    /(^|\.)(operationalGroups|targetGroupSizeTooLarge)$/.test(warning.code),
-  )
-  const breaches = warnings.filter(
-    (warning) => !/(^|\.)(operationalGroups|targetGroupSizeTooLarge)$/.test(warning.code),
-  )
+  const operational = warnings.filter((warning) => isOperationalNote(warning.code))
+  const breaches = warnings.filter((warning) => !isOperationalNote(warning.code))
   return (
     <>
       {breaches.length > 0 && (

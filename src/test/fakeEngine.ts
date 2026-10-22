@@ -1178,7 +1178,9 @@ export class FakeEngine {
                 only,
                 round,
               )
-              plansByK[k] = [field.length]
+              // The engine keeps the class minimum as the shaping size here
+              // (SoarScore2 Competition.ResolveSchedule), not the whole field.
+              plansByK[k] = shapedSizes(field.length, sizing.minimum)
             } else {
               return refuse(
                 'drawPhase.fieldTooSmall',

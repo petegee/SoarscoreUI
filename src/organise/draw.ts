@@ -116,13 +116,12 @@ export function groupSizeInfo(competition: Competition): GroupSizeInfo | undefin
   if (!definition) return undefined
   const eligible = (competition.competitors ?? []).filter((c) => !c.withdrawnAt).length
 
-  const grouped = definition.tasks.filter((task) => task.group != null)
+  const grouped = definition.tasks.flatMap((task) => (task.group ? [{ task, group: task.group }] : []))
   if (grouped.length === 0) {
     return { eligible, minimum: null, enforcement: 'Shall', individualScoring: true, paramName: null, prefill: null, perTask: [] }
   }
 
-  const perTask: GroupTaskSize[] = grouped.map((task) => {
-    const group = task.group!
+  const perTask: GroupTaskSize[] = grouped.map(({ task, group }) => {
     const enforcement = group.minEnforcement === 'Should' ? 'Should' : 'Shall'
     const literal = asLiteral(group.minPerGroup)
     if (literal !== null) return { code: task.code, name: task.name, minimum: literal, enforcement, paramName: null }
@@ -135,8 +134,10 @@ export function groupSizeInfo(competition: Competition): GroupSizeInfo | undefin
   let enforcement: 'Shall' | 'Should' = 'Shall'
   let paramName: string | null = null
   let allShould = true
-  for (const task of grouped) {
-    const group = task.group!
+  let unbound = false
+  // Every task is visited, even after an unbound one, so the enforcement
+  // reflects all of them (draw-group-size review, 2026-10-23).
+  for (const { group } of grouped) {
     if (group.minEnforcement !== 'Should') allShould = false
     const literal = asLiteral(group.minPerGroup)
     if (literal !== null) {
@@ -147,11 +148,12 @@ export function groupSizeInfo(competition: Competition): GroupSizeInfo | undefin
     paramName = paramName ?? name
     const bound = name ? boundNumber(competition, name) : null
     if (bound === null) {
-      minimum = null
-      break
+      unbound = true
+      continue
     }
     minimum = minimum === null ? bound : Math.max(minimum, bound)
   }
+  if (unbound) minimum = null
   if (allShould) enforcement = 'Should'
   return { eligible, minimum, enforcement, individualScoring: false, paramName, prefill: minimum, perTask }
 }
@@ -195,6 +197,28 @@ export function previewGroupSizes(fieldSize: number, target: number): number[] {
   return Array.from({ length: groupCount }, (_, i) => base + (i < remainder ? 1 : 0))
 }
 
+/**
+ * The size the engine actually shapes with, for a requested size against a
+ * grouped task's class minimum (SoarScore2 `Competition.ResolveSchedule`). A
+ * request larger than the field under an advisory (SHOULD) minimum draws with
+ * a `fieldTooSmall` warning but keeps the class minimum as the shaping size,
+ * so 12 pilots asked for 20 with a minimum of 4 draw 3 groups of 4, not one
+ * of 12. Every other request shapes as asked (a SHALL breach is refused, and
+ * the form flags it before sending). Pure preview; the engine decides
+ * (kanban/in-progress/draw-group-size.md WI-1).
+ */
+export function shapingSize(
+  requested: number,
+  eligible: number,
+  minimum: number | null,
+  enforcement: 'Shall' | 'Should',
+): { size: number; keepsClassMinimum: boolean } {
+  if (minimum !== null && enforcement === 'Should' && requested > eligible && requested >= minimum) {
+    return { size: minimum, keepsClassMinimum: true }
+  }
+  return { size: requested, keepsClassMinimum: false }
+}
+
 /** "2 groups: 5 + 4", or "1 group of 9" where the size covers the field. */
 export function describeGroupSizes(sizes: number[]): string {
   if (sizes.length <= 1) return `1 group of ${sizes[0] ?? 0}`
@@ -213,6 +237,16 @@ export function suggestEvenSize(fieldSize: number, target: number, minAllowed: n
     if (Math.max(...previewGroupSizes(fieldSize, candidate)) <= target) return candidate
   }
   return null
+}
+
+/**
+ * An operational note rather than a breach: an individually-scored class
+ * split for flying order, or a size larger than the field drawing as one
+ * group. The UI branches on the code's suffix (the draw commands share it),
+ * never on the message.
+ */
+export function isOperationalNote(code: string): boolean {
+  return /(^|\.)(operationalGroups|targetGroupSizeTooLarge)$/.test(code)
 }
 
 /** An unordered pair's key: the same whichever order its two ids arrive in. */

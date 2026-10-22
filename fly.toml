@@ -9,7 +9,9 @@ primary_region = 'syd'
 
 # Public values baked into the SPA at build time: Vite inlines VITE_*, and the
 # Dockerfile passes these through as ARGs. Never put a secret here; everything
-# in an SPA bundle is public.
+# in an SPA bundle is public. VITE_API_BASE and VITE_AUTH0_DOMAIN also set the
+# origins in nginx's Content-Security-Policy (connect-src), so the bundle and
+# the policy change together (scripts/render-nginx-conf.mjs).
 [build.args]
   # The SoarScore2 engine. It must list this app's origin in
   # SOARSCORE_CORS_ORIGINS.

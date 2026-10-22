@@ -126,6 +126,15 @@ Pushes then deploy to Fly.io with `flyctl deploy --remote-only`. The image is
 built with `fly.toml`'s `[build.args]`: the engine's URL and the Auth0 SPA
 settings, all public values.
 
+The image (`Dockerfile`) builds the bundle on Node, then serves it from
+unprivileged nginx (uid 101, port 8080); both base images are pinned by
+digest. `nginx.conf` is a template: `scripts/render-nginx-conf.mjs` fills its
+Content-Security-Policy `connect-src` from the same `VITE_API_BASE` and
+`VITE_AUTH0_DOMAIN` build args, so changing the engine or Auth0 tenant in
+`fly.toml` changes the bundle and the policy together. Every response carries
+the CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`,
+`Permissions-Policy` and `Cross-Origin-Opener-Policy`.
+
 Until the one-time setup below is done, the deploy job skips with a notice
 instead of failing.
 

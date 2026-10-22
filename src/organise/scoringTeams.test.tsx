@@ -169,7 +169,7 @@ describe('empty states', () => {
     renderApp({ respond: engine({ scoringTeams: [kahu] }).respond, path: setupPath })
 
     expect(await screen.findByText('No one in this team yet.')).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Competitor' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Competitor to add to Kahu' })).toBeInTheDocument()
   })
 })
 
@@ -186,9 +186,9 @@ describe('assigning members', () => {
       path: setupPath,
     })
 
-    const picker = await screen.findByRole('combobox', { name: 'Competitor' })
-    expect(within(picker).getByRole('option', { name: 'Aroha' })).toBeInTheDocument()
-    expect(within(picker).queryByRole('option', { name: 'Tama' })).toBeNull()
+    const picker = await screen.findByRole('combobox', { name: 'Competitor to add to Kahu' })
+    expect(within(picker).getByRole('option', { name: '2 Aroha' })).toBeInTheDocument()
+    expect(within(picker).queryByRole('option', { name: '1 Tama' })).toBeNull()
   })
 
   it('never offers already-teamed competitors, saying so when no one is left', async () => {
@@ -204,8 +204,24 @@ describe('assigning members', () => {
     })
 
     const block = await teamBlock('Kahu')
-    expect(block.queryByRole('combobox', { name: 'Competitor' })).toBeNull()
+    expect(block.queryByRole('combobox', { name: 'Competitor to add to Kahu' })).toBeNull()
     expect(block.getByText('Everyone entered is already in a team.')).toBeInTheDocument()
+  })
+
+  it('says why no one is offered when the field is empty or all withdrawn', async () => {
+    renderApp({ respond: engine({ scoringTeams: [kahu], competitors: [] }).respond, path: setupPath })
+    expect(await (await teamBlock('Kahu')).findByText('No one is entered yet.')).toBeInTheDocument()
+  })
+
+  it('says everyone has withdrawn when no live competitor is left', async () => {
+    renderApp({
+      respond: engine({
+        scoringTeams: [kahu],
+        competitors: field.map((competitor) => ({ ...competitor, withdrawnAt: '2026-10-03T01:00:00Z' })),
+      }).respond,
+      path: setupPath,
+    })
+    expect(await (await teamBlock('Kahu')).findByText('Everyone entered has withdrawn.')).toBeInTheDocument()
   })
 
   it('excludes a member of one team from the other teams picker', async () => {
@@ -218,16 +234,16 @@ describe('assigning members', () => {
     })
 
     const block = await teamBlock('Waka')
-    const picker = block.getByRole('combobox', { name: 'Competitor' })
-    expect(within(picker).getByRole('option', { name: 'Aroha' })).toBeInTheDocument()
-    expect(within(picker).queryByRole('option', { name: 'Tama' })).toBeNull()
+    const picker = block.getByRole('combobox', { name: 'Competitor to add to Waka' })
+    expect(within(picker).getByRole('option', { name: '2 Aroha' })).toBeInTheDocument()
+    expect(within(picker).queryByRole('option', { name: '1 Tama' })).toBeNull()
   })
 
   it('sends the explicit contributes flag, checked by default', async () => {
     const fake = engine({ scoringTeams: [kahu] })
     renderApp({ respond: fake.respond, path: setupPath })
 
-    const picker = await screen.findByRole('combobox', { name: 'Competitor' })
+    const picker = await screen.findByRole('combobox', { name: 'Competitor to add to Kahu' })
     expect(screen.getByRole('checkbox', { name: 'Counts toward the team' })).toBeChecked()
     const marked = fake.calls.length
     const reads = competitionReads(fake)
@@ -249,7 +265,7 @@ describe('assigning members', () => {
     renderApp({ respond: fake.respond, path: setupPath })
 
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Counts toward the team' }))
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Competitor' }), 'k-tama')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Competitor to add to Kahu' }), 'k-tama')
     await userEvent.click(screen.getByRole('button', { name: 'Add to Kahu' }))
 
     expect(await (await teamBlock('Kahu')).findByText('Not counting')).toBeInTheDocument()
@@ -298,7 +314,7 @@ describe('assigning members', () => {
     expect(await (await teamBlock('Kahu')).findByText('No one in this team yet.')).toBeInTheDocument()
 
     const wakaBlock = await teamBlock('Waka')
-    await userEvent.selectOptions(wakaBlock.getByRole('combobox', { name: 'Competitor' }), 'k-tama')
+    await userEvent.selectOptions(wakaBlock.getByRole('combobox', { name: 'Competitor to add to Waka' }), 'k-tama')
     await userEvent.click(wakaBlock.getByRole('button', { name: 'Add to Waka' }))
     expect(await (await teamBlock('Waka')).findByText('1 Tama')).toBeInTheDocument()
 
@@ -360,6 +376,56 @@ describe('clearing membership', () => {
     const row = await (await teamBlock('Kahu')).findByRole('listitem', { name: '1 Tama' })
     expect(within(row).getByText('Withdrawn')).toBeInTheDocument()
     expect(within(row).getByRole('button', { name: 'Clear Tama from Kahu' })).toBeInTheDocument()
+    // The engine refuses any assign for a withdrawn competitor, the same-team
+    // flip included, so the row offers no flip.
+    expect(within(row).queryByRole('button', { name: 'Stop counting Tama toward Kahu' })).toBeNull()
+  })
+})
+
+/** Answers one command path with an engine refusal; everything else goes to the fake. */
+function refusing(fake: FakeEngine, path: string, status: number, code: string) {
+  return async (request: Request) =>
+    new URL(request.url).pathname === path
+      ? new Response(JSON.stringify({ title: code, status }), {
+          status,
+          headers: { 'Content-Type': 'application/problem+json' },
+        })
+      : fake.respond(request)
+}
+
+describe('team refusals on screen', () => {
+  it('explains a clear that lost a race with another organiser', async () => {
+    const fake = engine({ scoringTeams: [kahu], scoringTeamMemberships: inKahu('tama') })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    await userEvent.click(await (await teamBlock('Kahu')).findByRole('button', { name: 'Clear Tama from Kahu' }))
+    fake.competitions[0].scoringTeamMemberships = []
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, clear Tama from Kahu' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('They hold no team membership to clear. Look again.')
+  })
+
+  it('explains an assign for someone who withdrew meanwhile', async () => {
+    // A fresh field, since the withdrawal mutates it.
+    const fake = engine({ scoringTeams: [kahu], competitors: field.map((competitor) => ({ ...competitor })) })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Competitor to add to Kahu' }), 'k-tama')
+    const tamaEntry = fake.competitions[0].competitors?.find((c) => c.id === 'k-tama')
+    if (tamaEntry) tamaEntry.withdrawnAt = '2026-10-03T01:00:00Z'
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Kahu' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('They have withdrawn, so they cannot join a team.')
+  })
+
+  it('explains a classification change the engine forbids', async () => {
+    const fake = engine({ scoringTeams: [kahu] })
+    renderApp({ respond: refusing(fake, '/configure-team-classification', 403, 'auth.forbidden'), path: setupPath })
+
+    await userEvent.click(await screen.findByRole('switch', { name: 'Team classification' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save classification' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(explainCommandFailure(new ApiError(403, 'auth.forbidden')))
   })
 })
 
@@ -424,6 +490,17 @@ describe('team classification', () => {
       enabled: false,
       by: 'Pete',
     })
+  })
+
+  it('confirms a save in a status line', async () => {
+    const fake = engine({ scoringTeams: [kahu] })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    await userEvent.click(await screen.findByRole('switch', { name: 'Team classification' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save classification' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved: team classification is on.')
+    expect(screen.getByRole('switch', { name: 'Team classification' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Save classification' })).toBeDisabled()
   })
 
   it('renders nothing class-specific', async () => {
@@ -550,7 +627,7 @@ describe('keeping a team apart in the draw', () => {
     expect(await (await teamBlock('Kahu')).findByText('All 2 live members are kept apart.')).toBeInTheDocument()
 
     // Hine joins the team through the UI after the first press.
-    await userEvent.selectOptions((await teamBlock('Kahu')).getByRole('combobox', { name: 'Competitor' }), 'k-hine')
+    await userEvent.selectOptions((await teamBlock('Kahu')).getByRole('combobox', { name: 'Competitor to add to Kahu' }), 'k-hine')
     await userEvent.click((await teamBlock('Kahu')).getByRole('button', { name: 'Add to Kahu' }))
     expect(await (await teamBlock('Kahu')).findByText('4 Hine')).toBeInTheDocument()
     expect((await teamBlock('Kahu')).getByText('Kept apart: 2 of 3 live members.')).toBeInTheDocument()
@@ -813,9 +890,11 @@ describe('keeping a team apart in the draw', () => {
 
       const block = await teamBlock('Kahu')
       expect(await protectButton('Kahu')).toBeDisabled()
+      // Only keeping apart is frozen; membership itself stays editable.
       expect(block.getByText(
-        'Membership is frozen while a draw exists. Reject the draw first, then edit, then redraw.',
+        'Keeping apart is frozen while a draw exists. To change who is kept apart, reject the draw first, then redraw.',
       )).toBeInTheDocument()
+      expect(block.getByRole('combobox', { name: 'Competitor to add to Kahu' })).toBeEnabled()
       expect(block.getByRole('link', { name: 'See the draw' })).toHaveAttribute(
         'href',
         '/competitions/c-1/organise/draw',

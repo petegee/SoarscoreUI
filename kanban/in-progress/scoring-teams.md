@@ -1,6 +1,6 @@
 # Story — Scoring teams (Organise)
 
-**Status:** In progress — built and verified, awaiting review · **Raised:** 2026-10-03 (split from
+**Status:** In progress — reviewed and browser-checked 2026-10-23, ready to complete on the owner's sign-off · **Raised:** 2026-10-03 (split from
 `competition-setup.md`, where it was optional for v1) · **2026-10-16:** the
 protection-groups half split out to `completed/protection-groups.md`
 (completed); this file keeps the scoring-teams half.
@@ -28,7 +28,10 @@ and that UI is unreachable.
 
 ## Plan
 
-**Engine facts** (verified read-only against SoarScore2; no gaps found):
+**Engine facts** (verified read-only against SoarScore2; no gaps found).
+The `Competition.cs` line numbers below were measured when the story was
+planned and have drifted: on 2026-10-23 the four team decides sit at about
+`Competition.cs:3311-3356`.
 
 - **Commands and routes** (`Soarscore.Api/Commands/Commands.cs:56-62`):
   - `POST /define-scoring-team` `{competitionRef, name}` → the new
@@ -121,10 +124,10 @@ and that UI is unreachable.
 - **WI-2, the panel** (new `ScoringTeamsPanel.tsx`, placed on the setup page
   as **FieldPanel → ScoringTeamsPanel → ProtectionGroupsPanel → SetupForm →
   DrawPanel**, with a `Divider` between each in `CompetitionSetupLoaded`
-  (`src/organise/CompetitionSetupPage.tsx:88-101`) — protection is draw
-  input, frozen after the draw, so it sits with the field above; teams
-  config is standalone. `protection-groups.md` WI-2 states the same order
-  as the mirror):
+  (`src/organise/CompetitionSetupPage.tsx:88-101`). Teams came first on
+  the owner's call (9112a71, 2026-10-20); protection groups follow, ahead of
+  the setup form and the draw they feed. `protection-groups.md` WI-2 states
+  the same order as the mirror):
   - Props `{ competitionId, competition, roster, personName }` — the record
     and roster the page already holds, plus the attribution name (WI-3).
     Organiser-only via the page's existing `isOrganiser` gate plus
@@ -259,3 +262,61 @@ and that UI is unreachable.
   `Competition.cs:2602-2604`) — expected, no UI change.
 - Score arithmetic of any kind (law 3): totals, placings and counting
   members all arrive from engine reads and are rendered as they arrive.
+
+## Verification
+
+- **Tests:** `src/organise/scoringTeams.test.tsx` (67 cases after the review
+  below), with `npm run lint`, `npm run build` and `npm test` passing.
+- **Browser check, 2026-10-23**, as Pete against the running local engine
+  (build of 2026-10-21) and the dev UI, on "EventHisttory1" (11 entered, draw
+  accepted; teams stay editable after the draw). Interacted at desktop size,
+  checked layout at 375 px:
+  - A blank name was refused with "Give the team a name." on the field.
+  - Defined "Review Kahu"; added PerTask Pilot 1 and 2 (the picker shows
+    competitor numbers); flipped Pilot 1 to Not counting with one assign.
+  - Enabled team classification; "Saved: team classification is on."
+    appeared, and Results showed the Teams section.
+  - At 375 px the team block, member rows, badges, picker and classification
+    switch wrap with no sideways scroll.
+  - Not done in the browser: withdrawing a member and clearing one. Withdrawal
+    can't be undone on the shared local data; both paths are covered by
+    tests, including the new withdrawn-row case.
+- `api:check` not run here: it rewrites the schema from the deployed engine.
+  CI runs it on every push (`engineering-rigour.md` WI-10).
+
+## Review (2026-10-23)
+
+`ui-reviewer` over the story's code (47d7e5a, with adf1537 and 9112a71 in the
+same files). No law breaks. Findings and what was done:
+
+- **P1, fixed.** A withdrawn member's row offered "Stop counting" / "Count",
+  which the engine always refuses (`CompetitorNotWithdrawn` runs before the
+  same-team check). The row now offers only Clear, as WI-2 planned. Tested.
+- **P2, fixed.** Each team block said "Membership is frozen while a draw
+  exists", but team membership has no draw gate; only keeping apart is
+  frozen. It now says "Keeping apart is frozen while a draw exists…", and the
+  test checks the picker stays usable.
+- **P2, fixed.** Refusals for assign, clear and configure were only tested
+  through `explainCommandFailure`. Added screen tests: a clear that lost a
+  race (`membershipNotFound`), an assign for someone who withdrew meanwhile
+  (`competitorWithdrawn`), and a classification change refused with
+  `auth.forbidden`.
+- **P3, fixed.** The classification switch now follows the engine until the
+  organiser touches it, so another organiser's change shows on refetch; a save
+  is confirmed in a `role="status"` line. Tested.
+- **P3, fixed.** Each team's picker has its own accessible name ("Competitor
+  to add to Kahu") and its options carry the competitor number.
+- **P3, fixed.** An empty picker says why: no one entered, everyone
+  withdrawn, or everyone already in a team. Tested.
+- **P3, fixed.** The team-name refusals and the missing-name prompt now sit on
+  their own fields (announced as alerts).
+- **P3, fixed.** Advisory lines are keyed by code and subject, not index.
+- **P3, fixed.** The WI-2 placement sentence gave the old reason for the old
+  order; it now records the owner's change, and the engine line numbers are
+  marked as drifted.
+- **P3, noted.** Commits a469239 and 9112a71 edited three completed stories
+  (`protection-groups.md`, `team-protection-link.md`,
+  `ss_protect-scoring-team.md`) to match the new panel order. That is against
+  the board rules; it is history now and isn't undone here.
+- **P3, not changed.** The `compact-sm` row buttons are below 44 px. That is
+  `engineering-rigour.md` WI-1's touch-target item.

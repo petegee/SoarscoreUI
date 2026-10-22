@@ -8,6 +8,7 @@
 import { Badge, Button, Checkbox, Group, NativeSelect, Stack, Switch, Text, TextInput, Title } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema, Warning } from '../api/client'
+import { isApiError } from '../api/errors'
 import { ButtonLink } from '../shell/links'
 import { livePhase } from './draw'
 import { explainCommandFailure } from './explainCommand'
@@ -221,8 +222,11 @@ function ScoringTeamBlock({
         </Button>
         {frozen && (
           <>
+            {/* Only keeping apart is frozen: team membership itself has no
+                draw gate in the engine (scoring-teams review, 2026-10-23). */}
             <Text size="sm" c="dimmed">
-              Membership is frozen while a draw exists. Reject the draw first, then edit, then redraw.
+              Keeping apart is frozen while a draw exists. To change who is kept apart, reject the draw first, then
+              redraw.
             </Text>
             <ButtonLink
               to="/competitions/$competitionId/organise/draw"
@@ -240,8 +244,8 @@ function ScoringTeamBlock({
           Nothing to add — every live member is already kept apart.
         </Text>
       )}
-      {advisories?.map((warning, index) => (
-        <Text key={index} size="sm">
+      {advisories?.map((warning) => (
+        <Text key={`${warning.code}|${warning.subjects?.map((subject) => subject.id).join(',') ?? ''}`} size="sm">
           {advisoryText(warning)}
         </Text>
       ))}
@@ -322,17 +326,22 @@ function MemberRow({
           </Group>
         ) : (
           <Group gap={4} wrap="wrap">
-            <Button
-              size="compact-sm"
-              variant="light"
-              loading={assign.isPending}
-              aria-label={flipLabel}
-              onClick={() =>
-                assign.mutate({ competitorRef: { value: competitorId }, teamRef: team.id, contributes: !contributes })
-              }
-            >
-              {contributes ? 'Stop counting' : 'Count'}
-            </Button>
+            {/* The engine refuses any assign for a withdrawn competitor, the
+                same-team flip included (CompetitorNotWithdrawn runs first), so
+                a withdrawn row offers only Clear: a structural refusal. */}
+            {!withdrawn && (
+              <Button
+                size="compact-sm"
+                variant="light"
+                loading={assign.isPending}
+                aria-label={flipLabel}
+                onClick={() =>
+                  assign.mutate({ competitorRef: { value: competitorId }, teamRef: team.id, contributes: !contributes })
+                }
+              >
+                {contributes ? 'Stop counting' : 'Count'}
+              </Button>
+            )}
             <Button
               size="compact-sm"
               variant="light"
@@ -386,15 +395,22 @@ function AssignMemberPicker({
   const teamed = new Set(
     (competition.scoringTeamMemberships ?? []).map((membership) => membership.competitorRef.value),
   )
-  const offerable = [...(competition.competitors ?? [])]
-    .filter((competitor) => !competitor.withdrawnAt)
+  const entered = competition.competitors ?? []
+  const live = entered.filter((competitor) => !competitor.withdrawnAt)
+  const offerable = live
     .filter((competitor) => !teamed.has(competitor.id.value))
     .sort((a, b) => a.competitorNumber - b.competitorNumber)
 
   if (offerable.length === 0) {
+    // Say why no one is offered: no field yet, only withdrawals left, or
+    // everyone already teamed.
     return (
       <Text size="sm" c="dimmed">
-        Everyone entered is already in a team.
+        {entered.length === 0
+          ? 'No one is entered yet.'
+          : live.length === 0
+            ? 'Everyone entered has withdrawn.'
+            : 'Everyone entered is already in a team.'}
       </Text>
     )
   }
@@ -403,13 +419,16 @@ function AssignMemberPicker({
     <Stack gap={4}>
       <NativeSelect
         label="Competitor"
+        aria-label={`Competitor to add to ${team.name}`}
         value={choice}
         onChange={(event) => setChoice(event.currentTarget.value)}
         data={[
           { value: '', label: 'Choose…' },
           ...offerable.map((competitor) => ({
             value: competitor.id.value ?? '',
-            label: nameOf.get(competitor.id.value) ?? `Competitor #${competitor.competitorNumber}`,
+            label: nameOf.has(competitor.id.value)
+              ? `${competitor.competitorNumber} ${nameOf.get(competitor.id.value)}`
+              : `Competitor #${competitor.competitorNumber}`,
           })),
         ]}
       />
@@ -448,21 +467,32 @@ function AssignMemberPicker({
   )
 }
 
+/** The define refusals that are about the name itself, shown against the field. */
+const NAME_REFUSALS = new Set(['defineScoringTeam.nameBlank', 'defineScoringTeam.nameTaken'])
+
 function DefineTeamForm({ competitionId }: { competitionId: string }) {
   const define = useDefineScoringTeam(competitionId)
   const [name, setName] = useState('')
+  const failure = define.isError ? explainCommandFailure(define.error) : undefined
+  const aboutName = define.isError && isApiError(define.error) && NAME_REFUSALS.has(define.error.code)
 
   return (
     <Stack gap="xs">
-      <TextInput label="Team name" value={name} onChange={(event) => setName(event.currentTarget.value)} />
+      <TextInput
+        label="Team name"
+        value={name}
+        onChange={(event) => setName(event.currentTarget.value)}
+        error={aboutName ? failure : undefined}
+        errorProps={{ role: 'alert' }}
+      />
       <Group gap="xs">
         <Button loading={define.isPending} onClick={() => define.mutate(name, { onSuccess: () => setName('') })}>
           Add team
         </Button>
       </Group>
-      {define.isError && (
+      {failure && !aboutName && (
         <Text size="xs" c="red" role="alert">
-          {explainCommandFailure(define.error)}
+          {failure}
         </Text>
       )}
     </Stack>
@@ -478,8 +508,11 @@ function ClassificationToggle({
   competition: Competition
   personName: string | null
 }) {
-  const saved = competition.teamClassification ?? null
-  const [enabled, setEnabled] = useState(saved?.enabled ?? false)
+  const savedEnabled = competition.teamClassification?.enabled ?? false
+  // A draft only once the organiser touches the switch; until then it shows
+  // what the engine holds, so another organiser's change shows on refetch.
+  const [draft, setDraft] = useState<boolean | null>(null)
+  const enabled = draft ?? savedEnabled
   const [byName, setByName] = useState('')
   const [missingName, setMissingName] = useState(false)
   const configure = useConfigureTeamClassification(competitionId)
@@ -496,6 +529,7 @@ function ClassificationToggle({
       {
         onSuccess: () => {
           setByName('')
+          setDraft(null)
         },
       },
     )
@@ -503,7 +537,7 @@ function ClassificationToggle({
 
   return (
     <Stack gap="xs" align="flex-start">
-      <Switch label="Team classification" checked={enabled} onChange={(event) => setEnabled(event.currentTarget.checked)} />
+      <Switch label="Team classification" checked={enabled} onChange={(event) => setDraft(event.currentTarget.checked)} />
       <Text size="sm" c="dimmed">
         Team results count alongside the individual standings. Turning classification off keeps what was recorded.
       </Text>
@@ -512,23 +546,30 @@ function ClassificationToggle({
           Recorded as {personName}.
         </Text>
       ) : (
-        <TextInput label="Your name" value={byName} onChange={(event) => setByName(event.currentTarget.value)} w={240} />
-      )}
-      {missingName && (
-        <Text size="sm" c="red" role="alert">
-          Give your name so the record shows who did this.
-        </Text>
+        <TextInput
+          label="Your name"
+          value={byName}
+          onChange={(event) => setByName(event.currentTarget.value)}
+          w={240}
+          error={missingName ? 'Give your name so the record shows who did this.' : undefined}
+          errorProps={{ role: 'alert' }}
+        />
       )}
       <Group gap="xs">
         <Button
           size="compact-sm"
-          disabled={enabled === (saved?.enabled ?? false)}
+          disabled={enabled === savedEnabled}
           loading={configure.isPending}
           onClick={save}
         >
           Save classification
         </Button>
       </Group>
+      {configure.isSuccess && draft === null && (
+        <Text size="xs" c="dimmed" role="status">
+          Saved: team classification is {savedEnabled ? 'on' : 'off'}.
+        </Text>
+      )}
       {configure.isError && (
         <Text size="xs" c="red" role="alert">
           {explainCommandFailure(configure.error)}

@@ -140,7 +140,7 @@ function PilotLoaded({
   const status = pilotStatus(recording, competitorId)
   const gaps = gapsOf(recording, competitorId)
   // The recording view names the entry when it has gaps; otherwise ask /entries.
-  const entryFromGaps = gaps.length === 1 ? gaps[0].entryRef.value : undefined
+  const entryFromGaps = gaps.length === 1 ? gaps[0]?.entryRef.value : undefined
   const mayHaveEntry = status.kind !== 'notRecorded'
   const entry = useOriginalEntry(at, competitorId, mayHaveEntry && !entryFromGaps)
   const entryId = entryFromGaps ?? (mayHaveEntry ? (entry.data ?? undefined) : undefined)

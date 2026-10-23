@@ -180,12 +180,11 @@ function asParam(value: unknown): string | null {
 
 /** The latest unscoped binding for a parameter, or its class default. */
 function boundNumber(competition: Competition, name: string): number | null {
-  const bindings = competition.parameterBindings ?? []
-  for (let i = bindings.length - 1; i >= 0; i--) {
-    const binding = bindings[i]
-    if (binding.parameterName !== name || binding.phaseOrdinal != null || binding.roundOrdinal != null) continue
-    if (binding.boundValue.kind === 'Number' && binding.boundValue.number != null) return binding.boundValue.number
-    return null
+  const binding = [...(competition.parameterBindings ?? [])]
+    .reverse()
+    .find((b) => b.parameterName === name && b.phaseOrdinal == null && b.roundOrdinal == null)
+  if (binding) {
+    return binding.boundValue.kind === 'Number' && binding.boundValue.number != null ? binding.boundValue.number : null
   }
   const declared = (competition.adoptedRules.definition.parameters ?? []).find((p) => p.name === name)
   const fallback = declared?.defaultValue
@@ -433,9 +432,9 @@ export function matrixForTaskRound(
   const taskGroups = matrix.groups.filter((group) => group.taskRoundOrdinal === taskRoundOrdinal)
   for (const group of taskGroups) {
     const members = group.competitorRefs.map((ref) => ref.value).filter((id): id is string => id !== undefined)
-    for (let i = 0; i < members.length; i++) {
-      for (let j = i + 1; j < members.length; j++) {
-        const k = pairKey(members[i], members[j])
+    for (const [i, a] of members.entries()) {
+      for (const b of members.slice(i + 1)) {
+        const k = pairKey(a, b)
         counts.set(k, (counts.get(k) ?? 0) + 1)
       }
     }

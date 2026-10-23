@@ -14,6 +14,7 @@ import type {
   Warning,
 } from '../api/client'
 import { json, type Respond } from './app'
+import { at } from './must'
 
 // Every answer is checked against the engine's OpenAPI document
 // (`src/api/schema.d.ts`), so an engine contract change breaks `tsc` here
@@ -269,16 +270,19 @@ export interface Call {
   body: unknown
 }
 
+/** The class every fake competition adopts: the first of `CLASSES`. */
+const ADOPTED_CLASS: Schema<'ClassDefinitionSummary'> = {
+  id: 'f5j-2',
+  contentHash: 'hash-f5j-2026',
+  name: 'RC Electric Powered Thermal Duration Gliders',
+  faiDesignation: 'F5J',
+  version: '2026',
+  publishedAt: '2026-01-01T00:00:00Z',
+  retiredAt: null,
+}
+
 export const CLASSES: Schema<'ClassDefinitionSummary'>[] = [
-  {
-    id: 'f5j-2',
-    contentHash: 'hash-f5j-2026',
-    name: 'RC Electric Powered Thermal Duration Gliders',
-    faiDesignation: 'F5J',
-    version: '2026',
-    publishedAt: '2026-01-01T00:00:00Z',
-    retiredAt: null,
-  },
+  ADOPTED_CLASS,
   {
     id: 'f5j-1',
     contentHash: 'hash-f5j-2025',
@@ -322,6 +326,11 @@ export class FakeEngine {
       phase: c.drawAccepted ? { status: 'accepted', rounds: [] } : null,
       ...c,
     }))
+  }
+
+  /** The first competition seeded, for tests that seed one; throws when there is none. */
+  get firstCompetition(): FakeCompetition {
+    return at(this.competitions, 0)
   }
 
   /** The commands sent after sign-in, in order, as `METHOD /path`. */
@@ -638,7 +647,7 @@ export class FakeEngine {
   }
 
   private task(c: FakeCompetition, round: number, taskRoundOrdinal = 1): FakeTask {
-    const taskRef = taskRoundsOf(c.phase!.rounds[round - 1])[taskRoundOrdinal - 1]?.taskRef
+    const taskRef = taskRoundsOf(at(c.phase!.rounds, round - 1))[taskRoundOrdinal - 1]?.taskRef
     return (c.classPhase ?? FIXED_TASK).tasks.find((t) => t.code === taskRef)!
   }
 
@@ -1022,8 +1031,8 @@ export class FakeEngine {
       location: c.location ?? 'Taupō',
       startDate: c.startDate ?? '2026-10-03',
       endDate: c.endDate ?? '2026-10-03',
-      className: c.className ?? CLASSES[0].name,
-      classContentHash: CLASSES[0].contentHash,
+      className: c.className ?? ADOPTED_CLASS.name,
+      classContentHash: ADOPTED_CLASS.contentHash,
       state: c.phase?.status === 'accepted' ? 'accepted' : 'created',
       capturePolicy: c.capturePolicy ?? null,
       organiserRef: null,
@@ -1048,15 +1057,15 @@ export class FakeEngine {
       phases: c.phase ? [this.phaseRecord(c.phase)] : [],
       adoptedRules: {
         definition: {
-          name: CLASSES[0].name,
-          version: CLASSES[0].version,
+          name: ADOPTED_CLASS.name,
+          version: ADOPTED_CLASS.version,
           reflight: { entitledScores: 'BetterOf', othersScore: 'BetterOf' },
           phases: [this.classPhaseRecord(c.classPhase ?? FIXED_TASK)],
           parameters: c.parameters ?? [],
           penalties: c.classPhase?.penalties ?? [],
         },
-        sourceClassId: CLASSES[0].id,
-        sourceVersion: CLASSES[0].version,
+        sourceClassId: ADOPTED_CLASS.id,
+        sourceVersion: ADOPTED_CLASS.version,
         adoptedAt: '2026-10-01T00:00:00Z',
       },
       parameterBindings: (c.parameterBindings ?? []).map((b): Schema<'ParameterBinding'> => ({
@@ -1188,7 +1197,7 @@ export class FakeEngine {
     // round with one task-round per definition task, in definition order.
     const multi = !chooses && tasksPerRound > 1
     const where = (index: number, round: number) =>
-      multi ? `Round ${round}, task-round ${index + 1} ('${phase.tasks[index].code}')` : `Round ${round}`
+      multi ? `Round ${round}, task-round ${index + 1} ('${at(phase.tasks, index).code}')` : `Round ${round}`
 
     const sizings = multi ? phase.tasks.map((task) => this.groupSizingFor(c, [task])) : [this.groupSizing(c)]
     // Round-major, one entry per task-round (rounds × tasksPerRound).
@@ -1202,11 +1211,11 @@ export class FakeEngine {
     }
     for (const [index, sizing] of sizings.entries()) {
       if (sizing.unboundParam) {
-        const tasks = multi ? [phase.tasks[index]] : (c.classPhase ?? FIXED_TASK).tasks
+        const tasks = multi ? [at(phase.tasks, index)] : (c.classPhase ?? FIXED_TASK).tasks
         const task = tasks.find(
           (t) => typeof t.group?.minPerGroup === 'object' && t.group.minPerGroup.param === sizing.unboundParam,
         )
-        const code = task?.code ?? tasks[0].code
+        const code = task?.code ?? at(tasks, 0).code
         return refuse(
           'drawPhase.parameterUnbound',
           400,
@@ -1245,8 +1254,8 @@ export class FakeEngine {
       if (wanted === null) continue
       const round = multi ? Math.floor(k / tasksPerRound) + 1 : k + 1
       const t = multi ? k % tasksPerRound : 0
-      const sizing = sizings[multi ? t : 0]
-      const only = multi ? { ordinal: t + 1, taskRef: phase.tasks[t].code } : undefined
+      const sizing = at(sizings, multi ? t : 0)
+      const only = multi ? { ordinal: t + 1, taskRef: at(phase.tasks, t).code } : undefined
       if (array !== null && wanted < 2) {
         return refuse(
           'drawPhase.targetGroupSizesEntryInvalid',
@@ -1329,14 +1338,14 @@ export class FakeEngine {
           const plan = plansByK[r] ?? pairPlan(order.length)
           const groups: string[][] = []
           for (let i = 0, g = 0; i < order.length && g < plan.length; g++) {
-            groups.push(order.slice(i, (i += plan[g])))
+            groups.push(order.slice(i, (i += at(plan, g))))
           }
-          return { taskRef: chooses ? body.taskRefs![r] : (c.classPhase ?? FIXED_TASK).tasks[0].code, groups }
+          return { taskRef: chooses ? at(body.taskRefs!, r) : at((c.classPhase ?? FIXED_TASK).tasks, 0).code, groups }
         }
         const taskRounds = phase.tasks.map((task, t) => {
           const offset = (r + t) % field.length
           const order = [...field.slice(offset), ...field.slice(0, offset)]
-          const minimum = sizings[t].minimum
+          const minimum = at(sizings, t).minimum
           const plan =
             plansByK[r * tasksPerRound + t] ??
             (minimum === null
@@ -1344,11 +1353,12 @@ export class FakeEngine {
               : evenSizes(order.length, Math.max(1, Math.floor(order.length / minimum))))
           const groups: string[][] = []
           for (let i = 0, g = 0; i < order.length && g < plan.length; g++) {
-            groups.push(order.slice(i, (i += plan[g])))
+            groups.push(order.slice(i, (i += at(plan, g))))
           }
           return { taskRef: task.code, groups }
         })
-        return { taskRef: taskRounds[0].taskRef, groups: taskRounds[0].groups, taskRounds }
+        const first = at(taskRounds, 0)
+        return { taskRef: first.taskRef, groups: first.groups, taskRounds }
       }),
     }
     return warnings.length
@@ -1480,9 +1490,9 @@ export class FakeEngine {
             groupRef: { value: drawnGroupId(round, r + 1, t + 1, g + 1) },
             competitorRefs: group.map((value) => ({ value })),
           })
-          for (let i = 0; i < group.length; i++) {
-            for (let j = i + 1; j < group.length; j++) {
-              const k = key(group[i], group[j])
+          for (const [i, a] of group.entries()) {
+            for (const b of group.slice(i + 1)) {
+              const k = key(a, b)
               counts.set(k, (counts.get(k) ?? 0) + 1)
             }
           }
@@ -1491,9 +1501,9 @@ export class FakeEngine {
     })
     const ids = field.map((k) => k.id)
     const pairCounts: number[] = []
-    for (let i = 0; i < ids.length; i++) {
-      for (let j = i + 1; j < ids.length; j++) {
-        pairCounts.push(counts.get(key(ids[i], ids[j])) ?? 0)
+    for (const [i, a] of ids.entries()) {
+      for (const b of ids.slice(i + 1)) {
+        pairCounts.push(counts.get(key(a, b)) ?? 0)
       }
     }
     const minMeetings = pairCounts.length > 0 ? Math.min(...pairCounts) : 0

@@ -33,6 +33,7 @@ export function classChoices(summaries: readonly ClassDefinitionSummary[]): Clas
   const earlier: ClassChoice[] = []
   for (const versions of versionsByClass.values()) {
     const [newest, ...older] = [...versions].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+    if (newest === undefined) continue
     latest.push({ value: newest.contentHash, label: classLabel(newest) })
     for (const version of older) {
       earlier.push({ value: version.contentHash, label: `${classLabel(version)} (version ${version.version})` })

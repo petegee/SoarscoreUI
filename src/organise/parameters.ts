@@ -23,13 +23,9 @@ export function perRoundParameters(competition: Competition): ClassParameter[] {
 
 /** The latest binding for a parameter, if any (bindings are append-only). */
 export function bindingFor(competition: Competition, name: string): Schema<'ParameterBinding'> | undefined {
-  const bindings = competition.parameterBindings ?? []
-  for (let i = bindings.length - 1; i >= 0; i--) {
-    if (bindings[i].parameterName === name && bindings[i].phaseOrdinal == null && bindings[i].roundOrdinal == null) {
-      return bindings[i]
-    }
-  }
-  return undefined
+  return [...(competition.parameterBindings ?? [])]
+    .reverse()
+    .find((b) => b.parameterName === name && b.phaseOrdinal == null && b.roundOrdinal == null)
 }
 
 /** What the engine will use when nothing more specific is bound. */

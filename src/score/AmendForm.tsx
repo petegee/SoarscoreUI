@@ -68,7 +68,7 @@ export function AmendForm({
     const newValue = metric ? toMeasured(metric, form.value) : undefined
     const by = (personName ?? form.by).trim()
     if (sequence === undefined) return setProblem('Which flight? Give its number: 1, 2, 3…')
-    if (!newValue || newValue === 'invalid') return setProblem('Give the correct value.')
+    if (!metric || !newValue || newValue === 'invalid') return setProblem('Give the correct value.')
     if (!form.reason.trim()) return setProblem('Say why the value is being corrected.')
     if (!by) return setProblem('Say who is making the correction.')
     setProblem(undefined)

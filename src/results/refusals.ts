@@ -56,10 +56,9 @@ const REFUSALS: Record<string, Omit<ScoreRefusal, 'detail'>> = {
 /** The refusal, when `error` is a score read refused by design. */
 export function scoreRefusal(error: unknown): ScoreRefusal | undefined {
   if (!isApiError(error)) return undefined
-  if (error.code in REFUSALS) {
-    const known = REFUSALS[error.code]
-    return { ...known, detail: error.detail }
-  }
+  // Own keys only: a code such as 'constructor' must not match Object's prototype.
+  const listed = Object.hasOwn(REFUSALS, error.code) ? REFUSALS[error.code] : undefined
+  if (listed) return { ...listed, detail: error.detail }
   if (!error.code.startsWith('score.') && !error.code.startsWith('scoreTaskRound.')) return undefined
   const known = {
     title: 'Waiting on the organiser',

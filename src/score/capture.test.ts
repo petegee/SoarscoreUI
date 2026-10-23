@@ -12,6 +12,7 @@ import type { MeasuredValue } from '../common/metricDisplay'
 import { FakeEngine, type FakeCompetition, type FakeEntry, type FakePerson } from '../test/fakeEngine'
 import { captureKey, emptyJournal, saveFlights, valuesEqual, type Journal, type SaveTarget } from './capture'
 import type { PlannedFlight } from './typed'
+import { at } from '../test/must'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 
@@ -68,7 +69,7 @@ const plannedFlights = fc
       sequences.map((sequence, i): PlannedFlight => ({
         sequence,
         existing: false,
-        values: Object.entries(valuesPerFlight[i]).map(([metric, value]) => ({ metric, value, instrument: null })),
+        values: Object.entries(at(valuesPerFlight, i)).map(([metric, value]) => ({ metric, value, instrument: null })),
       })),
     ),
   )

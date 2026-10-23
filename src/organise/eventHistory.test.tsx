@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
 import { FakeEngine, type FakeCompetition, type FakePerson } from '../test/fakeEngine'
 import { actorLabel, actorPersonIds, eventTitle, formatRecordedAt, NO_PERSON, actorKey } from './eventHistory'
+import { at } from '../test/must'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
@@ -199,7 +200,7 @@ describe('the competition event history', () => {
     await open()
     const cards = screen.getAllByRole('group')
     for (const c of cards) expect(c.querySelector('time')).not.toBeNull()
-    const first = cards[0].querySelector('time')!
+    const first = at(cards, 0).querySelector('time')!
     expect(first.getAttribute('datetime')).toBe('2026-10-03T01:01:00.000Z')
     expect(first.textContent).toBe(formatRecordedAt('2026-10-03T01:01:00.000Z'))
   })

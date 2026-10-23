@@ -12,6 +12,7 @@ import {
 } from '../test/fakeEngine'
 import { DRAFT_LIFETIME_MS } from '../drafts/store'
 import { draftKey } from './draft'
+import { at } from '../test/must'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
@@ -69,7 +70,7 @@ afterEach(() => {
 describe('choosing the task-round', () => {
   it('lists every task-round with how many pilots are still unrecorded', async () => {
     const fake = engine()
-    fake.competitions[0].entries!.push({
+    fake.firstCompetition.entries!.push({
       id: 'e-1',
       round: 1,
       groupId: 'g-1-1',
@@ -77,7 +78,7 @@ describe('choosing the task-round', () => {
       role: 'Original',
       flights: [{ sequence: 1, measurements: { flightTime: { kind: 'Number', number: 400 } } }],
     })
-    fake.competitions[0].phase!.rounds[1].state = 'Complete'
+    at(fake.firstCompetition.phase!.rounds, 1).state = 'Complete'
     renderApp({ respond: fake.respond, path: home })
 
     const nav = within(await screen.findByRole('navigation', { name: 'Task-rounds' }))
@@ -99,8 +100,8 @@ describe('choosing the task-round', () => {
 describe('choosing the pilot', () => {
   it('flags who is unrecorded, who is missing values and who is withdrawn', async () => {
     const fake = engine()
-    fake.competitions[0].competitors![3].withdrawnAt = '2026-10-03T01:00:00Z'
-    fake.competitions[0].entries!.push({
+    at(fake.firstCompetition.competitors!, 3).withdrawnAt = '2026-10-03T01:00:00Z'
+    fake.firstCompetition.entries!.push({
       id: 'e-1',
       round: 1,
       groupId: 'g-1-1',
@@ -123,7 +124,7 @@ describe('choosing the pilot', () => {
 
   it('shows the values entered for each pilot, flight by flight', async () => {
     const fake = engine()
-    fake.competitions[0].entries!.push(
+    fake.firstCompetition.entries!.push(
       {
         id: 'e-1',
         round: 1,
@@ -409,7 +410,7 @@ describe('recording a flight', () => {
 
   it('offers only the missing values of a pilot already entered', async () => {
     const fake = engine()
-    fake.competitions[0].entries!.push({
+    fake.firstCompetition.entries!.push({
       id: 'e-1',
       round: 1,
       groupId: 'g-1-1',
@@ -441,7 +442,7 @@ describe('recording a flight', () => {
 
   it('refuses a new entry in a closed task-round, and says why', async () => {
     const fake = engine()
-    fake.competitions[0].phase!.rounds[0].state = 'Complete'
+    at(fake.firstCompetition.phase!.rounds, 0).state = 'Complete'
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     expect(await screen.findByText(/An organiser must reopen it before this pilot can be entered/)).toBeInTheDocument()
@@ -465,7 +466,7 @@ describe('recording a flight', () => {
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
     await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
     // The organiser closes the door in the meantime.
-    fake.competitions[0].capturePolicy = { mode: 'OrganisersOnly', capturers: [] }
+    fake.firstCompetition.capturePolicy = { mode: 'OrganisersOnly', capturers: [] }
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText(/not admitted to enter scores/)).toBeInTheDocument()
@@ -473,7 +474,7 @@ describe('recording a flight', () => {
 
   it('explains a score read refused by design', async () => {
     const fake = engine({ scoreRefusal: 'score.reflightRequiresRuling' })
-    fake.competitions[0].entries!.push({
+    fake.firstCompetition.entries!.push({
       id: 'e-1',
       round: 1,
       groupId: 'g-1-1',
@@ -579,7 +580,7 @@ describe('own-entry-only capture', () => {
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
     await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
     // The organiser tightens the policy in the meantime.
-    fake.competitions[0].capturePolicy = { mode: 'OwnEntryOnly', capturers: [] }
+    fake.firstCompetition.capturePolicy = { mode: 'OwnEntryOnly', capturers: [] }
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText(/only their own scores/)).toBeInTheDocument()
@@ -830,7 +831,7 @@ describe('correcting a value', () => {
     await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '4')
 
     // Another scorer records Tama's flight time first.
-    fake.competitions[0].entries!.push({
+    fake.firstCompetition.entries!.push({
       id: 'e-1',
       round: 1,
       groupId: 'g-1-1',
@@ -866,7 +867,7 @@ describe('correcting a value', () => {
 
   it('needs a reason, and explains a value that was never recorded', async () => {
     const fake = engine()
-    fake.competitions[0].entries!.push({
+    fake.firstCompetition.entries!.push({
       id: 'e-1',
       round: 1,
       groupId: 'g-1-1',
@@ -893,7 +894,7 @@ describe('correcting a value', () => {
 describe('recorded values', () => {
   it('shows what SoarScore holds, with the correction and its reason', async () => {
     const fake = engine()
-    fake.competitions[0].entries!.push({
+    fake.firstCompetition.entries!.push({
       id: 'e-1',
       round: 1,
       groupId: 'g-1-1',
@@ -937,7 +938,7 @@ describe('recorded values', () => {
     await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
     await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32')
 
-    fake.competitions[0].entries!.push({
+    fake.firstCompetition.entries!.push({
       id: 'e-1',
       round: 1,
       groupId: 'g-1-1',
@@ -959,7 +960,7 @@ describe('recorded values', () => {
     await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '4')
 
     // Another phone captures the same missing value first.
-    fake.competitions[0].entries!.push({
+    fake.firstCompetition.entries!.push({
       id: 'e-1',
       round: 1,
       groupId: 'g-1-1',
@@ -985,7 +986,7 @@ describe('recorded values', () => {
 
   it('opens the live entry where more than one Original entry exists', async () => {
     const fake = engine()
-    fake.competitions[0].entries!.push(
+    fake.firstCompetition.entries!.push(
       {
         id: 'e-1',
         round: 1,

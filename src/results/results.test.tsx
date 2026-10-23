@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Schema } from '../api/client'
 import { renderApp } from '../test/app'
 import { FakeEngine, DURATION_METRICS, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
+import { at } from '../test/must'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
@@ -91,7 +92,7 @@ describe('the standings', () => {
         { competitorId: 'k-kiri', score: 1979.1873141724479, placing: 1 },
       ],
     })
-    fake.competitions[0].competitors![3].withdrawnAt = '2026-10-03T01:00:00Z'
+    at(fake.firstCompetition.competitors!, 3).withdrawnAt = '2026-10-03T01:00:00Z'
     renderApp({ respond: fake.respond, path: results })
 
     expect(await standingsRows()).toEqual([
@@ -114,9 +115,9 @@ describe('the standings', () => {
     renderApp({ respond: fake.respond, path: results })
 
     const rows = await standingsRows()
-    expect(rows[1][1]).toBe('TamaTie for =2, to be settled by a fly-off')
-    expect(rows[2][1]).toBe('ArohaTie for =2, to be settled by a fly-off')
-    expect(rows[0][1]).toBe('Kiri')
+    expect(at(at(rows, 1), 1)).toBe('TamaTie for =2, to be settled by a fly-off')
+    expect(at(at(rows, 2), 1)).toBe('ArohaTie for =2, to be settled by a fly-off')
+    expect(at(at(rows, 0), 1)).toBe('Kiri')
   })
 
   it('re-reads every 20 s on a phone or laptop', async () => {
@@ -454,7 +455,7 @@ describe('team standings', () => {
 describe('how much is recorded', () => {
   it('lists each task-round with how many pilots are still unrecorded, linking to its results', async () => {
     const fake = engine()
-    fake.competitions[0].entries!.push({
+    fake.firstCompetition.entries!.push({
       id: 'e-1',
       round: 1,
       groupId: 'g-1-1',
@@ -510,7 +511,7 @@ describe('detailed view', () => {
   }
 
   function pushRoundOneEntries(fake: FakeEngine) {
-    fake.competitions[0].entries!.push(
+    fake.firstCompetition.entries!.push(
       {
         id: 'e-1',
         round: 1,
@@ -573,7 +574,7 @@ describe('detailed view', () => {
       ],
     })
     pushRoundOneEntries(fake)
-    fake.competitions[0].entries!.find((e) => e.id === 'e-1')!.penalties = [
+    fake.firstCompetition.entries!.find((e) => e.id === 'e-1')!.penalties = [
       { infractionType: 'Unsafe flying', scope: 'Entry', by: 'Pete' },
     ]
     return fake
@@ -736,17 +737,17 @@ describe('detailed view', () => {
     renderApp({ respond: finalisedWithEntries().respond, path: detailed })
 
     const first = await screen.findByRole('table', { name: round1Label })
-    const firstPlace = within(first).getAllByRole('columnheader')[0]
+    const firstPlace = at(within(first).getAllByRole('columnheader'), 0)
     expect(firstPlace.getAttribute('style')).toBeNull()
     const second = await screen.findByRole('table', { name: round2Label })
-    expect(within(second).getAllByRole('columnheader')[0].getAttribute('style')).toContain('background')
+    expect(at(within(second).getAllByRole('columnheader'), 0).getAttribute('style')).toContain('background')
   })
 })
 
 describe('a task-round’s results', () => {
   it('lists each group in draw order with the engine’s scores and its winner, never re-sorted', async () => {
     const fake = engine()
-    fake.competitions[0].entries!.push(
+    fake.firstCompetition.entries!.push(
       {
         id: 'e-1',
         round: 1,
@@ -802,7 +803,7 @@ describe('a task-round’s results', () => {
 
   it('says when an organiser has annulled it', async () => {
     const fake = engine()
-    fake.competitions[0].phase!.rounds[0].state = 'Annulled'
+    at(fake.firstCompetition.phase!.rounds, 0).state = 'Annulled'
     renderApp({ respond: fake.respond, path: round1 })
     expect(await screen.findByRole('group', { name: 'Annulled' })).toHaveTextContent("its scores don't count")
   })
@@ -870,7 +871,7 @@ describe('a task-round’s results', () => {
     })
     renderApp({ respond: openLast.respond, path: '/competitions/c-1/results/0/2/1' })
     const organisers = await screen.findAllByRole('navigation', { name: 'More rounds' })
-    const nav = within(organisers[organisers.length - 1])
+    const nav = within(at(organisers, organisers.length - 1))
     expect(nav.getByRole('button', { name: 'Next →' })).toBeDisabled()
     expect(nav.queryByRole('link', { name: 'Finalise…' })).not.toBeInTheDocument()
   })

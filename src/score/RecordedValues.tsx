@@ -94,5 +94,5 @@ function metricOriginal(
   m: { original: MeasuredValue; amendments: Schema<'Amendment'>[] },
   index: number,
 ): MeasuredValue {
-  return index === 0 ? m.original : m.amendments[index - 1].newValue
+  return m.amendments.slice(0, index).at(-1)?.newValue ?? m.original
 }

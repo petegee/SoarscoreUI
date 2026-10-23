@@ -195,8 +195,9 @@ export async function findOriginalEntry(
     CompetitorRef: target.competitorId,
   })
   const originals = entries.filter((entry) => entry.role === 'Original')
-  if (originals.length === 0) return undefined
-  if (originals.length === 1) return originals[0].id.value
+  const [only, ...others] = originals
+  if (only === undefined) return undefined
+  if (others.length === 0) return only.id.value
   const live: string[] = []
   for (const entry of originals) {
     const id = entry.id.value

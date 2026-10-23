@@ -46,6 +46,7 @@ export function formatDates(startDate: string, endDate: string, locale?: string)
 }
 
 function calendarDate(date: string): Date {
-  const [year, month, day] = date.split('-').map(Number)
+  // A malformed date has missing parts: NaN makes it an Invalid Date, as before.
+  const [year = NaN, month = NaN, day = NaN] = date.split('-').map(Number)
   return new Date(year, month - 1, day)
 }

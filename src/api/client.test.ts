@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { createEngineClient, type Outcome, type Schema } from './client'
 import { ApiError, isApiError } from './errors'
+import { at } from '../test/must'
 
 const baseUrl = 'https://engine.test'
 
@@ -34,9 +35,9 @@ describe('queries', () => {
     await expect(api.query('/competition-roster', { CompetitionRef: 'c-1' })).resolves.toEqual(roster)
 
     expect(requests).toHaveLength(1)
-    expect(requests[0].method).toBe('GET')
-    expect(requests[0].url).toBe('https://engine.test/competition-roster?CompetitionRef=c-1')
-    expect(requests[0].headers.get('Authorization')).toBe('Bearer token-1')
+    expect(at(requests, 0).method).toBe('GET')
+    expect(at(requests, 0).url).toBe('https://engine.test/competition-roster?CompetitionRef=c-1')
+    expect(at(requests, 0).headers.get('Authorization')).toBe('Bearer token-1')
   })
 
   it('send no Authorization header when there is no token', async () => {
@@ -45,8 +46,8 @@ describe('queries', () => {
 
     await api.query('/who-am-i')
 
-    expect(requests[0].url).toBe('https://engine.test/who-am-i')
-    expect(requests[0].headers.has('Authorization')).toBe(false)
+    expect(at(requests, 0).url).toBe('https://engine.test/who-am-i')
+    expect(at(requests, 0).headers.has('Authorization')).toBe(false)
   })
 })
 
@@ -68,11 +69,11 @@ describe('commands', () => {
       warnings: [],
     })
 
-    expect(requests[0].method).toBe('POST')
-    expect(requests[0].url).toBe('https://engine.test/open-entry')
-    expect(requests[0].headers.get('Authorization')).toBe('Bearer token-1')
-    expect(requests[0].headers.get('Content-Type')).toContain('application/json')
-    expect(JSON.parse(await requests[0].text())).toEqual(body)
+    expect(at(requests, 0).method).toBe('POST')
+    expect(at(requests, 0).url).toBe('https://engine.test/open-entry')
+    expect(at(requests, 0).headers.get('Authorization')).toBe('Bearer token-1')
+    expect(at(requests, 0).headers.get('Content-Type')).toContain('application/json')
+    expect(JSON.parse(await at(requests, 0).text())).toEqual(body)
   })
 
   it('unwrap the warnings envelope', async () => {
@@ -95,7 +96,7 @@ describe('commands', () => {
       warnings: [],
     })
 
-    expect(await requests[0].text()).toBe('')
+    expect(await at(requests, 0).text()).toBe('')
   })
 })
 

@@ -98,11 +98,11 @@ export function standingRows(
     }
     // Section (placed, disqualified, no result yet), then the engine's placing, then competitor number.
     const section = score === undefined ? 2 : disqualified ? 1 : 0
-    return { row, keys: [section, score?.placing ?? 0, entry?.competitorNumber ?? 0] }
+    return { row, section, placing: score?.placing ?? 0, number: entry?.competitorNumber ?? 0 }
   })
 
   return keyed
-    .sort((a, b) => order(a.keys[0], b.keys[0]) || order(a.keys[1], b.keys[1]) || order(a.keys[2], b.keys[2]))
+    .sort((a, b) => order(a.section, b.section) || order(a.placing, b.placing) || order(a.number, b.number))
     .map(({ row }) => row)
 }
 

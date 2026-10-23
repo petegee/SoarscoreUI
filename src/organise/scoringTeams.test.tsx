@@ -399,7 +399,7 @@ describe('team refusals on screen', () => {
     renderApp({ respond: fake.respond, path: setupPath })
 
     await userEvent.click(await (await teamBlock('Kahu')).findByRole('button', { name: 'Clear Tama from Kahu' }))
-    fake.competitions[0].scoringTeamMemberships = []
+    fake.firstCompetition.scoringTeamMemberships = []
     await userEvent.click(screen.getByRole('button', { name: 'Yes, clear Tama from Kahu' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('They hold no team membership to clear. Look again.')
@@ -411,7 +411,7 @@ describe('team refusals on screen', () => {
     renderApp({ respond: fake.respond, path: setupPath })
 
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Competitor to add to Kahu' }), 'k-tama')
-    const tamaEntry = fake.competitions[0].competitors?.find((c) => c.id === 'k-tama')
+    const tamaEntry = fake.firstCompetition.competitors?.find((c) => c.id === 'k-tama')
     if (tamaEntry) tamaEntry.withdrawnAt = '2026-10-03T01:00:00Z'
     await userEvent.click(screen.getByRole('button', { name: 'Add to Kahu' }))
 
@@ -609,9 +609,9 @@ describe('keeping a team apart in the draw', () => {
       teamRef: { value: 'st-1' },
     })
 
-    const group = fake.competitions[0].protectionGroups?.find((g) => g.scoringTeamRef?.value === 'st-1')
+    const group = fake.firstCompetition.protectionGroups?.find((g) => g.scoringTeamRef?.value === 'st-1')
     expect(group?.name).toBe('Kahu (team)')
-    const members = (fake.competitions[0].protectionGroupMemberships ?? [])
+    const members = (fake.firstCompetition.protectionGroupMemberships ?? [])
       .filter((m) => m.groupRef.value === group?.id.value)
       .map((m) => m.competitorRef.value)
     expect(members).toEqual(['k-tama', 'k-rangi', 'k-moana'])
@@ -653,8 +653,8 @@ describe('keeping a team apart in the draw', () => {
       competitionRef: { value: 'c-1' },
       teamRef: { value: 'st-1' },
     })
-    const group = fake.competitions[0].protectionGroups?.find((g) => g.scoringTeamRef?.value === 'st-1')
-    const members = (fake.competitions[0].protectionGroupMemberships ?? [])
+    const group = fake.firstCompetition.protectionGroups?.find((g) => g.scoringTeamRef?.value === 'st-1')
+    const members = (fake.firstCompetition.protectionGroupMemberships ?? [])
       .filter((m) => m.groupRef.value === group?.id.value)
       .map((m) => m.competitorRef.value)
     expect(members).toEqual(['k-tama', 'k-rangi', 'k-hine'])
@@ -672,8 +672,8 @@ describe('keeping a team apart in the draw', () => {
     expect(await (await teamBlock('Kahu')).findByText('All 3 live members are kept apart.')).toBeInTheDocument()
     const before = JSON.parse(
       JSON.stringify({
-        groups: fake.competitions[0].protectionGroups,
-        memberships: fake.competitions[0].protectionGroupMemberships,
+        groups: fake.firstCompetition.protectionGroups,
+        memberships: fake.firstCompetition.protectionGroupMemberships,
       }),
     )
     const marked = fake.calls.length
@@ -689,8 +689,8 @@ describe('keeping a team apart in the draw', () => {
     expect(
       JSON.parse(
         JSON.stringify({
-          groups: fake.competitions[0].protectionGroups,
-          memberships: fake.competitions[0].protectionGroupMemberships,
+          groups: fake.firstCompetition.protectionGroups,
+          memberships: fake.firstCompetition.protectionGroupMemberships,
         }),
       ),
     ).toEqual(before)
@@ -722,8 +722,8 @@ describe('keeping a team apart in the draw', () => {
     expect(rangiRow.queryByText('Kept apart')).toBeNull()
     expect(rangiRow.queryByText('Not kept apart')).toBeNull()
 
-    const group = fake.competitions[0].protectionGroups?.find((g) => g.scoringTeamRef?.value === 'st-1')
-    const members = (fake.competitions[0].protectionGroupMemberships ?? [])
+    const group = fake.firstCompetition.protectionGroups?.find((g) => g.scoringTeamRef?.value === 'st-1')
+    const members = (fake.firstCompetition.protectionGroupMemberships ?? [])
       .filter((m) => m.groupRef.value === group?.id.value)
       .map((m) => m.competitorRef.value)
     expect(members).toEqual(['k-tama', 'k-moana'])
@@ -740,7 +740,7 @@ describe('keeping a team apart in the draw', () => {
     expect(
       await (await teamBlock('Kahu')).findByText('Rangi has withdrawn, so was not kept apart.'),
     ).toBeInTheDocument()
-    const before = JSON.parse(JSON.stringify(fake.competitions[0].protectionGroupMemberships))
+    const before = JSON.parse(JSON.stringify(fake.firstCompetition.protectionGroupMemberships))
 
     await userEvent.click(await protectButton('Kahu'))
 
@@ -749,7 +749,7 @@ describe('keeping a team apart in the draw', () => {
     )
     // The advisory describes the team's state, so a no-op repeats it.
     expect((await teamBlock('Kahu')).getByText('Rangi has withdrawn, so was not kept apart.')).toBeInTheDocument()
-    expect(JSON.parse(JSON.stringify(fake.competitions[0].protectionGroupMemberships))).toEqual(before)
+    expect(JSON.parse(JSON.stringify(fake.firstCompetition.protectionGroupMemberships))).toEqual(before)
     expect(fake.calls.filter((c) => c.path === '/protect-scoring-team')).toHaveLength(2)
   })
 
@@ -771,7 +771,7 @@ describe('keeping a team apart in the draw', () => {
       'No one on this team is flying, so there is no one to keep apart.',
     )
     expect(fake.calls.find((c) => c.path === '/protect-scoring-team')).toBeDefined()
-    expect(fake.competitions[0].protectionGroups ?? []).toHaveLength(0)
+    expect(fake.firstCompetition.protectionGroups ?? []).toHaveLength(0)
     // A refusal carries no advisories.
     expect((await teamBlock('Kahu')).queryByText(/has withdrawn, so was not kept apart\./)).toBeNull()
   })
@@ -792,8 +792,8 @@ describe('keeping a team apart in the draw', () => {
     expect(await (await teamBlock('Kahu')).findByRole('alert')).toHaveTextContent(
       'No one on this team is flying, so there is no one to keep apart.',
     )
-    expect(fake.competitions[0].protectionGroups).toEqual([linkedToKahu])
-    expect(fake.competitions[0].protectionGroupMemberships).toEqual(inGroup('pg-1', 'tama'))
+    expect(fake.firstCompetition.protectionGroups).toEqual([linkedToKahu])
+    expect(fake.firstCompetition.protectionGroupMemberships).toEqual(inGroup('pg-1', 'tama'))
     expect((await teamBlock('Kahu')).queryByText(/has withdrawn, so was not kept apart\./)).toBeNull()
   })
 
@@ -811,15 +811,15 @@ describe('keeping a team apart in the draw', () => {
     await userEvent.click(await protectButton('Kahu'))
 
     expect(await (await teamBlock('Kahu')).findByText('The live member is kept apart.')).toBeInTheDocument()
-    expect(fake.competitions[0].protectionGroups).toHaveLength(2)
-    const created = fake.competitions[0].protectionGroups?.find((g) => g.scoringTeamRef?.value === 'st-1')
+    expect(fake.firstCompetition.protectionGroups).toHaveLength(2)
+    const created = fake.firstCompetition.protectionGroups?.find((g) => g.scoringTeamRef?.value === 'st-1')
     expect(created?.name).toBe('Kahu (team) 2')
     // The manual group is untouched; only the linked one holds the team member.
     expect(
-      (fake.competitions[0].protectionGroupMemberships ?? []).filter((m) => m.groupRef.value === 'pg-manual'),
+      (fake.firstCompetition.protectionGroupMemberships ?? []).filter((m) => m.groupRef.value === 'pg-manual'),
     ).toEqual(inGroup('pg-manual', 'aroha'))
     expect(
-      (fake.competitions[0].protectionGroupMemberships ?? []).filter((m) => m.groupRef.value === created?.id.value),
+      (fake.firstCompetition.protectionGroupMemberships ?? []).filter((m) => m.groupRef.value === created?.id.value),
     ).toEqual(inGroup(created!.id.value!, 'tama'))
     expect(await screen.findByRole('listitem', { name: 'Kahu (team) 2' })).toBeInTheDocument()
   })
@@ -852,8 +852,8 @@ describe('keeping a team apart in the draw', () => {
     expect(
       within((await teamBlock('Kahu')).getByRole('listitem', { name: '1 Tama' })).getByText('Kept apart'),
     ).toBeInTheDocument()
-    const group = fake.competitions[0].protectionGroups?.find((g) => g.scoringTeamRef?.value === 'st-1')
-    const members = (fake.competitions[0].protectionGroupMemberships ?? [])
+    const group = fake.firstCompetition.protectionGroups?.find((g) => g.scoringTeamRef?.value === 'st-1')
+    const members = (fake.firstCompetition.protectionGroupMemberships ?? [])
       .filter((m) => m.groupRef.value === group?.id.value)
       .map((m) => m.competitorRef.value)
       .sort()
@@ -878,10 +878,10 @@ describe('keeping a team apart in the draw', () => {
 
     expect(await (await teamBlock('Kahu')).findByText('The live member is kept apart.')).toBeInTheDocument()
     expect((await teamBlock('Waka')).getByText('Not kept apart in the draw yet.')).toBeInTheDocument()
-    expect(fake.competitions[0].protectionGroups).toHaveLength(1)
-    const group = fake.competitions[0].protectionGroups?.[0]
+    expect(fake.firstCompetition.protectionGroups).toHaveLength(1)
+    const group = fake.firstCompetition.protectionGroups?.[0]
     expect(group?.scoringTeamRef?.value).toBe('st-1')
-    expect(fake.competitions[0].protectionGroupMemberships).toEqual(inGroup(group!.id.value!, 'tama'))
+    expect(fake.firstCompetition.protectionGroupMemberships).toEqual(inGroup(group!.id.value!, 'tama'))
   })
 
   const frozenFixtures: Record<string, Partial<FakeCompetition>> = {
@@ -997,7 +997,7 @@ describe('keeping a team apart in the draw', () => {
 
     expect(await (await teamBlock('Kahu')).findByRole('status')).toBeInTheDocument()
     // Moana is drift, not something the command may drop.
-    expect(fake.competitions[0].protectionGroupMemberships).toEqual(inGroup('pg-1', 'tama', 'moana'))
+    expect(fake.firstCompetition.protectionGroupMemberships).toEqual(inGroup('pg-1', 'tama', 'moana'))
   })
 
   it('never renames a linked group whose name is not the derived one', async () => {
@@ -1011,7 +1011,7 @@ describe('keeping a team apart in the draw', () => {
     await userEvent.click(await protectButton('Kahu'))
 
     expect(await (await teamBlock('Kahu')).findByText('The live member is kept apart.')).toBeInTheDocument()
-    expect(fake.competitions[0].protectionGroups).toEqual([customLink])
+    expect(fake.firstCompetition.protectionGroups).toEqual([customLink])
     expect(await screen.findByRole('listitem', { name: 'Clubmates' })).toBeInTheDocument()
   })
 
@@ -1028,7 +1028,7 @@ describe('keeping a team apart in the draw', () => {
     expect(await (await teamBlock('Kahu')).findByRole('alert')).toHaveTextContent(
       'No one on this team is flying, so there is no one to keep apart.',
     )
-    expect(fake.competitions[0].protectionGroups ?? []).toHaveLength(0)
+    expect(fake.firstCompetition.protectionGroups ?? []).toHaveLength(0)
   })
 
   const fallbackMessage = 'Competitor #4 has withdrawn, so was not kept apart.'
@@ -1195,7 +1195,7 @@ describe('protect-scoring-team refusal wordings', () => {
     )
     expect(response.status).toBe(403)
     expect((await response.json()).title).toBe('auth.forbidden')
-    expect(fake.competitions[0].protectionGroups ?? []).toHaveLength(0)
+    expect(fake.firstCompetition.protectionGroups ?? []).toHaveLength(0)
   })
 })
 

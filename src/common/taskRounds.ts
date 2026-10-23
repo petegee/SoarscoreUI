@@ -159,8 +159,8 @@ export function prevOwnTaskRound(
       drawn.ref.taskRoundOrdinal === at.taskRoundOrdinal,
   )
   if (here < 0) return undefined
-  for (let i = here - 1; i >= 0; i--) {
-    if (groupOf(rounds[i].taskRound, competitorId) !== undefined) return rounds[i].ref
-  }
-  return undefined
+  return rounds
+    .slice(0, here)
+    .reverse()
+    .find((drawn) => groupOf(drawn.taskRound, competitorId) !== undefined)?.ref
 }

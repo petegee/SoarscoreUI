@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Schema } from '../api/client'
 import { classChoices } from './classes'
+import { must } from '../test/must'
 
 function version(
   name: string,
@@ -55,7 +56,7 @@ describe('classChoices', () => {
       version('Hand Launch', null, '1', '2025-01-01T00:00:00Z'),
     ])
 
-    expect(classes.items.map((c) => c.label)).toEqual(['F3K · Hand Launch', 'Hand Launch'])
+    expect(must(classes).items.map((c) => c.label)).toEqual(['F3K · Hand Launch', 'Hand Launch'])
     expect(rest).toEqual([])
   })
 })

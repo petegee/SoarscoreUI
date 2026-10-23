@@ -141,7 +141,7 @@ describe('class parameters', () => {
     renderApp({ respond: fake.respond, path: setupPath })
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
     await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
-    fake.competitions[0].phase = { status: 'accepted', rounds: [] }
+    fake.firstCompetition.phase = { status: 'accepted', rounds: [] }
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await within(group).findByRole('alert')).toHaveTextContent(/accepted, so setup values/)
   })
@@ -478,8 +478,8 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
     expect(within(group).getByRole('textbox', { name: 'groupSize' })).toHaveValue('6')
     // Another organiser rebinds while this page is open; this Save re-reads.
-    fake.competitions[0].parameterBindings = [
-      ...(fake.competitions[0].parameterBindings ?? []),
+    fake.firstCompetition.parameterBindings = [
+      ...(fake.firstCompetition.parameterBindings ?? []),
       { parameterName: 'groupSize', boundValue: { kind: 'Number', number: 8 }, by: 'Tama' },
     ]
     await userEvent.click(screen.getByRole('radio', { name: 'Organisers only' }))
@@ -499,8 +499,8 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Saved.')).toHaveAttribute('role', 'status')
 
-    fake.competitions[0].parameterBindings = [
-      ...(fake.competitions[0].parameterBindings ?? []),
+    fake.firstCompetition.parameterBindings = [
+      ...(fake.firstCompetition.parameterBindings ?? []),
       { parameterName: 'groupSize', boundValue: { kind: 'Number', number: 8 }, by: 'Tama' },
     ]
     await userEvent.click(screen.getByRole('radio', { name: 'Organisers only' }))
@@ -632,7 +632,7 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
       expect(response.status).toBe(403)
       expect((await response.json()).title).toBe('auth.forbidden')
     }
-    expect(fake.competitions[0].parameterBindings ?? []).toHaveLength(0)
+    expect(fake.firstCompetition.parameterBindings ?? []).toHaveLength(0)
   })
 
   it('re-picking one metric keeps the tapes the other metrics read', async () => {

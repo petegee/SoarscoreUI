@@ -19,6 +19,7 @@ import {
 } from './draw'
 import { ApiError } from '../api/errors'
 import type { GroupSizeInfo } from './draw'
+import { at, must } from '../test/must'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
@@ -722,7 +723,7 @@ describe('shaping the draw with a group size', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
 
     expect(await screen.findByText('SoarScore drew this with warnings')).toBeInTheDocument()
-    expect(fake.competitions[0].phase?.rounds[0].groups).toHaveLength(2)
+    expect(at(must(fake.firstCompetition.phase).rounds, 0).groups).toHaveLength(2)
   })
 
   it('says the field is short of an advisory minimum when the size is the minimum itself', async () => {

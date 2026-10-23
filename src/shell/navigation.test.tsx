@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { Schema } from '../api/client'
 import { localToday } from '../competitions/dates'
 import { engineAnswering, json, renderApp, type Respond } from '../test/app'
+import { at } from '../test/must'
 
 type Competition = Schema<'CompetitionSummary'>
 
@@ -331,7 +332,7 @@ describe('filtering the competitions', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'Class' }))
     await userEvent.click(screen.getByRole('option', { name: 'F5J' }))
 
-    await userEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
+    await userEvent.click(at(screen.getAllByRole('button', { name: 'Clear filters' }), 0))
 
     expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
     expect(screen.getByLabelText('Location')).toHaveValue('')
@@ -348,7 +349,7 @@ describe('filtering the competitions', () => {
 
     expect(await screen.findByText(/No competitions match those filters/)).toBeInTheDocument()
 
-    await userEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
+    await userEvent.click(at(screen.getAllByRole('button', { name: 'Clear filters' }), 0))
 
     expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
   })
@@ -371,15 +372,15 @@ describe('paging the competitions', () => {
 
     const articles = await screen.findAllByRole('article')
     expect(articles).toHaveLength(10)
-    expect(within(articles[0]).getByRole('heading').textContent).toBe('Season 0')
-    expect(within(articles[9]).getByRole('heading').textContent).toBe('Season 9')
+    expect(within(at(articles, 0)).getByRole('heading').textContent).toBe('Season 0')
+    expect(within(at(articles, 9)).getByRole('heading').textContent).toBe('Season 9')
 
     await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
 
     const rest = await screen.findAllByRole('article')
     expect(rest).toHaveLength(2)
-    expect(within(rest[0]).getByRole('heading').textContent).toBe('Season 10')
-    expect(within(rest[1]).getByRole('heading').textContent).toBe('Season 11')
+    expect(within(at(rest, 0)).getByRole('heading').textContent).toBe('Season 10')
+    expect(within(at(rest, 1)).getByRole('heading').textContent).toBe('Season 11')
   })
 
   it('returns to page one when a filter changes', async () => {
@@ -395,7 +396,7 @@ describe('paging the competitions', () => {
 
     const articles = await screen.findAllByRole('article')
     expect(articles).toHaveLength(10)
-    expect(within(articles[0]).getByRole('heading').textContent).toBe('Season 0')
+    expect(within(at(articles, 0)).getByRole('heading').textContent).toBe('Season 0')
     expect(screen.getByRole('button', { name: 'Page 1, current' })).toBeInTheDocument()
   })
 })

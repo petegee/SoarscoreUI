@@ -1,6 +1,6 @@
 # Story — Engineering rigour (whole app)
 
-**Status:** In progress (WI-2, WI-7 and WI-10 done) · **Raised:** 2026-10-22 (owner-requested review of the
+**Status:** In progress (WI-2, WI-4, WI-7, WI-8 and WI-10 done) · **Raised:** 2026-10-22 (owner-requested review of the
 repo against usability, security, maintainability, agent guardrails, React,
 TypeScript and testing practice, at `0ca02d2`)
 
@@ -189,22 +189,28 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
 
 ### WI-4 — React
 
-- [ ] P1 Add error boundaries:
+- [x] P1 Add error boundaries:
   - a router `defaultErrorComponent` (`src/router.tsx`);
   - one above the router (`src/main.tsx`), so a render error shows a way back
     instead of a blank page.
 
   Test both.
-- [ ] P1 Set one retry default on the `QueryClient` (`src/main.tsx`), with no
+  - **Done 2026-10-23** (`959f7cc`, Try again `171b1e0`):
+    `src/shell/ErrorFallback.tsx`, both levels tested.
+- [x] P1 Set one retry default on the `QueryClient` (`src/main.tsx`), with no
   retry on a 4xx refusal (`retryUnlessRefused`, `src/results/queries.ts`).
   - Organise and Score now use TanStack Query's default of three retries with
     backoff, so a refusal takes about 7 s to show.
   - Drop the per-query overrides the default makes redundant.
-- [ ] P2 Batch the per-entry polling. `src/score/TaskRoundPage.tsx`
+  - **Done 2026-10-23** (`fa4b1e4`): `src/common/retry.ts`, two retries for
+    unreachable or 5xx only; the session reads keep their own rule.
+- [x] P2 Batch the per-entry polling. `src/score/TaskRoundPage.tsx`
   (`useEntryViews`) reads `/entry` for every entry every 15 s, about
   80 reads a minute per phone for 20 pilots. Raise an `ss_` story for a batched
   read before a large event, and record it beside the existing
   "One recording read per task-round" entry in `tech-debt.md`. (ss_)
+  - **Raised 2026-10-23** (`626e5bc`) as `ss_batched-entry-read.md`, with
+    its tech-debt entry.
 
 ### WI-5 — TypeScript
 
@@ -319,14 +325,27 @@ Still open:
 
 ### WI-8 — Accessibility
 
-- [ ] P1 Change the "Saved" alert in `src/score/PilotPage.tsx` from
+- [x] P1 Change the "Saved" alert in `src/score/PilotPage.tsx` from
   `role="group"` to `role="status"`, so a save is announced.
-- [ ] P2 Give each route its own document title. Every page is "SoarScore"
+  - **Done 2026-10-23** (`3c3f99a`), with "Corrected" and "Already
+    recorded". A phone screen-reader check is owed (`tech-debt.md`).
+- [x] P2 Give each route its own document title. Every page is "SoarScore"
   today.
-- [ ] P2 Move focus to the main heading on navigation, or add a route
+  - **Done 2026-10-23** (`7d454a0`): `src/shell/pageTitle.ts`, a hook, since
+    titles need query data the router's `head()` can't see.
+- [x] P2 Move focus to the main heading on navigation, or add a route
   announcer.
-- [ ] P2 Run axe on every screen in the browser, and fix what it finds. WI-6's
+  - **Done 2026-10-23** (`d88512e`, fix `171b1e0`): a polite announcer in
+    the shell reads the new title; focus isn't moved, and the first load
+    says nothing.
+- [x] P2 Run axe on every screen in the browser, and fix what it finds. WI-6's
   assertions then keep it fixed.
+  - **Done 2026-10-23** (`6cef8e3`) against the local engine, both colour
+    schemes, every route and five of the six InlineConfirm steps (no
+    protection group exists locally). Every serious finding was contrast,
+    fixed in `src/theme.ts`; the one moderate (no main landmark on sign-in)
+    is fixed. 375 px checked on each, no sideways scroll. `axe-core` is a
+    devDependency, unused until WI-6.
 
 ### WI-9 — Observability
 

@@ -91,12 +91,31 @@ export interface EngineClientOptions {
 
 export type EngineClient = ReturnType<typeof createEngineClient>
 
-export function createEngineClient({ baseUrl, getToken, fetch }: EngineClientOptions) {
-  const client = createClient<paths>({ baseUrl, fetch })
+/** What openapi-fetch answers with, its 200 body typed as the caller says. */
+interface Answer<Data> {
+  data: Data
+  error?: unknown
+  response: Response
+}
 
-  async function send(
-    call: (headers: Record<string, string>) => Promise<{ data?: unknown; error?: unknown; response: Response }>,
-  ): Promise<unknown> {
+/**
+ * openapi-fetch's client, seen through untyped paths. Its own signatures are
+ * resolved per path, and stay unresolved for a generic path, so no argument
+ * can be shown to fit them inside `query` and `command`. The client is cast
+ * to this once, below: the module's one cast. The public `query` and
+ * `command` signatures carry the document's types, and client.test.ts's type
+ * tests hold them to it. `data` is undefined only for an empty body, which no
+ * engine read sends.
+ */
+interface UntypedClient {
+  GET<Data>(path: string, init: { params: { query: unknown }; headers: Record<string, string> }): Promise<Answer<Data>>
+  POST<Data>(path: string, init: { body: unknown; headers: Record<string, string> }): Promise<Answer<Data>>
+}
+
+export function createEngineClient({ baseUrl, getToken, fetch }: EngineClientOptions) {
+  const client = createClient<paths>({ baseUrl, fetch }) as unknown as UntypedClient
+
+  async function send<Data>(call: (headers: Record<string, string>) => Promise<Answer<Data>>): Promise<Data> {
     const token = await getToken()
     let result
     try {
@@ -111,13 +130,10 @@ export function createEngineClient({ baseUrl, getToken, fetch }: EngineClientOpt
     return result.data
   }
 
-  // openapi-fetch's per-path overloads can't be met through a generic path, so
-  // the two calls below are cast; the public signatures carry the types.
   return {
     /** GETs a query. Resolves to its typed 200 body, or rejects with an `ApiError`. */
     async query<P extends QueryPath>(path: P, ...[params]: QueryArgs<P>): Promise<QueryResult<P>> {
-      const body = await send((headers) => client.GET(path as never, { params: { query: params }, headers } as never))
-      return body as QueryResult<P>
+      return send((headers) => client.GET<QueryResult<P>>(path, { params: { query: params }, headers }))
     },
 
     /**
@@ -125,19 +141,23 @@ export function createEngineClient({ baseUrl, getToken, fetch }: EngineClientOpt
      * an `ApiError`.
      */
     async command<P extends CommandPath>(path: P, ...[body]: CommandArgs<P>): Promise<Outcome<CommandResult<P>>> {
-      const result = await send((headers) => client.POST(path as never, { body, headers } as never))
-      return toOutcome(result) as Outcome<CommandResult<P>>
+      // A command with advisories answers with the warnings envelope instead
+      // of its bare value; the document shows only the bare value.
+      const answer = await send((headers) =>
+        client.POST<CommandResult<P> | Outcome<CommandResult<P>>>(path, { body, headers }),
+      )
+      return toOutcome(answer)
     },
   }
 }
 
-function toOutcome(body: unknown): Outcome<unknown> {
+function toOutcome<T>(body: T | Outcome<T>): Outcome<T> {
   return isEnvelope(body) ? body : { value: body, warnings: [] }
 }
 
 // Exactly `{ value, warnings: [...] }`. A bare value can itself have a `value`
 // key (every id is `{ "value": "<guid>" }`), so the warnings array decides.
-function isEnvelope(body: unknown): body is Outcome<unknown> {
+function isEnvelope<T>(body: T | Outcome<T>): body is Outcome<T> {
   return (
     typeof body === 'object' &&
     body !== null &&

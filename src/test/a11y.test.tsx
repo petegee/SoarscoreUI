@@ -1,0 +1,97 @@
+// Accessibility assertions on the key screens (engineering-rigour.md WI-6),
+// so what the WI-8 axe pass fixed stays fixed. Each screen renders through
+// the whole app inside the real theme (`src/theme.ts`, via renderApp), and
+// axe-core checks the document.
+//
+// jsdom lays nothing out and computes no colours, so axe can't judge
+// contrast here: the `color-contrast` rule is off in these tests. Contrast
+// is the theme's job (WI-8 measured it in a browser, both colour schemes);
+// re-check it in the browser when the theme changes.
+
+import { screen } from '@testing-library/react'
+import axe from 'axe-core'
+import { beforeAll, describe, expect, it } from 'vitest'
+import indexHtml from '../../index.html?raw'
+import { engineAnswering, fakeAuth, renderApp } from './app'
+import { FakeEngine, type FakeCompetition, type FakePerson } from './fakeEngine'
+
+const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
+const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
+const aroha: FakePerson = { id: 'p-aroha', name: 'Aroha', email: 'aroha@example.org', roles: [] }
+const kiri: FakePerson = { id: 'p-kiri', name: 'Kiri', email: 'kiri@example.org', roles: [] }
+const mere: FakePerson = { id: 'p-mere', name: 'Mere', email: 'mere@example.org', roles: [] }
+
+const field = [tama, aroha, kiri, mere].map((person, i) => ({
+  id: `k-${person.name.toLowerCase()}`,
+  personId: person.id,
+  number: i + 1,
+  withdrawnAt: null,
+}))
+
+const rounds = [
+  { taskRef: 'F5J', groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']] },
+  { taskRef: 'F5J', groups: [['k-aroha', 'k-kiri'], ['k-mere', 'k-tama']] },
+]
+
+function engine(competition: Partial<FakeCompetition> = {}) {
+  return new FakeEngine(pete, {
+    people: [tama, aroha, kiri, mere],
+    competitions: [{ id: 'c-1', name: 'Club day', competitors: field, ...competition }],
+  })
+}
+
+/** axe's findings on the whole document, as `rule: target` lines for a readable failure. */
+async function violations(): Promise<string[]> {
+  const result = await axe.run(document, {
+    // jsdom computes no colours (see the note at the top).
+    rules: { 'color-contrast': { enabled: false } },
+  })
+  return result.violations.flatMap((v) => v.nodes.map((node) => `${v.id} (${v.impact}): ${node.target.join(' ')}`))
+}
+
+describe('accessibility of the key screens (axe, contrast excepted)', () => {
+  // The page's language comes from index.html, which jsdom never loads: take it from there.
+  beforeAll(() => {
+    const lang = new DOMParser().parseFromString(indexHtml, 'text/html').documentElement.lang
+    document.documentElement.lang = lang
+  })
+
+  it('the signed-out landing', async () => {
+    renderApp({ auth: fakeAuth({ status: 'signedOut' }), respond: engineAnswering({}) })
+    await screen.findByRole('button', { name: 'Sign in' })
+
+    expect(await violations()).toEqual([])
+  })
+
+  it('the Score pilot page', async () => {
+    const fake = engine({ phase: { status: 'accepted', rounds } })
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/score/0/1/1/k-tama' })
+    await screen.findByRole('group', { name: 'Flight 1' })
+
+    expect(await violations()).toEqual([])
+  })
+
+  it('Results standings', async () => {
+    const fake = engine({
+      phase: { status: 'accepted', rounds },
+      standings: [
+        { competitorId: 'k-kiri', score: 1979.19, placing: 1 },
+        { competitorId: 'k-tama', score: 1000, placing: 2 },
+        { competitorId: 'k-aroha', score: 1000, placing: 2 },
+        { competitorId: 'k-mere', score: 0, placing: null },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/results' })
+    await screen.findByRole('table', { name: 'Standings' })
+
+    expect(await violations()).toEqual([])
+  })
+
+  it('draw review', async () => {
+    const fake = engine({ phase: { status: 'drawn', rounds } })
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/organise/draw' })
+    await screen.findByText('Waiting for your decision')
+
+    expect(await violations()).toEqual([])
+  })
+})

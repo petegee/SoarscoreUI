@@ -13,6 +13,7 @@ import { EngineContext } from '../api/engine'
 import { AuthContext, type Auth } from '../auth/auth'
 import { retryUnlessRefused } from '../common/retry'
 import { createAppRouter } from '../router'
+import { cssVariablesResolver, theme } from '../theme'
 
 export type Respond = (request: Request) => Response | Promise<Response>
 
@@ -39,7 +40,7 @@ export function engineAnswering(routes: Record<string, () => Response>): Respond
   }
 }
 
-/** Renders `ui` inside the app's providers, over a fake engine. */
+/** Renders `ui` inside the app's providers and its real theme (main.tsx), over a fake engine. */
 export function renderWithProviders(ui: ReactNode, auth: Auth, respond: Respond) {
   const requests: Request[] = []
   const engine = createEngineClient({
@@ -56,7 +57,7 @@ export function renderWithProviders(ui: ReactNode, auth: Auth, respond: Respond)
     defaultOptions: { queries: { retry: retryUnlessRefused, retryDelay: 0 } },
   })
   render(
-    <MantineProvider env="test">
+    <MantineProvider env="test" theme={theme} cssVariablesResolver={cssVariablesResolver}>
       <QueryClientProvider client={queryClient}>
         <AuthContext value={auth}>
           <EngineContext value={engine}>{ui}</EngineContext>

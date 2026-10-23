@@ -242,3 +242,11 @@ a story. See `CLAUDE.md`, "House-keeping".
     its page's. The route announcer is silent until the page loads.
   - A fix: a small title component rendered only in those two branches
     (`engineering-rigour.md` WI-8 review).
+- [ ] Other number metrics still take what only looks like a number.
+  - `toMeasured` (`src/score/typed.ts`) reads a non-duration Number metric
+    with `Number(...)`, so "0x10" in a distance box is sent as 16 and "1e3"
+    as 1000. Flight times now refuse these (`decimal`,
+    `engineering-rigour.md` WI-6). Applying it to every metric would also
+    refuse a sign, and whether any class takes a negative number is the
+    class's to say (law 4), so it wants that settled first. Found by the
+    `ui-reviewer` pass on WI-6 (2026-10-23).

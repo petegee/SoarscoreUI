@@ -119,12 +119,9 @@ export function maxLaunches(task: TaskDefinition): number | undefined {
  * `flights single` always accompanies `maxLaunches 1`. A numeric
  * `maxLaunches` of 1 also counts, for adopted rules written before the
  * selection existed; a limit bound to a parameter isn't known here.
- * The `$kind` read is widened to `string` because the generated schema
- * only learns the `single` variant once the engine deploys it.
  */
 export function isSingleFlight(task: TaskDefinition): boolean {
-  const kind: string | undefined = (task.flights as { $kind?: string }).$kind
-  return kind === 'single' || maxLaunches(task) === 1
+  return task.flights.$kind === 'single' || maxLaunches(task) === 1
 }
 
 // ---- The form ---------------------------------------------------------------

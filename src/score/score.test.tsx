@@ -261,6 +261,35 @@ describe('recording a flight', () => {
     expect(fake.measurement('e-100', 1, 'flightTime')).toEqual({ kind: 'Number', number: 540 })
   })
 
+  it('sends the time as typed, to the last decimal place', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '1')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '11.165')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
+    // Not 71.16499999999999, the float sum (engineering-rigour.md WI-6).
+    expect(fake.calls.find((c) => c.path === '/capture-measurement')?.body).toMatchObject({
+      metric: 'flightTime',
+      value: { kind: 'Number', number: 71.165 },
+    })
+  })
+
+  it('refuses seconds that only look like a number', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '1e1')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Flight time must be minutes and seconds (seconds under 60).')).toBeInTheDocument()
+    expect(captures(fake)).toEqual([])
+  })
+
   it('refuses seconds of 60 or more', async () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: tamaR1 })

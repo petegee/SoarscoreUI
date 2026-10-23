@@ -332,7 +332,10 @@ export class FakeEngine {
     const sent: unknown = text ? JSON.parse(text) : undefined
     this.calls.push({ method: request.method, path: url.pathname, query, body: sent })
     // The query and body as the engine's schema names them, so a renamed
-    // parameter or field breaks `tsc` here as it would in the UI.
+    // parameter or field breaks `tsc` here as it would in the UI. These are
+    // unchecked casts: the fake trusts what arrives (the UI's call sites are
+    // typed by the same schema), and a query parameter reads as a string even
+    // where the URL may omit it.
     const params = <P extends QueryPath>() => query as Query<P>
     const body = <P extends CommandPath>() => sent as CommandBody<P>
 
@@ -718,7 +721,9 @@ export class FakeEngine {
         declared.scale.readingSet && declared.scale.readingSet.length > 0
           ? declared.scale.readingSet
           : [...declared.scale.marks.map((m) => m.reading), ...(declared.scale.offScaleReading != null ? [declared.scale.offScaleReading] : [])]
-      if (!allowed.includes(body.value.number!)) return refuse('captureMeasurement.readingNotOnScale')
+      if (body.value.number == null || !allowed.includes(body.value.number)) {
+        return refuse('captureMeasurement.readingNotOnScale')
+      }
     }
     flight.measurements[body.metric] = body.value
     flight.originals = { ...flight.originals, [body.metric]: body.value }

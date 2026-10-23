@@ -498,7 +498,7 @@ describe('team classification', () => {
 
     await userEvent.click(await screen.findByRole('switch', { name: 'Team classification' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save classification' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Saved: team classification is on.')
+    expect(await screen.findByText('Saved: team classification is on.')).toHaveAttribute('role', 'status')
     expect(screen.getByRole('switch', { name: 'Team classification' })).toBeChecked()
     expect(screen.getByRole('button', { name: 'Save classification' })).toBeDisabled()
   })

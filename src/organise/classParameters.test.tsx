@@ -357,7 +357,7 @@ describe('seed tapes', () => {
 
     // Saved: the pick and reason settle, so nothing is left to re-send.
     expect(await screen.findByText(/Tape measure on landing distance/)).toBeInTheDocument()
-    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+    expect(await screen.findByText('Saved.')).toHaveAttribute('role', 'status')
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(screen.getByRole('textbox', { name: 'Why the change' })).toHaveValue('')
     expect(fake.commands.filter((c) => c === 'POST /correct-instrument-declaration')).toHaveLength(1)
@@ -397,7 +397,7 @@ describe('seed tapes', () => {
       instruments: [{ instrument: 'Tape measure', metric: 'landingDistance' }],
     })
     expect(await screen.findByText(/Tape measure on landing distance/)).toBeInTheDocument()
-    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+    expect(await screen.findByText('Saved.')).toHaveAttribute('role', 'status')
   })
 
   it('explains a refused repick after the draw is accepted', async () => {
@@ -464,7 +464,7 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
     await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+    expect(await screen.findByText('Saved.')).toHaveAttribute('role', 'status')
 
     fake.competitions[0].parameterBindings = [
       ...(fake.competitions[0].parameterBindings ?? []),

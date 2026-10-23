@@ -1,4 +1,5 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
 import { FakeEngine, type FakePerson } from '../test/fakeEngine'
@@ -51,5 +52,23 @@ describe('page titles (engineering-rigour.md WI-8)', () => {
     renderApp({ respond: engine().respond, path: '/competitions/c-gone/results' })
     expect(await screen.findByRole('heading', { name: 'Competition not found' })).toBeInTheDocument()
     expect(document.title).toBe('Competition not found · SoarScore')
+  })
+})
+
+describe('route announcer (engineering-rigour.md WI-8)', () => {
+  const announced = (title: string) => screen.queryAllByRole('status').some((region) => region.textContent === title)
+
+  it('announces nothing and takes no focus on the first load, then announces each new page', async () => {
+    renderApp({ respond: engine().respond, path: '/' })
+    await waitFor(() => expect(document.title).toBe('Competitions · SoarScore'))
+    expect(await screen.findByRole('heading', { name: 'Winter series' })).toBeInTheDocument()
+    expect(announced('Competitions · SoarScore')).toBe(false)
+    expect(document.activeElement).toBe(document.body)
+
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Organise' }))
+    await waitFor(() => expect(announced('Organise · SoarScore')).toBe(true))
+
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Competitions' }))
+    await waitFor(() => expect(announced('Competitions · SoarScore')).toBe(true))
   })
 })

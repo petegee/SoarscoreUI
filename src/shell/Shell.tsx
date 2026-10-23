@@ -3,7 +3,7 @@
 // small screen the navigation folds behind the menu button and closes once a
 // link is chosen.
 
-import { AppShell, Burger, Button, Group, Menu, Stack, Text } from '@mantine/core'
+import { AppShell, Burger, Button, Group, Menu, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -13,6 +13,7 @@ import type { Person } from '../session/useSession'
 import { isOrganiser } from './access'
 import { AnchorLink, NavLinkLink } from './links'
 import { Logo } from './Logo'
+import { useDocumentTitle } from './pageTitle'
 
 export function Shell() {
   const person = usePerson()
@@ -67,8 +68,20 @@ export function Shell() {
       <AppShell.Main>
         <Outlet />
       </AppShell.Main>
+      <RouteAnnouncer pathname={pathname} />
     </AppShell>
   )
+}
+
+// After a navigation, a screen reader hears the new page's title
+// (engineering-rigour.md WI-8). Focus stays where the person left it, and the
+// first page load announces nothing: the browser already reads that title.
+function RouteAnnouncer({ pathname }: { pathname: string }) {
+  const title = useDocumentTitle()
+  const [firstPath] = useState(pathname)
+  const [navigated, setNavigated] = useState(false)
+  if (!navigated && pathname !== firstPath) setNavigated(true)
+  return <VisuallyHidden role="status">{navigated ? title : ''}</VisuallyHidden>
 }
 
 // Signing out discards this device's unsaved drafts (src/drafts/store.ts),

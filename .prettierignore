@@ -1,0 +1,17 @@
+# Prettier formats the code and its config (engineering-rigour.md WI-3), not
+# what is generated, owned by a tool, or prose.
+
+# Build output and reports.
+dist/
+coverage/
+
+# Generated from the engine's OpenAPI document; never edited (CLAUDE.md).
+src/api/schema.d.ts
+
+# npm writes it.
+package-lock.json
+
+# Markdown: the kanban board, docs/, CLAUDE.md, README and the skills are
+# prose. Reformatting would rewrite history (kanban/completed/ is never
+# edited), and docs/ changes only with the owner's OK.
+*.md

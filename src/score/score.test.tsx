@@ -175,7 +175,9 @@ describe('recording a flight', () => {
     expect(flight.getByRole('checkbox', { name: 'Touched by competitor' })).not.toBeChecked()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
+    // Announced, not just shown (engineering-rigour.md WI-8).
+    const saved = await screen.findByRole('status', { name: 'Saved' })
+    expect(within(saved).getByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
     expect(captures(fake)).toEqual([
       [
         '/open-entry',
@@ -776,7 +778,7 @@ describe('correcting a value', () => {
     })
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByText('Already recorded')).toBeInTheDocument()
+    expect(await screen.findByRole('status', { name: 'Already recorded' })).toBeInTheDocument()
     expect(fake.measurement('e-1', 1, 'flightTime')).toEqual({ kind: 'Number', number: 215 })
     expect(fake.measurement('e-1', 1, 'landingDistance')).toEqual({ kind: 'Number', number: 4 })
 
@@ -786,7 +788,8 @@ describe('correcting a value', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Why' }), 'Mis-keyed on the other phone')
     await userEvent.click(screen.getByRole('button', { name: 'Correct it' }))
 
-    expect(await screen.findByText('Flight 1, flight time is now 512.')).toBeInTheDocument()
+    const corrected = await screen.findByRole('status', { name: 'Corrected' })
+    expect(within(corrected).getByText('Flight 1, flight time is now 512.')).toBeInTheDocument()
     expect(fake.calls.find((c) => c.path === '/amend-measurement')?.body).toEqual({
       entryRef: { value: 'e-1' },
       flightSequence: 1,
@@ -882,7 +885,7 @@ describe('recorded values', () => {
     })
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    const panel = within(await screen.findByRole('group', { name: 'Already recorded' }))
+    const panel = within(await screen.findByRole('status', { name: 'Already recorded' }))
     expect(panel.getByText('215')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Correct it to 8:32' })).toBeInTheDocument()
   })

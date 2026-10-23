@@ -213,7 +213,7 @@ function PilotLoaded({
       {ownNav}
 
       {saved && (
-        <Alert color="green" role="group" title="Saved">
+        <Alert color="green" role="status" title="Saved">
           <Stack gap="xs" align="flex-start">
             <Text size="sm">SoarScore has it. Its result is below.</Text>
             {nextOwn ? (

@@ -188,7 +188,7 @@ export function CaptureForm({
         </Alert>
       )}
       {already.length > 0 && (
-        <Alert color="yellow" role="group" title="Already recorded">
+        <Alert color="yellow" role="status" title="Already recorded">
           <Stack gap="xs">
             <Text size="sm">
               SoarScore already holds a value for these, so they weren't saved. The rest was. To change

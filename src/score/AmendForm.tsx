@@ -41,7 +41,7 @@ export function AmendForm({
     return (
       <Stack gap="xs" align="flex-start">
         {done && (
-          <Alert color="green" role="group" title="Corrected" w="100%">
+          <Alert color="green" role="status" title="Corrected" w="100%">
             {done}
           </Alert>
         )}

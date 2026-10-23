@@ -19,6 +19,9 @@ export const cssVariablesResolver: CSSVariablesResolver = (resolved) => ({
   light: {
     // Dimmed text: gray 6 is 3.3:1 on white; gray 7 is 7.9:1.
     '--mantine-color-dimmed': resolved.colors.gray[7],
+    // A field's error message (engineering-rigour.md WI-1): Mantine's red 6
+    // is 3.3:1 on white; red 9 is 5.5:1.
+    '--mantine-color-error': resolved.colors.red[9],
     // Light badges and alert titles: shade 9 on its own pale background is as
     // low as 2.7:1 (yellow). Darkened, every colour passes 4.5:1.
     ...Object.fromEntries(
@@ -29,5 +32,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (resolved) => ({
     ),
   },
   // Dimmed text in the dark scheme: dark 2 is 3.5:1 on a card; dark 1 passes.
-  dark: { '--mantine-color-dimmed': resolved.colors.dark[1] },
+  dark: {
+    '--mantine-color-dimmed': resolved.colors.dark[1],
+    // A field's error message: Mantine's red 8 is 3.4:1 on the page and 3.0:1
+    // on a card; red 4 is 6.7:1 and 5.9:1.
+    '--mantine-color-error': resolved.colors.red[4],
+  },
 })

@@ -12,6 +12,7 @@ import {
   Button,
   Card,
   Group,
+  Input,
   NativeSelect,
   SegmentedControl,
   Stack,
@@ -509,17 +510,17 @@ function FlagInput({
     { value: 'no', label: 'No' },
   ]
   return (
+    // Mantine's own label, description and error parts, so the flag reads
+    // like the inputs around it.
     <Stack gap={4}>
-      <Text id={`${id}-label`} size="sm" fw={500} component="div">
+      <Input.Label id={`${id}-label`} labelElement="div">
         {label}
-      </Text>
-      {hint && (
-        <Text id={`${id}-hint`} size="xs" c="dimmed" component="div">
-          {hint}
-        </Text>
-      )}
+      </Input.Label>
+      {hint && <Input.Description id={`${id}-hint`}>{hint}</Input.Description>}
       <SegmentedControl
         fullWidth
+        // The choice made fills in the primary colour, plain to see in sun.
+        color="blue"
         aria-labelledby={`${id}-label`}
         aria-describedby={describedBy || undefined}
         aria-invalid={error ? true : undefined}
@@ -527,11 +528,7 @@ function FlagInput({
         onChange={onChange}
         data={required ? choices : [{ value: '', label: 'Not recorded' }, ...choices]}
       />
-      {error && (
-        <Text id={`${id}-error`} size="xs" c="var(--mantine-color-error)" component="div">
-          {error}
-        </Text>
-      )}
+      {error && <Input.Error id={`${id}-error`}>{error}</Input.Error>}
     </Stack>
   )
 }

@@ -76,12 +76,15 @@ export function Shell() {
 // After a navigation, a screen reader hears the new page's title
 // (engineering-rigour.md WI-8). Focus stays where the person left it, and the
 // first page load announces nothing: the browser already reads that title.
+// The new page sets its title after it renders (later still for a lazy
+// route), so the title as it stood when the path changed is the old page's,
+// and is never announced.
 function RouteAnnouncer({ pathname }: { pathname: string }) {
   const title = useDocumentTitle()
-  const [firstPath] = useState(pathname)
-  const [navigated, setNavigated] = useState(false)
-  if (!navigated && pathname !== firstPath) setNavigated(true)
-  return <VisuallyHidden role="status">{navigated ? title : ''}</VisuallyHidden>
+  const [at, setAt] = useState<{ pathname: string; staleTitle: string | null }>({ pathname, staleTitle: null })
+  if (pathname !== at.pathname) setAt({ pathname, staleTitle: title })
+  const announce = at.staleTitle !== null && title !== at.staleTitle
+  return <VisuallyHidden role="status">{announce ? title : ''}</VisuallyHidden>
 }
 
 // Signing out discards this device's unsaved drafts (src/drafts/store.ts),

@@ -10,7 +10,7 @@ import { Component, type ReactNode } from 'react'
 import { ButtonLink } from './links'
 import { usePageTitle } from './pageTitle'
 
-function ErrorFallback({ error, home }: { error: unknown; home: boolean }) {
+function ErrorFallback({ error, home, onRetry }: { error: unknown; home: boolean; onRetry?: () => void }) {
   usePageTitle('Something went wrong')
   return (
     <Stack gap="sm" align="flex-start">
@@ -19,10 +19,14 @@ function ErrorFallback({ error, home }: { error: unknown; home: boolean }) {
       </Title>
       <Text>
         This page hit a problem it didn't expect. Anything SoarScore has already saved is safe.
-        {home ? ' Reload the page to try again, or go back to the competitions.' : ' Reload the page to try again.'}
+        {home ? ' Try again, or go back to the competitions.' : ' Reload the page to try again.'}
       </Text>
       <Group gap="sm">
-        <Button onClick={() => window.location.reload()}>Reload</Button>
+        {/* In place first: a full reload may mean signing in again. */}
+        {onRetry && <Button onClick={onRetry}>Try again</Button>}
+        <Button variant={onRetry ? 'default' : 'filled'} onClick={() => window.location.reload()}>
+          Reload
+        </Button>
         {home && (
           <ButtonLink to="/" variant="default">
             See all competitions
@@ -38,9 +42,9 @@ function ErrorFallback({ error, home }: { error: unknown; home: boolean }) {
   )
 }
 
-/** The router's `defaultErrorComponent`: a route's render error, with Home still working. */
-export function RouteError({ error }: ErrorComponentProps) {
-  return <ErrorFallback error={error} home />
+/** The router's `defaultErrorComponent`: a route's render error, with Try again and Home still working. */
+export function RouteError({ error, reset }: ErrorComponentProps) {
+  return <ErrorFallback error={error} home onRetry={reset} />
 }
 
 /** The last line, above the router: React needs a class for this. */

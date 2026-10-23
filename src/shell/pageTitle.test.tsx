@@ -65,8 +65,17 @@ describe('route announcer (engineering-rigour.md WI-8)', () => {
     expect(announced('Competitions · SoarScore')).toBe(false)
     expect(document.activeElement).toBe(document.body)
 
+    // Everything the announcer ever says, to catch a stale title in passing.
+    const said: string[] = []
+    const observer = new MutationObserver(() => {
+      for (const region of screen.queryAllByRole('status')) if (region.textContent) said.push(region.textContent)
+    })
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true })
+
     await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Organise' }))
     await waitFor(() => expect(announced('Organise · SoarScore')).toBe(true))
+    expect(said).not.toContain('Competitions · SoarScore')
+    observer.disconnect()
 
     await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Competitions' }))
     await waitFor(() => expect(announced('Competitions · SoarScore')).toBe(true))

@@ -27,7 +27,7 @@ function Broken(): never {
 }
 
 describe('error boundaries (engineering-rigour.md WI-4)', () => {
-  it("shows a route's render error inside the shell, with Reload and Home", async () => {
+  it("shows a route's render error inside the shell, with Try again, Reload and Home", async () => {
     renderApp({
       respond: engineAnswering({
         'POST /link-sign-in': () => json({ personId: pete.personId }),
@@ -36,6 +36,7 @@ describe('error boundaries (engineering-rigour.md WI-4)', () => {
     })
 
     expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See all competitions' })).toHaveAttribute('href', '/')
     // The shell still stands around it.
@@ -55,6 +56,7 @@ describe('error boundaries (engineering-rigour.md WI-4)', () => {
 
     expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
     expect(screen.getByText(/Sign-in fell over/)).toBeInTheDocument()
   })

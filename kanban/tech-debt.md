@@ -225,3 +225,18 @@ a story. See `CLAUDE.md`, "House-keeping".
     organiser loses their place. It always did; now it can be fixed once:
     focus Yes on open and the action on close, with a test. Found by the
     `ui-reviewer` pass on `engineering-rigour.md` WI-3 (2026-10-23).
+- [ ] Save outcomes are live regions that arrive already filled.
+  - The capture's "Saved", the correction's "Corrected" and "Already
+    recorded" are `role="status"` alerts mounted with their text inside
+    (`src/score/PilotPage.tsx`, `AmendForm.tsx`, `CaptureForm.tsx`).
+    VoiceOver and NVDA don't always announce a live region that appears
+    already filled (`engineering-rigour.md` WI-8 review).
+  - Check on a phone screen reader (VoiceOver, TalkBack). If they stay
+    silent, keep one status region mounted per form and change its text.
+- [ ] A competition still loading, or failed to load, keeps the last page's title.
+  - `src/competitions/CompetitionLayout.tsx` titles nothing while it shows
+    `PageLoader` or `LoadFailed`: only a route's page sets the title
+    (`src/shell/pageTitle.ts`), and an ancestor setting one would overwrite
+    its page's. The route announcer is silent until the page loads.
+  - A fix: a small title component rendered only in those two branches
+    (`engineering-rigour.md` WI-8 review).

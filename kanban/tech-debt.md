@@ -90,6 +90,11 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Results' Rounds list (`src/results/ResultsHome.tsx`) does the same every
     20 s, and every 5 s on a big screen: 8 reads every 5 s for one screen
     (`results-and-standings.md`).
+- [ ] One `/entry` read per pilot on the Score task-round page.
+  - `src/score/TaskRoundPage.tsx` (`useEntryViews`) reads `/entries`, then
+    `/entry` for every entry, all polled every 15 s: about 80 reads a minute
+    per phone for 20 pilots. Fine at club scale; fix it before a large event.
+  - Waits on a batched read in the engine: `ss_batched-entry-read.md`.
 - [ ] Results' refusal notice sends organisers to Organise, not to the fix.
   - A score read refused by design (`score.reflightRequiresRuling` and the
     rest) tells an organiser what to do and links to the competition's

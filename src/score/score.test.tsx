@@ -308,7 +308,7 @@ describe('recording a flight', () => {
           code: 'S',
           name: 'Single flight',
           metrics: DURATION_METRICS,
-          flights: { $kind: 'single' },
+          flights: { $kind: 'single' as const },
           maxLaunches: 1,
         },
       ],
@@ -334,7 +334,7 @@ describe('recording a flight', () => {
     // The engine's identifier is the `single` flight selection; a limit
     // bound to a parameter carries no number the UI could read.
     const singlePhase = {
-      tasks: [{ code: 'S', name: 'Single flight', metrics: DURATION_METRICS, flights: { $kind: 'single' } }],
+      tasks: [{ code: 'S', name: 'Single flight', metrics: DURATION_METRICS, flights: { $kind: 'single' as const } }],
     }
     const fake = engine({ classPhase: singlePhase, phase: accepted('S') })
     renderApp({ respond: fake.respond, path: tamaR1 })
@@ -431,7 +431,7 @@ describe('recording a flight', () => {
 })
 
 describe('competitors-only capture', () => {
-  const policy = { mode: 'CompetitorsOnly', capturers: [] }
+  const policy = { mode: 'CompetitorsOnly' as const, capturers: [] }
 
   it('lets a competitor record for another pilot, moving on within the round', async () => {
     const fake = engine({ capturePolicy: policy }, tama)
@@ -458,7 +458,7 @@ describe('competitors-only capture', () => {
 })
 
 describe('own-entry-only capture', () => {
-  const policy = { mode: 'OwnEntryOnly', capturers: [] }
+  const policy = { mode: 'OwnEntryOnly' as const, capturers: [] }
   const ownEngine = (me: FakePerson = tama) => engine({ capturePolicy: policy }, me)
 
   it("takes a pilot straight to their own page, skipping the pilot choice", async () => {

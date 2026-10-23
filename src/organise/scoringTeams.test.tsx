@@ -818,7 +818,7 @@ describe('keeping a team apart in the draw', () => {
       (fake.competitions[0].protectionGroupMemberships ?? []).filter(
         (m) => m.groupRef.value === created?.id.value,
       ),
-    ).toEqual(inGroup(created!.id.value, 'tama'))
+    ).toEqual(inGroup(created!.id.value!, 'tama'))
     expect(await screen.findByRole('listitem', { name: 'Kahu (team) 2' })).toBeInTheDocument()
   })
 
@@ -875,7 +875,7 @@ describe('keeping a team apart in the draw', () => {
     expect(fake.competitions[0].protectionGroups).toHaveLength(1)
     const group = fake.competitions[0].protectionGroups?.[0]
     expect(group?.scoringTeamRef?.value).toBe('st-1')
-    expect(fake.competitions[0].protectionGroupMemberships).toEqual(inGroup(group!.id.value, 'tama'))
+    expect(fake.competitions[0].protectionGroupMemberships).toEqual(inGroup(group!.id.value!, 'tama'))
   })
 
   const frozenFixtures: Record<string, Partial<FakeCompetition>> = {

@@ -28,11 +28,11 @@ export interface Outcome<T> {
   warnings: Warning[]
 }
 
-type QueryPath = {
+export type QueryPath = {
   [P in keyof paths]: paths[P] extends { get: { responses: object } } ? P : never
 }[keyof paths]
 
-type CommandPath = {
+export type CommandPath = {
   [P in keyof paths]: paths[P] extends { post: { responses: object } } ? P : never
 }[keyof paths]
 
@@ -44,6 +44,18 @@ type Ok<Operation> = Operation extends {
 
 export type QueryResult<P extends QueryPath> = Ok<paths[P]['get']>
 export type CommandResult<P extends CommandPath> = Ok<paths[P]['post']>
+
+/** A query's parameters, by name (the test fake reads them typed). */
+export type QueryParams<P extends QueryPath> = paths[P]['get']['parameters'] extends { query?: infer Params }
+  ? NonNullable<Params>
+  : never
+
+/** A command's body (the test fake reads it typed). */
+export type CommandBody<P extends CommandPath> = paths[P]['post'] extends {
+  requestBody?: { content: { 'application/json': infer Body } }
+}
+  ? Body
+  : never
 
 /** A query's parameters as a rest tuple: required, optional or none at all. */
 type QueryArgs<P extends QueryPath> = paths[P]['get']['parameters'] extends {

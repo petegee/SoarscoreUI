@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import type { Schema } from '../api/client'
 import { renderApp } from '../test/app'
 import { FakeEngine, DURATION_METRICS, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
 
@@ -93,7 +94,7 @@ describe('the standings', () => {
 
   it('annotates a tie that is waiting to be settled', async () => {
     const fake = engine({
-      pendingTies: [{ competitorIds: ['k-tama', 'k-aroha'], sharedPlace: 2, directive: 'tiebreakFlyoff' }],
+      pendingTies: [{ competitorIds: ['k-tama', 'k-aroha'], sharedPlace: 2, directive: { $kind: 'tiebreakFlyoff' } }],
     })
     renderApp({ respond: fake.respond, path: results })
 
@@ -218,7 +219,7 @@ describe('a score read refused by design', () => {
 })
 
 describe('after finalisation', () => {
-  const finalisation = (declared: { competitorId: string; aggregate: number; placing: number }[]) => ({
+  const finalisation = (declared: { competitorId: string; aggregate: number; placing: number }[]): Schema<'Finalisation'> => ({
     scope: 'Competition',
     revision: 1,
     by: 'Pete',
@@ -456,7 +457,7 @@ describe('how much is recorded', () => {
 })
 
 describe('detailed view', () => {
-  const finalisation = (declared: { competitorId: string; aggregate: number; placing: number }[]) => ({
+  const finalisation = (declared: { competitorId: string; aggregate: number; placing: number }[]): Schema<'Finalisation'> => ({
     scope: 'Competition',
     revision: 1,
     by: 'Pete',

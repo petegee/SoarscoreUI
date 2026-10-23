@@ -212,12 +212,14 @@ a story. See `CLAUDE.md`, "House-keeping".
     stays on Save (`CompetitionSetupPage.tsx`); on a phone the refusal can
     be off screen. Move focus to the first alert. Found by the `ui-reviewer`
     pass on `class-parameters-and-instruments.md` (2026-10-23).
-- [ ] Class-parameter test fixtures cast with `as never`.
+- [x] Class-parameter test fixtures cast with `as never`.
   - `src/organise/classParameters.test.tsx` and the fake's
     `bindParameter`, `declareInstruments` and `correctInstruments`
     (`src/test/fakeEngine.ts`) cast parameters, bindings and instruments
     with `as never` instead of typing them from `schema.d.ts`, so a schema
     change won't show in them. Same review.
+  - Discharged by `engineering-rigour.md` WI-6 (2026-10-23): the fake's
+    records and answers are typed from `schema.d.ts`, and the casts are gone.
 - [ ] The inline confirm step drops focus.
   - Pressing an action that asks first unmounts it, and No or a success
     unmounts Yes and No, so focus falls to `<body>` on every confirm step

@@ -4,26 +4,26 @@ import { describe, expect, it } from 'vitest'
 import type { Schema } from '../api/client'
 import { ApiError } from '../api/errors'
 import { renderApp } from '../test/app'
-import { FakeEngine, type FakePerson } from '../test/fakeEngine'
+import { FakeEngine, type FakeClassPhase, type FakeCompetition, type FakeParameter, type FakePerson } from '../test/fakeEngine'
 import { explainCommandFailure } from '../common/explainCommand'
 import { isParameterFrozen } from './parameters'
 import type { ClassParameter } from '../common/parameterLabels'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 
-const PARAMS = [
-  { name: 'groupSize', kind: 'Number' as const, unit: null, defaultValue: null, allowedValues: [], boundAt: 'CompetitionSetup' as const },
-  { name: 'nlh', kind: 'Number' as const, unit: 'm', defaultValue: { kind: 'Number', number: 60 }, allowedValues: [{ kind: 'Number', number: 60 }, { kind: 'Number', number: 70 }], boundAt: 'BeforeFlying' as const },
-  { name: 'workingTime.B', kind: 'Number' as const, unit: 's', defaultValue: { kind: 'Number', number: 600 }, allowedValues: [], boundAt: 'PerRound' as const },
+const PARAMS: FakeParameter[] = [
+  { name: 'groupSize', kind: 'Number', unit: null, defaultValue: null, allowedValues: [], boundAt: 'CompetitionSetup' },
+  { name: 'nlh', kind: 'Number', unit: 'm', defaultValue: { kind: 'Number', number: 60 }, allowedValues: [{ kind: 'Number', number: 60 }, { kind: 'Number', number: 70 }], boundAt: 'BeforeFlying' },
+  { name: 'workingTime.B', kind: 'Number', unit: 's', defaultValue: { kind: 'Number', number: 600 }, allowedValues: [], boundAt: 'PerRound' },
 ]
 
-function engine(competition: Record<string, unknown> = {}) {
+function engine(competition: Partial<FakeCompetition> = {}) {
   return new FakeEngine(pete, {
-    competitions: [{ id: 'c-1', name: 'Club day', competitors: [], parameters: PARAMS as never, ...competition }],
+    competitions: [{ id: 'c-1', name: 'Club day', competitors: [], parameters: PARAMS, ...competition }],
   })
 }
 
-const LANDING_PHASE = {
+const LANDING_PHASE: FakeClassPhase = {
   tasks: [
     {
       code: 'F5J',
@@ -128,7 +128,7 @@ describe('class parameters', () => {
       parameters: [
         { name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup', label: 'Pilots per group' },
         { name: 'nlh', kind: 'Number', boundAt: 'BeforeFlying', label: 'No-landing height' },
-      ] as never,
+      ],
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
@@ -143,7 +143,7 @@ describe('class parameters', () => {
       parameters: [
         { name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' },
         { name: 'nlh', kind: 'Number', defaultValue: { kind: 'Number', number: 60 }, boundAt: 'BeforeFlying' },
-      ] as never,
+      ],
       parameterBindings: [{ parameterName: 'groupSize', boundValue: { kind: 'Number', number: 6 }, by: 'Pete' }],
     })
     renderApp({ respond: fake.respond, path: setupPath })
@@ -154,7 +154,7 @@ describe('class parameters', () => {
 
   it('hides the warning while a missing value has a draft, reshowing when cleared', async () => {
     const fake = engine({
-      parameters: [{ name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' } as never],
+      parameters: [{ name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' }],
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
@@ -186,7 +186,7 @@ describe('parameter labels and descriptions', () => {
           label: 'Pilots per group',
           description: 'How many pilots fly together in each group. See rule 5.3.',
         },
-      ] as never,
+      ],
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
@@ -206,7 +206,7 @@ describe('parameter labels and descriptions', () => {
   it('falls back to the name when the label is blank, with no help line', async () => {
     const fake = engine({
       parameters: [
-        { name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup', label: '   ', description: '  ' } as never,
+        { name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup', label: '   ', description: '  ' },
       ],
     })
     renderApp({ respond: fake.respond, path: setupPath })
@@ -231,7 +231,7 @@ describe('parameter labels and descriptions', () => {
           label: 'No-landing height',
           description: 'Height bands score zero. See rule 7.1.',
         },
-      ] as never,
+      ],
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
@@ -245,7 +245,7 @@ describe('parameter labels and descriptions', () => {
 describe('required markers', () => {
   it('stars fields with no class default as mandatory', async () => {
     const fake = engine({
-      parameters: [{ name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' } as never],
+      parameters: [{ name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' }],
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
@@ -261,7 +261,7 @@ describe('required markers', () => {
           kind: 'Number',
           defaultValue: { kind: 'Number', number: 60 },
           boundAt: 'BeforeFlying',
-        } as never,
+        },
       ],
     })
     renderApp({ respond: fake.respond, path: setupPath })
@@ -272,7 +272,7 @@ describe('required markers', () => {
 
   it('keeps the star once a mandatory field is bound', async () => {
     const fake = engine({
-      parameters: [{ name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' } as never],
+      parameters: [{ name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' }],
       parameterBindings: [{ parameterName: 'groupSize', boundValue: { kind: 'Number', number: 6 }, by: 'Pete' }],
     })
     renderApp({ respond: fake.respond, path: setupPath })
@@ -479,7 +479,7 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
 
   it('treats a whitespace-only value as blank, binding nothing', async () => {
     const fake = engine({
-      parameters: [{ name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' } as never],
+      parameters: [{ name: 'groupSize', kind: 'Number', boundAt: 'CompetitionSetup' }],
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
@@ -497,7 +497,7 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
       parameters: [
         { name: 'launchHeight', kind: 'Number', unit: 'm', defaultValue: { kind: 'Number', number: 60 }, boundAt: 'BeforeFlying' },
         { name: 'nlh', kind: 'Number', unit: 'm', allowedValues: [{ kind: 'Number', number: 60 }, { kind: 'Number', number: 70 }], boundAt: 'BeforeFlying' },
-      ] as never,
+      ],
       parameterBindings: [{ parameterName: 'launchHeight', boundValue: { kind: 'Number', number: 65 }, by: 'Pete' }],
     })
     renderApp({ respond: fake.respond, path: setupPath })
@@ -553,7 +553,7 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
 
   it('refuses a non-organiser bind, declaration and correction in the fake, as the engine does', async () => {
     const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
-    const fake = new FakeEngine(tama, { competitions: [{ id: 'c-1', name: 'Club day', parameters: PARAMS as never }] })
+    const fake = new FakeEngine(tama, { competitions: [{ id: 'c-1', name: 'Club day', parameters: PARAMS }] })
     for (const [path, body] of [
       ['/bind-parameter', { competitionRef: { value: 'c-1' }, parameterName: 'groupSize', value: { kind: 'Number', number: 6 }, by: 'Tama' }],
       ['/declare-instruments', { competitionRef: { value: 'c-1' }, instruments: [], by: 'Tama' }],
@@ -567,7 +567,7 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
   })
 
   it('re-picking one metric keeps the tapes the other metrics read', async () => {
-    const twoTables = {
+    const twoTables: FakeClassPhase = {
       tasks: [
         {
           code: 'T',

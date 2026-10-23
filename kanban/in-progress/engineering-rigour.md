@@ -1,6 +1,6 @@
 # Story — Engineering rigour (whole app)
 
-**Status:** In progress (WI-2, WI-4, WI-7, WI-8, WI-9 and WI-10 done; WI-6 done but for the e2e story) · **Raised:** 2026-10-22 (owner-requested review of the
+**Status:** In progress (WI-2, WI-4, WI-7, WI-8, WI-9 and WI-10 done; WI-5 done but for TypeScript 7; WI-6 done but for the e2e story) · **Raised:** 2026-10-22 (owner-requested review of the
 repo against usability, security, maintainability, agent guardrails, React,
 TypeScript and testing practice, at `0ca02d2`)
 
@@ -217,8 +217,10 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
 
 ### WI-5 — TypeScript
 
-- [ ] P2 Turn on `noUncheckedIndexedAccess`. It raised 142 errors, 25 of them
+- [x] P2 Turn on `noUncheckedIndexedAccess`. It raised 142 errors, 25 of them
   outside tests.
+  - **Done 2026-10-23** (`c23e66b`): 146 errors (25 outside tests) fixed by
+    narrowing, with no `!`; tests use `src/test/must.ts`.
 - [ ] P2 Turn on type-aware linting:
   - use `recommendedTypeChecked`;
   - add `no-unnecessary-condition`, `switch-exhaustiveness-check`,
@@ -228,15 +230,25 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
 
   The full `strictTypeChecked` set flagged 253 issues outside tests, 90 of
   them unsafe `any` flows.
-- [ ] P3 Remove the casts:
+  - **Done 2026-10-23** (`5f692d7`): 84 findings fixed with no disables; lint
+    takes about 9.5 s, up from 4.5 s.
+- [x] P3 Remove the casts:
   - Check `src/score/draft.ts`'s parsed shape properly instead of
     `JSON.parse(text) as Draft`.
   - Remove the internal `as never` casts in `src/api/client.ts` if a typed
     signature allows it.
-- [ ] P3 Decide on `exactOptionalPropertyTypes`, which raised 49 errors and is
+  - **Done 2026-10-23** (`dad77b0`): drafts were already narrowed by checks
+    (WI-2, now `src/drafts/store.ts`); the client keeps one commented cast,
+    at openapi-fetch's boundary.
+- [x] P3 Decide on `exactOptionalPropertyTypes`, which raised 49 errors and is
   noisy against the generated schema. If not now, record it in
   `deferred-decisions.md`.
+  - **Decided 2026-10-23** (`38a6c83`): not now (60 errors, 35 outside
+    tests); recorded in `deferred-decisions.md`.
 - [ ] P3 Try TypeScript 7 once `typescript-eslint` supports it.
+  - Still waiting (2026-10-23): `typescript-eslint` 8.72.0 (and canary
+    8.72.1-alpha.8) needs `typescript >=4.8.4 <6.1.0`; TypeScript 7.0.2 is
+    out.
 
 ### WI-6 — Testing
 

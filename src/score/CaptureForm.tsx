@@ -20,6 +20,7 @@ import {
   Title,
 } from '@mantine/core'
 import { useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { captureKey, type AlreadyRecorded, type SaveTarget } from './capture'
 import {
   instrumentFor,
@@ -34,13 +35,14 @@ import {
   splitDuration,
   type DeclaredInstrument,
   type FlightRow,
+  type Problem,
 } from './typed'
 import { formatValue, metricLabelFor, metricName, type MetricDefinition } from '../common/metricDisplay'
 import type { TaskDefinition } from '../common/taskRounds'
 import type { Draft } from './draft'
 import { explainCaptureFailure } from './explainCapture'
 import { useSaveFlights } from './queries'
-import { nextOnEnter } from './formKeys'
+import { focusFirstInvalid, nextOnEnter } from './formFocus'
 
 export function CaptureForm({
   task,
@@ -72,7 +74,10 @@ export function CaptureForm({
   // Set from the moment a save starts until it settles, so a second Enter
   // (or tap) can't start the composite again before the button shows busy.
   const saving = useRef(false)
-  const [problems, setProblems] = useState<string[]>([])
+  // What can't be sent yet: each shown against its own field, and the ones
+  // tied to no field in the summary (engineering-rigour.md WI-1).
+  const [problems, setProblems] = useState<Problem[]>([])
+  const form = useRef<HTMLFormElement>(null)
   const [already, setAlready] = useState<(AlreadyRecorded & { typed: string })[]>([])
   const rows = draft.rows
   const max = maxLaunches(task)
@@ -81,6 +86,11 @@ export function CaptureForm({
 
   const setRow = (key: string, change: (row: FlightRow) => FlightRow) =>
     update((d) => ({ ...d, rows: d.rows.map((row) => (row.key === key ? change(row) : row)) }))
+  // A field's problem goes once it is edited; the rest stay until the next save.
+  const settleProblem = (row: string, metric?: string) =>
+    setProblems((list) => list.filter((p) => !(p.row === row && p.metric === metric)))
+  const unplaced = [...new Set(problems.filter((p) => p.row === undefined).map((p) => p.message))]
+  const placed = problems.filter((p) => p.row !== undefined).length
 
   const addFlight = () => {
     if (single) return
@@ -109,7 +119,9 @@ export function CaptureForm({
     const planned = single ? rows.map((row) => ({ ...row, sequence: '1' })) : rows
     const plan = planSave(planned, task.metrics, [...instruments])
     if (!plan.ok) {
-      setProblems(plan.problems)
+      // Rendered first, so the fields are marked before focus goes to the first.
+      flushSync(() => setProblems(plan.problems))
+      focusFirstInvalid(form.current)
       return
     }
     setProblems([])
@@ -162,6 +174,7 @@ export function CaptureForm({
 
   return (
     <form
+      ref={form}
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
@@ -200,6 +213,8 @@ export function CaptureForm({
           <FlightCard
             key={row.key}
             row={row}
+            problems={problems.filter((p) => p.row === row.key)}
+            onEdited={(metric) => settleProblem(row.key, metric)}
             metrics={task.metrics}
             instruments={instruments}
             fixedSequence={single}
@@ -215,9 +230,16 @@ export function CaptureForm({
           </Button>
         )}
 
-        {problems.length > 0 && (
-          <Alert color="red" role="alert">
-            {problems.map((problem) => (
+        {(unplaced.length > 0 || placed > 0) && (
+          <Alert color="red" role="alert" title="Not sent">
+            {placed > 0 && (
+              <Text size="sm">
+                {placed === 1
+                  ? 'One field needs fixing first. It is marked above.'
+                  : `${placed} fields need fixing first. They are marked above.`}
+              </Text>
+            )}
+            {unplaced.map((problem) => (
               <Text key={problem} size="sm">
                 {problem}
               </Text>
@@ -265,6 +287,8 @@ export function CaptureForm({
 
 function FlightCard({
   row,
+  problems,
+  onEdited,
   metrics,
   instruments,
   fixedSequence,
@@ -273,6 +297,10 @@ function FlightCard({
   onRemove,
 }: {
   row: FlightRow
+  /** This row's problems: its flight number's (no metric) and its metrics'. */
+  problems: Problem[]
+  /** Called when a field is edited: the metric's name, or none for the flight number. */
+  onEdited: (metric?: string) => void
   metrics: MetricDefinition[]
   instruments: readonly DeclaredInstrument[]
   fixedSequence: boolean
@@ -300,8 +328,10 @@ function FlightCard({
                 autoComplete="off"
                 w={120}
                 value={row.sequence}
+                error={problems.find((p) => p.metric === undefined)?.message}
                 onChange={(event) => {
                   const sequence = event.currentTarget.value
+                  onEdited()
                   onChange((r) => ({ ...r, sequence }))
                 }}
               />
@@ -324,7 +354,11 @@ function FlightCard({
             metric={metric}
             instrument={instrumentFor(instruments, metric.name)}
             value={row.values[metric.name] ?? ''}
-            onChange={(value) => onChange((r) => ({ ...r, values: { ...r.values, [metric.name]: value } }))}
+            error={problems.find((p) => p.metric === metric.name)?.message}
+            onChange={(value) => {
+              onEdited(metric.name)
+              onChange((r) => ({ ...r, values: { ...r.values, [metric.name]: value } }))
+            }}
           />
         ))}
       </Stack>
@@ -339,6 +373,7 @@ export function MetricInput({
   onChange,
   label,
   required = false,
+  error,
 }: {
   metric: MetricDefinition
   instrument?: DeclaredInstrument | null
@@ -346,6 +381,8 @@ export function MetricInput({
   onChange: (value: string) => void
   label?: string
   required?: boolean
+  /** What is wrong with the value typed, shown against the field. */
+  error?: string
 }) {
   const text = label ?? metricLabelFor(metric, instrument)
   const assumed = metric.whenNotRecorded ? formatValue(metric.whenNotRecorded) : undefined
@@ -357,6 +394,7 @@ export function MetricInput({
         hints={[description, required ? 'Choose yes or no' : assumed ? `Not recorded counts as ${assumed}` : undefined]}
         required={required}
         value={value}
+        error={error}
         onChange={onChange}
       />
     )
@@ -369,6 +407,7 @@ export function MetricInput({
       <NativeSelect
         label={text}
         description={instrument.instrument}
+        error={error}
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
         data={[
@@ -398,6 +437,9 @@ export function MetricInput({
           onKeyDown={nextOnEnter}
           autoComplete="off"
           w={110}
+          // The message sits under the seconds, where the hint is; the
+          // minutes are marked too, since either half can be the wrong one.
+          error={error !== undefined}
           value={parts.minutes}
           onChange={(event) => onChange(joinDuration(event.currentTarget.value, parts.seconds))}
         />
@@ -410,6 +452,7 @@ export function MetricInput({
             autoComplete="off"
             placeholder={!required && assumed !== undefined ? `Blank counts as ${assumed}` : undefined}
             w={150}
+            error={error}
             value={parts.seconds}
             onChange={(event) => onChange(joinDuration(parts.minutes, event.currentTarget.value))}
           />
@@ -428,6 +471,7 @@ export function MetricInput({
       enterKeyHint="go"
       autoComplete="off"
       placeholder={!required && assumed !== undefined ? `Blank counts as ${assumed}` : undefined}
+      error={error}
       value={value}
       onChange={(event) => onChange(event.currentTarget.value)}
     />
@@ -446,16 +490,20 @@ function FlagInput({
   hints,
   required,
   value,
+  error,
   onChange,
 }: {
   label: string
   hints: (string | undefined)[]
   required: boolean
   value: string
+  error?: string
   onChange: (value: string) => void
 }) {
   const id = useId()
   const hint = hints.filter(Boolean).join(' · ')
+  // The problem first, as Mantine's own inputs read it.
+  const describedBy = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ')
   const choices = [
     { value: 'yes', label: 'Yes' },
     { value: 'no', label: 'No' },
@@ -473,11 +521,17 @@ function FlagInput({
       <SegmentedControl
         fullWidth
         aria-labelledby={`${id}-label`}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        aria-describedby={describedBy || undefined}
+        aria-invalid={error ? true : undefined}
         value={value}
         onChange={onChange}
         data={required ? choices : [{ value: '', label: 'Not recorded' }, ...choices]}
       />
+      {error && (
+        <Text id={`${id}-error`} size="xs" c="var(--mantine-color-error)" component="div">
+          {error}
+        </Text>
+      )}
     </Stack>
   )
 }

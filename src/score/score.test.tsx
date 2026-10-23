@@ -839,6 +839,103 @@ describe('drafts and replays', () => {
   })
 })
 
+describe('problems at the field', () => {
+  it('marks the field, describes it with the problem, and focuses it', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    const minutes = flight.getByRole('textbox', { name: 'Flight time (min)' })
+    const seconds = flight.getByRole('textbox', { name: 'Flight time (sec)' })
+    const landing = flight.getByRole('textbox', { name: 'Landing distance (m)' })
+    await userEvent.type(seconds, '75')
+    await userEvent.type(landing, '3')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const message = 'Flight time must be minutes and seconds (seconds under 60).'
+    await waitFor(() => expect(seconds).toHaveAttribute('aria-invalid', 'true'))
+    expect(seconds).toHaveAccessibleDescription(expect.stringContaining(message))
+    expect(minutes).toHaveAttribute('aria-invalid', 'true')
+    expect(landing).not.toHaveAttribute('aria-invalid', 'true')
+    expect(minutes).toHaveFocus()
+    expect(screen.getByRole('alert', { name: 'Not sent' })).toHaveTextContent(
+      'One field needs fixing first. It is marked above.',
+    )
+    expect(screen.getAllByText(message)).toHaveLength(1)
+    expect(captures(fake)).toEqual([])
+
+    // Fixing the field clears its mark.
+    await userEvent.clear(seconds)
+    await userEvent.type(seconds, '15')
+    expect(seconds).not.toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByRole('alert', { name: 'Not sent' })).not.toBeInTheDocument()
+  })
+
+  it('puts a repeated flight number against the flight that repeats it', async () => {
+    const fake = engine({ classPhase: TASK_CATALOGUE, phase: accepted('B') })
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const first = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    const second = within(screen.getByRole('group', { name: 'Flight 2' }))
+    await userEvent.type(first.getByRole('textbox', { name: 'Flight time (sec)' }), '45')
+    const number = second.getByRole('textbox', { name: 'Flight number' })
+    await userEvent.clear(number)
+    await userEvent.type(number, '1')
+    await userEvent.type(second.getByRole('textbox', { name: 'Flight time (sec)' }), '50')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(number).toHaveAttribute('aria-invalid', 'true'))
+    expect(number).toHaveAccessibleDescription('Flight 1 is listed twice.')
+    expect(number).toHaveFocus()
+    expect(first.getByRole('textbox', { name: 'Flight number' })).not.toHaveAttribute('aria-invalid', 'true')
+    expect(captures(fake)).toEqual([])
+  })
+
+  it('keeps a problem tied to no field in the summary', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    await screen.findByRole('group', { name: 'Flight 1' })
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('alert', { name: 'Not sent' })).toHaveTextContent('Type at least one value.')
+    expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
+  })
+
+  it('marks each missing part of a correction, and focuses the first', async () => {
+    const fake = engine()
+    fake.firstCompetition.entries!.push({
+      id: 'e-1',
+      round: 1,
+      groupId: 'g-1-1',
+      competitorId: 'k-tama',
+      role: 'Original',
+      flights: [{ sequence: 1, measurements: { touchedByCompetitor: { kind: 'Flag', flag: true } } }],
+    })
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Correct a recorded value…' }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Measurement' }), 'Touched by competitor')
+    await userEvent.click(screen.getByRole('button', { name: 'Correct it' }))
+
+    const number = screen.getByRole('textbox', { name: 'Flight number' })
+    await waitFor(() => expect(number).toHaveFocus())
+    expect(number).toHaveAccessibleDescription('Which flight? Give its number: 1, 2, 3…')
+    const flag = screen.getByRole('radiogroup', { name: 'Correct value' })
+    expect(flag).toHaveAttribute('aria-invalid', 'true')
+    expect(flag).toHaveAccessibleDescription('Give the correct value. Choose yes or no')
+    expect(screen.getByRole('textbox', { name: 'Why' })).toHaveAccessibleDescription(
+      'Say why the value is being corrected. Kept with the correction',
+    )
+
+    // With the number given, focus goes to the flag's choices.
+    await userEvent.type(number, '1')
+    await userEvent.click(screen.getByRole('button', { name: 'Correct it' }))
+    await waitFor(() => expect(within(flag).getByRole('radio', { name: 'Yes' })).toHaveFocus())
+    expect(fake.calls.some((c) => c.path === '/amend-measurement')).toBe(false)
+  })
+})
+
 describe('saving from the keyboard', () => {
   it('saves on Enter, and moves on from the minutes instead of saving', async () => {
     const fake = engine()

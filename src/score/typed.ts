@@ -178,7 +178,18 @@ export interface PlannedFlight {
   values: { metric: string; value: MeasuredValue; instrument: string | null }[]
 }
 
-export type Plan = { ok: true; flights: PlannedFlight[] } | { ok: false; problems: string[] }
+/**
+ * Something typed that can't be sent, and where it is: a row's flight number
+ * (no `metric`) or one of its metrics. A problem with no `row` belongs to the
+ * form as a whole.
+ */
+export interface Problem {
+  message: string
+  row?: string
+  metric?: string
+}
+
+export type Plan = { ok: true; flights: PlannedFlight[] } | { ok: false; problems: Problem[] }
 
 /** The flights with something typed, checked before anything is sent. */
 export function planSave(
@@ -186,7 +197,7 @@ export function planSave(
   metrics: MetricDefinition[],
   declared: readonly DeclaredInstrument[] = [],
 ): Plan {
-  const problems: string[] = []
+  const problems: Problem[] = []
   const flights: PlannedFlight[] = []
   const seen = new Set<number>()
   for (const row of rows) {
@@ -196,29 +207,31 @@ export function planSave(
       if (!metric) continue
       const value = toMeasured(metric, row.values[name])
       if (value === 'invalid')
-        problems.push(
-          isFlightTime(metric)
+        problems.push({
+          row: row.key,
+          metric: name,
+          message: isFlightTime(metric)
             ? `${metricName(name)} must be minutes and seconds (seconds under 60).`
             : `${metricName(name)} must be a number.`,
-        )
+        })
       else if (value)
         values.push({ metric: name, value, instrument: instrumentFor(declared, name)?.instrument ?? null })
     }
     if (values.length === 0) continue
     const sequence = parseSequence(row.sequence)
     if (sequence === undefined) {
-      problems.push('Each flight needs its number: 1, 2, 3…')
+      problems.push({ row: row.key, message: 'Each flight needs its number: 1, 2, 3…' })
       continue
     }
     if (seen.has(sequence)) {
-      problems.push(`Flight ${sequence} is listed twice.`)
+      problems.push({ row: row.key, message: `Flight ${sequence} is listed twice.` })
       continue
     }
     seen.add(sequence)
     flights.push({ sequence, existing: row.existing, values })
   }
-  if (problems.length === 0 && flights.length === 0) problems.push('Type at least one value.')
-  return problems.length > 0 ? { ok: false, problems: [...new Set(problems)] } : { ok: true, flights }
+  if (problems.length === 0 && flights.length === 0) problems.push({ message: 'Type at least one value.' })
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, flights }
 }
 
 /** A stored value back to what the form types: a number as typed, a flag as yes/no. */

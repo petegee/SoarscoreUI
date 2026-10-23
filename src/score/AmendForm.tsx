@@ -5,12 +5,13 @@
 
 import { Alert, Button, NativeSelect, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { formatValue, metricLabelFor, metricName } from '../common/metricDisplay'
 import { instrumentFor, isSingleFlight, parseSequence, toMeasured, type DeclaredInstrument } from './typed'
 import type { SaveTarget } from './capture'
 import type { TaskDefinition } from '../common/taskRounds'
 import { MetricInput } from './CaptureForm'
-import { nextOnEnter } from './formKeys'
+import { focusFirstInvalid, nextOnEnter } from './formFocus'
 import { blankAmend, type AmendDraft, type Draft } from './draft'
 import { explainCaptureFailure } from './explainCapture'
 import { useAmendMeasurement } from './queries'
@@ -36,7 +37,9 @@ export function AmendForm({
   const amend = useAmendMeasurement()
   // Set while a correction is in flight, so a second Enter can't send it twice.
   const sending = useRef(false)
-  const [problem, setProblem] = useState<string>()
+  // What can't be sent yet, each against its own field (engineering-rigour.md WI-1).
+  const [problems, setProblems] = useState<Partial<Record<'sequence' | 'value' | 'reason' | 'by', string>>>({})
+  const formElement = useRef<HTMLFormElement>(null)
   const [done, setDone] = useState<string>()
   const form = draft.amend
 
@@ -52,6 +55,7 @@ export function AmendForm({
           variant="light"
           onClick={() => {
             setDone(undefined)
+            setProblems({})
             update((d) => ({ ...d, amend: blankAmend(task) }))
           }}
         >
@@ -63,19 +67,36 @@ export function AmendForm({
 
   const metric = task.metrics.find((m) => m.name === form.metric) ?? task.metrics[0]
   const single = isSingleFlight(task)
-  const set = (change: Partial<AmendDraft>) =>
+  const set = (change: Partial<AmendDraft>) => {
+    // A field's problem goes once it is edited (a new measurement clears its value).
+    setProblems((p) => ({
+      ...p,
+      ...('sequence' in change && { sequence: undefined }),
+      ...(('value' in change || 'metric' in change) && { value: undefined }),
+      ...('reason' in change && { reason: undefined }),
+      ...('by' in change && { by: undefined }),
+    }))
     update((d) => ({ ...d, amend: { ...(d.amend ?? blankAmend(task)), ...change } }))
+  }
 
   const submit = () => {
     if (sending.current) return
     const sequence = single ? 1 : parseSequence(form.sequence)
     const newValue = metric ? toMeasured(metric, form.value) : undefined
     const by = (personName ?? form.by).trim()
-    if (sequence === undefined) return setProblem('Which flight? Give its number: 1, 2, 3…')
-    if (!metric || !newValue || newValue === 'invalid') return setProblem('Give the correct value.')
-    if (!form.reason.trim()) return setProblem('Say why the value is being corrected.')
-    if (!by) return setProblem('Say who is making the correction.')
-    setProblem(undefined)
+    const found = {
+      sequence: sequence === undefined ? 'Which flight? Give its number: 1, 2, 3…' : undefined,
+      value: !metric || !newValue || newValue === 'invalid' ? 'Give the correct value.' : undefined,
+      reason: form.reason.trim() ? undefined : 'Say why the value is being corrected.',
+      by: by ? undefined : 'Say who is making the correction.',
+    }
+    if (sequence === undefined || !metric || !newValue || newValue === 'invalid' || !by || !form.reason.trim()) {
+      // Rendered first, so the fields are marked before focus goes to the first.
+      flushSync(() => setProblems(found))
+      focusFirstInvalid(formElement.current)
+      return
+    }
+    setProblems({})
     const declared = instrumentFor(instruments, metric.name)
     sending.current = true
     amend.mutate(
@@ -105,6 +126,7 @@ export function AmendForm({
 
   return (
     <form
+      ref={formElement}
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
@@ -127,6 +149,7 @@ export function AmendForm({
             autoComplete="off"
             w={120}
             value={form.sequence}
+            error={problems.sequence}
             onChange={(event) => set({ sequence: event.currentTarget.value })}
           />
         )}
@@ -146,6 +169,7 @@ export function AmendForm({
             label="Correct value"
             required
             value={form.value}
+            error={problems.value}
             onChange={(value) => set({ value })}
           />
         )}
@@ -156,6 +180,7 @@ export function AmendForm({
           autosize
           minRows={2}
           value={form.reason}
+          error={problems.reason}
           onChange={(event) => set({ reason: event.currentTarget.value })}
         />
         {personName ? (
@@ -169,12 +194,13 @@ export function AmendForm({
             enterKeyHint="go"
             withAsterisk
             value={form.by}
+            error={problems.by}
             onChange={(event) => set({ by: event.currentTarget.value })}
           />
         )}
-        {problem && (
-          <Alert color="red" role="alert">
-            {problem}
+        {Object.values(problems).some(Boolean) && (
+          <Alert color="red" role="alert" title="Not sent">
+            Fix the marked {Object.values(problems).filter(Boolean).length === 1 ? 'field' : 'fields'} above first.
           </Alert>
         )}
         {amend.isError && (
@@ -186,7 +212,13 @@ export function AmendForm({
           <Button type="submit" loading={amend.isPending}>
             Correct it
           </Button>
-          <Button variant="default" onClick={() => update((d) => ({ ...d, amend: undefined }))}>
+          <Button
+            variant="default"
+            onClick={() => {
+              setProblems({})
+              update((d) => ({ ...d, amend: undefined }))
+            }}
+          >
             Cancel
           </Button>
         </Stack>

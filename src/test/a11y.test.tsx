@@ -98,6 +98,17 @@ describe('accessibility of the key screens (axe, contrast excepted)', () => {
     expect(await violations()).toEqual([])
   })
 
+  it('the capture form with its problems marked', async () => {
+    const fake = engine({ phase: { status: 'accepted', rounds } })
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/score/0/1/1/k-tama' })
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '75')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('alert', { name: 'Not sent' })
+
+    expect(await violations()).toEqual([])
+  })
+
   it('Results standings', async () => {
     const fake = engine({
       phase: { status: 'accepted', rounds },

@@ -84,3 +84,23 @@ and delete it from here, carrying the reasoning across.
     Options then: an amended law 2 with a hosted service, or a client-error
     endpoint in the engine (an `ss_` story), which keeps the engine the only
     server.
+
+## Code
+
+- **No `exactOptionalPropertyTypes`.** **Decided 2026-10-23**
+  (`engineering-rigour.md` WI-5).
+  - Measured at that date with `noUncheckedIndexedAccess` already on, it
+    raised 60 errors, 35 of them outside tests.
+  - About half of those 35 are against other people's types, not ours:
+    Mantine props, TanStack Query's `refetchInterval`, TanStack Router's
+    `createRouter`, openapi-fetch's `ClientOptions`, and the generated
+    schema's optional id `value`. They declare `prop?: T` without
+    `| undefined`, so passing a maybe-undefined value would need a
+    conditional spread (`...(x !== undefined && { x })`) at each call site,
+    which reads worse than what it replaces.
+  - What it guards against, a key present but `undefined` where it should be
+    absent, matters little here: request bodies go through `JSON.stringify`,
+    which drops `undefined` keys, so the engine sees the same thing either
+    way.
+  - Reopen if the libraries' types add `| undefined` to their optional props,
+    or if a bug turns up that the setting would have caught.

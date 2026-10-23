@@ -37,7 +37,6 @@ export function usePersonNames(personIds: readonly string[]) {
     queries: personIds.map((personId) => ({
       ...reads.person(engine, personId),
       staleTime: 5 * 60 * 1000,
-      retry: false,
     })),
   })
   const names = new Map<string, string>()

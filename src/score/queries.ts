@@ -36,7 +36,7 @@ export function useTaskRoundEntries(r: TaskRoundRef, poll?: number) {
 /** The engine's scores for one group of a task-round. */
 export function useGroupResult(r: TaskRoundRef, groupId: string, enabled: boolean) {
   const engine = useEngine()
-  return useQuery({ ...reads.groupResult(engine, r, groupId), enabled, retry: false })
+  return useQuery({ ...reads.groupResult(engine, r, groupId), enabled })
 }
 
 /**

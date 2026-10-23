@@ -11,6 +11,7 @@ import App from '../App'
 import { createEngineClient } from '../api/client'
 import { EngineContext } from '../api/engine'
 import { AuthContext, type Auth } from '../auth/auth'
+import { retryUnlessRefused } from '../common/retry'
 import { createAppRouter } from '../router'
 
 export type Respond = (request: Request) => Response | Promise<Response>
@@ -50,8 +51,10 @@ export function renderWithProviders(ui: ReactNode, auth: Auth, respond: Respond)
       return respond(request)
     },
   })
-  // retryDelay 0: retries still happen as the code asks, just not slowly.
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
+  // main.tsx's retry rule; retryDelay 0: retries still happen as the code asks, just not slowly.
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: retryUnlessRefused, retryDelay: 0 } },
+  })
   render(
     <MantineProvider env="test">
       <QueryClientProvider client={queryClient}>

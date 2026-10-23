@@ -9,6 +9,7 @@ import { EngineProvider } from './api/EngineProvider'
 import { AuthSession } from './auth/AuthSession'
 import { readConfig, type AppConfig } from './config'
 import { AppErrorBoundary } from './shell/ErrorFallback'
+import { retryUnlessRefused } from './common/retry'
 import { createAppRouter } from './router'
 
 const root = document.getElementById('root')
@@ -22,7 +23,7 @@ try {
   throw error
 }
 
-const queryClient = new QueryClient()
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: retryUnlessRefused } } })
 const router = createAppRouter()
 
 createRoot(root).render(

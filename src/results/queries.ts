@@ -7,7 +7,6 @@
 import { useMediaQuery } from '@mantine/hooks'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEngine } from '../api/engine'
-import { isApiError } from '../api/errors'
 import { queryKeys, reads } from '../common/queries'
 import type { TaskRoundRef } from '../common/taskRounds'
 
@@ -21,65 +20,35 @@ export function usePollInterval(): number {
   return useMediaQuery('(min-width: 75em)') ? BIG_SCREEN_POLL_MS : POLL_MS
 }
 
-/**
- * Retries only what might pass next time: a refusal (a 4xx, such as a score
- * read waiting on a ruling) gives the same answer until someone acts, and the
- * next poll asks again anyway.
- */
-function retryUnlessRefused(failureCount: number, error: unknown): boolean {
-  if (isApiError(error) && error.status >= 400 && error.status < 500) return false
-  return failureCount < 3
-}
-
 /** The current standings: every competitor with a result, with the engine's placing. */
 export function useStandings(competitionId: string, poll: number) {
   const engine = useEngine()
-  return useQuery({
-    ...reads.standings(engine, competitionId),
-    refetchInterval: poll,
-    retry: retryUnlessRefused,
-  })
+  return useQuery({ ...reads.standings(engine, competitionId), refetchInterval: poll })
 }
 
 /** Ties the class settles by flying, or by a ruling, that haven't been settled yet. */
 export function usePendingTieBreaks(competitionId: string, poll: number) {
   const engine = useEngine()
-  return useQuery({
-    ...reads.pendingTieBreaks(engine, competitionId),
-    refetchInterval: poll,
-    retry: retryUnlessRefused,
-  })
+  return useQuery({ ...reads.pendingTieBreaks(engine, competitionId), refetchInterval: poll })
 }
 
 /** Team standings, derived and declared. Both are null when there are none. */
 export function useTeamStandings(competitionId: string, poll: number) {
   const engine = useEngine()
-  return useQuery({
-    ...reads.teamResult(engine, competitionId),
-    refetchInterval: poll,
-    retry: retryUnlessRefused,
-  })
+  return useQuery({ ...reads.teamResult(engine, competitionId), refetchInterval: poll })
 }
 
 /** Every group's results in one task-round. */
 export function useTaskRoundResult(r: TaskRoundRef, poll: number) {
   const engine = useEngine()
-  return useQuery({
-    ...reads.taskRoundResult(engine, r),
-    refetchInterval: poll,
-    retry: retryUnlessRefused,
-  })
+  return useQuery({ ...reads.taskRoundResult(engine, r), refetchInterval: poll })
 }
 
 /** Every group's results in several task-rounds at once, for the detailed view: read once, never polled. */
 export function useTaskRoundResults(refs: TaskRoundRef[], poll?: number) {
   const engine = useEngine()
   return useQueries({
-    queries: refs.map((r) => ({
-      ...reads.taskRoundResult(engine, r),
-      refetchInterval: poll,
-      retry: retryUnlessRefused,
-    })),
+    queries: refs.map((r) => ({ ...reads.taskRoundResult(engine, r), refetchInterval: poll })),
   })
 }
 
@@ -87,11 +56,7 @@ export function useTaskRoundResults(refs: TaskRoundRef[], poll?: number) {
 export function useRoundEntries(refs: TaskRoundRef[], poll?: number) {
   const engine = useEngine()
   return useQueries({
-    queries: refs.map((r) => ({
-      ...reads.entries(engine, r),
-      refetchInterval: poll,
-      retry: retryUnlessRefused,
-    })),
+    queries: refs.map((r) => ({ ...reads.entries(engine, r), refetchInterval: poll })),
   })
 }
 
@@ -102,10 +67,7 @@ export function useRoundEntries(refs: TaskRoundRef[], poll?: number) {
  */
 export function useEventLog(competitionId: string) {
   const engine = useEngine()
-  return useQuery({
-    ...reads.eventLog(engine, competitionId, true),
-    retry: retryUnlessRefused,
-  })
+  return useQuery(reads.eventLog(engine, competitionId, true))
 }
 
 // Declaring the final results (the organiser's act on the Results page).

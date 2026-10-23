@@ -30,3 +30,27 @@ primary_region = 'syd'
   auto_start_machines = true
   min_machines_running = 0
   processes = ['app']
+
+  # Is nginx serving the app? The Fly Proxy routes only to a Machine whose
+  # service checks pass, and `fly status` and `fly checks list` show the
+  # result (engineering-rigour.md WI-9).
+  #
+  # - Path '/' is the SPA's index.html, a 200 with no redirect (nginx.conf; the
+  #   check doesn't follow redirects, and force_https applies only at the
+  #   proxy, not on this private-network call).
+  # - It doesn't fight auto-stop. Checks run over the private network, not
+  #   through the proxy, so they aren't the request traffic that auto-start
+  #   wakes on, or the load auto-stop measures; a stopped Machine isn't
+  #   checked at all. So min_machines_running = 0 still lets it sleep.
+  # - grace_period: nginx is up in well under a second, but a cold start
+  #   (auto-start on a request) shouldn't report a failure while the Machine
+  #   boots, so 10 s.
+  # - interval: every 30 s while running; a static page costs nothing, and a
+  #   faster check would only fill nginx's log.
+  # - timeout: 5 s, far above a static file's time, so only a hung nginx fails.
+  [[http_service.checks]]
+    grace_period = '10s'
+    interval = '30s'
+    timeout = '5s'
+    method = 'GET'
+    path = '/'

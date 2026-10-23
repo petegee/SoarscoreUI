@@ -59,6 +59,9 @@
     --button-height-compact-sm: 44px;
     --button-height-compact-md: 44px;
     --button-height-compact-lg: 44px;
+
+    /* A short word ("No") on a compact button would be narrower than a thumb. */
+    min-width: 44px;
   }
 
   body .mantine-TextInput-wrapper,

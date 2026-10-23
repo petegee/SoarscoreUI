@@ -42,6 +42,7 @@ describe('touch targets', () => {
       expect(declared(coarse, 'body .mantine-Button-root', `--button-height-${size}`), size).toBe('44px')
     for (const input of ['TextInput', 'NativeSelect', 'NumberInput', 'Select'])
       expect(declared(coarse, `body .mantine-${input}-wrapper`, '--input-height-sm'), input).toBe('44px')
+    expect(declared(coarse, 'body .mantine-Button-root', 'min-width')).toBe('44px')
     expect(declared(coarse, 'body .mantine-SegmentedControl-label', 'min-height')).toBe('44px')
     expect(declared(coarse, 'body .mantine-Menu-item', 'min-height')).toBe('44px')
     expect(declared(coarse, 'body .person-pick', 'min-height')).toBe('44px')

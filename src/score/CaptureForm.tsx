@@ -524,6 +524,8 @@ function FlagInput({
         aria-labelledby={`${id}-label`}
         aria-describedby={describedBy || undefined}
         aria-invalid={error ? true : undefined}
+        // Outlined like an input in error, beside the message under it.
+        style={error ? { outline: '1px solid var(--mantine-color-error)' } : undefined}
         value={value}
         onChange={onChange}
         data={required ? choices : [{ value: '', label: 'Not recorded' }, ...choices]}

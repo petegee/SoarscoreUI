@@ -8,12 +8,13 @@ import { Alert, Badge, Button, Divider, Group, Stack, Text, Title } from '@manti
 import { useParams } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import type { Schema } from '../api/client'
-import { useCompetitionRecord, useRoster, useRecording } from '../common/queries'
+import { useCompetitionRecord, useRoster, useRecording, useTaskRoundLabel } from '../common/queries'
 import { usePerson } from '../session/person'
 import { competitorEntry, isLiveCompetitor, isOrganiser } from '../shell/access'
 import { AnchorLink, ButtonLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader } from '../shell/notices'
+import { usePageTitle } from '../shell/pageTitle'
 import { AmendForm } from './AmendForm'
 import {
   drawAccepted,
@@ -50,15 +51,23 @@ export function PilotPage() {
   const phaseOrdinal = ordinal(params.phase, 0)
   const roundOrdinal = ordinal(params.round, 1)
   const taskRoundOrdinal = ordinal(params.taskRound, 1)
+  const at =
+    phaseOrdinal === undefined || roundOrdinal === undefined || taskRoundOrdinal === undefined
+      ? undefined
+      : { competitionId: params.competitionId, phaseOrdinal, roundOrdinal, taskRoundOrdinal }
+  const pilotName = useRoster(params.competitionId).data?.entries.find(
+    (entry) => entry.competitorRef.value === params.competitorId,
+  )?.name
+  usePageTitle(pilotName, useTaskRoundLabel(params.competitionId, at))
   return (
     <ScoreGate competitionId={params.competitionId}>
-      {phaseOrdinal === undefined || roundOrdinal === undefined || taskRoundOrdinal === undefined ? (
+      {at === undefined ? (
         <NotFound what="task-round" />
       ) : (
         <Pilot
           // A different pilot is a different form, from a fresh draft.
           key={`${phaseOrdinal}.${roundOrdinal}.${taskRoundOrdinal}.${params.competitorId}`}
-          at={{ competitionId: params.competitionId, phaseOrdinal, roundOrdinal, taskRoundOrdinal }}
+          at={at}
           competitorId={params.competitorId}
         />
       )}

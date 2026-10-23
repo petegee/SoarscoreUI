@@ -6,6 +6,7 @@ import { useParams } from '@tanstack/react-router'
 import { useCompetitionRecord } from '../common/queries'
 import { AnchorLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
+import { usePageTitle } from '../shell/pageTitle'
 import { usePollInterval } from './queries'
 import { DetailedResults } from './DetailedResults'
 import { latestFinalisation } from './standings'
@@ -14,6 +15,7 @@ export function DetailedResultsPage() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId/results/detailed' })
   const poll = usePollInterval()
   const record = useCompetitionRecord(competitionId)
+  usePageTitle('Detailed results')
 
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
   if (!record.data) return <PageLoader label="Loading the detailed results…" />

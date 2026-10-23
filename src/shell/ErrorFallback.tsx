@@ -8,8 +8,10 @@ import { Button, Code, Container, Group, Stack, Text, Title } from '@mantine/cor
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { Component, type ReactNode } from 'react'
 import { ButtonLink } from './links'
+import { usePageTitle } from './pageTitle'
 
 function ErrorFallback({ error, home }: { error: unknown; home: boolean }) {
+  usePageTitle('Something went wrong')
   return (
     <Stack gap="sm" align="flex-start">
       <Title order={1} size="h2">

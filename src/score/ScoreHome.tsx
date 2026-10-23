@@ -9,6 +9,7 @@ import { usePerson } from '../session/person'
 import { competitorEntry, isOrganiser } from '../shell/access'
 import { NavLinkLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
+import { usePageTitle } from '../shell/pageTitle'
 import { drawAccepted, drawnTaskRounds, groupOf, isClosed, taskRoundLabel } from '../common/taskRounds'
 import { ScoreGate } from './ScoreGate'
 import { notRecordedCount } from '../common/recording'
@@ -18,6 +19,7 @@ const POLL_MS = 30_000
 
 export function ScoreHome() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId/score' })
+  usePageTitle('Score')
   return (
     <ScoreGate competitionId={competitionId}>
       <TaskRounds competitionId={competitionId} />

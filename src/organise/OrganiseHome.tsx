@@ -6,9 +6,11 @@ import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { ButtonLink } from '../shell/links'
 import { OrganisersOnly } from '../shell/notices'
+import { usePageTitle } from '../shell/pageTitle'
 
 export function OrganiseHome() {
   const person = usePerson()
+  usePageTitle('Organise')
   return (
     <Stack gap="lg">
       <Title order={1} size="h2">

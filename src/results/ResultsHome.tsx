@@ -12,6 +12,7 @@ import { isOrganiser } from '../shell/access'
 import { formatScore } from '../shell/formatScore'
 import { ButtonLink, NavLinkLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
+import { usePageTitle } from '../shell/pageTitle'
 import { BIG_SCREEN_POLL_MS, usePendingTieBreaks, usePollInterval, useStandings, useTeamStandings } from './queries'
 import { FinaliseCompetition } from './FinaliseCompetition'
 import { RefusalNotice } from './RefusalNotice'
@@ -24,6 +25,7 @@ const NUMBERS = { fontVariantNumeric: 'tabular-nums' } as const
 export function ResultsHome() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId/results' })
   const poll = usePollInterval()
+  usePageTitle('Results')
   return (
     <Stack gap="xl">
       <Standings competitionId={competitionId} poll={poll} />

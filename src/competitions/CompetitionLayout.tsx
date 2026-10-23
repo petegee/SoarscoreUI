@@ -9,6 +9,7 @@ import { AREA_LABEL, areasFor } from '../shell/access'
 import { ButtonLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader } from '../shell/notices'
+import { TitleScope } from '../shell/pageTitle'
 import { formatDates } from './dates'
 import { AREA_PATH, competitionClassLabel } from './labels'
 import { useCompetition } from './useCompetitions'
@@ -49,7 +50,10 @@ export function CompetitionLayout() {
           </ButtonLink>
         ))}
       </Group>
-      <Outlet />
+      {/* Each area's page titles itself, then the competition (engineering-rigour.md WI-8). */}
+      <TitleScope value={[competition.name]}>
+        <Outlet />
+      </TitleScope>
     </Stack>
   )
 }

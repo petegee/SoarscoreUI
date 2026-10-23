@@ -23,6 +23,7 @@ import { usePerson } from '../session/person'
 import { AREA_LABEL, areasFor, isOrganiser, type Area, type CompetitionSummary } from '../shell/access'
 import { ButtonLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
+import { usePageTitle } from '../shell/pageTitle'
 import { formatDates, localToday, orderCompetitions, whenIs } from './dates'
 import { classOptions, filterCompetitions, filtersActive, NO_FILTERS, type CompetitionFilters } from './filters'
 import { AREA_PATH, classFilterLabel, competitionClassLabel, stateLabel } from './labels'
@@ -40,6 +41,7 @@ const CONTROL_LABEL = {
 } as const
 
 export function CompetitionsPage() {
+  usePageTitle('Competitions')
   const person = usePerson()
   const competitions = useCompetitions()
   const classes = useClassDefinitions({ enabled: (competitions.data?.length ?? 0) > 0 })

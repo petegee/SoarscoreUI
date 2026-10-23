@@ -11,7 +11,7 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import type { EngineClient } from '../api/client'
 import { useEngine } from '../api/engine'
-import type { TaskRoundRef } from './taskRounds'
+import { findTaskRound, taskRoundLabel, type TaskRoundRef } from './taskRounds'
 
 export type PeopleCriterion = { Name: string } | { Email: string }
 
@@ -179,4 +179,11 @@ export function useRecordings(refs: TaskRoundRef[], poll?: number) {
 export function useEntryViews(entryIds: string[], poll?: number) {
   const engine = useEngine()
   return useQueries({ queries: entryIds.map((id) => ({ ...reads.entry(engine, id), refetchInterval: poll })) })
+}
+
+/** A task-round's label once the competition's record is in, for a page title; `undefined` until then. */
+export function useTaskRoundLabel(competitionId: string, at: TaskRoundRef | undefined): string | undefined {
+  const competition = useCompetitionRecord(competitionId).data?.competition
+  const drawn = competition && at ? findTaskRound(competition, at) : undefined
+  return competition && drawn ? taskRoundLabel(competition, drawn) : undefined
 }

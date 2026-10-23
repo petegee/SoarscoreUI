@@ -15,6 +15,7 @@ import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { AnchorLink } from '../shell/links'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
+import { usePageTitle } from '../shell/pageTitle'
 import { CapturePolicyPanel, type Listed } from './CapturePolicyPanel'
 import { BackToBackPanel } from './BackToBackPanel'
 import { DrawPanel } from './DrawPanel'
@@ -50,6 +51,7 @@ function ids(personIds: readonly PersonId[]): string[] {
 export function CompetitionSetupPage() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId/organise' })
   const person = usePerson()
+  usePageTitle('Setup')
   if (!isOrganiser(person)) return <OrganisersOnly />
   return <CompetitionSetup competitionId={competitionId} personName={person.name} />
 }

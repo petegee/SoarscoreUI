@@ -10,6 +10,7 @@ import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { AnchorLink } from '../shell/links'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
+import { usePageTitle } from '../shell/pageTitle'
 import { DrawDecision } from './DrawDecision'
 import { DrawReview } from './DrawReview'
 import { isAccepted, isOperationalNote, livePhase } from './draw'
@@ -19,6 +20,7 @@ import { useCompetitionRecord, useRoster } from '../common/queries'
 export function DrawPage() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId/organise/draw' })
   const person = usePerson()
+  usePageTitle('Draw')
   if (!isOrganiser(person)) return <OrganisersOnly />
   return <Draw competitionId={competitionId} />
 }

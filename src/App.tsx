@@ -11,6 +11,7 @@ import { draftOwner, pruneDrafts } from './drafts/store'
 import { explainSignInFailure } from './session/explain'
 import { PersonContext, useSignOut } from './session/person'
 import { useSession } from './session/useSession'
+import { usePageTitle } from './shell/pageTitle'
 
 export default function App({ router }: { router: AppRouter }) {
   const auth = useAuth()
@@ -65,6 +66,7 @@ export default function App({ router }: { router: AppRouter }) {
 }
 
 function SignInFrame({ children }: { children: ReactNode }) {
+  usePageTitle()
   return (
     <Container size="xs" py="xl">
       <Stack gap="md" align="flex-start">

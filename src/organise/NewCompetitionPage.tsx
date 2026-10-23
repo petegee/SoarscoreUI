@@ -9,6 +9,7 @@ import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { ButtonLink } from '../shell/links'
 import { LoadFailed, OrganisersOnly } from '../shell/notices'
+import { usePageTitle } from '../shell/pageTitle'
 import { classChoices } from './classes'
 import { explainCommandFailure } from '../common/explainCommand'
 import { useClassDefinitions } from '../common/queries'
@@ -16,6 +17,7 @@ import { useCreateCompetition } from './queries'
 
 export function NewCompetitionPage() {
   const person = usePerson()
+  usePageTitle('New competition')
   return (
     <Stack gap="md" maw={560}>
       <Title order={1} size="h2">

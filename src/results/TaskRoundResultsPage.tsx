@@ -6,7 +6,7 @@
 import { Alert, Badge, Button, Group, Stack, Table, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import type { Schema } from '../api/client'
-import { useCompetitionRecord, useRoster, useRecording } from '../common/queries'
+import { useCompetitionRecord, useRoster, useRecording, useTaskRoundLabel } from '../common/queries'
 import {
   findTaskRound,
   neighbours,
@@ -24,6 +24,7 @@ import { formatScore } from '../shell/formatScore'
 import { AnchorLink, ButtonLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader } from '../shell/notices'
+import { usePageTitle } from '../shell/pageTitle'
 import { usePollInterval, useTaskRoundResult } from './queries'
 import { CompleteTaskRound } from './CompleteTaskRound'
 import { RefusalNotice } from './RefusalNotice'
@@ -43,10 +44,13 @@ export function TaskRoundResultsPage() {
   const phaseOrdinal = ordinal(params.phase, 0)
   const roundOrdinal = ordinal(params.round, 1)
   const taskRoundOrdinal = ordinal(params.taskRound, 1)
-  if (phaseOrdinal === undefined || roundOrdinal === undefined || taskRoundOrdinal === undefined) {
-    return <NotFound what="task-round" />
-  }
-  return <TaskRoundResults at={{ competitionId: params.competitionId, phaseOrdinal, roundOrdinal, taskRoundOrdinal }} />
+  const at =
+    phaseOrdinal === undefined || roundOrdinal === undefined || taskRoundOrdinal === undefined
+      ? undefined
+      : { competitionId: params.competitionId, phaseOrdinal, roundOrdinal, taskRoundOrdinal }
+  usePageTitle(useTaskRoundLabel(params.competitionId, at), 'Results')
+  if (at === undefined) return <NotFound what="task-round" />
+  return <TaskRoundResults at={at} />
 }
 
 function TaskRoundResults({ at }: { at: TaskRoundRef }) {

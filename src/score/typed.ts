@@ -65,19 +65,33 @@ export function splitDuration(typed: Typed | undefined): { minutes: string; seco
   return { minutes: String(minutes), seconds: String(Number((total - minutes * 60).toFixed(3))) }
 }
 
+/**
+ * A plain decimal as typed ("90", "1.5", ".5", "1,5"), or NaN. `Number`
+ * alone would also take a sign, an exponent, hex, octal or binary
+ * ("-0", "1e1", "0x10"), which no stopwatch reads.
+ */
+function decimal(text: string): number {
+  const plain = text.trim().replace(',', '.')
+  return /^(\d+\.?\d*|\.\d+)$/.test(plain) ? Number(plain) : NaN
+}
+
 /** A "M:SS.s" (or plain-seconds) flight time as the engine wants it. */
 export function toDuration(text: string): MeasuredValue | 'invalid' {
   const colon = text.indexOf(':')
   if (colon < 0) {
-    const number = Number(text.replace(',', '.'))
-    return Number.isFinite(number) && number >= 0 ? { kind: 'Number', number } : 'invalid'
+    const number = decimal(text)
+    return Number.isFinite(number) ? { kind: 'Number', number } : 'invalid'
   }
   const minutesText = text.slice(0, colon).trim()
-  const secondsText = text.slice(colon + 1).trim().replace(',', '.')
+  const secondsText = text.slice(colon + 1).trim()
   if (!/^\d*$/.test(minutesText)) return 'invalid'
-  const seconds = secondsText === '' ? 0 : Number(secondsText)
-  if (!Number.isFinite(seconds) || seconds < 0 || seconds >= 60) return 'invalid'
-  return { kind: 'Number', number: (minutesText === '' ? 0 : Number(minutesText)) * 60 + seconds }
+  const seconds = secondsText === '' ? 0 : decimal(secondsText)
+  if (!Number.isFinite(seconds) || seconds >= 60) return 'invalid'
+  // Back to the decimal typed: "1:11.165" is 71.165, where the float sum
+  // alone gives 71.16499999999999. Parsing, not score arithmetic (law 3).
+  const places = Math.min(secondsText.split(/[.,]/)[1]?.length ?? 0, 100)
+  const total = (minutesText === '' ? 0 : Number(minutesText)) * 60 + seconds
+  return { kind: 'Number', number: Number(total.toFixed(places)) }
 }
 
 /**

@@ -10,6 +10,8 @@ afterEach(() => {
 const { getComputedStyle } = window
 window.getComputedStyle = (element) => getComputedStyle(element)
 window.HTMLElement.prototype.scrollIntoView = () => {}
+// The router's scroll restoration calls it; jsdom logs "Not implemented".
+window.scrollTo = () => {}
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

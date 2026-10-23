@@ -1,6 +1,6 @@
 # Story — Engineering rigour (whole app)
 
-**Status:** In progress (WI-2, WI-4, WI-7, WI-8 and WI-10 done) · **Raised:** 2026-10-22 (owner-requested review of the
+**Status:** In progress (WI-2, WI-4, WI-7, WI-8 and WI-10 done; WI-6 done but for the e2e story) · **Raised:** 2026-10-22 (owner-requested review of the
 repo against usability, security, maintainability, agent guardrails, React,
 TypeScript and testing practice, at `0ca02d2`)
 
@@ -237,21 +237,33 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
 
 ### WI-6 — Testing
 
-- [ ] P1 Type `src/test/fakeEngine.ts` (1,758 lines) against
+- [x] P1 Type `src/test/fakeEngine.ts` (1,758 lines) against
   `src/api/schema.d.ts`, so a change in the engine breaks `tsc`. Today it uses
   the generated types nowhere.
+  - **Done 2026-10-23** (`b5b9fcd`): every answer, record, query and body is
+    schema-typed; the typing exposed fields the fake left out and an
+    `open-flight` sequence it wrongly required, all fixed.
 - [ ] P1 Pull `e2e-against-the-real-engine.md`, which has waited since
   2026-10-02. It has its own plan.
-- [ ] P1 Add unit and property tests (fast-check) for `src/score/capture.ts`
+  - Still open (2026-10-23): it is its own story, `e2e-against-the-real-engine.md`.
+- [x] P1 Add unit and property tests (fast-check) for `src/score/capture.ts`
   and `src/score/typed.ts`:
   - the save journal and the adoption of a replayed save;
   - duration parsing, including the round trip `parse(format(x)) === x`.
-- [ ] P2 Add a coverage report (vitest v8) to CI, for information only and
+  - **Done 2026-10-23** (`f782499`, `cc24383`): the properties found two
+    `toDuration` bugs (hex and exponents read as times; "1:11.165" sent as
+    71.16499999999999), both fixed with regression tests.
+- [x] P2 Add a coverage report (vitest v8) to CI, for information only and
   with no threshold at first.
-- [ ] P2 Add accessibility assertions (vitest-axe) on the key screens: sign-in
+  - **Done 2026-10-23** (`579b2c3`): `npm run test:coverage` in CI, totals in
+    the job summary; `npm test` unchanged.
+- [x] P2 Add accessibility assertions (vitest-axe) on the key screens: sign-in
   landing, Score pilot page, Results standings, draw review.
-- [ ] P3 Stub `window.scrollTo` in `src/test/setup.ts`. The router's scroll
+  - **Done 2026-10-23** (`6bf1a5a`) with `axe-core` directly (vitest-axe has
+    only pre-releases), in the real theme, contrast off in jsdom.
+- [x] P3 Stub `window.scrollTo` in `src/test/setup.ts`. The router's scroll
   restoration logs "Not implemented" across the run.
+  - **Done 2026-10-23** (`63186f0`).
 
 ### WI-7 — Agent guardrails
 

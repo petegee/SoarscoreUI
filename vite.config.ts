@@ -17,5 +17,13 @@ export default defineConfig({
     // The Claude Code hooks' own tests (.claude/hooks) and the build scripts'
     // (scripts/) run here too.
     include: ['src/**/*.test.{ts,tsx}', '.claude/hooks/**/*.test.mjs', 'scripts/**/*.test.mjs'],
+    // `npm run test:coverage` only; `npm test` (and the pre-push gate) runs
+    // without it. For information, with no threshold (engineering-rigour.md WI-6).
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/**/*.d.ts'],
+      reporter: ['text-summary', 'json-summary', 'html'],
+    },
   },
 })

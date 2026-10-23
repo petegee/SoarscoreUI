@@ -39,8 +39,13 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Test
-        run: npm test
+      # The same tests as `npm test`, with v8 coverage for information: no
+      # threshold (engineering-rigour.md WI-6). The totals go to the job summary.
+      - name: Test, with coverage
+        run: npm run test:coverage
+
+      - name: Coverage summary
+        run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
 
       # The committed src/api/schema.d.ts must match what the deployed engine
       # serves. On a diff: run `npm run api:generate`, fix what the compiler

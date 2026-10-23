@@ -137,7 +137,7 @@ const banIn = (files, ignores, ...bans) => ({
 })
 
 export default tseslint.config([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'coverage']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

@@ -1,12 +1,23 @@
 // The capture form (score-capture.md WI-5, WI-6). Built
 // from the task's metrics in the class definition (law 4): a number is a
-// decimal input, a flight time minutes plus seconds, a flag a tri-state
-// checkbox (not recorded, yes or no). Each flight carries its own number,
+// decimal input, a flight time minutes plus seconds, a flag a three-way
+// choice (not recorded, yes or no: engineering-rigour.md WI-1). Each flight carries its own number,
 // typed or suggested, never taken from its position. Save sends the capture
 // composite.
 
-import { Alert, Button, Card, Checkbox, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
-import { useState } from 'react'
+import {
+  Alert,
+  Button,
+  Card,
+  Group,
+  NativeSelect,
+  SegmentedControl,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core'
+import { useId, useState } from 'react'
 import { captureKey, type AlreadyRecorded, type SaveTarget } from './capture'
 import {
   instrumentFor,
@@ -317,28 +328,13 @@ export function MetricInput({
   const assumed = metric.whenNotRecorded ? formatValue(metric.whenNotRecorded) : undefined
   const description = metric.declaredBeforeLaunch ? 'Declared before launch' : undefined
   if (metric.kind === 'Flag') {
-    // A checkbox, not a droplist: officials record exceptions, so untouched
-    // stays not recorded (never an implicit "no"). Clicking cycles not
-    // recorded → yes → no → not recorded; a required correction has no
-    // not-recorded stop once a choice is made.
-    const next = value === '' ? 'yes' : value === 'yes' ? 'no' : required ? 'yes' : ''
-    const state =
-      value === 'yes'
-        ? 'Yes'
-        : value === 'no'
-          ? 'No'
-          : required
-            ? 'Choose yes or no'
-            : assumed
-              ? `Not recorded (counts as ${assumed})`
-              : 'Not recorded'
     return (
-      <Checkbox
+      <FlagInput
         label={text}
-        description={[description, state].filter(Boolean).join(' · ')}
-        checked={value === 'yes'}
-        indeterminate={value === ''}
-        onChange={() => onChange(next)}
+        hints={[description, required ? 'Choose yes or no' : assumed ? `Not recorded counts as ${assumed}` : undefined]}
+        required={required}
+        value={value}
+        onChange={onChange}
       />
     )
   }
@@ -408,5 +404,53 @@ export function MetricInput({
       value={value}
       onChange={(event) => onChange(event.currentTarget.value)}
     />
+  )
+}
+
+/**
+ * A flag as three choices side by side: not recorded, yes, no. Officials
+ * record exceptions, so it starts at not recorded (never an implicit "no"),
+ * and the class's assumed value applies until a choice is made. A required
+ * correction offers only yes and no. The group is named by the metric's
+ * label, from the class definition (law 4).
+ */
+function FlagInput({
+  label,
+  hints,
+  required,
+  value,
+  onChange,
+}: {
+  label: string
+  hints: (string | undefined)[]
+  required: boolean
+  value: string
+  onChange: (value: string) => void
+}) {
+  const id = useId()
+  const hint = hints.filter(Boolean).join(' · ')
+  const choices = [
+    { value: 'yes', label: 'Yes' },
+    { value: 'no', label: 'No' },
+  ]
+  return (
+    <Stack gap={4}>
+      <Text id={`${id}-label`} size="sm" fw={500} component="div">
+        {label}
+      </Text>
+      {hint && (
+        <Text id={`${id}-hint`} size="xs" c="dimmed" component="div">
+          {hint}
+        </Text>
+      )}
+      <SegmentedControl
+        fullWidth
+        aria-labelledby={`${id}-label`}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        value={value}
+        onChange={onChange}
+        data={required ? choices : [{ value: '', label: 'Not recorded' }, ...choices]}
+      />
+    </Stack>
   )
 }

@@ -8,7 +8,7 @@
 // is the theme's job (WI-8 measured it in a browser, both colour schemes);
 // re-check it in the browser when the theme changes.
 
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -88,10 +88,12 @@ describe('accessibility of the key screens (axe, contrast excepted)', () => {
     expect(await violations(['aria-required-children'])).toEqual([])
   })
 
-  it('the Score pilot page', async () => {
+  it('the Score pilot page, its capture form with a flag metric', async () => {
     const fake = engine({ phase: { status: 'accepted', rounds } })
     renderApp({ respond: fake.respond, path: '/competitions/c-1/score/0/1/1/k-tama' })
-    await screen.findByRole('group', { name: 'Flight 1' })
+    const flight = await screen.findByRole('group', { name: 'Flight 1' })
+    // The flag's three choices (engineering-rigour.md WI-1), named by its metric.
+    expect(within(flight).getByRole('radiogroup', { name: 'Touched by competitor' })).toBeInTheDocument()
 
     expect(await violations()).toEqual([])
   })

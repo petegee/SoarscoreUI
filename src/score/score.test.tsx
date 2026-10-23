@@ -185,7 +185,11 @@ describe('recording a flight', () => {
       'placeholder',
       'Blank counts as 0',
     )
-    expect(flight.getByRole('checkbox', { name: 'Touched by competitor' })).not.toBeChecked()
+    expect(
+      within(flight.getByRole('radiogroup', { name: 'Touched by competitor' })).getByRole('radio', {
+        name: 'Not recorded',
+      }),
+    ).toBeChecked()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     // Announced, not just shown (engineering-rigour.md WI-8).
@@ -232,43 +236,55 @@ describe('recording a flight', () => {
     )
   })
 
-  it('sends a flag only when the scorer records one', async () => {
+  // engineering-rigour.md WI-1: the flag is three choices, and each sends
+  // exactly what the old checkbox sent.
+  it.each([
+    ['Not recorded', undefined],
+    ['Yes', { kind: 'Flag', flag: true }],
+    ['No', { kind: 'Flag', flag: false }],
+  ] as const)('sends a flag chosen as %s exactly as recorded', async (choice, sent) => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    expect(flight.getByText('Not recorded (counts as no)')).toBeInTheDocument()
+    const flag = within(flight.getByRole('radiogroup', { name: 'Touched by competitor' }))
+    expect(flight.getByText('Not recorded counts as no')).toBeInTheDocument()
     await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
-    await userEvent.click(flight.getByRole('checkbox', { name: 'Touched by competitor' }))
-    expect(flight.getByText('Yes')).toBeInTheDocument()
+    await userEvent.click(flag.getByRole('radio', { name: choice }))
+    expect(flag.getByRole('radio', { name: choice })).toBeChecked()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await screen.findByText('SoarScore has it. Its result is below.')
-    expect(fake.measurement('e-100', 1, 'touchedByCompetitor')).toEqual({ kind: 'Flag', flag: true })
+    expect(fake.measurement('e-100', 1, 'touchedByCompetitor')).toEqual(sent)
+    // The whole wire body, so the shape can't drift from what the checkbox sent.
+    const capture = (metric: string, value: unknown) => ({
+      entryRef: { value: 'e-100' },
+      flightSequence: 1,
+      metric,
+      value,
+    })
+    expect(fake.calls.filter((c) => c.path === '/capture-measurement').map((c) => c.body)).toEqual([
+      capture('flightTime', { kind: 'Number', number: 300 }),
+      ...(sent ? [capture('touchedByCompetitor', sent)] : []),
+    ])
     expect(fake.measurement('e-100', 1, 'overflySeconds')).toBeUndefined()
   })
 
-  it('cycles a flag checkbox through yes, no and back to not recorded', async () => {
+  it('takes a flag back to not recorded, sending nothing for it', async () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
-    const box = flight.getByRole('checkbox', { name: 'Touched by competitor' })
-    await userEvent.click(box)
-    expect(flight.getByText('Yes')).toBeInTheDocument()
-    await userEvent.click(box)
-    expect(flight.getByText('No')).toBeInTheDocument()
-    await userEvent.click(box)
-    expect(flight.getByText('Not recorded (counts as no)')).toBeInTheDocument()
-
-    // An explicit "no" is recorded as false.
-    await userEvent.click(box)
-    await userEvent.click(box)
+    const flag = within(flight.getByRole('radiogroup', { name: 'Touched by competitor' }))
+    await userEvent.click(flag.getByRole('radio', { name: 'Yes' }))
+    await userEvent.click(flag.getByRole('radio', { name: 'No' }))
+    await userEvent.click(flag.getByRole('radio', { name: 'Not recorded' }))
+    expect(flag.getByRole('radio', { name: 'Not recorded' })).toBeChecked()
     await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await screen.findByText('SoarScore has it. Its result is below.')
-    expect(fake.measurement('e-100', 1, 'touchedByCompetitor')).toEqual({ kind: 'Flag', flag: false })
+    expect(fake.measurement('e-100', 1, 'touchedByCompetitor')).toBeUndefined()
   })
 
   it('multiplies minutes up to total seconds', async () => {
@@ -890,6 +906,47 @@ describe('correcting a value', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Why' }), 'Tape re-read')
     await userEvent.click(screen.getByRole('button', { name: 'Correct it' }))
     expect(await screen.findByText(/Nothing has been recorded for that yet/)).toBeInTheDocument()
+  })
+})
+
+describe('correcting a flag', () => {
+  it('offers only yes and no, and sends the flag chosen', async () => {
+    const fake = engine()
+    fake.firstCompetition.entries!.push({
+      id: 'e-1',
+      round: 1,
+      groupId: 'g-1-1',
+      competitorId: 'k-tama',
+      role: 'Original',
+      flights: [
+        {
+          sequence: 1,
+          measurements: {
+            flightTime: { kind: 'Number', number: 400 },
+            touchedByCompetitor: { kind: 'Flag', flag: true },
+          },
+        },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Correct a recorded value…' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Flight number' }), '1')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Measurement' }), 'Touched by competitor')
+    const flag = within(screen.getByRole('radiogroup', { name: 'Correct value' }))
+    expect(flag.getAllByRole('radio')).toHaveLength(2)
+    expect(flag.queryByRole('radio', { name: 'Not recorded' })).not.toBeInTheDocument()
+    expect(screen.getByText('Choose yes or no')).toBeInTheDocument()
+    await userEvent.click(flag.getByRole('radio', { name: 'No' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Why' }), 'Did not touch')
+    await userEvent.click(screen.getByRole('button', { name: 'Correct it' }))
+
+    await screen.findByRole('status', { name: 'Corrected' })
+    expect(fake.calls.find((c) => c.path === '/amend-measurement')?.body).toMatchObject({
+      flightSequence: 1,
+      metric: 'touchedByCompetitor',
+      newValue: { kind: 'Flag', flag: false },
+    })
   })
 })
 

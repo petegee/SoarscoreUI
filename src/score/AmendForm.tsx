@@ -4,12 +4,13 @@
 // name from /who-am-i, asked for only when SoarScore has none.
 
 import { Alert, Button, NativeSelect, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { formatValue, metricLabelFor, metricName } from '../common/metricDisplay'
 import { instrumentFor, isSingleFlight, parseSequence, toMeasured, type DeclaredInstrument } from './typed'
 import type { SaveTarget } from './capture'
 import type { TaskDefinition } from '../common/taskRounds'
 import { MetricInput } from './CaptureForm'
+import { nextOnEnter } from './formKeys'
 import { blankAmend, type AmendDraft, type Draft } from './draft'
 import { explainCaptureFailure } from './explainCapture'
 import { useAmendMeasurement } from './queries'
@@ -33,6 +34,8 @@ export function AmendForm({
   instruments?: readonly DeclaredInstrument[]
 }) {
   const amend = useAmendMeasurement()
+  // Set while a correction is in flight, so a second Enter can't send it twice.
+  const sending = useRef(false)
   const [problem, setProblem] = useState<string>()
   const [done, setDone] = useState<string>()
   const form = draft.amend
@@ -64,6 +67,7 @@ export function AmendForm({
     update((d) => ({ ...d, amend: { ...(d.amend ?? blankAmend(task)), ...change } }))
 
   const submit = () => {
+    if (sending.current) return
     const sequence = single ? 1 : parseSequence(form.sequence)
     const newValue = metric ? toMeasured(metric, form.value) : undefined
     const by = (personName ?? form.by).trim()
@@ -73,6 +77,7 @@ export function AmendForm({
     if (!by) return setProblem('Say who is making the correction.')
     setProblem(undefined)
     const declared = instrumentFor(instruments, metric.name)
+    sending.current = true
     amend.mutate(
       {
         target,
@@ -91,12 +96,16 @@ export function AmendForm({
           setDone(`Flight ${sequence}, ${metricName(metric.name).toLowerCase()} is now ${formatValue(newValue)}.`)
           update((d) => ({ ...d, amend: undefined }))
         },
+        onSettled: () => {
+          sending.current = false
+        },
       },
     )
   }
 
   return (
     <form
+      noValidate
       onSubmit={(event) => {
         event.preventDefault()
         submit()
@@ -113,6 +122,9 @@ export function AmendForm({
           <TextInput
             label="Flight number"
             inputMode="numeric"
+            enterKeyHint="next"
+            onKeyDown={nextOnEnter}
+            autoComplete="off"
             w={120}
             value={form.sequence}
             onChange={(event) => set({ sequence: event.currentTarget.value })}
@@ -153,6 +165,8 @@ export function AmendForm({
         ) : (
           <TextInput
             label="Your name"
+            autoComplete="name"
+            enterKeyHint="go"
             withAsterisk
             value={form.by}
             onChange={(event) => set({ by: event.currentTarget.value })}

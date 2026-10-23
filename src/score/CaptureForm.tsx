@@ -1,9 +1,11 @@
 // The capture form (score-capture.md WI-5, WI-6). Built
 // from the task's metrics in the class definition (law 4): a number is a
 // decimal input, a flight time minutes plus seconds, a flag a three-way
-// choice (not recorded, yes or no: engineering-rigour.md WI-1). Each flight carries its own number,
-// typed or suggested, never taken from its position. Save sends the capture
-// composite.
+// choice (not recorded, yes or no: engineering-rigour.md WI-1). Each flight
+// carries its own number, typed or suggested, never taken from its position.
+// Save sends the capture composite. It is a real form, so the phone
+// keyboard's Go key saves too; a field that is never complete on its own (a
+// flight number, the minutes of a time) moves on to the next field instead.
 
 import {
   Alert,
@@ -17,7 +19,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { captureKey, type AlreadyRecorded, type SaveTarget } from './capture'
 import {
   instrumentFor,
@@ -38,6 +40,7 @@ import type { TaskDefinition } from '../common/taskRounds'
 import type { Draft } from './draft'
 import { explainCaptureFailure } from './explainCapture'
 import { useSaveFlights } from './queries'
+import { nextOnEnter } from './formKeys'
 
 export function CaptureForm({
   task,
@@ -66,6 +69,9 @@ export function CaptureForm({
   onCorrect: (already: AlreadyRecorded, typed: string) => void
 }) {
   const save = useSaveFlights()
+  // Set from the moment a save starts until it settles, so a second Enter
+  // (or tap) can't start the composite again before the button shows busy.
+  const saving = useRef(false)
   const [problems, setProblems] = useState<string[]>([])
   const [already, setAlready] = useState<(AlreadyRecorded & { typed: string })[]>([])
   const rows = draft.rows
@@ -96,6 +102,7 @@ export function CaptureForm({
   }
 
   const submit = () => {
+    if (saving.current) return
     setAlready([])
     // A single-flight task never asks for the number, so old drafts may
     // carry an empty one: it is always flight 1.
@@ -106,6 +113,7 @@ export function CaptureForm({
       return
     }
     setProblems([])
+    saving.current = true
     save.mutate(
       {
         target,
@@ -128,6 +136,9 @@ export function CaptureForm({
           settle()
         },
         onError: () => settle(),
+        onSettled: () => {
+          saving.current = false
+        },
       },
     )
   }
@@ -150,96 +161,105 @@ export function CaptureForm({
     }))
 
   return (
-    <Stack gap="sm">
-      <Title order={3} size="h4">
-        {target.entryId
-          ? single
-            ? 'Add missing values'
-            : 'Add flights or missing values'
-          : single
-            ? 'Record flight'
-            : 'Record flights'}
-      </Title>
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        submit()
+      }}
+    >
+      <Stack gap="sm">
+        <Title order={3} size="h4">
+          {target.entryId
+            ? single
+              ? 'Add missing values'
+              : 'Add flights or missing values'
+            : single
+              ? 'Record flight'
+              : 'Record flights'}
+        </Title>
 
-      {restored && (
-        <Alert color="blue" role="group" title="Unsaved entry restored">
-          <Stack gap="xs" align="flex-start">
-            <Text size="sm">What you typed earlier on this phone hasn't been saved yet.</Text>
-            <Button size="xs" variant="light" onClick={discard}>
-              Discard it
-            </Button>
-          </Stack>
-        </Alert>
-      )}
+        {restored && (
+          <Alert color="blue" role="group" title="Unsaved entry restored">
+            <Stack gap="xs" align="flex-start">
+              <Text size="sm">What you typed earlier on this phone hasn't been saved yet.</Text>
+              <Button size="xs" variant="light" onClick={discard}>
+                Discard it
+              </Button>
+            </Stack>
+          </Alert>
+        )}
 
-      {rows.length === 0 && (
-        <Text size="sm" c="dimmed">
-          {single ? 'Nothing is missing.' : 'Nothing is missing. Add a flight if the pilot flew another.'}
-        </Text>
-      )}
+        {rows.length === 0 && (
+          <Text size="sm" c="dimmed">
+            {single ? 'Nothing is missing.' : 'Nothing is missing. Add a flight if the pilot flew another.'}
+          </Text>
+        )}
 
-      {rows.map((row) => (
-        <FlightCard
-          key={row.key}
-          row={row}
-          metrics={task.metrics}
-          instruments={instruments}
-          fixedSequence={single}
-          removable={!single && !row.existing && rows.length > 1}
-          onChange={(change) => setRow(row.key, change)}
-          onRemove={() => update((d) => ({ ...d, rows: d.rows.filter((r) => r.key !== row.key) }))}
-        />
-      ))}
+        {rows.map((row) => (
+          <FlightCard
+            key={row.key}
+            row={row}
+            metrics={task.metrics}
+            instruments={instruments}
+            fixedSequence={single}
+            removable={!single && !row.existing && rows.length > 1}
+            onChange={(change) => setRow(row.key, change)}
+            onRemove={() => update((d) => ({ ...d, rows: d.rows.filter((r) => r.key !== row.key) }))}
+          />
+        ))}
 
-      {!single && (
-        <Button variant="default" onClick={addFlight} disabled={atMax} style={{ alignSelf: 'flex-start' }}>
-          Add a flight
+        {!single && (
+          <Button variant="default" onClick={addFlight} disabled={atMax} style={{ alignSelf: 'flex-start' }}>
+            Add a flight
+          </Button>
+        )}
+
+        {problems.length > 0 && (
+          <Alert color="red" role="alert">
+            {problems.map((problem) => (
+              <Text key={problem} size="sm">
+                {problem}
+              </Text>
+            ))}
+          </Alert>
+        )}
+        {save.isError && (
+          <Alert color="red" role="alert" title="Not saved yet">
+            {explainCaptureFailure(save.error)}
+          </Alert>
+        )}
+        {already.length > 0 && (
+          <Alert color="yellow" role="status" title="Already recorded">
+            <Stack gap="xs">
+              <Text size="sm">
+                SoarScore already holds a value for these, so they weren't saved. The rest was. To change one, correct
+                it.
+              </Text>
+              {already.map((a) => {
+                const last = a.amendments[a.amendments.length - 1]
+                return (
+                  <Group key={captureKey(a.sequence, a.metric)} gap="xs" justify="space-between">
+                    <Text size="sm">
+                      Flight {a.sequence}, {metricName(a.metric).toLowerCase()}: SoarScore has{' '}
+                      <strong>{formatValue(a.value)}</strong>
+                      {last && ` — ${last.reason} by ${last.by}`}
+                    </Text>
+                    <Button size="xs" variant="light" onClick={() => onCorrect(a, a.typed)}>
+                      Correct it to {a.typed || formatValue(a.sentValue)}
+                    </Button>
+                  </Group>
+                )
+              })}
+            </Stack>
+          </Alert>
+        )}
+
+        <Button type="submit" loading={save.isPending} style={{ alignSelf: 'flex-start' }}>
+          Save
         </Button>
-      )}
-
-      {problems.length > 0 && (
-        <Alert color="red" role="alert">
-          {problems.map((problem) => (
-            <Text key={problem} size="sm">
-              {problem}
-            </Text>
-          ))}
-        </Alert>
-      )}
-      {save.isError && (
-        <Alert color="red" role="alert" title="Not saved yet">
-          {explainCaptureFailure(save.error)}
-        </Alert>
-      )}
-      {already.length > 0 && (
-        <Alert color="yellow" role="status" title="Already recorded">
-          <Stack gap="xs">
-            <Text size="sm">
-              SoarScore already holds a value for these, so they weren't saved. The rest was. To change one, correct it.
-            </Text>
-            {already.map((a) => {
-              const last = a.amendments[a.amendments.length - 1]
-              return (
-                <Group key={captureKey(a.sequence, a.metric)} gap="xs" justify="space-between">
-                  <Text size="sm">
-                    Flight {a.sequence}, {metricName(a.metric).toLowerCase()}: SoarScore has{' '}
-                    <strong>{formatValue(a.value)}</strong>
-                    {last && ` — ${last.reason} by ${last.by}`}
-                  </Text>
-                  <Button size="xs" variant="light" onClick={() => onCorrect(a, a.typed)}>
-                    Correct it to {a.typed || formatValue(a.sentValue)}
-                  </Button>
-                </Group>
-              )
-            })}
-          </Stack>
-        </Alert>
-      )}
-
-      <Button onClick={submit} loading={save.isPending} style={{ alignSelf: 'flex-start' }}>
-        Save
-      </Button>
-    </Stack>
+      </Stack>
+    </form>
   )
 }
 
@@ -275,6 +295,9 @@ function FlightCard({
               <TextInput
                 label="Flight number"
                 inputMode="numeric"
+                enterKeyHint="next"
+                onKeyDown={nextOnEnter}
+                autoComplete="off"
                 w={120}
                 value={row.sequence}
                 onChange={(event) => {
@@ -371,6 +394,8 @@ export function MetricInput({
           label={`${base} (min)`}
           description={description}
           inputMode="numeric"
+          enterKeyHint="next"
+          onKeyDown={nextOnEnter}
           autoComplete="off"
           w={110}
           value={parts.minutes}
@@ -381,6 +406,7 @@ export function MetricInput({
             label={`${base} (sec)`}
             description={description}
             inputMode="decimal"
+            enterKeyHint="go"
             autoComplete="off"
             placeholder={!required && assumed !== undefined ? `Blank counts as ${assumed}` : undefined}
             w={150}
@@ -399,6 +425,7 @@ export function MetricInput({
       label={text}
       description={description}
       inputMode="decimal"
+      enterKeyHint="go"
       autoComplete="off"
       placeholder={!required && assumed !== undefined ? `Blank counts as ${assumed}` : undefined}
       value={value}

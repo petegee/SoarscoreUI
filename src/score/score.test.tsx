@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeAuth, renderApp, type Respond } from '../test/app'
@@ -836,6 +836,98 @@ describe('drafts and replays', () => {
       CompetitorRef: 'k-tama',
     })
     expect(fake.measurement('e-100', 1, 'flightTime')).toEqual({ kind: 'Number', number: 512 })
+  })
+})
+
+describe('saving from the keyboard', () => {
+  it('saves on Enter, and moves on from the minutes instead of saving', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    const minutes = flight.getByRole('textbox', { name: 'Flight time (min)' })
+    const seconds = flight.getByRole('textbox', { name: 'Flight time (sec)' })
+    expect(minutes).toHaveAttribute('inputmode', 'numeric')
+    expect(minutes).toHaveAttribute('enterkeyhint', 'next')
+    expect(seconds).toHaveAttribute('inputmode', 'decimal')
+    expect(seconds).toHaveAttribute('enterkeyhint', 'go')
+    expect(flight.getByRole('textbox', { name: 'Landing distance (m)' })).toHaveAttribute('inputmode', 'decimal')
+
+    await userEvent.type(minutes, '8{Enter}')
+    expect(seconds).toHaveFocus()
+    expect(captures(fake)).toEqual([])
+    await userEvent.type(seconds, '32{Enter}')
+
+    expect(await screen.findByRole('status', { name: 'Saved' })).toBeInTheDocument()
+    expect(fake.measurement('e-100', 1, 'flightTime')).toEqual({ kind: 'Number', number: 512 })
+  })
+
+  it('runs the composite once however often Enter is pressed while it saves', async () => {
+    const fake = engine()
+    // Hold the first command until released, so the save is in flight.
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const respond: Respond = async (request) => {
+      if (new URL(request.url).pathname === '/open-entry') await held
+      return fake.respond(request)
+    }
+    renderApp({ respond, path: tamaR1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    const seconds = flight.getByRole('textbox', { name: 'Flight time (sec)' })
+    await userEvent.type(seconds, '45')
+    // Two Enters in one tick, before React re-renders: the browser's own
+    // guard (no implicit submit past a disabled Save) isn't up yet.
+    const form = seconds instanceof HTMLInputElement ? seconds.form : null
+    if (!form) throw new Error('the capture form is not a form')
+    act(() => {
+      form.requestSubmit()
+      form.requestSubmit()
+    })
+    await userEvent.type(seconds, '{Enter}{Enter}')
+    release()
+
+    expect(await screen.findByRole('status', { name: 'Saved' })).toBeInTheDocument()
+    expect(captures(fake).map(([path]) => path)).toEqual(['/open-entry', '/open-flight', '/capture-measurement'])
+  })
+
+  it('corrects on Enter, once, from the last field', async () => {
+    const fake = engine()
+    fake.firstCompetition.entries!.push({
+      id: 'e-1',
+      round: 1,
+      groupId: 'g-1-1',
+      competitorId: 'k-tama',
+      role: 'Original',
+      flights: [{ sequence: 1, measurements: { landingDistance: { kind: 'Number', number: 4 } } }],
+    })
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const respond: Respond = async (request) => {
+      if (new URL(request.url).pathname === '/amend-measurement') await held
+      return fake.respond(request)
+    }
+    renderApp({ respond, path: tamaR1 })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Correct a recorded value…' }))
+    const sequence = screen.getByRole('textbox', { name: 'Flight number' })
+    await userEvent.type(sequence, '1{Enter}')
+    expect(screen.getByRole('combobox', { name: 'Measurement' })).toHaveFocus()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Measurement' }), 'Landing distance (m)')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Why' }), 'Tape re-read')
+    const value = screen.getByRole('textbox', { name: 'Correct value' })
+    await userEvent.type(value, '2')
+    const form = value instanceof HTMLInputElement ? value.form : null
+    if (!form) throw new Error('the correction is not a form')
+    act(() => {
+      form.requestSubmit()
+      form.requestSubmit()
+    })
+    await userEvent.type(value, '{Enter}')
+    release()
+
+    expect(await screen.findByRole('status', { name: 'Corrected' })).toBeInTheDocument()
+    expect(fake.calls.filter((c) => c.path === '/amend-measurement')).toHaveLength(1)
   })
 })
 

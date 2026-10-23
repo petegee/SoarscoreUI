@@ -73,3 +73,14 @@ and delete it from here, carrying the reasoning across.
     gated deploy and a reproducible tenant (Terraform provider or deploy CLI:
     origins, refresh-token rotation and lifetimes, MFA for organisers) start
     to pay, along with a review gate and deploying the CI-built image.
+- **No client error reporting.** **Decided 2026-10-23** (owner,
+  `engineering-rigour.md` WI-9).
+  - A hosted service such as Sentry would be a second server the browser
+    talks to, against law 2 and LADR-0001. It would also need a CSP change and
+    a privacy check on what leaves the phone.
+  - Field problems reach the owner by word of mouth. The build id shown in
+    the person menu lets a report name the version.
+  - Reopen before larger events, or if word of mouth starts missing problems.
+    Options then: an amended law 2 with a hosted service, or a client-error
+    endpoint in the engine (an `ss_` story), which keeps the engine the only
+    server.

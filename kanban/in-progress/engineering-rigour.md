@@ -181,11 +181,11 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
   ("The generated ID types have an optional `value`").
   - **Raised 2026-10-23** (`fb8c48e`) as `ss_required-id-values.md`, linked
     from the tech-debt entry. Review fixes: `ce1d05f`.
-- [ ] P2 Add a formatter: Prettier or Biome, plus `.editorconfig`.
-  - Check it in CI.
-  - Reformat in one commit of its own.
-
-  (owner)
+- [ ] P2 Add a formatter: **Prettier** (owner, 2026-10-23), plus
+  `.editorconfig`.
+  - Reformat in one commit of its own, and list that commit in
+    `.git-blame-ignore-revs`.
+  - Check it with `format:check` in CI and in the pre-push gate.
 
 ### WI-4 — React
 
@@ -361,17 +361,17 @@ Still open:
 
 ### WI-9 — Observability
 
-- [ ] P1 Decide on client error reporting. Today, field errors reach the owner
-  only by word of mouth.
-  - A third-party service would be a second server. Check that against law 2
-    and LADR-0001; it may need a LADR of its own.
-
-  (owner)
-- [ ] P2 Show the build id (git sha) in the UI, injected by Vite `define`, so a
-  report can name the version.
+- [x] P1 Decide on client error reporting: **none for now** (owner,
+  2026-10-23). Law 2 stays as it is, and field errors come by word of mouth,
+  naming the build id. See `deferred-decisions.md`, "No client error
+  reporting".
+- [ ] P2 Show the build id (git sha and date) in the UI, injected by Vite
+  `define`, so a report can name the version. Owner, 2026-10-23: put it in the
+  person menu, as a small "Version abc1234 · 23 Oct" line.
 - [ ] P2 Add a health check to `fly.toml`.
 - [ ] P2 Add a post-deploy smoke step in CI that fetches `index.html` and
   checks for the new build id.
+  Owner, 2026-10-23: do both this and the health check.
 
 ### WI-10 — Release and deploy
 

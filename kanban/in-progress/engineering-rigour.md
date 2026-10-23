@@ -1,6 +1,6 @@
 # Story — Engineering rigour (whole app)
 
-**Status:** In progress (WI-2, WI-4, WI-7, WI-8, WI-9 and WI-10 done; WI-5 done but for TypeScript 7; WI-6 done but for the e2e story) · **Raised:** 2026-10-22 (owner-requested review of the
+**Status:** In progress (WI-1, WI-2, WI-4, WI-7, WI-8, WI-9 and WI-10 done; WI-5 done but for TypeScript 7; WI-6 done but for the e2e story) · **Raised:** 2026-10-22 (owner-requested review of the
 repo against usability, security, maintainability, agent guardrails, React,
 TypeScript and testing practice, at `0ca02d2`)
 
@@ -53,19 +53,42 @@ hold:
   - **Done 2026-10-23** against the local engine, each recorded under its
     story's Verification. The parameters check found a stale tape draft after
     Save, fixed with a test.
-- [ ] P2 Replace the flag metric's three-state checkbox. Today it cycles
+- [x] P2 Replace the flag metric's three-state checkbox. Today it cycles
   not recorded → yes → no (`src/score/CaptureForm.tsx`, the flag control).
   - Use a three-option control: not recorded, yes, no.
   - It should read at a glance and announce its state properly.
-- [ ] P2 Touch targets. Review the 63 `size="xs"` uses, and bring the buttons
+  - **Done 2026-10-23** (`ca6f8aa`, `f40ce3f`): a SegmentedControl radiogroup
+    named by the metric's label, the choice filled in the primary colour;
+    each choice's wire body is pinned by test, and a correction offers only
+    yes and no.
+- [x] P2 Touch targets. Review the 63 `size="xs"` uses, and bring the buttons
   a scorer taps outdoors (Discard, Correct it, and the like) to about 44 px.
-- [ ] P2 Make the capture form a real `<form>`, so the phone keyboard's Go key
+  - **Done 2026-10-23** (`da61c3f`, `c7fe9a9`, `17b4c04`): one
+    `@media (pointer: coarse)` rule in `src/index.css` makes buttons, inputs,
+    flag choices and menu items at least 44 px (buttons 44 px wide too);
+    desktop keeps Mantine's sizes. Checkboxes, radios and switches are in
+    `tech-debt.md`.
+- [x] P2 Make the capture form a real `<form>`, so the phone keyboard's Go key
   saves it.
-- [ ] P2 Show each validation problem against its own field, not only in the
+  - **Done 2026-10-23** (`5201ed0`, `17b4c04`): capture and correction both;
+    a ref guard stops a double submit, and a flight number, a time's minutes
+    and a correction's value say Next and move on.
+- [x] P2 Show each validation problem against its own field, not only in the
   single alert.
-- [ ] P3 Dark mode: `.person-pick:hover` (`src/index.css`) uses
+  - **Done 2026-10-23** (`bc22abc`, `17b4c04`): Mantine's `error` per field
+    (flags by hand), focus to the first marked field that says why, and a
+    "Not sent" summary that keeps the problems tied to no field.
+- [x] P3 Dark mode: `.person-pick:hover` (`src/index.css`) uses
   `--mantine-color-gray-0` under `defaultColorScheme="auto"`. Check it in dark
   mode.
+  - **Done 2026-10-23** (`1705f01`): `--mantine-color-default-hover`, checked
+    in dark in the browser; the field-error red now passes 4.5:1 in both
+    schemes (`f40ce3f`).
+- 375 px check of WI-1, 2026-10-23, local engine, light and dark: the capture
+  form with flags and errors, the correction form with errors, and a row
+  confirm (Organise, Competitors, Withdraw). No sideways scroll; under touch
+  emulation every control measured 44 px. Recorded one capture: "Start height
+  recorded" yes on Pete, flight 1, round 1, in "Test NDC ALES 200".
 
 ### WI-2 — Security
 

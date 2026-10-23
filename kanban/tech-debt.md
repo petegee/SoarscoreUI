@@ -258,8 +258,9 @@ a story. See `CLAUDE.md`, "House-keeping".
   - `src/test/a11y.test.tsx` checks the open person menu with that one rule
     off. Recheck on a Mantine upgrade, or try `trapFocus={false}` if keyboard
     use stays sound without it.
-- [ ] `docs/architecture.md` doesn't mention the format check, build id or
+- [x] `docs/architecture.md` doesn't mention the format check, build id or
   smoke check.
   - Its CI/CD row still reads "lint, build and test" (`engineering-rigour.md`
     WI-3 and WI-9 review). A one-line fix under `docs/`, so it waits for the
     owner's OK.
+  - **Discharged 2026-10-23:** the CI/CD row now lists the whole pipeline.

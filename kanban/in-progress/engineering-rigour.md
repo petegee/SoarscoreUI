@@ -1,6 +1,6 @@
 # Story — Engineering rigour (whole app)
 
-**Status:** In progress (WI-2, WI-4, WI-7, WI-8 and WI-10 done; WI-6 done but for the e2e story) · **Raised:** 2026-10-22 (owner-requested review of the
+**Status:** In progress (WI-2, WI-4, WI-7, WI-8, WI-9 and WI-10 done; WI-6 done but for the e2e story) · **Raised:** 2026-10-22 (owner-requested review of the
 repo against usability, security, maintainability, agent guardrails, React,
 TypeScript and testing practice, at `0ca02d2`)
 
@@ -181,11 +181,14 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
   ("The generated ID types have an optional `value`").
   - **Raised 2026-10-23** (`fb8c48e`) as `ss_required-id-values.md`, linked
     from the tech-debt entry. Review fixes: `ce1d05f`.
-- [ ] P2 Add a formatter: **Prettier** (owner, 2026-10-23), plus
+- [x] P2 Add a formatter: **Prettier** (owner, 2026-10-23), plus
   `.editorconfig`.
   - Reformat in one commit of its own, and list that commit in
     `.git-blame-ignore-revs`.
   - Check it with `format:check` in CI and in the pre-push gate.
+  - **Done 2026-10-23** (`c3f09a7`, reformat `f69fdc2`, `a01421b`, `5b564e4`):
+    Prettier 3.9.9 at the code's own style (no semicolons, single quotes,
+    width 120); Markdown and generated files left alone.
 
 ### WI-4 — React
 
@@ -365,13 +368,21 @@ Still open:
   2026-10-23). Law 2 stays as it is, and field errors come by word of mouth,
   naming the build id. See `deferred-decisions.md`, "No client error
   reporting".
-- [ ] P2 Show the build id (git sha and date) in the UI, injected by Vite
+- [x] P2 Show the build id (git sha and date) in the UI, injected by Vite
   `define`, so a report can name the version. Owner, 2026-10-23: put it in the
   person menu, as a small "Version abc1234 · 23 Oct" line.
-- [ ] P2 Add a health check to `fly.toml`.
-- [ ] P2 Add a post-deploy smoke step in CI that fetches `index.html` and
+  - **Done 2026-10-23** (`96eb5a9`, `3accd58`): `scripts/build-id.mjs`
+    (BUILD_SHA, else git, else "dev"), also in `<meta name="soarscore-build">`;
+    375 px checked.
+- [x] P2 Add a health check to `fly.toml`.
+  - **Done 2026-10-23** (`f3cc367`): GET `/`, 10 s grace, 30 s interval, 5 s
+    timeout; not yet seen on Fly (`fly checks list` after the next deploy).
+- [x] P2 Add a post-deploy smoke step in CI that fetches `index.html` and
   checks for the new build id.
   Owner, 2026-10-23: do both this and the health check.
+  - **Done 2026-10-23** (`62209f3`, `3accd58`): `scripts/smoke-check.mjs`
+    checks the build id and nginx.conf's six security headers, with backoff;
+    first real run is the next deploy.
 
 ### WI-10 — Release and deploy
 

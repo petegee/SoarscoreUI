@@ -8,6 +8,7 @@ import App from './App'
 import { EngineProvider } from './api/EngineProvider'
 import { AuthSession } from './auth/AuthSession'
 import { readConfig, type AppConfig } from './config'
+import { AppErrorBoundary } from './shell/ErrorFallback'
 import { createAppRouter } from './router'
 
 const root = document.getElementById('root')
@@ -27,13 +28,15 @@ const router = createAppRouter()
 createRoot(root).render(
   <StrictMode>
     <MantineProvider defaultColorScheme="auto">
-      <QueryClientProvider client={queryClient}>
-        <AuthSession auth={config.auth}>
-          <EngineProvider baseUrl={config.apiBase}>
-            <App router={router} />
-          </EngineProvider>
-        </AuthSession>
-      </QueryClientProvider>
+      <AppErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <AuthSession auth={config.auth}>
+            <EngineProvider baseUrl={config.apiBase}>
+              <App router={router} />
+            </EngineProvider>
+          </AuthSession>
+        </QueryClientProvider>
+      </AppErrorBoundary>
     </MantineProvider>
   </StrictMode>,
 )

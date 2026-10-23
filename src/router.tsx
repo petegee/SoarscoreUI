@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-router'
 import { CompetitionLayout } from './competitions/CompetitionLayout'
 import { CompetitionsPage } from './competitions/CompetitionsPage'
+import { RouteError } from './shell/ErrorFallback'
 import { NotFound } from './shell/NotFound'
 import { Shell } from './shell/Shell'
 
@@ -132,7 +133,7 @@ const routeTree = rootRoute.addChildren([
 
 /** The router. Tests pass a memory history; the app uses the browser's. */
 export function createAppRouter(history?: RouterHistory) {
-  return createRouter({ routeTree, history, scrollRestoration: true })
+  return createRouter({ routeTree, history, scrollRestoration: true, defaultErrorComponent: RouteError })
 }
 
 export type AppRouter = ReturnType<typeof createAppRouter>

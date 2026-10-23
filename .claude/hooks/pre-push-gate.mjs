@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // PreToolUse hook: CI's checks before any `git push`. A push to main deploys
 // (README "Deploy"), so a push runs `npm run lint`, `npm run format:check`,
-// `npm run build` and `npm test` in the project first, and is blocked (exit code 2) with the tail
-// of the failing output if any of them fails. `npm run api:check` stays with
+// `npm run build` and `npm test` in the project first, and is blocked (exit
+// code 2) with the tail of the failing output if any of them fails. `npm run api:check` stays with
 // CI: it needs the deployed engine.
 //
 // Pushes from another repository (git -C elsewhere, or cd'd elsewhere) aren't

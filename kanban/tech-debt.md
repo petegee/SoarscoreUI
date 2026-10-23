@@ -250,3 +250,16 @@ a story. See `CLAUDE.md`, "House-keeping".
     refuse a sign, and whether any class takes a negative number is the
     class's to say (law 4), so it wants that settled first. Found by the
     `ui-reviewer` pass on WI-6 (2026-10-23).
+- [ ] Mantine's open Menu fails axe's aria-required-children.
+  - Mantine's Menu dropdown (`role="menu"`) holds a focus sentinel,
+    `<div role="presentation" tabindex="-1" data-autofocus>`, which axe
+    refuses as a child of a menu. It is Mantine's markup, and predates the
+    build id line (`engineering-rigour.md` WI-9).
+  - `src/test/a11y.test.tsx` checks the open person menu with that one rule
+    off. Recheck on a Mantine upgrade, or try `trapFocus={false}` if keyboard
+    use stays sound without it.
+- [ ] `docs/architecture.md` doesn't mention the format check, build id or
+  smoke check.
+  - Its CI/CD row still reads "lint, build and test" (`engineering-rigour.md`
+    WI-3 and WI-9 review). A one-line fix under `docs/`, so it waits for the
+    owner's OK.

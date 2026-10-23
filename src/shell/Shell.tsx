@@ -130,7 +130,7 @@ function PersonMenu({ person, onSignOut }: { person: Person; onSignOut: () => vo
           </Menu.Item>
         )}
         <Menu.Divider />
-        <Text size="xs" c="dimmed" px="sm" py={4}>
+        <Text component="div" size="xs" c="dimmed" px="sm" py={4}>
           {buildLabel(BUILD)}
         </Text>
       </Menu.Dropdown>

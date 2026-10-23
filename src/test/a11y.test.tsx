@@ -9,6 +9,7 @@
 // re-check it in the browser when the theme changes.
 
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { beforeAll, describe, expect, it } from 'vitest'
 import indexHtml from '../../index.html?raw'
@@ -53,10 +54,10 @@ function engine(competition: Partial<FakeCompetition> = {}) {
 }
 
 /** axe's findings on the whole document, as `rule: target` lines for a readable failure. */
-async function violations(): Promise<string[]> {
+async function violations(off: string[] = []): Promise<string[]> {
   const result = await axe.run(document, {
     // jsdom computes no colours (see the note at the top).
-    rules: { 'color-contrast': { enabled: false } },
+    rules: Object.fromEntries(['color-contrast', ...off].map((rule) => [rule, { enabled: false }])),
   })
   return result.violations.flatMap((v) => v.nodes.map((node) => `${v.id} (${v.impact}): ${node.target.join(' ')}`))
 }
@@ -73,6 +74,18 @@ describe('accessibility of the key screens (axe, contrast excepted)', () => {
     await screen.findByRole('button', { name: 'Sign in' })
 
     expect(await violations()).toEqual([])
+  })
+
+  it('the person menu, open, with its build id', async () => {
+    renderApp({ respond: engine().respond })
+    await userEvent.click(await screen.findByRole('button', { name: 'Pete' }))
+    await screen.findByRole('menu')
+
+    // Mantine's Menu puts a focus sentinel (role="presentation" with a
+    // tabindex) inside role="menu", which aria-required-children refuses. It
+    // is Mantine's markup, not ours: kanban/tech-debt.md, "Mantine's open
+    // Menu fails axe's aria-required-children".
+    expect(await violations(['aria-required-children'])).toEqual([])
   })
 
   it('the Score pilot page', async () => {

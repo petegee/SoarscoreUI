@@ -124,7 +124,11 @@ check, build, test and the API drift check on every push and PR to `main`, and o
 
 Pushes then deploy to Fly.io with `flyctl deploy --remote-only`. The image is
 built with `fly.toml`'s `[build.args]`: the engine's URL and the Auth0 SPA
-settings, all public values.
+settings, all public values. CI also passes `--build-arg BUILD_SHA=<commit>`
+for the build id in the person menu (`.git` isn't in the build context, so a
+deploy without it says "Version dev"). Fly checks `/` on a running Machine
+(`fly.toml`), and after the deploy `scripts/smoke-check.mjs` fails the job
+unless the live app serves that commit with its security headers.
 
 The image (`Dockerfile`) builds the bundle on Node, then serves it from
 unprivileged nginx (uid 101, port 8080); both base images are pinned by

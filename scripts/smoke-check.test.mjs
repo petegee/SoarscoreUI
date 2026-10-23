@@ -51,11 +51,12 @@ describe('problems', () => {
     expect(problems({ ...ok, status: 502 }, SHA)).toEqual(['answered 502, not 200'])
   })
 
-  it('checks every header nginx.conf sets on every response', () => {
+  it('checks every header nginx.conf sets on every response, and no other', () => {
     const declared = [
       ...fs.readFileSync(path.resolve(HERE, '../nginx.conf'), 'utf8').matchAll(/^\s*add_header\s+(\S+)/gm),
     ].map((m) => m[1])
-    expect(SECURITY_HEADERS.every((name) => declared.includes(name))).toBe(true)
+    // Cache-Control varies by location (assets, index.html); it isn't a security header.
+    expect(new Set(declared.filter((name) => name !== 'Cache-Control'))).toEqual(new Set(SECURITY_HEADERS))
   })
 })
 

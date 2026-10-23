@@ -85,6 +85,11 @@ jobs:
       - run: flyctl deploy --remote-only --build-arg BUILD_SHA=${{ github.sha }}
         if: env.FLY_API_TOKEN != ''
 
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: env.FLY_API_TOKEN != ''
+        with:
+          node-version: '24'
+
       # The live app serves this commit's build, with its security headers
       # (scripts/smoke-check.mjs). It retries with backoff, since the Machine
       # may be waking from a stop.

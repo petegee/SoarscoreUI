@@ -1,4 +1,6 @@
-// Touch targets (engineering-rigour.md WI-1): on a touch screen the controls
+// index.css (engineering-rigour.md WI-1).
+//
+// Touch targets: on a touch screen the controls
 // a scorer taps are at least 44px tall; a mouse keeps Mantine's sizes. jsdom
 // lays nothing out and matches no pointer media, so this checks the
 // mechanism instead: the coarse-pointer rules in index.css, and that the
@@ -45,7 +47,7 @@ describe('touch targets', () => {
     expect(declared(coarse, 'body .person-pick', 'min-height')).toBe('44px')
 
     // A mouse keeps Mantine's density: nothing outside the media query resizes them.
-    expect(elsewhere.filter((r) => r.selectorText.includes('mantine-'))).toEqual([])
+    expect(elsewhere.filter((r) => /\.mantine-[A-Za-z]+-/.test(r.selectorText))).toEqual([])
   })
 
   it('gives the capture form’s controls the classes those rules size', async () => {
@@ -81,5 +83,14 @@ describe('touch targets', () => {
     })
     if (!(yes instanceof HTMLInputElement)) throw new Error('the flag choice is not an input')
     expect(yes.labels?.[0]).toHaveClass('mantine-SegmentedControl-label')
+  })
+})
+
+describe('both colour schemes', () => {
+  it('hovers a person pick in a shade that follows the scheme', () => {
+    const { elsewhere } = rules()
+    expect(declared(elsewhere, '.person-pick:hover', 'background-color')).toBe('var(--mantine-color-default-hover)')
+    // A plain button keeps the page's text colour, not the browser's own.
+    expect(declared(elsewhere, '.person-pick', 'color')).toBe('inherit')
   })
 })

@@ -30,12 +30,17 @@
   border: none;
   border-radius: 4px;
   background: none;
+  color: inherit;
+  font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
+/* Mantine's own hover shade, which follows the colour scheme: gray 0 in
+   light, dark 5 in dark (engineering-rigour.md WI-1). Gray 0 alone flashed
+   near-white under light text in dark mode. */
 .person-pick:hover {
-  background-color: var(--mantine-color-gray-0);
+  background-color: var(--mantine-color-default-hover);
 }
 
 /* Touch targets (engineering-rigour.md WI-1). Scorers tap these on their own

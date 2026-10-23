@@ -33,7 +33,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: false,
     setupFiles: ['./src/test/setup.ts'],
-    // index.css as written, for src/test/touchTargets.test.tsx: vitest
+    // index.css as written, for src/test/styles.test.tsx: vitest
     // otherwise hands CSS (raw imports too) over empty.
     css: { include: [/src\/index\.css/] },
     // The Claude Code hooks' own tests (.claude/hooks) and the build scripts'

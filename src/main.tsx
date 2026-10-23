@@ -11,6 +11,7 @@ import { readConfig, type AppConfig } from './config'
 import { AppErrorBoundary } from './shell/ErrorFallback'
 import { retryUnlessRefused } from './common/retry'
 import { createAppRouter } from './router'
+import { cssVariablesResolver, theme } from './theme'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
@@ -28,7 +29,7 @@ const router = createAppRouter()
 
 createRoot(root).render(
   <StrictMode>
-    <MantineProvider defaultColorScheme="auto">
+    <MantineProvider defaultColorScheme="auto" theme={theme} cssVariablesResolver={cssVariablesResolver}>
       <AppErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <AuthSession auth={config.auth}>

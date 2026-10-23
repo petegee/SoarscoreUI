@@ -59,7 +59,7 @@ function DevSignIn({ onSignIn }: { onSignIn: (token: string) => void }) {
   }
 
   return (
-    <Container size="xs" py="xl">
+    <Container renderRoot={(props) => <main {...props} />} size="xs" py="xl">
       <form onSubmit={submit}>
         <Stack gap="md" align="flex-start">
           <Title order={1}>SoarscoreUI</Title>

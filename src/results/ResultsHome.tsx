@@ -267,7 +267,18 @@ function Rounds({ competitionId, poll }: { competitionId: string; poll: number }
             {drawn.map((d, index) => {
               const label = taskRoundLabel(competition, d)
               if (!drawAccepted(competition, d.ref.phaseOrdinal)) {
-                return <NavLink key={label} label={label} description="Draw waiting to be accepted" disabled />
+                // Not yet open, but still legible: Mantine's disabled fade is under 3:1 (engineering-rigour.md WI-8).
+                return (
+                  <NavLink
+                    key={label}
+                    label={label}
+                    description="Draw waiting to be accepted"
+                    disabled
+                    aria-disabled
+                    c="dimmed"
+                    style={{ opacity: 1 }}
+                  />
+                )
               }
               const recording = recordings[index]
               return (

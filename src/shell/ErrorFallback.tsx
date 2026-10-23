@@ -54,7 +54,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { error
   render() {
     if (!this.state.failed) return this.props.children
     return (
-      <Container size="sm" py="xl">
+      <Container renderRoot={(props) => <main {...props} />} size="sm" py="xl">
         <ErrorFallback error={this.state.error} home={false} />
       </Container>
     )

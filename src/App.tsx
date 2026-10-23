@@ -68,7 +68,7 @@ export default function App({ router }: { router: AppRouter }) {
 function SignInFrame({ children }: { children: ReactNode }) {
   usePageTitle()
   return (
-    <Container size="xs" py="xl">
+    <Container renderRoot={(props) => <main {...props} />} size="xs" py="xl">
       <Stack gap="md" align="flex-start">
         <Title order={1}>SoarscoreUI</Title>
         {children}

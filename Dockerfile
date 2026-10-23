@@ -20,6 +20,10 @@ ARG VITE_API_BASE
 ARG VITE_AUTH0_DOMAIN
 ARG VITE_AUTH0_CLIENT_ID
 ARG VITE_AUTH0_AUDIENCE
+# The commit being built, for the build id (scripts/build-id.mjs). .git isn't
+# in the build context, so CI passes it: `--build-arg BUILD_SHA=<sha>`. Unset,
+# the build id says "dev".
+ARG BUILD_SHA
 RUN npm run build
 RUN node scripts/render-nginx-conf.mjs nginx.conf /src/default.conf
 

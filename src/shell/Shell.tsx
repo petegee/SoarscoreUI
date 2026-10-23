@@ -11,6 +11,7 @@ import { countDrafts } from '../drafts/store'
 import { usePerson, useSignOut } from '../session/person'
 import type { Person } from '../session/useSession'
 import { isOrganiser } from './access'
+import { BUILD, buildLabel } from './buildId'
 import { AnchorLink, NavLinkLink } from './links'
 import { Logo } from './Logo'
 import { useDocumentTitle } from './pageTitle'
@@ -88,7 +89,9 @@ function RouteAnnouncer({ pathname }: { pathname: string }) {
 }
 
 // Signing out discards this device's unsaved drafts (src/drafts/store.ts),
-// so when there are any it asks first, saying how many.
+// so when there are any it asks first, saying how many. The menu ends with the
+// build id, so a report from the field can name the version
+// (engineering-rigour.md WI-9).
 function PersonMenu({ person, onSignOut }: { person: Person; onSignOut: () => void }) {
   const roles = person.roles.length > 0 ? person.roles.join(', ') : 'No role yet'
   const [unsaved, setUnsaved] = useState(0)
@@ -131,6 +134,10 @@ function PersonMenu({ person, onSignOut }: { person: Person; onSignOut: () => vo
             Sign out
           </Menu.Item>
         )}
+        <Menu.Divider />
+        <Text size="xs" c="dimmed" px="sm" py={4}>
+          {buildLabel(BUILD)}
+        </Text>
       </Menu.Dropdown>
     </Menu>
   )

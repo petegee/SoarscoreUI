@@ -1,9 +1,28 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { buildId } from './scripts/build-id.mjs'
+
+// The commit and time of this build (engineering-rigour.md WI-9): shown in the
+// person menu, and in index.html's <meta name="soarscore-build"> for the
+// post-deploy smoke check. The commit is BUILD_SHA, else git, else "dev"
+// (scripts/build-id.mjs).
+const build = buildId()
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'soarscore-build-meta',
+      transformIndexHtml: () => [
+        { tag: 'meta', attrs: { name: 'soarscore-build', content: build.sha }, injectTo: 'head' },
+      ],
+    },
+  ],
+  define: {
+    __BUILD_SHA__: JSON.stringify(build.sha),
+    __BUILD_DATE__: JSON.stringify(build.date),
+  },
   server: {
     // Pinned so the dev origin is stable: the engine's CORS list names it, and
     // a silent fallback to another port would fail every API call.

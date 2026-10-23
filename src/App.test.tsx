@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { countDrafts, writeDraft } from './drafts/store'
+import { BUILD, buildLabel } from './shell/buildId'
 import { engineAnswering, fakeAuth, json, renderApp, type Respond } from './test/app'
 
 const tama = {
@@ -124,5 +125,15 @@ describe('App, signing in', () => {
 
     expect(auth.signOut).toHaveBeenCalledOnce()
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0)
+  })
+
+  it('names the build in the person menu, so a report can say which version', async () => {
+    renderApp({ respond: signsIn })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Tama' }))
+
+    const menu = await screen.findByRole('menu')
+    expect(menu).toHaveTextContent(buildLabel(BUILD))
+    expect(buildLabel(BUILD)).toMatch(/^Version ([0-9a-f]{7}|dev)\b/)
   })
 })

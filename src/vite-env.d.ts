@@ -12,3 +12,7 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+// The build id, injected by vite.config.ts's `define` (src/shell/buildId.ts).
+declare const __BUILD_SHA__: string
+declare const __BUILD_DATE__: string

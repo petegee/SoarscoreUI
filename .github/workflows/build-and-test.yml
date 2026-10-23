@@ -76,5 +76,7 @@ jobs:
         with:
           version: 0.4.111 # pinned: resolving "latest" failed a deploy (run 37094669811)
 
-      - run: flyctl deploy --remote-only
+      # BUILD_SHA names the commit in the build id (scripts/build-id.mjs): Fly's
+      # remote builder has no .git to read it from.
+      - run: flyctl deploy --remote-only --build-arg BUILD_SHA=${{ github.sha }}
         if: env.FLY_API_TOKEN != ''

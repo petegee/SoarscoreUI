@@ -221,7 +221,11 @@ export function CaptureForm({
             fixedSequence={single}
             removable={!single && !row.existing && rows.length > 1}
             onChange={(change) => setRow(row.key, change)}
-            onRemove={() => update((d) => ({ ...d, rows: d.rows.filter((r) => r.key !== row.key) }))}
+            onRemove={() => {
+              // A removed flight takes its problems with it.
+              setProblems((list) => list.filter((p) => p.row !== row.key))
+              update((d) => ({ ...d, rows: d.rows.filter((r) => r.key !== row.key) }))
+            }}
           />
         ))}
 
@@ -375,6 +379,7 @@ export function MetricInput({
   label,
   required = false,
   error,
+  enterNext = false,
 }: {
   metric: MetricDefinition
   instrument?: DeclaredInstrument | null
@@ -384,7 +389,11 @@ export function MetricInput({
   required?: boolean
   /** What is wrong with the value typed, shown against the field. */
   error?: string
+  /** Enter moves to the next field rather than saving: a field must follow. */
+  enterNext?: boolean
 }) {
+  // Enter on a value saves the form, unless another field must follow.
+  const enter = enterNext ? { enterKeyHint: 'next' as const, onKeyDown: nextOnEnter } : { enterKeyHint: 'go' as const }
   const text = label ?? metricLabelFor(metric, instrument)
   const assumed = metric.whenNotRecorded ? formatValue(metric.whenNotRecorded) : undefined
   const description = metric.declaredBeforeLaunch ? 'Declared before launch' : undefined
@@ -440,6 +449,7 @@ export function MetricInput({
           w={110}
           // The message sits under the seconds, where the hint is; the
           // minutes are marked too, since either half can be the wrong one.
+          // A failed save focuses the seconds, which carry the reason.
           error={error !== undefined}
           value={parts.minutes}
           onChange={(event) => onChange(joinDuration(event.currentTarget.value, parts.seconds))}
@@ -449,7 +459,7 @@ export function MetricInput({
             label={`${base} (sec)`}
             description={description}
             inputMode="decimal"
-            enterKeyHint="go"
+            {...enter}
             autoComplete="off"
             placeholder={!required && assumed !== undefined ? `Blank counts as ${assumed}` : undefined}
             w={150}
@@ -469,7 +479,7 @@ export function MetricInput({
       label={text}
       description={description}
       inputMode="decimal"
-      enterKeyHint="go"
+      {...enter}
       autoComplete="off"
       placeholder={!required && assumed !== undefined ? `Blank counts as ${assumed}` : undefined}
       error={error}

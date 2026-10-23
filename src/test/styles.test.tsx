@@ -38,10 +38,11 @@ function declared(list: CSSStyleRule[], selector: string, property: string): str
 describe('touch targets', () => {
   it('sizes buttons, inputs, flag choices and menu items to 44px under a coarse pointer only', () => {
     const { coarse, elsewhere } = rules()
-    for (const size of ['xs', 'sm', 'md', 'compact-xs', 'compact-sm', 'compact-md', 'compact-lg'])
+    for (const size of ['xs', 'sm', 'md', 'compact-xs', 'compact-sm', 'compact-md', 'compact-lg', 'compact-xl'])
       expect(declared(coarse, 'body .mantine-Button-root', `--button-height-${size}`), size).toBe('44px')
     for (const input of ['TextInput', 'NativeSelect', 'NumberInput', 'Select'])
-      expect(declared(coarse, `body .mantine-${input}-wrapper`, '--input-height-sm'), input).toBe('44px')
+      for (const size of ['xs', 'sm', 'md'])
+        expect(declared(coarse, `body .mantine-${input}-wrapper`, `--input-height-${size}`), input).toBe('44px')
     expect(declared(coarse, 'body .mantine-Button-root', 'min-width')).toBe('44px')
     expect(declared(coarse, 'body .mantine-SegmentedControl-label', 'min-height')).toBe('44px')
     expect(declared(coarse, 'body .mantine-Menu-item', 'min-height')).toBe('44px')

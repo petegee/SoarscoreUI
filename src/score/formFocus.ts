@@ -30,12 +30,14 @@ export function nextOnEnter(event: KeyboardEvent<HTMLInputElement>) {
 }
 
 /**
- * Focuses (and so scrolls to) the form's first field marked invalid. A
- * group of choices marked invalid takes focus on its chosen choice, or its
- * first.
+ * Focuses (and so scrolls to) the form's first field marked invalid that
+ * says why: a field marked only alongside another (a time's minutes beside
+ * its seconds) gives way to the one carrying the message. A group of choices
+ * takes focus on its chosen choice, or its first.
  */
 export function focusFirstInvalid(form: HTMLFormElement | null) {
-  const invalid = form?.querySelector('[aria-invalid="true"]')
+  const marked = [...(form?.querySelectorAll('[aria-invalid="true"]') ?? [])]
+  const invalid = marked.find((el) => el.hasAttribute('aria-describedby')) ?? marked[0]
   if (!(invalid instanceof HTMLElement)) return
   if (
     invalid instanceof HTMLInputElement ||

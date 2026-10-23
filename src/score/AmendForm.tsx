@@ -168,6 +168,8 @@ export function AmendForm({
             instrument={instrumentFor(instruments, metric.name)}
             label="Correct value"
             required
+            // "Why" must follow, so Enter moves on rather than saving.
+            enterNext
             value={form.value}
             error={problems.value}
             onChange={(value) => set({ value })}

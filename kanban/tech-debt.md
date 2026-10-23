@@ -250,6 +250,14 @@ a story. See `CLAUDE.md`, "House-keeping".
     refuse a sign, and whether any class takes a negative number is the
     class's to say (law 4), so it wants that settled first. Found by the
     `ui-reviewer` pass on WI-6 (2026-10-23).
+- [ ] Touch targets for checkboxes, radios and switches.
+  - The coarse-pointer rule in `src/index.css` brings Mantine's buttons,
+    text and select inputs, flag choices and menu items to 44px, but not
+    Checkbox, Radio or Switch (`engineering-rigour.md` WI-1). Their labels
+    are clickable, and they sit only on organiser setup screens and the
+    competitions filter, not the scorer's capture form. Growing their hit
+    area means padding each one's body without moving its description.
+    Found by the `ui-reviewer` pass on WI-1 (2026-10-23).
 - [ ] Mantine's open Menu fails axe's aria-required-children.
   - Mantine's Menu dropdown (`role="menu"`) holds a focus sentinel,
     `<div role="presentation" tabindex="-1" data-autofocus>`, which axe

@@ -857,7 +857,8 @@ describe('problems at the field', () => {
     expect(seconds).toHaveAccessibleDescription(expect.stringContaining(message))
     expect(minutes).toHaveAttribute('aria-invalid', 'true')
     expect(landing).not.toHaveAttribute('aria-invalid', 'true')
-    expect(minutes).toHaveFocus()
+    // Focus goes to the half that says why, not the minutes marked beside it.
+    expect(seconds).toHaveFocus()
     expect(screen.getByRole('alert', { name: 'Not sent' })).toHaveTextContent(
       'One field needs fixing first. It is marked above.',
     )
@@ -889,6 +890,20 @@ describe('problems at the field', () => {
     expect(number).toHaveFocus()
     expect(first.getByRole('textbox', { name: 'Flight number' })).not.toHaveAttribute('aria-invalid', 'true')
     expect(captures(fake)).toEqual([])
+  })
+
+  it('drops a removed flight’s problems from the summary', async () => {
+    const fake = engine({ classPhase: TASK_CATALOGUE, phase: accepted('B') })
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    await screen.findByRole('group', { name: 'Flight 1' })
+    const second = within(screen.getByRole('group', { name: 'Flight 2' }))
+    await userEvent.type(second.getByRole('textbox', { name: 'Flight time (sec)' }), '75')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert', { name: 'Not sent' })).toHaveTextContent('One field needs fixing first.')
+
+    await userEvent.click(second.getByRole('button', { name: 'Remove' }))
+    expect(screen.queryByRole('alert', { name: 'Not sent' })).not.toBeInTheDocument()
   })
 
   it('keeps a problem tied to no field in the summary', async () => {
@@ -988,7 +1003,7 @@ describe('saving from the keyboard', () => {
     expect(captures(fake).map(([path]) => path)).toEqual(['/open-entry', '/open-flight', '/capture-measurement'])
   })
 
-  it('corrects on Enter, once, from the last field', async () => {
+  it('moves on from the value to Why, and corrects once however often it is sent', async () => {
     const fake = engine()
     fake.firstCompetition.entries!.push({
       id: 'e-1',
@@ -1011,16 +1026,20 @@ describe('saving from the keyboard', () => {
     await userEvent.type(sequence, '1{Enter}')
     expect(screen.getByRole('combobox', { name: 'Measurement' })).toHaveFocus()
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Measurement' }), 'Landing distance (m)')
-    await userEvent.type(screen.getByRole('textbox', { name: 'Why' }), 'Tape re-read')
     const value = screen.getByRole('textbox', { name: 'Correct value' })
-    await userEvent.type(value, '2')
+    expect(value).toHaveAttribute('enterkeyhint', 'next')
+    await userEvent.type(value, '2{Enter}')
+    const why = screen.getByRole('textbox', { name: 'Why' })
+    expect(why).toHaveFocus()
+    expect(fake.calls.some((c) => c.path === '/amend-measurement')).toBe(false)
+    await userEvent.type(why, 'Tape re-read')
     const form = value instanceof HTMLInputElement ? value.form : null
     if (!form) throw new Error('the correction is not a form')
     act(() => {
       form.requestSubmit()
       form.requestSubmit()
     })
-    await userEvent.type(value, '{Enter}')
+    await userEvent.click(screen.getByRole('button', { name: 'Correct it' }))
     release()
 
     expect(await screen.findByRole('status', { name: 'Corrected' })).toBeInTheDocument()

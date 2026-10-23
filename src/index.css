@@ -44,8 +44,10 @@
 }
 
 /* Touch targets (engineering-rigour.md WI-1). Scorers tap these on their own
-   phones, outdoors, sometimes in gloves: on a touch screen every button,
-   input, flag choice and menu item is at least 44px tall (WCAG 2.5.5). A
+   phones, outdoors, sometimes in gloves: on a touch screen every Mantine
+   button and text or select input, every flag choice and menu item is at
+   least 44px tall (WCAG 2.5.5); checkboxes, radios and switches are not
+   (kanban/tech-debt.md, "Touch targets for checkboxes"). A
    mouse keeps Mantine's denser sizes, so desktop layouts don't change.
    Mantine sizes buttons and inputs through per-size variables set on each
    component's root, so this sets those variables there; `body` puts the
@@ -59,6 +61,7 @@
     --button-height-compact-sm: 44px;
     --button-height-compact-md: 44px;
     --button-height-compact-lg: 44px;
+    --button-height-compact-xl: 44px;
 
     /* A short word ("No") on a compact button would be narrower than a thumb. */
     min-width: 44px;
@@ -71,6 +74,7 @@
   body .mantine-PasswordInput-wrapper {
     --input-height-xs: 44px;
     --input-height-sm: 44px;
+    --input-height-md: 44px;
   }
 
   body .mantine-SegmentedControl-label {

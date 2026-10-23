@@ -62,8 +62,8 @@ export function MeetingMatrix({
         Who meets who
       </Text>
       <Text size="sm" c="dimmed">
-        Rows and columns are competitors; each cell is how many times that pair shares a group. Read a row
-        to see one pilot&apos;s meetings.
+        Rows and columns are competitors; each cell is how many times that pair shares a group. Read a row to see one
+        pilot&apos;s meetings.
       </Text>
       <Box style={{ overflowX: 'auto' }}>
         <Table withTableBorder verticalSpacing={2} horizontalSpacing={6} w="auto" aria-label={tableLabel}>
@@ -121,7 +121,8 @@ export function MeetingMatrix({
                       style={{
                         textAlign: 'center',
                         fontWeight: standout ? 700 : undefined,
-                        backgroundColor: intensity > 0 ? `rgba(250, 176, 5, ${(0.08 + intensity * 0.3).toFixed(2)})` : undefined,
+                        backgroundColor:
+                          intensity > 0 ? `rgba(250, 176, 5, ${(0.08 + intensity * 0.3).toFixed(2)})` : undefined,
                       }}
                     >
                       {count}

@@ -366,7 +366,9 @@ function ResultRow({
               </Text>
             ) : (
               values
-                .map((v) => `${multiFlight ? `F${v.sequence} ` : ''}${formatConsumed(byName.get(ref), ref, v.consumed)}`)
+                .map(
+                  (v) => `${multiFlight ? `F${v.sequence} ` : ''}${formatConsumed(byName.get(ref), ref, v.consumed)}`,
+                )
                 .join(' · ')
             )}
           </Table.Td>

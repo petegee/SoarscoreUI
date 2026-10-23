@@ -21,9 +21,7 @@ describe('shouldResume', () => {
   })
 
   it('never resumes past an identity-provider error', () => {
-    expect(shouldResume({ ...signedOut, error: new Error('access_denied') }, true, undefined, now)).toBe(
-      false,
-    )
+    expect(shouldResume({ ...signedOut, error: new Error('access_denied') }, true, undefined, now)).toBe(false)
   })
 
   it('makes no second automatic attempt within two minutes of the last', () => {

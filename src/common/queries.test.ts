@@ -67,7 +67,11 @@ async function invalidatedBy<T>(useHook: () => { mutateAsync: (args: T) => Promi
   const queryClient = new QueryClient()
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
   const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(QueryClientProvider, { client: queryClient }, createElement(EngineContext, { value: engine }, children))
+    createElement(
+      QueryClientProvider,
+      { client: queryClient },
+      createElement(EngineContext, { value: engine }, children),
+    )
   const { result } = renderHook(useHook, { wrapper })
   await act(() => result.current.mutateAsync(args))
   return invalidate.mock.calls.map(([filters]) => filters?.queryKey)

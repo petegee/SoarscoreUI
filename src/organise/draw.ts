@@ -118,7 +118,15 @@ export function groupSizeInfo(competition: Competition): GroupSizeInfo | undefin
 
   const grouped = definition.tasks.flatMap((task) => (task.group ? [{ task, group: task.group }] : []))
   if (grouped.length === 0) {
-    return { eligible, minimum: null, enforcement: 'Shall', individualScoring: true, paramName: null, prefill: null, perTask: [] }
+    return {
+      eligible,
+      minimum: null,
+      enforcement: 'Shall',
+      individualScoring: true,
+      paramName: null,
+      prefill: null,
+      perTask: [],
+    }
   }
 
   const perTask: GroupTaskSize[] = grouped.map(({ task, group }) => {
@@ -296,15 +304,28 @@ export function offendingGroupField(
     if (!task) return undefined
     // The refusal describes the submitted size. Once the organiser types a
     // size that would pass, the red border clears without needing a resubmit.
-    if (current && groupValueBreach(current.taskValues?.[index], task.minimum, task.enforcement, group.eligible, true) === null) {
+    if (
+      current &&
+      groupValueBreach(current.taskValues?.[index], task.minimum, task.enforcement, group.eligible, true) === null
+    ) {
       return undefined
     }
-    return { label: `Group size — ${task.name}`, taskCode: task.code, inputError: inputErrorFor(error.code, task.minimum) }
+    return {
+      label: `Group size — ${task.name}`,
+      taskCode: task.code,
+      inputError: inputErrorFor(error.code, task.minimum),
+    }
   }
   if (!group) return undefined
   if (
     current &&
-    groupValueBreach(current.singleValue, group.minimum, group.enforcement, group.eligible, !group.individualScoring) === null
+    groupValueBreach(
+      current.singleValue,
+      group.minimum,
+      group.enforcement,
+      group.eligible,
+      !group.individualScoring,
+    ) === null
   ) {
     return undefined
   }
@@ -339,7 +360,13 @@ export function localGroupFieldErrors(
     })
     return errors
   }
-  const breach = groupValueBreach(singleValue, group.minimum, group.enforcement, group.eligible, !group.individualScoring)
+  const breach = groupValueBreach(
+    singleValue,
+    group.minimum,
+    group.enforcement,
+    group.eligible,
+    !group.individualScoring,
+  )
   if (breach === null) return []
   return [{ label: 'Group size', taskCode: undefined, inputError: inputErrorFor(breachCode(breach), group.minimum) }]
 }
@@ -405,9 +432,7 @@ export function matrixForTaskRound(
   const counts = new Map<string, number>()
   const taskGroups = matrix.groups.filter((group) => group.taskRoundOrdinal === taskRoundOrdinal)
   for (const group of taskGroups) {
-    const members = group.competitorRefs
-      .map((ref) => ref.value)
-      .filter((id): id is string => id !== undefined)
+    const members = group.competitorRefs.map((ref) => ref.value).filter((id): id is string => id !== undefined)
     for (let i = 0; i < members.length; i++) {
       for (let j = i + 1; j < members.length; j++) {
         const k = pairKey(members[i], members[j])
@@ -428,9 +453,7 @@ export function matrixForTaskRound(
   const maxMeetings = pairCounts.length > 0 ? Math.max(...pairCounts) : 0
   const meanMeetings = pairCounts.length > 0 ? pairCounts.reduce((a, b) => a + b, 0) / pairCounts.length : 0
   const meanAbsoluteDeviation =
-    pairCounts.length > 0
-      ? pairCounts.reduce((sum, n) => sum + Math.abs(n - meanMeetings), 0) / pairCounts.length
-      : 0
+    pairCounts.length > 0 ? pairCounts.reduce((sum, n) => sum + Math.abs(n - meanMeetings), 0) / pairCounts.length : 0
   return {
     ...matrix,
     groups: taskGroups,

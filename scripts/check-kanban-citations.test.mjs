@@ -28,12 +28,9 @@ describe('findCitations', () => {
     'kanban/blocked/draw-group-size.md',
     '../kanban/in-progress/draw-group-size.md',
     './backlog/draw-group-size.md',
-  ])(
-    'marks a citation written with its lane: %s',
-    (token) => {
-      expect(findCitations(`see \`${token}\``)).toEqual([{ name: 'draw-group-size.md', line: 1, token, laneStyle: true }])
-    },
-  )
+  ])('marks a citation written with its lane: %s', (token) => {
+    expect(findCitations(`see \`${token}\``)).toEqual([{ name: 'draw-group-size.md', line: 1, token, laneStyle: true }])
+  })
 
   it.each([
     'docs/architecture.md',
@@ -54,7 +51,9 @@ describe('checkCitations', () => {
   })
 
   it('fails on a story that is in no lane', () => {
-    expect(check('\n// (no-such-story.md WI-2)')).toEqual(['src/x.ts:2: `no-such-story.md` is not a story in any kanban lane'])
+    expect(check('\n// (no-such-story.md WI-2)')).toEqual([
+      'src/x.ts:2: `no-such-story.md` is not a story in any kanban lane',
+    ])
   })
 
   it('fails on a citation written with its lane, even when the story exists', () => {

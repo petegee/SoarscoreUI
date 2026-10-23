@@ -131,7 +131,9 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
   }
 
   const definitions = new Map(
-    (competition.adoptedRules.definition.penalties ?? []).map((definition) => [definition.infractionType, definition] as const),
+    (competition.adoptedRules.definition.penalties ?? []).map(
+      (definition) => [definition.infractionType, definition] as const,
+    ),
   )
   const logged = logPenalties(eventLog.data)
   const roundLabel = (at: { phaseOrdinal: number; roundOrdinal: number; taskRoundOrdinal: number }): string => {
@@ -192,11 +194,7 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
                   <Table.Th style={column.shaded ? { backgroundColor: SHADED } : undefined}>Place</Table.Th>
                   <Table.Th style={column.shaded ? { backgroundColor: SHADED } : undefined}>Pilot</Table.Th>
                   {column.metricRefs.map((ref) => (
-                    <Table.Th
-                      key={ref}
-                      ta="right"
-                      style={column.shaded ? { backgroundColor: SHADED } : undefined}
-                    >
+                    <Table.Th key={ref} ta="right" style={column.shaded ? { backgroundColor: SHADED } : undefined}>
                       {metricName(ref)}
                     </Table.Th>
                   ))}
@@ -239,10 +237,7 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
                         )}
                       </Table.Td>
                       {column.metricRefs.map((ref) => (
-                        <MetricCell
-                          key={ref}
-                          text={metricText(column.task, result, entry, ref, column.byName)}
-                        />
+                        <MetricCell key={ref} text={metricText(column.task, result, entry, ref, column.byName)} />
                       ))}
                       {result && result.state === 'Valid' ? (
                         <>
@@ -331,10 +326,7 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
 }
 
 /** Whether a logged penalty names the column's task-round. */
-function matchesRound(
-  penalty: LoggedPenalty,
-  column: { key: string },
-): boolean {
+function matchesRound(penalty: LoggedPenalty, column: { key: string }): boolean {
   const [phase, round, taskRound] = column.key.split('.')
   return (
     penalty.atRound &&
@@ -423,9 +415,5 @@ function MetricCell({ text }: { text: string }) {
       </Table.Td>
     )
   }
-  return (
-    <Table.Td ta="right">
-      {text}
-    </Table.Td>
-  )
+  return <Table.Td ta="right">{text}</Table.Td>
 }

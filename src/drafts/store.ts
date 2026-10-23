@@ -47,7 +47,12 @@ let signedOut = false
  * The owner's draft under `key`, if it is theirs, fresh and passes `isDraft`.
  * An unowned one becomes theirs. Anything else there is discarded.
  */
-export function readDraft<T>(key: string, owner: string, isDraft: (value: unknown) => value is T, now = Date.now()): T | undefined {
+export function readDraft<T>(
+  key: string,
+  owner: string,
+  isDraft: (value: unknown) => value is T,
+  now = Date.now(),
+): T | undefined {
   try {
     const found = parse(window.localStorage.getItem(key))
     if (found?.kind === 'unowned' && isDraft(found.draft)) {

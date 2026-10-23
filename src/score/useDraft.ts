@@ -22,9 +22,7 @@ export function hasContent(draft: Draft): boolean {
 export function useDraft(key: string, owner: string | undefined, initial: () => Draft) {
   const [state, setState] = useState(() => {
     const stored = owner ? loadDraft(key, owner) : undefined
-    return stored && hasContent(stored)
-      ? { draft: stored, restored: true }
-      : { draft: initial(), restored: false }
+    return stored && hasContent(stored) ? { draft: stored, restored: true } : { draft: initial(), restored: false }
   })
   // The latest draft, for the save's journal callbacks, which run between renders.
   const latest = useRef(state.draft)

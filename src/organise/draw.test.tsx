@@ -2,7 +2,13 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
-import { FakeEngine, TASK_CATALOGUE, type FakeClassPhase, type FakeCompetition, type FakePerson } from '../test/fakeEngine'
+import {
+  FakeEngine,
+  TASK_CATALOGUE,
+  type FakeClassPhase,
+  type FakeCompetition,
+  type FakePerson,
+} from '../test/fakeEngine'
 import {
   describeGroupSizes,
   localGroupFieldErrors,
@@ -37,8 +43,20 @@ function engine(competition: Partial<FakeCompetition> = {}) {
 const drawn: FakeCompetition['phase'] = {
   status: 'drawn',
   rounds: [
-    { taskRef: 'F5J', groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']] },
-    { taskRef: 'F5J', groups: [['k-aroha', 'k-kiri'], ['k-mere', 'k-tama']] },
+    {
+      taskRef: 'F5J',
+      groups: [
+        ['k-tama', 'k-aroha'],
+        ['k-kiri', 'k-mere'],
+      ],
+    },
+    {
+      taskRef: 'F5J',
+      groups: [
+        ['k-aroha', 'k-kiri'],
+        ['k-mere', 'k-tama'],
+      ],
+    },
   ],
 }
 
@@ -249,7 +267,9 @@ describe('making the draw', () => {
     const speed = await screen.findByRole('textbox', { name: 'Group size — Speed' })
     await userEvent.clear(speed)
     await userEvent.type(speed, '2')
-    expect(screen.getByText(/Speed: 2 groups: 2 \+ 2.*below the Speed minimum \(4\); the engine will refuse it\./)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Speed: 2 groups: 2 \+ 2.*below the Speed minimum \(4\); the engine will refuse it\./),
+    ).toBeInTheDocument()
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Rounds' }), '1')
     await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
@@ -312,7 +332,9 @@ describe('reviewing the draw', () => {
     renderApp({ respond: engine({ phase: drawn }).respond, path: drawPath })
 
     expect(
-      await screen.findByText('Each pair of competitors meets between 0 and 1 times in the same group, 0.7 on average.'),
+      await screen.findByText(
+        'Each pair of competitors meets between 0 and 1 times in the same group, 0.7 on average.',
+      ),
     ).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Meetings per pair' })).toBeInTheDocument()
   })
@@ -341,7 +363,8 @@ describe('reviewing the draw', () => {
           warnings: [
             {
               code: 'drawPhase.backToBackUnavoidable',
-              message: 'Round 1 → Round 2: 2 pilot(s) fly the last group of the earlier task-round and the first group of the later one.',
+              message:
+                'Round 1 → Round 2: 2 pilot(s) fly the last group of the earlier task-round and the first group of the later one.',
             },
           ],
         },
@@ -384,10 +407,25 @@ describe('reviewing the draw', () => {
       rounds: [
         {
           taskRef: 'A',
-          groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']],
+          groups: [
+            ['k-tama', 'k-aroha'],
+            ['k-kiri', 'k-mere'],
+          ],
           taskRounds: [
-            { taskRef: 'A', groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']] },
-            { taskRef: 'B', groups: [['k-aroha', 'k-kiri'], ['k-mere', 'k-tama']] },
+            {
+              taskRef: 'A',
+              groups: [
+                ['k-tama', 'k-aroha'],
+                ['k-kiri', 'k-mere'],
+              ],
+            },
+            {
+              taskRef: 'B',
+              groups: [
+                ['k-aroha', 'k-kiri'],
+                ['k-mere', 'k-tama'],
+              ],
+            },
             { taskRef: 'C', groups: [['k-tama', 'k-aroha', 'k-kiri', 'k-mere']] },
           ],
         },
@@ -398,7 +436,9 @@ describe('reviewing the draw', () => {
         classPhase: F3B_PHASE,
         phase: multiTaskDrawn,
         protectionGroups: [{ id: { value: 'pg-1' }, name: 'Taupō MAC' }],
-        violations: [{ roundOrdinal: 1, taskRoundOrdinal: 2, groupOrdinal: 2, competitorA: 'k-kiri', competitorB: 'k-mere' }],
+        violations: [
+          { roundOrdinal: 1, taskRoundOrdinal: 2, groupOrdinal: 2, competitorA: 'k-kiri', competitorB: 'k-mere' },
+        ],
       }).respond,
       path: drawPath,
     })
@@ -421,10 +461,25 @@ describe('reviewing the draw', () => {
       rounds: [
         {
           taskRef: 'A',
-          groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']],
+          groups: [
+            ['k-tama', 'k-aroha'],
+            ['k-kiri', 'k-mere'],
+          ],
           taskRounds: [
-            { taskRef: 'A', groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']] },
-            { taskRef: 'B', groups: [['k-aroha', 'k-kiri'], ['k-mere', 'k-tama']] },
+            {
+              taskRef: 'A',
+              groups: [
+                ['k-tama', 'k-aroha'],
+                ['k-kiri', 'k-mere'],
+              ],
+            },
+            {
+              taskRef: 'B',
+              groups: [
+                ['k-aroha', 'k-kiri'],
+                ['k-mere', 'k-tama'],
+              ],
+            },
             { taskRef: 'C', groups: [['k-tama', 'k-aroha', 'k-kiri', 'k-mere']] },
           ],
         },
@@ -693,7 +748,9 @@ describe('shaping the draw with a group size', () => {
     await userEvent.type(size, '3')
     // 4 at size 3 draws one group of 4; 2 lands no group bigger than asked.
     expect(
-      screen.getByText('2 would give 2 groups: 2 + 2, below the advisory minimum (3), so it draws with a recorded warning.'),
+      screen.getByText(
+        '2 would give 2 groups: 2 + 2, below the advisory minimum (3), so it draws with a recorded warning.',
+      ),
     ).toBeInTheDocument()
   })
 
@@ -875,7 +932,11 @@ describe('offendingGroupField', () => {
   })
 
   it('leaves unrelated refusals generic with no marked input', () => {
-    const other = new ApiError(400, 'drawPhase.parameterUnbound', "Round 1 ('F5J'): parameter 'groupSize' has no value.")
+    const other = new ApiError(
+      400,
+      'drawPhase.parameterUnbound',
+      "Round 1 ('F5J'): parameter 'groupSize' has no value.",
+    )
     expect(offendingGroupField(other, single, false)).toBeUndefined()
     expect(offendingGroupField(other, multi, true)).toBeUndefined()
   })

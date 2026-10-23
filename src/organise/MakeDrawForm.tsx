@@ -36,7 +36,9 @@ export function MakeDrawForm({
   const [rounds, setRounds] = useState<number | ''>('')
   const [taskRefs, setTaskRefs] = useState<string[]>([])
   const [groupSize, setGroupSize] = useState<number | ''>(group?.prefill ?? '')
-  const [taskSizes, setTaskSizes] = useState<(number | '')[]>(() => (group?.perTask ?? []).map((task) => task.minimum ?? ''))
+  const [taskSizes, setTaskSizes] = useState<(number | '')[]>(() =>
+    (group?.perTask ?? []).map((task) => task.minimum ?? ''),
+  )
   const [splitField, setSplitField] = useState(false)
   const draw = useDrawPhase(competitionId)
   // An unbound size names its parameter as Class values does, never by its
@@ -128,7 +130,12 @@ export function MakeDrawForm({
   // The single input is only validated while it is shown: the grouped size,
   // or the opted-in split for individually-scored classes.
   const singleShown = group !== undefined && (group.individualScoring ? splitField : !isMultiTaskSizes)
-  const localErrors = localGroupFieldErrors(group, isMultiTaskSizes, singleShown ? groupSize : '', isMultiTaskSizes ? taskSizeValues : [])
+  const localErrors = localGroupFieldErrors(
+    group,
+    isMultiTaskSizes,
+    singleShown ? groupSize : '',
+    isMultiTaskSizes ? taskSizeValues : [],
+  )
   const localByKey = new Map(localErrors.map((e) => [e.taskCode ?? '', e]))
   // A still-applicable refusal wins per input; otherwise the proactive check.
   const fieldInputError = (taskCode: string | undefined): string | undefined =>
@@ -153,8 +160,8 @@ export function MakeDrawForm({
     >
       <Stack gap="md">
         <Text size="sm">
-          SoarScore groups the {eligible} entered {eligible === 1 ? 'competitor' : 'competitors'} so that
-          every pair meets as evenly as it can. You review the draw before accepting it.
+          SoarScore groups the {eligible} entered {eligible === 1 ? 'competitor' : 'competitors'} so that every pair
+          meets as evenly as it can. You review the draw before accepting it.
         </Text>
         <BackToBackNote competitionId={competitionId} allowBackToBacks={competition.allowBackToBacks ?? false} />
 
@@ -168,8 +175,8 @@ export function MakeDrawForm({
         )}
         {flyingMissing.length > 0 && (
           <Text size="sm" c="dimmed">
-            {flyingMissing.map((p) => parameterLabel(p)).join(', ')} can be chosen after the draw, but scoring and results
-            wait until {flyingMissing.length === 1 ? 'it is' : 'they are'} bound.
+            {flyingMissing.map((p) => parameterLabel(p)).join(', ')} can be chosen after the draw, but scoring and
+            results wait until {flyingMissing.length === 1 ? 'it is' : 'they are'} bound.
           </Text>
         )}
 
@@ -218,7 +225,8 @@ export function MakeDrawForm({
           </Text>
         )}
 
-        {group && !group.individualScoring &&
+        {group &&
+          !group.individualScoring &&
           (isMultiTaskSizes ? (
             <Stack gap="xs">
               <Text size="sm" fw={500}>
@@ -454,10 +462,10 @@ function MultiTaskShapePreview({
                 ? ` — the field is smaller than the advisory minimum (${shaping.size}); drawn with a warning.`
                 : ` — ${size} is bigger than the field, so the draw keeps the advisory minimum (${shaping.size}) and records a warning.`
               : entered && task.minimum !== null && size < task.minimum
-              ? task.enforcement === 'Should'
-                ? ` — below the advisory minimum (${task.minimum}); drawn with a warning.`
-                : ` — below the ${task.name} minimum (${task.minimum}); the engine will refuse it.`
-              : '.'}
+                ? task.enforcement === 'Should'
+                  ? ` — below the advisory minimum (${task.minimum}); drawn with a warning.`
+                  : ` — below the ${task.name} minimum (${task.minimum}); the engine will refuse it.`
+                : '.'}
           </Text>
         )
       })}

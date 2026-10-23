@@ -92,11 +92,7 @@ export function CompetitionsPage() {
           {shown.length === 0 ? (
             <Text c="dimmed">
               No competitions match those filters.{' '}
-              <Button
-                variant="light"
-                size="compact-sm"
-                onClick={() => changeFilters(NO_FILTERS)}
-              >
+              <Button variant="light" size="compact-sm" onClick={() => changeFilters(NO_FILTERS)}>
                 Clear filters
               </Button>
             </Text>

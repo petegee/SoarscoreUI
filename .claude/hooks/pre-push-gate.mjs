@@ -13,11 +13,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { commandOf, gitCommand, parse, readStdin, startDirectory, walk } from './lib/shell.mjs'
 
-export const STEPS = [
-  ['run', 'lint'],
-  ['run', 'build'],
-  ['test'],
-]
+export const STEPS = [['run', 'lint'], ['run', 'build'], ['test']]
 
 const within = (dir, root) => dir === root || dir.startsWith(`${root}${path.sep}`)
 
@@ -48,14 +44,20 @@ export function runGate(projectDir, steps = STEPS) {
     })
     if (result.status !== 0) {
       const output = `${result.stdout ?? ''}${result.error ? `\n${result.error.message}` : ''}`
-      return { label, status: result.status, signal: result.signal, tail: output.trimEnd().split('\n').slice(-40).join('\n') }
+      return {
+        label,
+        status: result.status,
+        signal: result.signal,
+        tail: output.trimEnd().split('\n').slice(-40).join('\n'),
+      }
     }
   }
   return null
 }
 
 export function message(failure) {
-  const how = failure.status === null ? `was stopped (${failure.signal ?? 'no exit status'})` : `failed (exit ${failure.status})`
+  const how =
+    failure.status === null ? `was stopped (${failure.signal ?? 'no exit status'})` : `failed (exit ${failure.status})`
   return [
     `Push blocked by the pre-push gate: \`${failure.label}\` ${how}.`,
     'A push to main deploys, so lint, build and test must be green first (CLAUDE.md "Definition of done"). Fix it, then push again.',
@@ -78,7 +80,9 @@ async function main() {
   } catch (error) {
     // Fail closed only where a push may be at stake.
     if (!/\bpush\b/.test(raw)) process.exit(0)
-    process.stderr.write(`pre-push-gate: couldn't read this command (${error.message}); blocking it because it may push.\n`)
+    process.stderr.write(
+      `pre-push-gate: couldn't read this command (${error.message}); blocking it because it may push.\n`,
+    )
     process.exit(2)
   }
   if (!push) process.exit(0)

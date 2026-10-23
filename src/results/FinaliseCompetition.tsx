@@ -62,8 +62,7 @@ export function FinaliseCompetition({
       )
     : []
   const shortOfRounds =
-    isApiError(finalise.error, 'finalise.notEnoughRounds') ||
-    isApiError(finalise.error, 'finalise.notEnoughTasks')
+    isApiError(finalise.error, 'finalise.notEnoughRounds') || isApiError(finalise.error, 'finalise.notEnoughTasks')
 
   const confirm = () => {
     if (!effectiveBy) {
@@ -136,8 +135,8 @@ export function FinaliseCompetition({
       }
     >
       <Text size="sm">
-        This declares the current standings as the final results, kept on the record with your name. The
-        standings then show what was declared beside anything that changes after.
+        This declares the current standings as the final results, kept on the record with your name. The standings then
+        show what was declared beside anything that changes after.
       </Text>
       {personName ? (
         <Text size="sm" c="dimmed">

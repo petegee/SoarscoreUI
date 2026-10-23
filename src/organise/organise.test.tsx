@@ -76,7 +76,7 @@ describe('creating a competition', () => {
     ).toBeInTheDocument()
   })
 
-  it("is for organisers only", async () => {
+  it('is for organisers only', async () => {
     renderApp({ respond: new FakeEngine(tama).respond, path: '/organise/new-competition' })
     expect(await screen.findByText('Organising is for organisers')).toBeInTheDocument()
   })
@@ -98,9 +98,7 @@ describe("the competition's field", () => {
     await search('aroha')
     await userEvent.click(await screen.findByRole('button', { name: 'Enter Aroha Ngata' }))
 
-    expect(await competitorList().findByRole('listitem', { name: 'Aroha Ngata' })).toHaveTextContent(
-      'Aroha Ngata',
-    )
+    expect(await competitorList().findByRole('listitem', { name: 'Aroha Ngata' })).toHaveTextContent('Aroha Ngata')
     expect(await screen.findByText('Already entered.')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'People found' })).not.toBeInTheDocument()
     expect(fake.calls.find((c) => c.path === '/register-competitor')?.body).toEqual({
@@ -117,9 +115,7 @@ describe("the competition's field", () => {
     const found = within(screen.getByRole('list', { name: 'People found' }))
     await userEvent.click(found.getByText('Aroha Ngata').closest('button')!)
 
-    expect(await competitorList().findByRole('listitem', { name: 'Aroha Ngata' })).toHaveTextContent(
-      'Aroha Ngata',
-    )
+    expect(await competitorList().findByRole('listitem', { name: 'Aroha Ngata' })).toHaveTextContent('Aroha Ngata')
     expect(await screen.findByText('Already entered.')).toBeInTheDocument()
     expect(fake.calls.find((c) => c.path === '/register-competitor')?.body).toEqual({
       competitionId: { value: 'c-1' },

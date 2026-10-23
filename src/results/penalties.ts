@@ -127,10 +127,7 @@ export function effectText(effect: PenaltyEffectSpec): string | null {
 }
 
 /** A penalty as people read it: "Unsafe flying (−30)", or the infraction alone where the class says no more. */
-export function penaltyText(
-  penalty: { infractionType: string },
-  definitions: Map<string, PenaltyDefinition>,
-): string {
+export function penaltyText(penalty: { infractionType: string }, definitions: Map<string, PenaltyDefinition>): string {
   const effect = definitions.get(penalty.infractionType)?.effects[0]
   const words = effect ? effectText(effect) : null
   return words ? `${penalty.infractionType} (${words})` : penalty.infractionType

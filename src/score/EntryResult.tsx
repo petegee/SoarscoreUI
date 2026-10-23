@@ -121,8 +121,7 @@ function ResultCard({ result }: { result: Result }) {
         ))}
 
         <Text size="xs" c="dimmed">
-          Provisional: it changes as the rest of the group is recorded. The flights shown are the ones the
-          task scores.
+          Provisional: it changes as the rest of the group is recorded. The flights shown are the ones the task scores.
         </Text>
       </Stack>
     </Card>

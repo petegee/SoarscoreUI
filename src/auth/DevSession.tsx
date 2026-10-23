@@ -67,8 +67,8 @@ function DevSignIn({ onSignIn }: { onSignIn: (token: string) => void }) {
             Development sign-in
           </Title>
           <Text size="sm">
-            The engine is in mock auth mode. Paste one of the persona tokens it printed at startup:
-            the text after <Code>Authorization: Bearer</Code>.
+            The engine is in mock auth mode. Paste one of the persona tokens it printed at startup: the text after{' '}
+            <Code>Authorization: Bearer</Code>.
           </Text>
           <Textarea
             label="Persona token"

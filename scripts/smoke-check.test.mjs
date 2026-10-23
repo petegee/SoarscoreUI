@@ -8,7 +8,8 @@ import { SECURITY_HEADERS, problems, servedBuild, smokeCheck } from './smoke-che
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SHA = '4b3105ef4281241c825a336358fef4b37f525f4c'
-const page = (sha) => `<!doctype html><html><head><meta charset="UTF-8" /><meta name="soarscore-build" content="${sha}"></head></html>`
+const page = (sha) =>
+  `<!doctype html><html><head><meta charset="UTF-8" /><meta name="soarscore-build" content="${sha}"></head></html>`
 const allHeaders = () => new Headers(SECURITY_HEADERS.map((name) => [name, 'x']))
 const ok = { status: 200, headers: allHeaders(), body: page(SHA) }
 
@@ -51,7 +52,9 @@ describe('problems', () => {
   })
 
   it('checks every header nginx.conf sets on every response', () => {
-    const declared = [...fs.readFileSync(path.resolve(HERE, '../nginx.conf'), 'utf8').matchAll(/^\s*add_header\s+(\S+)/gm)].map((m) => m[1])
+    const declared = [
+      ...fs.readFileSync(path.resolve(HERE, '../nginx.conf'), 'utf8').matchAll(/^\s*add_header\s+(\S+)/gm),
+    ].map((m) => m[1])
     expect(SECURITY_HEADERS.every((name) => declared.includes(name))).toBe(true)
   })
 })
@@ -82,7 +85,12 @@ describe('smokeCheck', () => {
   it('gives up after the last retry, with the last problems', async () => {
     const fetch = vi.fn(() => respond({ body: page('0123456') }))
     const log = vi.fn()
-    const found = await smokeCheck('https://app.test/', SHA, { fetch, sleep: () => Promise.resolve(), backoff: [1, 1], log })
+    const found = await smokeCheck('https://app.test/', SHA, {
+      fetch,
+      sleep: () => Promise.resolve(),
+      backoff: [1, 1],
+      log,
+    })
     expect(found).toEqual([`serves build 0123456, not ${SHA}`])
     expect(fetch).toHaveBeenCalledTimes(3)
     expect(log).toHaveBeenCalledTimes(2)

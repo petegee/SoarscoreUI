@@ -88,21 +88,11 @@ export function streamTitle(stream: EventLogStream): string {
 export function eventMatches(
   stream: EventLogStream,
   event: EventLogEvent,
-  {
-    text,
-    person,
-    actorName,
-  }: { text: string; person: string; actorName: string },
+  { text, person, actorName }: { text: string; person: string; actorName: string },
 ): boolean {
   if (person !== '' && actorKey(event.actor) !== person) return false
   if (text === '') return true
-  const haystack = [
-    streamTitle(stream),
-    event.name,
-    eventTitle(event.name),
-    event.summary ?? '',
-    actorName,
-  ]
+  const haystack = [streamTitle(stream), event.name, eventTitle(event.name), event.summary ?? '', actorName]
     .join(' ')
     .toLowerCase()
   return haystack.includes(text)

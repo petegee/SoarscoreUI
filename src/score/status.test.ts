@@ -41,10 +41,12 @@ describe('captureRefusal', () => {
     expect(refusal({ closed: true })).toMatch(/completed or annulled/)
   })
 
-  it.each<PilotStatus>([{ kind: 'noFlights' }, { kind: 'missing', flights: [] }, { kind: 'recorded' }, { kind: 'notExpected' }])(
-    'leaves a closed task-round open to a pilot whose status is $kind',
-    (status) => {
-      expect(refusal({ closed: true, status })).toBeUndefined()
-    },
-  )
+  it.each<PilotStatus>([
+    { kind: 'noFlights' },
+    { kind: 'missing', flights: [] },
+    { kind: 'recorded' },
+    { kind: 'notExpected' },
+  ])('leaves a closed task-round open to a pilot whose status is $kind', (status) => {
+    expect(refusal({ closed: true, status })).toBeUndefined()
+  })
 })

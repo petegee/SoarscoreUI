@@ -15,7 +15,7 @@ export function explainCaptureFailure(error: unknown): string {
     case 'auth.forbidden':
       return "You're not admitted to enter scores for this competition. Ask an organiser."
     case 'auth.capturePolicy.notOwnEntry':
-      return "This competition lets pilots enter only their own scores — this entry belongs to someone else."
+      return 'This competition lets pilots enter only their own scores — this entry belongs to someone else.'
     case 'eventStore.concurrencyConflict':
       return 'Someone saved to this pilot at the same moment. Try again.'
     case 'entry.drawNotAccepted':

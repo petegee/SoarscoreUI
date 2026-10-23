@@ -32,7 +32,8 @@ export function orderedMetricRefs(
   }
   const order = new Map(metrics.map((m, i) => [m.name, i] as const))
   return [...seen].sort(
-    (a, b) => (order.get(a) ?? Number.MAX_SAFE_INTEGER) - (order.get(b) ?? Number.MAX_SAFE_INTEGER) || a.localeCompare(b),
+    (a, b) =>
+      (order.get(a) ?? Number.MAX_SAFE_INTEGER) - (order.get(b) ?? Number.MAX_SAFE_INTEGER) || a.localeCompare(b),
   )
 }
 

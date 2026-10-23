@@ -76,8 +76,7 @@ function Pilots({ at }: { at: TaskRoundRef }) {
   if (selfOnly && (ownId === undefined || !isLiveCompetitor(person, competition))) {
     return (
       <Refused title="You can't enter scores for this competition">
-        Only competitors entered in this competition can enter scores for it. Ask an organiser if you should be
-        able to.
+        Only competitors entered in this competition can enter scores for it. Ask an organiser if you should be able to.
       </Refused>
     )
   }
@@ -141,8 +140,8 @@ function Pilots({ at }: { at: TaskRoundRef }) {
 
       {isClosed(drawn.taskRound) && (
         <Alert color="gray" role="group" title={drawn.taskRound.state === 'Annulled' ? 'Annulled' : 'Complete'}>
-          No new pilots can be entered until an organiser reopens it. Values missing from pilots already
-          entered can still be added or corrected.
+          No new pilots can be entered until an organiser reopens it. Values missing from pilots already entered can
+          still be added or corrected.
         </Alert>
       )}
 

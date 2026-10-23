@@ -37,7 +37,9 @@ export interface Draft {
 }
 
 export function draftKey(ref: TaskRoundRef, competitorId: string): string {
-  return [DRAFT_PREFIX, ref.competitionId, ref.phaseOrdinal, ref.roundOrdinal, ref.taskRoundOrdinal, competitorId].join(':')
+  return [DRAFT_PREFIX, ref.competitionId, ref.phaseOrdinal, ref.roundOrdinal, ref.taskRoundOrdinal, competitorId].join(
+    ':',
+  )
 }
 
 /** The person's draft under `key`, if it is theirs and fresh. */

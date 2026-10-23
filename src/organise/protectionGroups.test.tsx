@@ -156,9 +156,7 @@ describe('managing members', () => {
 
     expect(await (await groupBlock('Siblings')).findByText('1 Tama')).toBeInTheDocument()
     expect((await groupBlock('Clubbies')).getByText('1 Tama')).toBeInTheDocument()
-    expect(
-      fake.calls.filter((c) => c.path === '/add-protection-group-member').at(-1)?.body,
-    ).toEqual({
+    expect(fake.calls.filter((c) => c.path === '/add-protection-group-member').at(-1)?.body).toEqual({
       competitionRef: { value: 'c-1' },
       competitorRef: { value: 'k-tama' },
       groupRef: { value: 'pg-2' },
@@ -231,7 +229,9 @@ describe('managing members', () => {
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
-    await userEvent.click(await (await groupBlock('Clubbies')).findByRole('button', { name: 'Remove Tama from Clubbies' }))
+    await userEvent.click(
+      await (await groupBlock('Clubbies')).findByRole('button', { name: 'Remove Tama from Clubbies' }),
+    )
     expect(fake.commands).not.toContain('POST /remove-protection-group-member')
     expect(screen.getByText('Remove Tama from Clubbies?')).toBeInTheDocument()
 
@@ -340,10 +340,7 @@ describe('protection-group refusal wordings', () => {
     ],
     ['addProtectionMember.groupNotFound', 'That group is gone. Look again.'],
     ['addProtectionMember.competitorNotFound', 'That competitor is no longer entered. Look again.'],
-    [
-      'addProtectionMember.competitorWithdrawn',
-      'They have withdrawn, so they cannot be added to a protection group.',
-    ],
+    ['addProtectionMember.competitorWithdrawn', 'They have withdrawn, so they cannot be added to a protection group.'],
     [
       'addProtectionMember.duplicateMembership',
       'They are already in this group. A competitor can be in several groups, but not twice in one.',

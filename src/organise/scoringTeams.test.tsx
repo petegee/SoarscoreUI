@@ -425,7 +425,9 @@ describe('team refusals on screen', () => {
     await userEvent.click(await screen.findByRole('switch', { name: 'Team classification' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save classification' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(explainCommandFailure(new ApiError(403, 'auth.forbidden')))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      explainCommandFailure(new ApiError(403, 'auth.forbidden')),
+    )
   })
 })
 
@@ -450,10 +452,13 @@ describe('team classification', () => {
   })
 
   it('falls back to a Your name input when no name is known, requiring it first', async () => {
-    const nameless = new FakeEngine({ ...pete, name: null as unknown as string }, {
-      people: [tama, aroha],
-      competitions: [{ id: 'c-1', name: 'Club day', competitors: field, scoringTeams: [kahu] }],
-    })
+    const nameless = new FakeEngine(
+      { ...pete, name: null as unknown as string },
+      {
+        people: [tama, aroha],
+        competitions: [{ id: 'c-1', name: 'Club day', competitors: field, scoringTeams: [kahu] }],
+      },
+    )
     renderApp({ respond: nameless.respond, path: setupPath })
 
     const panel = await panelSection()
@@ -627,7 +632,10 @@ describe('keeping a team apart in the draw', () => {
     expect(await (await teamBlock('Kahu')).findByText('All 2 live members are kept apart.')).toBeInTheDocument()
 
     // Hine joins the team through the UI after the first press.
-    await userEvent.selectOptions((await teamBlock('Kahu')).getByRole('combobox', { name: 'Competitor to add to Kahu' }), 'k-hine')
+    await userEvent.selectOptions(
+      (await teamBlock('Kahu')).getByRole('combobox', { name: 'Competitor to add to Kahu' }),
+      'k-hine',
+    )
     await userEvent.click((await teamBlock('Kahu')).getByRole('button', { name: 'Add to Kahu' }))
     expect(await (await teamBlock('Kahu')).findByText('4 Hine')).toBeInTheDocument()
     expect((await teamBlock('Kahu')).getByText('Kept apart: 2 of 3 live members.')).toBeInTheDocument()
@@ -694,9 +702,7 @@ describe('keeping a team apart in the draw', () => {
     const fake = kahuEngine({
       scoringTeamMemberships: inKahu('tama', 'rangi', 'moana', 'hine'),
       competitors: crewField.map((k) =>
-        k.id === 'k-rangi' || k.id === 'k-hine'
-          ? { ...k, withdrawnAt: '2026-10-03T01:00:00Z' }
-          : k,
+        k.id === 'k-rangi' || k.id === 'k-hine' ? { ...k, withdrawnAt: '2026-10-03T01:00:00Z' } : k,
       ),
     })
     renderApp({ respond: fake.respond, path: setupPath })
@@ -726,14 +732,14 @@ describe('keeping a team apart in the draw', () => {
   it('repeats the skipped-member advisories on a no-op press', async () => {
     const fake = kahuEngine({
       scoringTeamMemberships: inKahu('tama', 'rangi'),
-      competitors: crewField.map((k) =>
-        k.id === 'k-rangi' ? { ...k, withdrawnAt: '2026-10-03T01:00:00Z' } : k,
-      ),
+      competitors: crewField.map((k) => (k.id === 'k-rangi' ? { ...k, withdrawnAt: '2026-10-03T01:00:00Z' } : k)),
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
     await userEvent.click(await protectButton('Kahu'))
-    expect(await (await teamBlock('Kahu')).findByText('Rangi has withdrawn, so was not kept apart.')).toBeInTheDocument()
+    expect(
+      await (await teamBlock('Kahu')).findByText('Rangi has withdrawn, so was not kept apart.'),
+    ).toBeInTheDocument()
     const before = JSON.parse(JSON.stringify(fake.competitions[0].protectionGroupMemberships))
 
     await userEvent.click(await protectButton('Kahu'))
@@ -751,14 +757,14 @@ describe('keeping a team apart in the draw', () => {
     const fake = kahuEngine({
       scoringTeamMemberships: inKahu('tama', 'rangi'),
       competitors: crewField.map((k) =>
-        k.id === 'k-tama' || k.id === 'k-rangi'
-          ? { ...k, withdrawnAt: '2026-10-03T01:00:00Z' }
-          : k,
+        k.id === 'k-tama' || k.id === 'k-rangi' ? { ...k, withdrawnAt: '2026-10-03T01:00:00Z' } : k,
       ),
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
-    expect((await teamBlock('Kahu')).getByText('No live members, so there is no one to keep apart.')).toBeInTheDocument()
+    expect(
+      (await teamBlock('Kahu')).getByText('No live members, so there is no one to keep apart.'),
+    ).toBeInTheDocument()
     await userEvent.click(await protectButton('Kahu'))
 
     expect(await (await teamBlock('Kahu')).findByRole('alert')).toHaveTextContent(
@@ -774,9 +780,7 @@ describe('keeping a team apart in the draw', () => {
     const fake = kahuEngine({
       scoringTeamMemberships: inKahu('tama', 'rangi'),
       competitors: crewField.map((k) =>
-        k.id === 'k-tama' || k.id === 'k-rangi'
-          ? { ...k, withdrawnAt: '2026-10-03T01:00:00Z' }
-          : k,
+        k.id === 'k-tama' || k.id === 'k-rangi' ? { ...k, withdrawnAt: '2026-10-03T01:00:00Z' } : k,
       ),
       protectionGroups: [linkedToKahu],
       protectionGroupMemberships: inGroup('pg-1', 'tama'),
@@ -815,9 +819,7 @@ describe('keeping a team apart in the draw', () => {
       (fake.competitions[0].protectionGroupMemberships ?? []).filter((m) => m.groupRef.value === 'pg-manual'),
     ).toEqual(inGroup('pg-manual', 'aroha'))
     expect(
-      (fake.competitions[0].protectionGroupMemberships ?? []).filter(
-        (m) => m.groupRef.value === created?.id.value,
-      ),
+      (fake.competitions[0].protectionGroupMemberships ?? []).filter((m) => m.groupRef.value === created?.id.value),
     ).toEqual(inGroup(created!.id.value!, 'tama'))
     expect(await screen.findByRole('listitem', { name: 'Kahu (team) 2' })).toBeInTheDocument()
   })
@@ -840,12 +842,16 @@ describe('keeping a team apart in the draw', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Yes, remove Tama from Kahu (team)' }))
 
     expect(await (await teamBlock('Kahu')).findByText('Kept apart: 1 of 2 live members.')).toBeInTheDocument()
-    expect(within((await teamBlock('Kahu')).getByRole('listitem', { name: '1 Tama' })).getByText('Not kept apart')).toBeInTheDocument()
+    expect(
+      within((await teamBlock('Kahu')).getByRole('listitem', { name: '1 Tama' })).getByText('Not kept apart'),
+    ).toBeInTheDocument()
 
     await userEvent.click(await protectButton('Kahu'))
 
     expect(await (await teamBlock('Kahu')).findByText('All 2 live members are kept apart.')).toBeInTheDocument()
-    expect(within((await teamBlock('Kahu')).getByRole('listitem', { name: '1 Tama' })).getByText('Kept apart')).toBeInTheDocument()
+    expect(
+      within((await teamBlock('Kahu')).getByRole('listitem', { name: '1 Tama' })).getByText('Kept apart'),
+    ).toBeInTheDocument()
     const group = fake.competitions[0].protectionGroups?.find((g) => g.scoringTeamRef?.value === 'st-1')
     const members = (fake.competitions[0].protectionGroupMemberships ?? [])
       .filter((m) => m.groupRef.value === group?.id.value)
@@ -891,9 +897,11 @@ describe('keeping a team apart in the draw', () => {
       const block = await teamBlock('Kahu')
       expect(await protectButton('Kahu')).toBeDisabled()
       // Only keeping apart is frozen; membership itself stays editable.
-      expect(block.getByText(
-        'Keeping apart is frozen while a draw exists. To change who is kept apart, reject the draw first, then redraw.',
-      )).toBeInTheDocument()
+      expect(
+        block.getByText(
+          'Keeping apart is frozen while a draw exists. To change who is kept apart, reject the draw first, then redraw.',
+        ),
+      ).toBeInTheDocument()
       expect(block.getByRole('combobox', { name: 'Competitor to add to Kahu' })).toBeEnabled()
       expect(block.getByRole('link', { name: 'See the draw' })).toHaveAttribute(
         'href',
@@ -960,9 +968,7 @@ describe('keeping a team apart in the draw', () => {
   it('does not report a withdrawn member who is already kept apart', async () => {
     const fake = kahuEngine({
       scoringTeamMemberships: inKahu('tama', 'rangi'),
-      competitors: crewField.map((k) =>
-        k.id === 'k-rangi' ? { ...k, withdrawnAt: '2026-10-03T01:00:00Z' } : k,
-      ),
+      competitors: crewField.map((k) => (k.id === 'k-rangi' ? { ...k, withdrawnAt: '2026-10-03T01:00:00Z' } : k)),
       protectionGroups: [linkedToKahu],
       protectionGroupMemberships: inGroup('pg-1', 'tama', 'rangi'),
     })
@@ -984,7 +990,9 @@ describe('keeping a team apart in the draw', () => {
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
-    expect(await (await teamBlock('Kahu')).findByText('Moana is kept apart but is no longer on the team.')).toBeInTheDocument()
+    expect(
+      await (await teamBlock('Kahu')).findByText('Moana is kept apart but is no longer on the team.'),
+    ).toBeInTheDocument()
     await userEvent.click(await protectButton('Kahu'))
 
     expect(await (await teamBlock('Kahu')).findByRole('status')).toBeInTheDocument()
@@ -1122,9 +1130,7 @@ describe('protect-scoring-team refusal wordings', () => {
   it('returns a nested ProtectionGroupId in the warnings envelope', async () => {
     const fake = kahuEngine({
       scoringTeamMemberships: inKahu('tama', 'rangi'),
-      competitors: crewField.map((k) =>
-        k.id === 'k-rangi' ? { ...k, withdrawnAt: '2026-10-03T01:00:00Z' } : k,
-      ),
+      competitors: crewField.map((k) => (k.id === 'k-rangi' ? { ...k, withdrawnAt: '2026-10-03T01:00:00Z' } : k)),
     })
     const response = await fake.respond(
       new Request('https://engine.test/protect-scoring-team', {

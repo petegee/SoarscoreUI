@@ -18,9 +18,7 @@ import { forwardRef } from 'react'
 // (href, onClick, aria-current and the rest).
 type As<Props> = Props & ElementProps<'a', Extract<keyof Props, string>>
 
-const AnchorElement = forwardRef<HTMLAnchorElement, As<AnchorProps>>((props, ref) => (
-  <Anchor ref={ref} {...props} />
-))
+const AnchorElement = forwardRef<HTMLAnchorElement, As<AnchorProps>>((props, ref) => <Anchor ref={ref} {...props} />)
 AnchorElement.displayName = 'AnchorElement'
 
 const ButtonElement = forwardRef<HTMLAnchorElement, As<ButtonProps>>((props, ref) => (

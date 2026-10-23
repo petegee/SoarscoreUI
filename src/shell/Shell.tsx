@@ -57,12 +57,7 @@ export function Shell() {
           onClick={nav.close}
         />
         {isOrganiser(person) && (
-          <NavLinkLink
-            to="/organise"
-            label="Organise"
-            active={pathname.startsWith('/organise')}
-            onClick={nav.close}
-          />
+          <NavLinkLink to="/organise" label="Organise" active={pathname.startsWith('/organise')} onClick={nav.close} />
         )}
       </AppShell.Navbar>
 

@@ -9,5 +9,5 @@ export function explainLoadFailure(error: unknown): string {
     return 'Your sign-in has expired. Sign out, then sign in again.'
   }
   if (isApiError(error)) return `SoarScore couldn't load this (${error.code}). Try again.`
-  return "Something went wrong loading this. Try again."
+  return 'Something went wrong loading this. Try again.'
 }

@@ -27,7 +27,11 @@ describe('InlineConfirm', () => {
     )
     const panel = screen.getByRole('group', { name: 'Complete Round 2?' })
     expect(within(panel).getByText('No new pilots can be entered.')).toBeInTheDocument()
-    expect(within(panel).getAllByRole('alert').map((alert) => alert.textContent)).toEqual(['SoarScore refused.'])
+    expect(
+      within(panel)
+        .getAllByRole('alert')
+        .map((alert) => alert.textContent),
+    ).toEqual(['SoarScore refused.'])
     await userEvent.click(within(panel).getByRole('button', { name: 'Yes, complete' }))
     await userEvent.click(within(panel).getByRole('button', { name: 'No' }))
     expect(onConfirm).toHaveBeenCalledOnce()
@@ -38,7 +42,15 @@ describe('InlineConfirm', () => {
     const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault())
     const { rerender } = renderUi(
       <form onSubmit={onSubmit}>
-        <InlineConfirm title="Reject?" confirm={{ label: 'Reject the draw' }} cancelLabel="Keep it" submit disabled pending={false} onCancel={() => {}}>
+        <InlineConfirm
+          title="Reject?"
+          confirm={{ label: 'Reject the draw' }}
+          cancelLabel="Keep it"
+          submit
+          disabled
+          pending={false}
+          onCancel={() => {}}
+        >
           Why
         </InlineConfirm>
       </form>,
@@ -48,7 +60,13 @@ describe('InlineConfirm', () => {
     rerender(
       <MantineProvider env="test">
         <form onSubmit={onSubmit}>
-          <InlineConfirm title="Reject?" confirm={{ label: 'Reject the draw' }} submit pending={false} onCancel={() => {}}>
+          <InlineConfirm
+            title="Reject?"
+            confirm={{ label: 'Reject the draw' }}
+            submit
+            pending={false}
+            onCancel={() => {}}
+          >
             Why
           </InlineConfirm>
         </form>
@@ -60,7 +78,15 @@ describe('InlineConfirm', () => {
 })
 
 describe('InlineConfirmRow', () => {
-  function Row({ onConfirm, error, trigger = true }: { onConfirm: (close: () => void) => void; error?: string; trigger?: boolean }) {
+  function Row({
+    onConfirm,
+    error,
+    trigger = true,
+  }: {
+    onConfirm: (close: () => void) => void
+    error?: string
+    trigger?: boolean
+  }) {
     return (
       <div role="list">
         <InlineConfirmRow

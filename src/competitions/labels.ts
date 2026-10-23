@@ -42,10 +42,7 @@ export function competitionClassLabel(
     ?.faiDesignation?.trim()
   if (!designation) return competition.className
   if (competition.className === designation) return competition.className
-  if (
-    competition.className.startsWith(`${designation} · `) ||
-    competition.className.startsWith(`${designation} `)
-  ) {
+  if (competition.className.startsWith(`${designation} · `) || competition.className.startsWith(`${designation} `)) {
     return competition.className
   }
   return `${designation} · ${competition.className}`

@@ -1,13 +1,7 @@
 {
   "permissions": {
-    "deny": [
-      "Edit(~/Source/SoarScore2/**)",
-      "Edit(/src/api/schema.d.ts)"
-    ],
-    "ask": [
-      "Edit(/kanban/completed/**)",
-      "Edit(/docs/**)"
-    ]
+    "deny": ["Edit(~/Source/SoarScore2/**)", "Edit(/src/api/schema.d.ts)"],
+    "ask": ["Edit(/kanban/completed/**)", "Edit(/docs/**)"]
   },
   "hooks": {
     "PreToolUse": [

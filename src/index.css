@@ -6,7 +6,12 @@
   max-width: 48rem;
   margin: 0 auto;
   padding: 1.5rem 1rem;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
 }
 
 .config-error {

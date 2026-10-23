@@ -382,7 +382,12 @@ function changeDirectory(run, cwd, vars, sep) {
 
 /** One simple command: its program once keywords, assignments and wrappers are set aside. */
 function describe(item, cwd, lastKnownCwd, vars) {
-  const words = item.words.map((w) => ({ ...expandText(w.text, vars), raw: rawText(w.text), quoted: w.quoted, glob: w.glob }))
+  const words = item.words.map((w) => ({
+    ...expandText(w.text, vars),
+    raw: rawText(w.text),
+    quoted: w.quoted,
+    glob: w.glob,
+  }))
   const assignments = []
   let k = 0
   while (k < words.length) {
@@ -404,12 +409,16 @@ function describe(item, cwd, lastKnownCwd, vars) {
 
   let args = words.slice(k)
   let structural = false
-  if (args.length && !args[0].quoted && (STRUCTURE.has(args[0].value) || (args.length === 1 && CLOSING_KEYWORDS.has(args[0].value)))) {
+  if (
+    args.length &&
+    !args[0].quoted &&
+    (STRUCTURE.has(args[0].value) || (args.length === 1 && CLOSING_KEYWORDS.has(args[0].value)))
+  ) {
     structural = true
   }
 
   let runCwd = cwd
-  for (let changed = !structural; changed && args.length; ) {
+  for (let changed = !structural; changed && args.length;) {
     changed = false
     const name = path.basename(args[0].value)
     let n = 1
@@ -435,7 +444,8 @@ function describe(item, cwd, lastKnownCwd, vars) {
     } else if (name === 'nice') {
       while (n < args.length && args[n].value.startsWith('-')) n += args[n].value === '-n' ? 2 : 1
     } else if (name === 'timeout') {
-      while (n < args.length && args[n].value.startsWith('-')) n += ['-s', '-k', '--signal', '--kill-after'].includes(args[n].value) ? 2 : 1
+      while (n < args.length && args[n].value.startsWith('-'))
+        n += ['-s', '-k', '--signal', '--kill-after'].includes(args[n].value) ? 2 : 1
       n++ // the duration
     } else if (name === 'stdbuf') {
       while (n < args.length && args[n].value.startsWith('-')) n += /^-[ioe]$/.test(args[n].value) ? 2 : 1
@@ -494,7 +504,8 @@ export function gitCommand(argv) {
     const a = argv[k]
     if (a === '-C') dirs.push(argv[++k] ?? '')
     else if (a === '-c' || a === '--config-env') configs.push(argv[++k] ?? '')
-    else if (['--git-dir', '--work-tree', '--namespace', '--super-prefix', '--exec-path', '--list-cmds'].includes(a)) k++
+    else if (['--git-dir', '--work-tree', '--namespace', '--super-prefix', '--exec-path', '--list-cmds'].includes(a))
+      k++
     else if (a.startsWith('--config-env=')) configs.push(a)
     k++
   }

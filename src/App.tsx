@@ -44,22 +44,14 @@ export default function App({ router }: { router: AppRouter }) {
       )}
       {session.state === 'signedOut' && (
         <>
-          <Text>
-            Competition management, score capture and current standings for the SoarScore2 scoring
-            engine.
-          </Text>
+          <Text>Competition management, score capture and current standings for the SoarScore2 scoring engine.</Text>
           <Button onClick={auth.signIn} size="md">
             Sign in
           </Button>
         </>
       )}
       {session.state === 'failed' && (
-        <SignInFailed
-          error={session.error}
-          onRetry={session.retry}
-          onSignIn={auth.signIn}
-          onSignOut={signOut}
-        />
+        <SignInFailed error={session.error} onRetry={session.retry} onSignIn={auth.signIn} onSignOut={signOut} />
       )}
     </SignInFrame>
   )

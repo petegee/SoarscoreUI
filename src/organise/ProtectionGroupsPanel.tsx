@@ -99,9 +99,7 @@ function ProtectionGroupBlock({
   // A team-linked group is otherwise ordinary (D6); the link only labels it.
   const teamRef = group.scoringTeamRef?.value
   const teamName =
-    teamRef === undefined
-      ? undefined
-      : (competition.scoringTeams ?? []).find((team) => team.id.value === teamRef)?.name
+    teamRef === undefined ? undefined : (competition.scoringTeams ?? []).find((team) => team.id.value === teamRef)?.name
 
   return (
     <Stack gap="xs" role="listitem" aria-label={group.name}>
@@ -133,12 +131,7 @@ function ProtectionGroupBlock({
         </Stack>
       )}
       {!frozen && (
-        <AddMemberPicker
-          competitionId={competitionId}
-          competition={competition}
-          nameOf={nameOf}
-          group={group}
-        />
+        <AddMemberPicker competitionId={competitionId} competition={competition} nameOf={nameOf} group={group} />
       )}
     </Stack>
   )
@@ -235,8 +228,7 @@ function AddMemberPicker({
           { value: '', label: 'Choose…' },
           ...offerable.map((competitor) => ({
             value: competitor.id.value ?? '',
-            label:
-              nameOf.get(competitor.id.value) ?? `Competitor #${competitor.competitorNumber}`,
+            label: nameOf.get(competitor.id.value) ?? `Competitor #${competitor.competitorNumber}`,
           })),
         ]}
       />
@@ -247,10 +239,7 @@ function AddMemberPicker({
           loading={add.isPending}
           aria-label={`Add to ${group.name}`}
           onClick={() =>
-            add.mutate(
-              { competitorRef: { value: choice }, groupRef: group.id },
-              { onSuccess: () => setChoice('') },
-            )
+            add.mutate({ competitorRef: { value: choice }, groupRef: group.id }, { onSuccess: () => setChoice('') })
           }
         >
           Add
@@ -271,21 +260,14 @@ function DefineGroupForm({ competitionId, frozen }: { competitionId: string; fro
 
   return (
     <Stack gap="xs">
-      <TextInput
-        label="Group name"
-        value={name}
-        onChange={(event) => setName(event.currentTarget.value)}
-      />
+      <TextInput label="Group name" value={name} onChange={(event) => setName(event.currentTarget.value)} />
       {frozen && (
         <Text size="sm" c="dimmed">
           A group defined now only affects the next draw.
         </Text>
       )}
       <Group gap="xs">
-        <Button
-          loading={define.isPending}
-          onClick={() => define.mutate(name, { onSuccess: () => setName('') })}
-        >
+        <Button loading={define.isPending} onClick={() => define.mutate(name, { onSuccess: () => setName('') })}>
           Add group
         </Button>
       </Group>

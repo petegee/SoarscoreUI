@@ -31,9 +31,7 @@ export function CompleteTaskRound({ target, label }: { target: TaskRoundRef; lab
       onConfirm={() => complete.mutate(target, { onSuccess: () => setConfirming(false) })}
       onCancel={() => setConfirming(false)}
     >
-      <Text size="sm">
-        No new pilots can be entered for it afterwards. Scores already entered stay as they are.
-      </Text>
+      <Text size="sm">No new pilots can be entered for it afterwards. Scores already entered stay as they are.</Text>
     </InlineConfirm>
   )
 }

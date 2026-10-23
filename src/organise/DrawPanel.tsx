@@ -19,9 +19,7 @@ export function DrawPanel({
   drafts?: Record<string, string>
 }) {
   const phase = livePhase(competition)
-  const setupMissing = !phase
-    ? withoutValidDrafts(competition, unboundSetupParameters(competition), drafts)
-    : []
+  const setupMissing = !phase ? withoutValidDrafts(competition, unboundSetupParameters(competition), drafts) : []
   const [state, action] = !phase
     ? ['Not drawn yet. Enter the field first: entries close when the draw is accepted.', 'Make the draw']
     : isAccepted(phase)

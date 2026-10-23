@@ -30,10 +30,7 @@ function engine(home = os.homedir()) {
   const dirs = engineDirectories(home).map((d) => d.toLowerCase())
   // The path written out in any of its usual spellings, anywhere in a word or
   // a here-document: catches paths inside quoted scripts (python -c, bash -c).
-  const mention = new RegExp(
-    String.raw`(?:~|\$\{?HOME\}?|${escape(home)}|/home/pete)/source/soarscore2(?![\w.-])`,
-    'i',
-  )
+  const mention = new RegExp(String.raw`(?:~|\$\{?HOME\}?|${escape(home)}|/home/pete)/source/soarscore2(?![\w.-])`, 'i')
   const inside = (p) => {
     const lower = path.resolve(p).toLowerCase()
     return dirs.some((d) => lower === d || lower.startsWith(`${d}/`))
@@ -105,7 +102,8 @@ function makeJudge(home) {
   }
 
   /** Whether the shell runs this command from inside SoarScore2. */
-  const runsInside = (run) => (run.cwd !== null ? e.inside(run.cwd) : run.lastKnownCwd !== null && e.inside(run.lastKnownCwd))
+  const runsInside = (run) =>
+    run.cwd !== null ? e.inside(run.cwd) : run.lastKnownCwd !== null && e.inside(run.lastKnownCwd)
 
   /** Why one command reaches SoarScore2, or null. */
   const reach = (run) => {
@@ -154,9 +152,18 @@ function makeJudge(home) {
     let artifacts = null
     for (let k = 1; k < args.length; k++) {
       const a = args[k].value
-      const value = a === '--artifacts-path' ? args[k + 1] : a.startsWith('--artifacts-path=') ? { ...args[k], value: a.slice(17) } : null
+      const value =
+        a === '--artifacts-path'
+          ? args[k + 1]
+          : a.startsWith('--artifacts-path=')
+            ? { ...args[k], value: a.slice(17) }
+            : null
       if (value) artifacts = value
-      const output = ['-o', '--output'].includes(a) ? args[k + 1] : a.startsWith('--output=') ? { ...args[k], value: a.slice(9) } : null
+      const output = ['-o', '--output'].includes(a)
+        ? args[k + 1]
+        : a.startsWith('--output=')
+          ? { ...args[k], value: a.slice(9) }
+          : null
       if (output) {
         const p = writeProblem(output.value, output, run.cwd)
         if (p) return `dotnet build --output ${p}`
@@ -232,7 +239,9 @@ async function main() {
   } catch (error) {
     // Fail closed only where law 1 is at stake.
     if (!/soarscore2/i.test(raw)) process.exit(0)
-    process.stderr.write(`guard-soarscore2: couldn't read this command (${error.message}); blocking it because it mentions SoarScore2 (law 1).\n`)
+    process.stderr.write(
+      `guard-soarscore2: couldn't read this command (${error.message}); blocking it because it mentions SoarScore2 (law 1).\n`,
+    )
     process.exit(2)
   }
   if (verdict) {

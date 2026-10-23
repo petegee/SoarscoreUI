@@ -5,9 +5,7 @@ describe('buildLabel', () => {
   it('names the short commit and the day it was built', () => {
     // Midday local time: the date shown is the browser's own.
     const date = new Date(2026, 9, 23, 12).toISOString()
-    expect(buildLabel({ sha: '4b3105e0123456789abcdef0123456789abcdef0', date })).toBe(
-      'Version 4b3105e · 23 Oct',
-    )
+    expect(buildLabel({ sha: '4b3105e0123456789abcdef0123456789abcdef0', date })).toBe('Version 4b3105e · 23 Oct')
   })
 
   it('says "dev" for a build outside git', () => {

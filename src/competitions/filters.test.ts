@@ -19,7 +19,12 @@ function competition(name: string, overrides: Partial<CompetitionSummary> = {}):
 }
 
 const list = [
-  competition('past-spanning', { location: 'Ōhakune', startDate: '2026-08-01', endDate: '2026-11-01', className: 'F3K' }),
+  competition('past-spanning', {
+    location: 'Ōhakune',
+    startDate: '2026-08-01',
+    endDate: '2026-11-01',
+    className: 'F3K',
+  }),
   competition('august', { location: 'Wellington', startDate: '2026-08-01', endDate: '2026-08-02', className: 'F5J' }),
   competition('october', { startDate: '2026-10-03', endDate: '2026-10-04' }),
   competition('december', { startDate: '2026-12-01', endDate: '2026-12-02', className: 'F3K' }),
@@ -33,9 +38,7 @@ describe('competition filters', () => {
 
   it('matches part of the location, ignoring case', () => {
     expect(filtersActive({ ...NO_FILTERS, location: '  WELL ' })).toBe(true)
-    expect(filterCompetitions(list, { ...NO_FILTERS, location: 'wellington' }).map((c) => c.name)).toEqual([
-      'august',
-    ])
+    expect(filterCompetitions(list, { ...NO_FILTERS, location: 'wellington' }).map((c) => c.name)).toEqual(['august'])
     expect(filterCompetitions(list, { ...NO_FILTERS, location: 'Ōhakune' }).map((c) => c.name)).toEqual([
       'past-spanning',
     ])
@@ -55,10 +58,9 @@ describe('competition filters', () => {
 
     // October 2–3: the spanning one is running, October's is on its last day,
     // December's hasn't started, August's is gone.
-    expect(filterCompetitions(list, { ...NO_FILTERS, from: '2026-10-02', to: '2026-10-03' }).map((c) => c.name)).toEqual([
-      'past-spanning',
-      'october',
-    ])
+    expect(
+      filterCompetitions(list, { ...NO_FILTERS, from: '2026-10-02', to: '2026-10-03' }).map((c) => c.name),
+    ).toEqual(['past-spanning', 'october'])
     expect(from('2026-10-31')).toEqual(['past-spanning', 'december'])
     expect(to('2026-09-30')).toEqual(['past-spanning', 'august'])
   })

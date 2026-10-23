@@ -56,9 +56,9 @@ jobs:
   deploy:
     name: Deploy app
     needs: build-and-test
-    if: github.event_name == 'push'    # never deploy from pull_request runs
+    if: github.event_name == 'push' # never deploy from pull_request runs
     runs-on: ubuntu-26.04
-    concurrency: deploy-group    # only one deploy at a time
+    concurrency: deploy-group # only one deploy at a time
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_IO_DEPLOY_TOKEN }}
     steps:

@@ -45,7 +45,9 @@ export function explainCommandFailure(error: unknown): string {
     case 'drawPhase.taskSelectionNotDistinct':
       return 'This class needs a different task every round. Change the repeated ones.'
     case 'drawPhase.unsupportedRoundComposition':
-      return error.detail ?? 'This phase schedules more than one task per round, which is not yet supported by the draw.'
+      return (
+        error.detail ?? 'This phase schedules more than one task per round, which is not yet supported by the draw.'
+      )
     case 'drawPhase.taskSelectionNotPermitted':
       return error.detail ?? 'This phase flies a fixed sequence, so there is no task choice to make.'
     case 'prescribeDraw.taskRoundsRequired':

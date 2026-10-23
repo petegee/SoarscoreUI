@@ -19,7 +19,9 @@ function project(failing = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pre-push-gate-'))
   projects.push(dir)
   const script = (name) =>
-    failing[name] ? `node -e "console.log('${name} output'); console.error('${failing[name]}'); process.exit(3)"` : `node -e "console.log('${name} ok')"`
+    failing[name]
+      ? `node -e "console.log('${name} output'); console.error('${failing[name]}'); process.exit(3)"`
+      : `node -e "console.log('${name} ok')"`
   const scripts = { lint: script('lint'), build: script('build'), test: script('test') }
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'gate-fixture', private: true, scripts }))
   return dir
@@ -44,7 +46,7 @@ describe('which commands push', () => {
     'git --no-pager push --dry-run',
     'npm test && git push origin main',
     `cd ${UI} && git push`,
-    'git commit -m "$(cat <<\'EOF\'\nDon\'t (yet) push\nEOF\n)" && git push',
+    "git commit -m \"$(cat <<'EOF'\nDon't (yet) push\nEOF\n)\" && git push",
     'env GIT_TRACE=1 git push',
     '(git push)',
   ])('%s pushes', (command) => {

@@ -31,8 +31,8 @@ export function BackToBackPanel({
         </Title>
         <Text size="sm">{saved ? 'Allowed.' : 'Prevented.'}</Text>
         <Text size="sm" c="dimmed">
-          The draw has been made, so this choice would only shape the next draw. Reject the draw to draw
-          again with a different choice.
+          The draw has been made, so this choice would only shape the next draw. Reject the draw to draw again with a
+          different choice.
         </Text>
       </Stack>
     )

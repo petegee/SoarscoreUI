@@ -29,8 +29,7 @@ export function Auth0Session({ config, children }: { config: Auth0Config; childr
 }
 
 function Auth0Bridge({ children }: { children: ReactNode }) {
-  const { isLoading, isAuthenticated, error, getAccessTokenSilently, loginWithRedirect, logout } =
-    useAuth0()
+  const { isLoading, isAuthenticated, error, getAccessTokenSilently, loginWithRedirect, logout } = useAuth0()
 
   const auth = useMemo<Auth>(
     () => ({

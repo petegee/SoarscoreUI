@@ -65,9 +65,7 @@ function readAuth(env: ConfigEnv, isDevBuild: boolean): AppConfig['auth'] {
   const mode = (env.VITE_AUTH_MODE ?? '').trim() || 'auth0'
   if (mode === 'mock') {
     if (!isDevBuild) {
-      throw new ConfigError(
-        'VITE_AUTH_MODE=mock works only in development. A production build signs in through Auth0.',
-      )
+      throw new ConfigError('VITE_AUTH_MODE=mock works only in development. A production build signs in through Auth0.')
     }
     return { mode: 'mock' }
   }

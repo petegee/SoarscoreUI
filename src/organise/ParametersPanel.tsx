@@ -186,7 +186,10 @@ function ParameterInput({
         aria-label={name}
         value={value}
         onChange={(e) => onChange(e.currentTarget.value)}
-        data={[{ value: '', label: 'Choose' }, ...allowed.map((v) => ({ value: toTypedInput(v), label: withUnit(formatMeasured(v)) }))]}
+        data={[
+          { value: '', label: 'Choose' },
+          ...allowed.map((v) => ({ value: toTypedInput(v), label: withUnit(formatMeasured(v)) })),
+        ]}
         w={240}
         disabled={disabled}
       />
@@ -228,4 +231,3 @@ function ParameterInput({
     </Group>
   )
 }
-

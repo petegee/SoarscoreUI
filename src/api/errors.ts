@@ -24,13 +24,7 @@ export class ApiError extends Error {
   readonly detail: string | undefined
   readonly defects: readonly Defect[]
 
-  constructor(
-    status: number,
-    code: string,
-    detail?: string,
-    defects: readonly Defect[] = [],
-    options?: ErrorOptions,
-  ) {
+  constructor(status: number, code: string, detail?: string, defects: readonly Defect[] = [], options?: ErrorOptions) {
     super(detail ? `${code}: ${detail}` : code, options)
     this.name = 'ApiError'
     this.status = status
@@ -65,11 +59,7 @@ export function isApiError(error: unknown, code?: string): error is ApiError {
 
 function isProblem(body: unknown): body is { title: string; detail?: unknown; defects?: unknown } {
   return (
-    typeof body === 'object' &&
-    body !== null &&
-    'title' in body &&
-    typeof body.title === 'string' &&
-    body.title !== ''
+    typeof body === 'object' && body !== null && 'title' in body && typeof body.title === 'string' && body.title !== ''
   )
 }
 

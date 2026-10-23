@@ -66,7 +66,10 @@ function Groups({
       <Title order={2} size="h3">
         Groups
       </Title>
-      <Accordion multiple defaultValue={taskRounds.slice(0, 1).map(({ round, taskRound }) => `${round}-${taskRound.ordinal}`)}>
+      <Accordion
+        multiple
+        defaultValue={taskRounds.slice(0, 1).map(({ round, taskRound }) => `${round}-${taskRound.ordinal}`)}
+      >
         {taskRounds.map(({ round, taskRound }) => {
           const multiTask = phase.rounds.find((r) => r.ordinal === round)!.taskRounds.length > 1
           return (
@@ -78,7 +81,12 @@ function Groups({
               <Accordion.Panel>
                 <Stack gap="sm">
                   {taskRound.groups.map((group) => (
-                    <Stack key={group.id.value} gap={2} role="list" aria-label={`Round ${round}, group ${group.ordinal}`}>
+                    <Stack
+                      key={group.id.value}
+                      gap={2}
+                      role="list"
+                      aria-label={`Round ${round}, group ${group.ordinal}`}
+                    >
                       <Text size="sm" fw={500}>
                         Group {group.ordinal}
                       </Text>
@@ -162,8 +170,8 @@ function TaskFairnessAggregate({
         All tasks combined
       </Title>
       <Text size="sm">
-        Across every task, each pair of competitors meets {range(matrix.minMeetings, matrix.maxMeetings)} in the
-        same group, {matrix.meanMeetings.toFixed(1)} on average.
+        Across every task, each pair of competitors meets {range(matrix.minMeetings, matrix.maxMeetings)} in the same
+        group, {matrix.meanMeetings.toFixed(1)} on average.
       </Text>
       <MeetingMatrix matrix={matrix} label={label} tableLabel="All tasks meetings per pair" />
     </>

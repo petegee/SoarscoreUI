@@ -32,14 +32,14 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
         onCancel={() => setStep('idle')}
       >
         <Text size="sm">
-          Scores can be entered once it's accepted. Entries close: no one else can be entered,
-          though competitors can still withdraw.
+          Scores can be entered once it's accepted. Entries close: no one else can be entered, though competitors can
+          still withdraw.
         </Text>
         {warnings.length > 0 && (
           <Stack gap={4}>
             <Text size="sm">
-              This draw carries {warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'} —
-              accepting keeps {warnings.length === 1 ? 'it' : 'them'} on the record:
+              This draw carries {warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'} — accepting keeps{' '}
+              {warnings.length === 1 ? 'it' : 'them'} on the record:
             </Text>
             {/* A fixed list for this phase; the position disambiguates repeats. */}
             {warnings.map((warning, index) => (
@@ -78,9 +78,7 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
           pending={reject.isPending}
           onCancel={() => setStep('idle')}
         >
-          <Text size="sm">
-            The draw is discarded{accepted && ' and entries reopen'}. You can then draw again.
-          </Text>
+          <Text size="sm">The draw is discarded{accepted && ' and entries reopen'}. You can then draw again.</Text>
           <Textarea
             label="Why"
             description="Kept with the competition's record"
@@ -99,8 +97,8 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
     <Stack gap="xs">
       {accepted ? (
         <Text size="sm">
-          This draw is accepted, so scores can be entered against it. It can still be rejected
-          until the first score is entered.
+          This draw is accepted, so scores can be entered against it. It can still be rejected until the first score is
+          entered.
         </Text>
       ) : (
         <Text size="sm">Review the groups below, then accept the draw or reject it and draw again.</Text>

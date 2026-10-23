@@ -151,13 +151,11 @@ describe('the competition event history', () => {
     await screen.findByText('Penalty recorded (Entry): Early launch')
 
     const picker = screen.getByRole('combobox', { name: 'Done by' })
-    expect(within(picker).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Everyone',
-      'Pete (2)',
-      'Tama (1)',
-      'Unknown person 1 (1)',
-      'No named person (1)',
-    ])
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Everyone', 'Pete (2)', 'Tama (1)', 'Unknown person 1 (1)', 'No named person (1)'])
 
     await userEvent.selectOptions(picker, 'Pete (2)')
     expect(await screen.findByText('Penalty recorded (Entry): Airspace breach')).toBeInTheDocument()
@@ -186,9 +184,7 @@ describe('the competition event history', () => {
 
     expect(await screen.findByText(/"infractionType": "Late landing"/)).toBeInTheDocument()
     expect(
-      fake.calls.some(
-        (call) => call.path === '/competition-event-log' && call.query.IncludePayload === 'true',
-      ),
+      fake.calls.some((call) => call.path === '/competition-event-log' && call.query.IncludePayload === 'true'),
     ).toBe(true)
   })
 

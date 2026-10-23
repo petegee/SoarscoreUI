@@ -41,7 +41,9 @@ const selectorRule = (description) => ({
 
 const laws = {
   rules: {
-    'no-class-specific-logic': selectorRule('CLAUDE.md law 4: nothing branches on a competition class or on a name the class declares.'),
+    'no-class-specific-logic': selectorRule(
+      'CLAUDE.md law 4: nothing branches on a competition class or on a name the class declares.',
+    ),
   },
 }
 
@@ -60,7 +62,10 @@ const NON_EMPTY_STRING = String.raw`/./`
 // plainly (x.f) or through optional chaining (x?.f), or as a bare variable.
 function comparedWithLiteral({ fields, nameOwners }) {
   const selectors = []
-  for (const [side, other] of [['left', 'right'], ['right', 'left']]) {
+  for (const [side, other] of [
+    ['left', 'right'],
+    ['right', 'left'],
+  ]) {
     const literal = `[${other}.type='Literal'][${other}.value=${NON_EMPTY_STRING}]`
     for (const access of [`${side}.`, `${side}.expression.`]) {
       if (fields) selectors.push(`BinaryExpression[operator=${COMPARISON}][${access}property.name=${fields}]${literal}`)
@@ -185,8 +190,9 @@ export default tseslint.config([
           message: 'No arithmetic where engine scores are shown (law 3): Math.',
         },
         {
-          selector: "CallExpression[callee.property.name=/^(reduce|reduceRight|toFixed|toPrecision)$/]",
-          message: 'No arithmetic where engine scores are shown (law 3): totals and rounding are the engine’s; display goes through formatScore.',
+          selector: 'CallExpression[callee.property.name=/^(reduce|reduceRight|toFixed|toPrecision)$/]',
+          message:
+            'No arithmetic where engine scores are shown (law 3): totals and rounding are the engine’s; display goes through formatScore.',
         },
       ],
     },

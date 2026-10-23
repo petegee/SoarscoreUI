@@ -20,9 +20,7 @@ export function FieldPanel({
   competition: Schema<'Competition'>
   roster: Schema<'CompetitionRosterView'>
 }) {
-  const competitors = [...(competition.competitors ?? [])].sort(
-    (a, b) => a.competitorNumber - b.competitorNumber,
-  )
+  const competitors = [...(competition.competitors ?? [])].sort((a, b) => a.competitorNumber - b.competitorNumber)
   const nameOf = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry.name]))
   const enteredPeople = new Set(competitors.map((competitor) => competitor.personRef.value))
   const withdrawn = competitors.filter((competitor) => competitor.withdrawnAt).length
@@ -56,8 +54,7 @@ export function FieldPanel({
 
       {isFieldFrozen(competition) ? (
         <Alert color="blue" title="Entries are closed">
-          The draw has been accepted, so no one else can be entered. You can still withdraw
-          competitors.
+          The draw has been accepted, so no one else can be entered. You can still withdraw competitors.
         </Alert>
       ) : (
         <PeopleSearch

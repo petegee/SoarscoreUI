@@ -178,9 +178,7 @@ export interface PlannedFlight {
   values: { metric: string; value: MeasuredValue; instrument: string | null }[]
 }
 
-export type Plan =
-  | { ok: true; flights: PlannedFlight[] }
-  | { ok: false; problems: string[] }
+export type Plan = { ok: true; flights: PlannedFlight[] } | { ok: false; problems: string[] }
 
 /** The flights with something typed, checked before anything is sent. */
 export function planSave(
@@ -199,9 +197,12 @@ export function planSave(
       const value = toMeasured(metric, row.values[name])
       if (value === 'invalid')
         problems.push(
-          isFlightTime(metric) ? `${metricName(name)} must be minutes and seconds (seconds under 60).` : `${metricName(name)} must be a number.`,
+          isFlightTime(metric)
+            ? `${metricName(name)} must be minutes and seconds (seconds under 60).`
+            : `${metricName(name)} must be a number.`,
         )
-      else if (value) values.push({ metric: name, value, instrument: instrumentFor(declared, name)?.instrument ?? null })
+      else if (value)
+        values.push({ metric: name, value, instrument: instrumentFor(declared, name)?.instrument ?? null })
     }
     if (values.length === 0) continue
     const sequence = parseSequence(row.sequence)

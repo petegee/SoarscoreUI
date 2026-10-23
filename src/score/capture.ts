@@ -119,7 +119,10 @@ export async function saveFlights(
         const found = stored?.flights
           .find((f) => f.sequence === flight.sequence)
           ?.measurements.find((m) => m.metric === metric)
-        if (sentBefore === token || (found && valuesEqual(value, found.value, instrument ?? null, found.instrument ?? null))) {
+        if (
+          sentBefore === token ||
+          (found && valuesEqual(value, found.value, instrument ?? null, found.instrument ?? null))
+        ) {
           update({ ...journal, captured: { ...journal.captured, [key]: token } })
           continue
         }

@@ -44,8 +44,7 @@ export function PeopleSearch({
     if (query.length < 2) return undefined
     return query.includes('@') ? { Email: query } : { Name: query }
   }, [debouncedText])
-  const criterion =
-    explicit && text.trim() === criterionText(explicit) ? explicit : autoCriterion
+  const criterion = explicit && text.trim() === criterionText(explicit) ? explicit : autoCriterion
   const people = usePeopleSearch(criterion)
 
   // Picked people leave the list, so it stays actionable. When everyone
@@ -97,19 +96,9 @@ export function PeopleSearch({
       {visible.length > 0 && (
         <Stack gap={4} role="list" aria-label="People found">
           {visible.map((person) => (
-            <Group
-              key={person.id.value}
-              role="listitem"
-              justify="space-between"
-              wrap="nowrap"
-              gap="xs"
-            >
+            <Group key={person.id.value} role="listitem" justify="space-between" wrap="nowrap" gap="xs">
               {renderAction ? (
-                <button
-                  type="button"
-                  className="person-pick"
-                  onClick={(event) => pressAction(event.currentTarget)}
-                >
+                <button type="button" className="person-pick" onClick={(event) => pressAction(event.currentTarget)}>
                   <PersonText person={person} />
                 </button>
               ) : (
@@ -173,9 +162,7 @@ function PersonText({ person }: { person: PersonSummary }) {
  * rows without one (a badge, or no action at all) do nothing.
  */
 function pressAction(nameButton: HTMLButtonElement) {
-  const buttons = nameButton
-    .closest('[role="listitem"]')
-    ?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
+  const buttons = nameButton.closest('[role="listitem"]')?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
   const action = Array.from(buttons ?? []).find((button) => button !== nameButton)
   action?.click()
 }
@@ -227,11 +214,7 @@ function RegisterPersonForm({
             onChange={(e) => setEmail(e.currentTarget.value)}
           />
           <TextInput label="Phone" value={phone} onChange={(e) => setPhone(e.currentTarget.value)} />
-          <TextInput
-            label="Home town or city"
-            value={homeCity}
-            onChange={(e) => setHomeCity(e.currentTarget.value)}
-          />
+          <TextInput label="Home town or city" value={homeCity} onChange={(e) => setHomeCity(e.currentTarget.value)} />
           <TextInput label="Club" value={clubName} onChange={(e) => setClubName(e.currentTarget.value)} />
           {register.isError && (
             <Alert color="red" title="Couldn't register them">

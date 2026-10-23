@@ -22,8 +22,21 @@ const field = () =>
 const accepted = (): FakePhase => ({
   status: 'accepted',
   rounds: [
-    { taskRef: 'F5J', groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']] },
-    { taskRef: 'F5J', groups: [['k-aroha', 'k-kiri'], ['k-mere', 'k-tama']], state: 'Complete' },
+    {
+      taskRef: 'F5J',
+      groups: [
+        ['k-tama', 'k-aroha'],
+        ['k-kiri', 'k-mere'],
+      ],
+    },
+    {
+      taskRef: 'F5J',
+      groups: [
+        ['k-aroha', 'k-kiri'],
+        ['k-mere', 'k-tama'],
+      ],
+      state: 'Complete',
+    },
   ],
 })
 
@@ -37,9 +50,7 @@ const standings: FakeCompetition['standings'] = [
 function engine(competition: Partial<FakeCompetition> = {}, me: FakePerson = pete) {
   return new FakeEngine(me, {
     people: [pete, tama, aroha, kiri, mere].filter((p) => p.id !== me.id),
-    competitions: [
-      { id: 'c-1', name: 'Club day', competitors: field(), phase: accepted(), standings, ...competition },
-    ],
+    competitions: [{ id: 'c-1', name: 'Club day', competitors: field(), phase: accepted(), standings, ...competition }],
   })
 }
 
@@ -52,7 +63,11 @@ async function standingsRows() {
   return within(table)
     .getAllByRole('row')
     .slice(1)
-    .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))
+    .map((row) =>
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    )
 }
 
 describe('the standings', () => {
@@ -108,9 +123,11 @@ describe('the standings', () => {
     const { queryClient } = renderApp({ respond: engine().respond, path: results })
     await standingsRows()
     const interval = () =>
-      (queryClient.getQueryCache().find({ queryKey: ['competition-result', 'c-1'] })?.options as {
-        refetchInterval?: number
-      }).refetchInterval
+      (
+        queryClient.getQueryCache().find({ queryKey: ['competition-result', 'c-1'] })?.options as {
+          refetchInterval?: number
+        }
+      ).refetchInterval
     expect(interval()).toBe(20_000)
   })
 
@@ -125,9 +142,11 @@ describe('the standings', () => {
       await standingsRows()
       await waitFor(() =>
         expect(
-          (queryClient.getQueryCache().find({ queryKey: ['competition-result', 'c-1'] })?.options as {
-            refetchInterval?: number
-          }).refetchInterval,
+          (
+            queryClient.getQueryCache().find({ queryKey: ['competition-result', 'c-1'] })?.options as {
+              refetchInterval?: number
+            }
+          ).refetchInterval,
         ).toBe(5_000),
       )
     } finally {
@@ -212,14 +231,14 @@ describe('a score read refused by design', () => {
     })
 
     const notice = await screen.findByRole('group', { name: 'Not set up yet' })
-    expect(notice).toHaveTextContent(
-      "SoarScore says: Round 1 ('F5J'): parameter 'Pilots per group' has no value.",
-    )
+    expect(notice).toHaveTextContent("SoarScore says: Round 1 ('F5J'): parameter 'Pilots per group' has no value.")
   })
 })
 
 describe('after finalisation', () => {
-  const finalisation = (declared: { competitorId: string; aggregate: number; placing: number }[]): Schema<'Finalisation'> => ({
+  const finalisation = (
+    declared: { competitorId: string; aggregate: number; placing: number }[],
+  ): Schema<'Finalisation'> => ({
     scope: 'Competition',
     revision: 1,
     by: 'Pete',
@@ -407,7 +426,11 @@ describe('team standings', () => {
     const rows = within(table)
       .getAllByRole('row')
       .slice(1)
-      .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))
+      .map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      )
     expect(rows).toEqual([
       ['1', 'KeaCounting: Kiri, Tama', '2979.19'],
       ['2', 'HawksCounting: Aroha', '1000'],
@@ -457,7 +480,9 @@ describe('how much is recorded', () => {
 })
 
 describe('detailed view', () => {
-  const finalisation = (declared: { competitorId: string; aggregate: number; placing: number }[]): Schema<'Finalisation'> => ({
+  const finalisation = (
+    declared: { competitorId: string; aggregate: number; placing: number }[],
+  ): Schema<'Finalisation'> => ({
     scope: 'Competition',
     revision: 1,
     by: 'Pete',
@@ -563,7 +588,11 @@ describe('detailed view', () => {
     return within(table)
       .getAllByRole('row')
       .slice(1)
-      .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))
+      .map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      )
   }
 
   it('offers no detailed view while provisional', async () => {
@@ -594,7 +623,11 @@ describe('detailed view', () => {
     renderApp({ respond: finalisedWithEntries().respond, path: detailed })
 
     const first = await screen.findByRole('table', { name: round1Label })
-    expect(within(first).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+    expect(
+      within(first)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual([
       'Place',
       'Pilot',
       'Flight time',
@@ -630,7 +663,11 @@ describe('detailed view', () => {
     renderApp({ respond: finalisedWithLookupAndPenalties().respond, path: detailed })
 
     const first = await screen.findByRole('table', { name: round1Label })
-    expect(within(first).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+    expect(
+      within(first)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual([
       'Place',
       'Pilot',
       'Flight time',
@@ -675,18 +712,20 @@ describe('detailed view', () => {
     renderApp({ respond: finalisedWithLookupAndPenalties().respond, path: round1 })
 
     const group1 = await screen.findByRole('table', { name: 'Group 1' })
-    expect(within(group1).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
-      'Pilot',
-      'Flight time',
-      'Landing distance',
-      'Raw',
-      'Score',
-    ])
+    expect(
+      within(group1)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Pilot', 'Flight time', 'Landing distance', 'Raw', 'Score'])
     expect(
       within(group1)
         .getAllByRole('row')
         .slice(1)
-        .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent)),
+        .map((row) =>
+          within(row)
+            .getAllByRole('cell')
+            .map((cell) => cell.textContent),
+        ),
     ).toEqual([
       ['TamaWinner', '6:40', '2', '402', '1000'],
       ['Aroha', '8:32.25', '2', '514.25', '1000'],
@@ -717,7 +756,10 @@ describe('a task-round’s results', () => {
         flights: [
           {
             sequence: 1,
-            measurements: { flightTime: { kind: 'Number', number: 512.25 }, landingDistance: { kind: 'Number', number: 2 } },
+            measurements: {
+              flightTime: { kind: 'Number', number: 512.25 },
+              landingDistance: { kind: 'Number', number: 2 },
+            },
           },
         ],
       },
@@ -744,7 +786,11 @@ describe('a task-round’s results', () => {
     const rows = within(group1)
       .getAllByRole('row')
       .slice(1)
-      .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))
+      .map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      )
     expect(rows).toEqual([
       ['TamaWaiting for landing distance on flight 1', '—', '—', 'No result'],
       ['ArohaWinner', '8:32.25', '2', '514.25', '1000'],

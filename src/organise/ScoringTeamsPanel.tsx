@@ -98,9 +98,7 @@ function ScoringTeamBlock({
   // The stored link is the join: a group is this team's only because it says
   // so, never because it shares the team's name (team-protection-link D2).
   const linkedGroup = team.id.value
-    ? (competition.protectionGroups ?? []).find(
-        (group) => group.scoringTeamRef?.value === team.id.value,
-      )
+    ? (competition.protectionGroups ?? []).find((group) => group.scoringTeamRef?.value === team.id.value)
     : undefined
   const groupMemberships = linkedGroup
     ? (competition.protectionGroupMemberships ?? []).filter(
@@ -134,9 +132,7 @@ function ScoringTeamBlock({
           : liveCount === 1
             ? 'The live member is kept apart.'
             : `All ${liveCount} live members are kept apart.`
-  const driftedMemberships = groupMemberships.filter(
-    (membership) => !teamMemberIds.has(membership.competitorRef.value),
-  )
+  const driftedMemberships = groupMemberships.filter((membership) => !teamMemberIds.has(membership.competitorRef.value))
 
   const nameFor = (competitorId: string) =>
     nameOf.get(competitorId) ?? `Competitor #${competitors.get(competitorId)?.competitorNumber ?? '?'}`
@@ -299,7 +295,9 @@ function MemberRow({
             variant="light"
             loading={assign.isPending}
             aria-label={flipLabel}
-            onClick={() => assign.mutate({ competitorRef: { value: competitorId }, teamRef: team.id, contributes: !contributes })}
+            onClick={() =>
+              assign.mutate({ competitorRef: { value: competitorId }, teamRef: team.id, contributes: !contributes })
+            }
           >
             {contributes ? 'Stop counting' : 'Count'}
           </Button>
@@ -352,9 +350,7 @@ function AssignMemberPicker({
   // One team per competitor: anyone holding any scoring-team membership is
   // never offered for another team, so the different-team assign is
   // unreachable from here. Withdrawn competitors are never offered either.
-  const teamed = new Set(
-    (competition.scoringTeamMemberships ?? []).map((membership) => membership.competitorRef.value),
-  )
+  const teamed = new Set((competition.scoringTeamMemberships ?? []).map((membership) => membership.competitorRef.value))
   const entered = competition.competitors ?? []
   const live = entered.filter((competitor) => !competitor.withdrawnAt)
   const offerable = live
@@ -497,7 +493,11 @@ function ClassificationToggle({
 
   return (
     <Stack gap="xs" align="flex-start">
-      <Switch label="Team classification" checked={enabled} onChange={(event) => setDraft(event.currentTarget.checked)} />
+      <Switch
+        label="Team classification"
+        checked={enabled}
+        onChange={(event) => setDraft(event.currentTarget.checked)}
+      />
       <Text size="sm" c="dimmed">
         Team results count alongside the individual standings. Turning classification off keeps what was recorded.
       </Text>
@@ -516,12 +516,7 @@ function ClassificationToggle({
         />
       )}
       <Group gap="xs">
-        <Button
-          size="compact-sm"
-          disabled={enabled === savedEnabled}
-          loading={configure.isPending}
-          onClick={save}
-        >
+        <Button size="compact-sm" disabled={enabled === savedEnabled} loading={configure.isPending} onClick={save}>
           Save classification
         </Button>
       </Group>

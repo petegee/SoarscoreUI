@@ -67,9 +67,7 @@ function RecordGate({
   const competition = record.data.competition
   if (!canScoreRecord(person, competition)) {
     const reason =
-      competitorEntry(person, competition)?.withdrawnAt != null
-        ? withdrawnRefusal()
-        : scoringRefusal(person, summary)
+      competitorEntry(person, competition)?.withdrawnAt != null ? withdrawnRefusal() : scoringRefusal(person, summary)
     return (
       <Refused title="You can't enter scores for this competition">
         {reason} Ask an organiser if you should be able to.

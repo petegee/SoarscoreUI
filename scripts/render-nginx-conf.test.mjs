@@ -20,23 +20,18 @@ const TEMPLATE = 'connect-src @ENGINE_ORIGIN@ @AUTH0_ORIGIN@;'
 
 describe('render', () => {
   it('fills the engine and Auth0 origins', () => {
-    expect(render(TEMPLATE, ENV)).toBe(
-      'connect-src https://engine.example.dev https://tenant.eu.auth0.com;',
-    )
+    expect(render(TEMPLATE, ENV)).toBe('connect-src https://engine.example.dev https://tenant.eu.auth0.com;')
   })
 
-  it.each([
-    'https://engine.example.dev/',
-    'https://engine.example.dev/api/v1',
-    '  https://engine.example.dev/api/  ',
-  ])('reduces the API base %j to its origin', (base) => {
-    expect(render('@ENGINE_ORIGIN@', { ...ENV, VITE_API_BASE: base })).toBe('https://engine.example.dev')
-  })
+  it.each(['https://engine.example.dev/', 'https://engine.example.dev/api/v1', '  https://engine.example.dev/api/  '])(
+    'reduces the API base %j to its origin',
+    (base) => {
+      expect(render('@ENGINE_ORIGIN@', { ...ENV, VITE_API_BASE: base })).toBe('https://engine.example.dev')
+    },
+  )
 
   it('keeps a port on the API base', () => {
-    expect(render('@ENGINE_ORIGIN@', { ...ENV, VITE_API_BASE: 'http://localhost:5000/' })).toBe(
-      'http://localhost:5000',
-    )
+    expect(render('@ENGINE_ORIGIN@', { ...ENV, VITE_API_BASE: 'http://localhost:5000/' })).toBe('http://localhost:5000')
   })
 
   it.each([

@@ -60,12 +60,7 @@ function NewCompetitionForm() {
     <form onSubmit={submit} aria-label="New competition">
       <Stack gap="sm">
         <TextInput label="Name" required value={name} onChange={(e) => setName(e.currentTarget.value)} />
-        <TextInput
-          label="Location"
-          required
-          value={location}
-          onChange={(e) => setLocation(e.currentTarget.value)}
-        />
+        <TextInput label="Location" required value={location} onChange={(e) => setLocation(e.currentTarget.value)} />
         <Group grow align="flex-start">
           <TextInput
             label="Starts"

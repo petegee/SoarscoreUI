@@ -73,7 +73,13 @@ export function CaptureForm({
       ...d,
       rows: [
         ...d.rows,
-        { key: rowKey(), sequence: String(next), existing: false, metrics: task.metrics.map((m) => m.name), values: {} },
+        {
+          key: rowKey(),
+          sequence: String(next),
+          existing: false,
+          metrics: task.metrics.map((m) => m.name),
+          values: {},
+        },
       ],
     }))
   }
@@ -105,8 +111,7 @@ export function CaptureForm({
           setAlready(
             refused.map((r) => ({
               ...r,
-              typed:
-                planned.find((row) => parseSequence(row.sequence) === r.sequence)?.values[r.metric] ?? '',
+              typed: planned.find((row) => parseSequence(row.sequence) === r.sequence)?.values[r.metric] ?? '',
             })),
           )
           settle()
@@ -125,7 +130,9 @@ export function CaptureForm({
         const sequence = parseSequence(row.sequence)
         if (sequence === undefined) return row
         const values = Object.fromEntries(
-          Object.entries(row.values).filter(([metric]) => d.journal.captured[captureKey(sequence, metric)] === undefined),
+          Object.entries(row.values).filter(
+            ([metric]) => d.journal.captured[captureKey(sequence, metric)] === undefined,
+          ),
         )
         return { ...row, values, existing: row.existing || d.journal.opened.includes(sequence) }
       }),
@@ -134,7 +141,13 @@ export function CaptureForm({
   return (
     <Stack gap="sm">
       <Title order={3} size="h4">
-        {target.entryId ? (single ? 'Add missing values' : 'Add flights or missing values') : single ? 'Record flight' : 'Record flights'}
+        {target.entryId
+          ? single
+            ? 'Add missing values'
+            : 'Add flights or missing values'
+          : single
+            ? 'Record flight'
+            : 'Record flights'}
       </Title>
 
       {restored && (
@@ -191,8 +204,7 @@ export function CaptureForm({
         <Alert color="yellow" role="status" title="Already recorded">
           <Stack gap="xs">
             <Text size="sm">
-              SoarScore already holds a value for these, so they weren't saved. The rest was. To change
-              one, correct it.
+              SoarScore already holds a value for these, so they weren't saved. The rest was. To change one, correct it.
             </Text>
             {already.map((a) => {
               const last = a.amendments[a.amendments.length - 1]

@@ -77,7 +77,7 @@ function mainNavigation() {
 }
 
 describe('navigation', () => {
-  it("gives an organiser every area of every competition, newest first, and Organise", async () => {
+  it('gives an organiser every area of every competition, newest first, and Organise', async () => {
     renderApp({ respond: engineFor(pete) })
 
     expect(await cards()).toEqual([
@@ -204,13 +204,16 @@ describe('the competitor capture policies', () => {
 
   it('admits a live competitor to Score under both competitor modes', async () => {
     for (const policy of [competitorsOnly, ownEntryOnly]) {
-      renderApp({ respond: engineWithField(tama, policy, [{ personId: 'p-tama' }]), path: '/competitions/c-field/score' })
+      renderApp({
+        respond: engineWithField(tama, policy, [{ personId: 'p-tama' }]),
+        path: '/competitions/c-field/score',
+      })
       expect(await screen.findByText('No draw yet')).toBeInTheDocument()
       cleanup()
     }
   })
 
-  it("refuses someone outside the field, naming the competitors-only gate", async () => {
+  it('refuses someone outside the field, naming the competitors-only gate', async () => {
     renderApp({
       respond: engineWithField(tama, competitorsOnly, [{ personId: 'p-aroha' }]),
       path: '/competitions/c-field/score',
@@ -222,11 +225,7 @@ describe('the competitor capture policies', () => {
 
   it('refuses a withdrawn competitor as withdrawn', async () => {
     renderApp({
-      respond: engineWithField(
-        tama,
-        ownEntryOnly,
-        [{ personId: 'p-tama', withdrawnAt: '2026-10-03T01:00:00Z' }],
-      ),
+      respond: engineWithField(tama, ownEntryOnly, [{ personId: 'p-tama', withdrawnAt: '2026-10-03T01:00:00Z' }]),
       path: '/competitions/c-field/score',
     })
 
@@ -238,11 +237,7 @@ describe('the competitor capture policies', () => {
 describe('filtering the competitions', () => {
   const anywhere = { mode: 'AnyRegisteredPerson', capturers: [] } as Competition['capturePolicy']
 
-  function filtered(
-    overrides: Partial<Competition>[],
-    extra: Competition[] = [],
-    who: typeof pete = tama,
-  ): Respond {
+  function filtered(overrides: Partial<Competition>[], extra: Competition[] = [], who: typeof pete = tama): Respond {
     const list = [
       competition('c-waikato', 'Waikato Champs', 7, 8, anywhere),
       ...extra,
@@ -279,9 +274,10 @@ describe('filtering the competitions', () => {
 
   it('narrows by the class exactly', async () => {
     renderApp({
-      respond: filtered([{ className: 'F3K' }, { className: 'F3K' }], [
-        competition('c-f5j', 'An F5J one', 5, 6, anywhere),
-      ]),
+      respond: filtered(
+        [{ className: 'F3K' }, { className: 'F3K' }],
+        [competition('c-f5j', 'An F5J one', 5, 6, anywhere)],
+      ),
     })
 
     await screen.findByText('Waikato Champs')
@@ -362,9 +358,7 @@ describe('paging the competitions', () => {
   const anywhere = { mode: 'AnyRegisteredPerson', capturers: [] } as Competition['capturePolicy']
 
   function twelve(): Respond {
-    const list = Array.from({ length: 12 }, (_, i) =>
-      competition(`c-${i}`, `Season ${i}`, 100 - i, 100 - i, anywhere),
-    )
+    const list = Array.from({ length: 12 }, (_, i) => competition(`c-${i}`, `Season ${i}`, 100 - i, 100 - i, anywhere))
     return engineAnswering({
       'POST /link-sign-in': () => json({ personId: tama.personId }),
       'GET /who-am-i': () => json(tama),

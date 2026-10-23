@@ -111,8 +111,8 @@ function Standings({ competitionId, poll }: { competitionId: string; poll: numbe
 
       {finalisation && changed > 0 && (
         <Alert color="yellow" title="Changed since finalisation" role="group">
-          {changed === 1 ? "1 pilot's result differs" : `${changed} pilots' results differ`} from what was declared.
-          The declared results stand as published; the standings show what the record gives now.
+          {changed === 1 ? "1 pilot's result differs" : `${changed} pilots' results differ`} from what was declared. The
+          declared results stand as published; the standings show what the record gives now.
         </Alert>
       )}
 

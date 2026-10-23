@@ -213,7 +213,13 @@ export interface FakeCompetition {
   /** The team classification, as POST /configure-team-classification stored it (absent means never configured). */
   teamClassification?: Schema<'TeamClassificationConfiguration'> | null
   protectionGroupMemberships?: Schema<'ProtectionGroupMembership'>[]
-  violations?: { roundOrdinal: number; taskRoundOrdinal?: number; groupOrdinal: number; competitorA: string; competitorB: string }[]
+  violations?: {
+    roundOrdinal: number
+    taskRoundOrdinal?: number
+    groupOrdinal: number
+    competitorA: string
+    competitorB: string
+  }[]
   capturePolicy?: Schema<'CapturePolicy'> | null
   /** The back-to-back policy, as POST /configure-back-to-back-policy stored it (absent means prevented). */
   allowBackToBacks?: boolean
@@ -350,7 +356,10 @@ export class FakeEngine {
           name: this.me.name,
         })
       case 'GET /competitions':
-        return ok('GET /competitions', this.competitions.map((c) => this.summary(c)))
+        return ok(
+          'GET /competitions',
+          this.competitions.map((c) => this.summary(c)),
+        )
       case 'GET /competition':
         return this.withCompetition(params<'/competition'>().Id, (c) =>
           ok('GET /competition', { competition: this.record(c), pairwiseCoOccurrence: [] }),
@@ -470,25 +479,29 @@ export class FakeEngine {
       case 'GET /draw-diagnostics':
         return this.withCompetition(params<'/draw-diagnostics'>().CompetitionRef, (c) =>
           ok('GET /draw-diagnostics', {
-            violations: (c.violations ?? []).map(
-              (v): Schema<'DrawProtectionViolationView'> => ({
-                phaseOrdinal: 0,
-                roundOrdinal: v.roundOrdinal,
-                taskRoundOrdinal: v.taskRoundOrdinal ?? 1,
-                groupOrdinal: v.groupOrdinal,
-                competitorA: { value: v.competitorA },
-                competitorB: { value: v.competitorB },
-              }),
-            ),
+            violations: (c.violations ?? []).map((v): Schema<'DrawProtectionViolationView'> => ({
+              phaseOrdinal: 0,
+              roundOrdinal: v.roundOrdinal,
+              taskRoundOrdinal: v.taskRoundOrdinal ?? 1,
+              groupOrdinal: v.groupOrdinal,
+              competitorA: { value: v.competitorA },
+              competitorB: { value: v.competitorB },
+            })),
           }),
         )
       case 'POST /open-entry': {
         const command = body<'/open-entry'>()
-        return this.lose('/open-entry', this.withCompetition(idOf(command.competitionRef), (c) => this.openEntry(c, command)))
+        return this.lose(
+          '/open-entry',
+          this.withCompetition(idOf(command.competitionRef), (c) => this.openEntry(c, command)),
+        )
       }
       case 'POST /open-flight': {
         const command = body<'/open-flight'>()
-        return this.lose('/open-flight', this.withEntry(idOf(command.entryRef), (c, e) => this.openFlight(c, e, command)))
+        return this.lose(
+          '/open-flight',
+          this.withEntry(idOf(command.entryRef), (c, e) => this.openFlight(c, e, command)),
+        )
       }
       case 'POST /capture-measurement': {
         const command = body<'/capture-measurement'>()
@@ -506,24 +519,22 @@ export class FakeEngine {
         return this.withCompetition(q.CompetitionRef, (c) =>
           ok(
             'GET /entries',
-            c.entries!
-              .filter(
+            c
+              .entries!.filter(
                 (e) =>
                   (!q.RoundOrdinal || e.round === Number(q.RoundOrdinal)) &&
                   (!q.CompetitorRef || e.competitorId === q.CompetitorRef),
               )
-              .map(
-                (e): Schema<'EntrySummary'> => ({
-                  id: { value: e.id },
-                  competitionRef: { value: c.id },
-                  phaseOrdinal: 0,
-                  roundOrdinal: e.round,
-                  taskRoundOrdinal: e.taskRound ?? 1,
-                  groupRef: { value: e.groupId },
-                  competitorRef: { value: e.competitorId },
-                  role: e.role,
-                }),
-              ),
+              .map((e): Schema<'EntrySummary'> => ({
+                id: { value: e.id },
+                competitionRef: { value: c.id },
+                phaseOrdinal: 0,
+                roundOrdinal: e.round,
+                taskRoundOrdinal: e.taskRound ?? 1,
+                groupRef: { value: e.groupId },
+                competitorRef: { value: e.competitorId },
+                role: e.role,
+              })),
           ),
         )
       }
@@ -540,14 +551,12 @@ export class FakeEngine {
           c.scoreRefusal
             ? refuse(c.scoreRefusal, 400, c.scoreRefusalDetail ?? 'Task-round 0.1.1 needs a reflight ruling.')
             : ok('GET /competition-result', {
-                scores: (c.standings ?? []).map(
-                  (s): Schema<'CompetitorFinalScoreView'> => ({
-                    competitorRef: { value: s.competitorId },
-                    score: s.score,
-                    disqualified: s.disqualified ?? false,
-                    placing: s.placing,
-                  }),
-                ),
+                scores: (c.standings ?? []).map((s): Schema<'CompetitorFinalScoreView'> => ({
+                  competitorRef: { value: s.competitorId },
+                  score: s.score,
+                  disqualified: s.disqualified ?? false,
+                  placing: s.placing,
+                })),
               }),
         )
       case 'GET /competition-pending-tie-breaks':
@@ -555,14 +564,12 @@ export class FakeEngine {
           c.scoreRefusal
             ? refuse(c.scoreRefusal)
             : ok('GET /competition-pending-tie-breaks', {
-                ties: (c.pendingTies ?? []).map(
-                  (t): Schema<'PendingTieBreakView'> => ({
-                    phaseOrdinal: 0,
-                    competitorRefs: t.competitorIds.map((value) => ({ value })),
-                    sharedPlace: t.sharedPlace,
-                    directive: t.directive,
-                  }),
-                ),
+                ties: (c.pendingTies ?? []).map((t): Schema<'PendingTieBreakView'> => ({
+                  phaseOrdinal: 0,
+                  competitorRefs: t.competitorIds.map((value) => ({ value })),
+                  sharedPlace: t.sharedPlace,
+                  directive: t.directive,
+                })),
               }),
         )
       case 'GET /competition-team-result':
@@ -627,9 +634,7 @@ export class FakeEngine {
   /** The own-entry binding (D10 step 8): not my entry ⇒ `notOwnEntry`. */
   private ownEntryRefused(c: FakeCompetition, competitorId: string): Response | null {
     if (c.capturePolicy?.mode !== 'OwnEntryOnly' || this.me.roles.includes('Organiser')) return null
-    return this.standing(c)?.id === competitorId
-      ? null
-      : refuse('auth.capturePolicy.notOwnEntry', 403)
+    return this.standing(c)?.id === competitorId ? null : refuse('auth.capturePolicy.notOwnEntry', 403)
   }
 
   private task(c: FakeCompetition, round: number, taskRoundOrdinal = 1): FakeTask {
@@ -674,9 +679,14 @@ export class FakeEngine {
       return refuse('openEntry.competitorWithdrawn')
     }
     const live = c.entries!.find(
-      (e) => e.round === body.roundOrdinal && (e.taskRound ?? 1) === taskRoundOrdinal && e.competitorId === competitorId && !e.annulled,
+      (e) =>
+        e.round === body.roundOrdinal &&
+        (e.taskRound ?? 1) === taskRoundOrdinal &&
+        e.competitorId === competitorId &&
+        !e.annulled,
     )
-    if (live) return refuse('openEntry.alreadyOpen', 400, 'An entry is already open for this competitor in this task-round.')
+    if (live)
+      return refuse('openEntry.alreadyOpen', 400, 'An entry is already open for this competitor in this task-round.')
     const entry: FakeEntry = {
       id: this.id('e'),
       round: body.roundOrdinal,
@@ -704,11 +714,7 @@ export class FakeEngine {
     return ok('POST /open-flight', { value: e.id })
   }
 
-  private capture(
-    c: FakeCompetition,
-    e: FakeEntry,
-    body: CommandBody<'/capture-measurement'>,
-  ): Response {
+  private capture(c: FakeCompetition, e: FakeEntry, body: CommandBody<'/capture-measurement'>): Response {
     const flight = e.flights.find((f) => f.sequence === body.flightSequence)
     if (!flight) return refuse('captureMeasurement.flightNotFound')
     const metric = (this.task(c, e.round, e.taskRound ?? 1).metrics ?? []).find((m) => m.name === body.metric)
@@ -720,7 +726,10 @@ export class FakeEngine {
       const allowed =
         declared.scale.readingSet && declared.scale.readingSet.length > 0
           ? declared.scale.readingSet
-          : [...declared.scale.marks.map((m) => m.reading), ...(declared.scale.offScaleReading != null ? [declared.scale.offScaleReading] : [])]
+          : [
+              ...declared.scale.marks.map((m) => m.reading),
+              ...(declared.scale.offScaleReading != null ? [declared.scale.offScaleReading] : []),
+            ]
       if (body.value.number == null || !allowed.includes(body.value.number)) {
         return refuse('captureMeasurement.readingNotOnScale')
       }
@@ -732,11 +741,7 @@ export class FakeEngine {
     return ok('POST /capture-measurement', { value: e.id })
   }
 
-  private amend(
-    _c: FakeCompetition,
-    e: FakeEntry,
-    body: CommandBody<'/amend-measurement'>,
-  ): Response {
+  private amend(_c: FakeCompetition, e: FakeEntry, body: CommandBody<'/amend-measurement'>): Response {
     const flight = e.flights.find((f) => f.sequence === body.flightSequence)
     if (!flight) return refuse('amendMeasurement.flightNotFound')
     if (!flight.measurements[body.metric]) return refuse('amendMeasurement.notCaptured')
@@ -780,14 +785,16 @@ export class FakeEngine {
           .sort((a, b) => a.sequence - b.sequence)
           .map((flight): Schema<'EntryFlightView'> => ({
             sequence: flight.sequence,
-            measurements: Object.entries(flight.measurements).map(([metric, value]): Schema<'EntryMeasurementView'> => ({
-              metric,
-              value,
-              original: flight.originals?.[metric] ?? value,
-              instrument: flight.instruments?.[metric] ?? null,
-              capturedAt: flight.capturedAts?.[metric] ?? '2026-10-03T01:00:00Z',
-              amendments: flight.measurementAmendments?.[metric] ?? [],
-            })),
+            measurements: Object.entries(flight.measurements).map(
+              ([metric, value]): Schema<'EntryMeasurementView'> => ({
+                metric,
+                value,
+                original: flight.originals?.[metric] ?? value,
+                instrument: flight.instruments?.[metric] ?? null,
+                capturedAt: flight.capturedAts?.[metric] ?? '2026-10-03T01:00:00Z',
+                amendments: flight.measurementAmendments?.[metric] ?? [],
+              }),
+            ),
           })),
       })
     }
@@ -806,7 +813,10 @@ export class FakeEngine {
       roundOrdinal: round,
       taskRoundOrdinal,
       taskRef: drawn.taskRef,
-      metrics: metrics.map((m): Schema<'DeclaredMetricView'> => ({ name: m.name, whenNotRecorded: m.whenNotRecorded ?? null })),
+      metrics: metrics.map((m): Schema<'DeclaredMetricView'> => ({
+        name: m.name,
+        whenNotRecorded: m.whenNotRecorded ?? null,
+      })),
       groups: drawn.groups.map((members, g): Schema<'GroupRecordingView'> => {
         const id = drawnGroupId(stored, round, taskRoundOrdinal, g + 1)
         const expected = members.filter((id) => !c.competitors!.find((k) => k.id === id)?.withdrawnAt)
@@ -857,7 +867,10 @@ export class FakeEngine {
     const groups = drawn.groups
       .map((_, g) => drawnGroupId(stored!, round, taskRoundOrdinal, g + 1))
       .filter((id) => !groupId || id === groupId)
-    return ok('GET /task-round-result', groups.map((id) => this.groupResult(c, round, taskRoundOrdinal, id, metrics)))
+    return ok(
+      'GET /task-round-result',
+      groups.map((id) => this.groupResult(c, round, taskRoundOrdinal, id, metrics)),
+    )
   }
 
   private groupResult(
@@ -869,8 +882,10 @@ export class FakeEngine {
   ): Schema<'GroupScoreView'> {
     const task = this.task(c, round, taskRoundOrdinal)
     const specs = this.scoreSpecs(task)
-    const results = c.entries!
-      .filter((e) => e.round === round && (e.taskRound ?? 1) === taskRoundOrdinal && e.groupId === id && !e.annulled)
+    const results = c
+      .entries!.filter(
+        (e) => e.round === round && (e.taskRound ?? 1) === taskRoundOrdinal && e.groupId === id && !e.annulled,
+      )
       .map((e): Schema<'CompetitorTaskResultView'> => {
         const last = e.flights.at(-1)
         const awaiting = last
@@ -953,9 +968,7 @@ export class FakeEngine {
     for (const entry of c.entries!) {
       if (!entry.penalties?.length) continue
       const competitor = c.competitors!.find((k) => k.id === entry.competitorId)
-      const rosterEntry = this.roster(c).entries.find(
-        (e) => e.competitorRef.value === entry.competitorId,
-      )
+      const rosterEntry = this.roster(c).entries.find((e) => e.competitorRef.value === entry.competitorId)
       const label = rosterEntry
         ? `${rosterEntry.name} (#${rosterEntry.competitorNumber}) — task-round 0.${entry.round}.${entry.taskRound ?? 1}`
         : null
@@ -999,9 +1012,7 @@ export class FakeEngine {
 
   private withCompetition(id: string, then: (c: FakeCompetition) => Response): Response {
     const competition = this.competitions.find((c) => c.id === id)
-    return competition
-      ? then(competition)
-      : refuse('competition.notFound', 404, 'No such competition.')
+    return competition ? then(competition) : refuse('competition.notFound', 404, 'No such competition.')
   }
 
   private summary(c: FakeCompetition): Schema<'CompetitionSummary'> {
@@ -1048,7 +1059,10 @@ export class FakeEngine {
         sourceVersion: CLASSES[0].version,
         adoptedAt: '2026-10-01T00:00:00Z',
       },
-      parameterBindings: (c.parameterBindings ?? []).map((b): Schema<'ParameterBinding'> => ({ ...b, at: '2026-10-05T00:00:00Z' })),
+      parameterBindings: (c.parameterBindings ?? []).map((b): Schema<'ParameterBinding'> => ({
+        ...b,
+        at: '2026-10-05T00:00:00Z',
+      })),
       declaredInstruments:
         c.declaredInstruments === undefined
           ? null
@@ -1085,9 +1099,12 @@ export class FakeEngine {
       tasks: phase.tasks.map((task): Schema<'TaskDefinition'> => ({
         code: task.code,
         name: task.name,
-        metrics: (task.metrics ?? []).map(
-          (m): Schema<'MetricDefinition'> => ({ unit: null, whenNotRecorded: null, declaredBeforeLaunch: false, ...m }),
-        ),
+        metrics: (task.metrics ?? []).map((m): Schema<'MetricDefinition'> => ({
+          unit: null,
+          whenNotRecorded: null,
+          declaredBeforeLaunch: false,
+          ...m,
+        })),
         flights: task.flights ?? { $kind: 'last' },
         timing: { kind: 'Fixed', workingTime: 600, maxLaunches: task.maxLaunches ?? null },
         group: task.group ?? null,
@@ -1125,10 +1142,7 @@ export class FakeEngine {
   // (groupCount = max(1, floor(N / Y)), remainder across the first groups),
   // refused or warned exactly as the engine does — per task-round on
   // multi-task phases.
-  private drawPhase(
-    c: FakeCompetition,
-    body: CommandBody<'/draw-phase'>,
-  ): Response {
+  private drawPhase(c: FakeCompetition, body: CommandBody<'/draw-phase'>): Response {
     if (c.phase) return refuse('drawPhase.alreadyDrawn')
     if (c.parameterUnbound) {
       return refuse('drawPhase.parameterUnbound', 400, "Round 1 ('F5J'): parameter 'groupSize' has no value.")
@@ -1193,7 +1207,11 @@ export class FakeEngine {
           (t) => typeof t.group?.minPerGroup === 'object' && t.group.minPerGroup.param === sizing.unboundParam,
         )
         const code = task?.code ?? tasks[0].code
-        return refuse('drawPhase.parameterUnbound', 400, `${where(index, 1)} ('${code}'): parameter '${sizing.unboundParam}' has no value.`)
+        return refuse(
+          'drawPhase.parameterUnbound',
+          400,
+          `${where(index, 1)} ('${code}'): parameter '${sizing.unboundParam}' has no value.`,
+        )
       }
     }
 
@@ -1207,7 +1225,9 @@ export class FakeEngine {
       onlyRound?: number,
     ) => {
       const taskRounds = multi
-        ? (only ? [only] : phase.tasks.map((t, i) => ({ ordinal: i + 1, taskRef: t.code })))
+        ? only
+          ? [only]
+          : phase.tasks.map((t, i) => ({ ordinal: i + 1, taskRef: t.code }))
         : [undefined]
       const rounds = onlyRound !== undefined ? [onlyRound] : Array.from({ length: body.rounds }, (_, r) => r + 1)
       for (const round of rounds) {
@@ -1347,7 +1367,10 @@ export class FakeEngine {
   }
 
   /** The minimum behind the task-rounds to draw, from the given tasks' constraints. */
-  private groupSizingFor(c: FakeCompetition, tasks: FakeTask[]): {
+  private groupSizingFor(
+    c: FakeCompetition,
+    tasks: FakeTask[],
+  ): {
     hasGroup: boolean
     minimum: number | null
     enforcement: 'Shall' | 'Should'
@@ -1365,9 +1388,7 @@ export class FakeEngine {
         continue
       }
       const name = slot.param
-      const bound = [...(c.parameterBindings ?? [])]
-        .reverse()
-        .find((b) => b.parameterName === name)?.boundValue
+      const bound = [...(c.parameterBindings ?? [])].reverse().find((b) => b.parameterName === name)?.boundValue
       if (bound?.kind !== 'Number' || bound.number == null) {
         const fallback = (c.parameters ?? []).find((p) => p.name === name)?.defaultValue
         if (fallback?.kind !== 'Number' || fallback.number == null) {
@@ -1410,7 +1431,10 @@ export class FakeEngine {
 
   private findPeople(query: Query<'/people'>): Response {
     if (query.Email) {
-      return ok('GET /people', this.people.filter((p) => p.email === query.Email).map((p) => this.personSummary(p)))
+      return ok(
+        'GET /people',
+        this.people.filter((p) => p.email === query.Email).map((p) => this.personSummary(p)),
+      )
     }
     if (query.Name) {
       const name = query.Name.toLowerCase()
@@ -1425,7 +1449,12 @@ export class FakeEngine {
   private getPerson(id: string): Response {
     const person = this.people.find((p) => p.id === id)
     return person
-      ? ok('GET /person', { id: { value: person.id }, name: person.name, contact: { email: person.email }, roles: person.roles })
+      ? ok('GET /person', {
+          id: { value: person.id },
+          name: person.name,
+          contact: { email: person.email },
+          roles: person.roles,
+        })
       : refuse('person.notFound', 404)
   }
 
@@ -1471,13 +1500,14 @@ export class FakeEngine {
     const maxMeetings = pairCounts.length > 0 ? Math.max(...pairCounts) : 0
     const meanMeetings = pairCounts.length > 0 ? pairCounts.reduce((a, b) => a + b, 0) / pairCounts.length : 0
     const meanAbsoluteDeviation =
-      pairCounts.length > 0
-        ? pairCounts.reduce((sum, n) => sum + Math.abs(n - meanMeetings), 0) / pairCounts.length
-        : 0
-    const distribution = Array.from({ length: maxMeetings + 1 }, (_, meetings): Schema<'DrawMatrixDistributionEntry'> => ({
-      meetings,
-      count: pairCounts.filter((n) => n === meetings).length,
-    }))
+      pairCounts.length > 0 ? pairCounts.reduce((sum, n) => sum + Math.abs(n - meanMeetings), 0) / pairCounts.length : 0
+    const distribution = Array.from(
+      { length: maxMeetings + 1 },
+      (_, meetings): Schema<'DrawMatrixDistributionEntry'> => ({
+        meetings,
+        count: pairCounts.filter((n) => n === meetings).length,
+      }),
+    )
     return {
       competitionRef: { value: c.id },
       phaseOrdinal: null,
@@ -1592,7 +1622,10 @@ export class FakeEngine {
     return ok('POST /add-protection-group-member', { value: c.id })
   }
 
-  private removeProtectionGroupMember(c: FakeCompetition, body: CommandBody<'/remove-protection-group-member'>): Response {
+  private removeProtectionGroupMember(
+    c: FakeCompetition,
+    body: CommandBody<'/remove-protection-group-member'>,
+  ): Response {
     const forbidden = this.organiserOnly()
     if (forbidden) return forbidden
     if (c.phase) return refuse('removeProtectionMember.drawExists')
@@ -1628,7 +1661,10 @@ export class FakeEngine {
     return ok('POST /define-scoring-team', team.id)
   }
 
-  private assignScoringTeamMembership(c: FakeCompetition, body: CommandBody<'/assign-scoring-team-membership'>): Response {
+  private assignScoringTeamMembership(
+    c: FakeCompetition,
+    body: CommandBody<'/assign-scoring-team-membership'>,
+  ): Response {
     const forbidden = this.organiserOnly()
     if (forbidden) return forbidden
     if (!(c.scoringTeams ?? []).some((t) => t.id.value === body.teamRef.value)) {
@@ -1652,12 +1688,13 @@ export class FakeEngine {
     return ok('POST /assign-scoring-team-membership', { value: c.id })
   }
 
-  private clearScoringTeamMembership(c: FakeCompetition, body: CommandBody<'/clear-scoring-team-membership'>): Response {
+  private clearScoringTeamMembership(
+    c: FakeCompetition,
+    body: CommandBody<'/clear-scoring-team-membership'>,
+  ): Response {
     const forbidden = this.organiserOnly()
     if (forbidden) return forbidden
-    if (
-      !(c.scoringTeamMemberships ?? []).some((m) => m.competitorRef.value === body.competitorRef.value)
-    ) {
+    if (!(c.scoringTeamMemberships ?? []).some((m) => m.competitorRef.value === body.competitorRef.value)) {
       return refuse('clearTeamMembership.membershipNotFound')
     }
     c.scoringTeamMemberships = (c.scoringTeamMemberships ?? []).filter(
@@ -1707,7 +1744,10 @@ export class FakeEngine {
     if (missing.length > 0) {
       c.protectionGroupMemberships = [
         ...(c.protectionGroupMemberships ?? []),
-        ...missing.map((k): Schema<'ProtectionGroupMembership'> => ({ competitorRef: { value: k.id }, groupRef: group.id })),
+        ...missing.map((k): Schema<'ProtectionGroupMembership'> => ({
+          competitorRef: { value: k.id },
+          groupRef: group.id,
+        })),
       ]
     }
 
@@ -1730,7 +1770,10 @@ export class FakeEngine {
       : ok('POST /protect-scoring-team', group.id)
   }
 
-  private configureTeamClassification(c: FakeCompetition, body: CommandBody<'/configure-team-classification'>): Response {
+  private configureTeamClassification(
+    c: FakeCompetition,
+    body: CommandBody<'/configure-team-classification'>,
+  ): Response {
     const forbidden = this.organiserOnly()
     if (forbidden) return forbidden
     if (!body.by?.trim()) return refuse('configureTeamClassification.byBlank')
@@ -1747,7 +1790,10 @@ export class FakeEngine {
     if ((param.boundAt ?? 'CompetitionSetup') === 'CompetitionSetup' && c.phase?.status === 'accepted') {
       return refuse('competition.parameter.frozen')
     }
-    c.parameterBindings = [...(c.parameterBindings ?? []), { parameterName: body.parameterName, boundValue: body.value, by: body.by }]
+    c.parameterBindings = [
+      ...(c.parameterBindings ?? []),
+      { parameterName: body.parameterName, boundValue: body.value, by: body.by },
+    ]
     return ok('POST /bind-parameter', { value: c.id })
   }
 

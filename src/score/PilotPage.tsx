@@ -89,7 +89,15 @@ function Pilot({ at, competitorId }: { at: TaskRoundRef; competitorId: string })
   const found = findPilot(competition, roster.data, at, competitorId)
   if (!found) return <NotFound what="pilot" />
 
-  return <PilotLoaded at={at} competitorId={competitorId} competition={competition} found={found} recording={recording.data} />
+  return (
+    <PilotLoaded
+      at={at}
+      competitorId={competitorId}
+      competition={competition}
+      found={found}
+      recording={recording.data}
+    />
+  )
 }
 
 /** The pilot's place in the task-round: its draw, task and group, and their roster entry. */
@@ -141,9 +149,7 @@ function PilotLoaded({
   const [generation, setGeneration] = useState(0)
   const [saved, setSaved] = useState(false)
 
-  const spot = recording.groups
-    .flatMap((g) => g.spots)
-    .find((s) => s.competitorRef.value === competitorId)?.spot
+  const spot = recording.groups.flatMap((g) => g.spots).find((s) => s.competitorRef.value === competitorId)?.spot
   const { text, color } = statusLabel(status)
   const taskRoundParams = {
     competitionId: at.competitionId,
@@ -197,7 +203,8 @@ function PilotLoaded({
   // its outcome.
   const refusal = captureRefusal({
     hasEntry: entryId !== undefined,
-    ambiguous: mayHaveEntry && !entryFromGaps && entry.isSuccess && entry.data === null && status.kind !== 'notExpected',
+    ambiguous:
+      mayHaveEntry && !entryFromGaps && entry.isSuccess && entry.data === null && status.kind !== 'notExpected',
     withdrawn: pilot.withdrawn,
     drawAccepted: drawAccepted(competition, at.phaseOrdinal),
     closed: isClosed(drawn.taskRound),
@@ -212,7 +219,9 @@ function PilotLoaded({
     : [
         ...gaps.flatMap((g) => g.flights.map((f) => f.sequence)),
         ...(result.data ?? []).flatMap((g) =>
-          g.results.filter((r) => r.competitorRef.value === competitorId).flatMap((r) => r.flights.map((f) => f.sequence)),
+          g.results
+            .filter((r) => r.competitorRef.value === competitorId)
+            .flatMap((r) => r.flights.map((f) => f.sequence)),
         ),
       ]
 
@@ -396,7 +405,10 @@ function PilotWork({
 }) {
   const person = usePerson()
   // Read once, when the draft is made: the form is remounted after each save.
-  const initial = useCallback((): Draft => ({ rows: initialRows(task, entered, gaps), journal: emptyJournal() }), [task, entered, gaps])
+  const initial = useCallback(
+    (): Draft => ({ rows: initialRows(task, entered, gaps), journal: emptyJournal() }),
+    [task, entered, gaps],
+  )
   const { draft, restored, update, discard } = useDraft(
     draftKey(target, target.competitorId),
     draftOwner(person),
@@ -411,7 +423,9 @@ function PilotWork({
 
   return (
     <Stack gap="lg">
-      {entryView && <RecordedValues entry={entryView} task={task} instruments={instruments} onCorrect={correctRecorded} />}
+      {entryView && (
+        <RecordedValues entry={entryView} task={task} instruments={instruments} onCorrect={correctRecorded} />
+      )}
       <CaptureForm
         task={task}
         target={target}

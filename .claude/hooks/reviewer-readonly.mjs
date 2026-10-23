@@ -12,11 +12,44 @@ import { readOnlyProblem } from './lib/readonly.mjs'
 import { commandOf, gitCommand, parse, readStdin, startDirectory, walk, writesFile } from './lib/shell.mjs'
 
 const GIT_READS = new Set([
-  'diff', 'log', 'show', 'status', 'ls-files', 'ls-tree', 'rev-parse', 'rev-list', 'merge-base', 'blame',
-  'cat-file', 'shortlog', 'describe', 'grep', 'name-rev', 'diff-tree', 'diff-files', 'diff-index',
-  'for-each-ref', 'show-ref', 'check-ignore', 'check-attr', 'count-objects', 'version', 'help',
+  'diff',
+  'log',
+  'show',
+  'status',
+  'ls-files',
+  'ls-tree',
+  'rev-parse',
+  'rev-list',
+  'merge-base',
+  'blame',
+  'cat-file',
+  'shortlog',
+  'describe',
+  'grep',
+  'name-rev',
+  'diff-tree',
+  'diff-files',
+  'diff-index',
+  'for-each-ref',
+  'show-ref',
+  'check-ignore',
+  'check-attr',
+  'count-objects',
+  'version',
+  'help',
 ])
-const GIT_BRANCH_LISTS = new Set(['-a', '--all', '-r', '--remotes', '-v', '-vv', '--verbose', '--list', '--show-current', '--no-color'])
+const GIT_BRANCH_LISTS = new Set([
+  '-a',
+  '--all',
+  '-r',
+  '--remotes',
+  '-v',
+  '-vv',
+  '--verbose',
+  '--list',
+  '--show-current',
+  '--no-color',
+])
 
 function gitProblem(argv) {
   const git = gitCommand(argv)
@@ -25,7 +58,8 @@ function gitProblem(argv) {
   if (subcommand === 'branch') {
     return args.every((a) => GIT_BRANCH_LISTS.has(a)) ? null : 'only listing branches is read-only'
   }
-  if (subcommand === 'stash') return ['list', 'show'].includes(args[0]) ? null : 'only `git stash list` and `git stash show` are read-only'
+  if (subcommand === 'stash')
+    return ['list', 'show'].includes(args[0]) ? null : 'only `git stash list` and `git stash show` are read-only'
   if (!GIT_READS.has(subcommand)) return `\`git ${subcommand ?? ''}\` isn't a reading subcommand`
   const flag = args.find((a) => a === '--output' || a.startsWith('--output=') || a === '--ext-diff')
   return flag ? `git ${subcommand} ${flag} writes a file or runs a tool` : null
@@ -37,7 +71,8 @@ export function problems(command, cwd) {
   for (const run of walk(parse(command), { cwd })) {
     let p
     if (run.program === 'git') p = gitProblem(run.argv)
-    else if (run.program === 'npm') p = run.argv.slice(1).join(' ') === 'run lint' ? null : 'of npm, only `npm run lint`'
+    else if (run.program === 'npm')
+      p = run.argv.slice(1).join(' ') === 'run lint' ? null : 'of npm, only `npm run lint`'
     else p = readOnlyProblem(run)
     if (p) found.push(`\`${run.argv.join(' ')}\`: ${p}`)
     for (const r of run.redirects) {

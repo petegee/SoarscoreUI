@@ -116,9 +116,7 @@ export function createEngineClient({ baseUrl, getToken, fetch }: EngineClientOpt
   return {
     /** GETs a query. Resolves to its typed 200 body, or rejects with an `ApiError`. */
     async query<P extends QueryPath>(path: P, ...[params]: QueryArgs<P>): Promise<QueryResult<P>> {
-      const body = await send((headers) =>
-        client.GET(path as never, { params: { query: params }, headers } as never),
-      )
+      const body = await send((headers) => client.GET(path as never, { params: { query: params }, headers } as never))
       return body as QueryResult<P>
     },
 
@@ -126,10 +124,7 @@ export function createEngineClient({ baseUrl, getToken, fetch }: EngineClientOpt
      * POSTs a command. Resolves to its value and any warnings, or rejects with
      * an `ApiError`.
      */
-    async command<P extends CommandPath>(
-      path: P,
-      ...[body]: CommandArgs<P>
-    ): Promise<Outcome<CommandResult<P>>> {
+    async command<P extends CommandPath>(path: P, ...[body]: CommandArgs<P>): Promise<Outcome<CommandResult<P>>> {
       const result = await send((headers) => client.POST(path as never, { body, headers } as never))
       return toOutcome(result) as Outcome<CommandResult<P>>
     },

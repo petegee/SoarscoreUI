@@ -95,11 +95,7 @@ function CompetitionSetupLoaded({
     <Stack gap="xl">
       <Group justify="space-between" align="center" wrap="wrap">
         <Text fw={600}>Setup</Text>
-        <AnchorLink
-          to="/competitions/$competitionId/organise/history"
-          params={{ competitionId }}
-          size="sm"
-        >
+        <AnchorLink to="/competitions/$competitionId/organise/history" params={{ competitionId }} size="sm">
           Event history →
         </AnchorLink>
       </Group>
@@ -122,7 +118,9 @@ function CompetitionSetupLoaded({
         paramDrafts={paramDrafts}
         onParamDraft={(name, value) => setParamDrafts((drafts) => ({ ...drafts, [name]: value }))}
         onParamsSaved={(names) =>
-          setParamDrafts((drafts) => Object.fromEntries(Object.entries(drafts).filter(([name]) => !names.includes(name))))
+          setParamDrafts((drafts) =>
+            Object.fromEntries(Object.entries(drafts).filter(([name]) => !names.includes(name))),
+          )
         }
       />
       <Divider />
@@ -176,12 +174,21 @@ function SetupForm({
   const [listed, setListed] = useState<Listed[]>(() => (savedPolicy?.capturers ?? []).map((id) => ({ id })))
   const [preventBackToBack, setPreventBackToBack] = useState(!savedBackToBack)
   const [byName, setByName] = useState('')
-  const [problems, setProblems] = useState<{ params: Record<string, string>; tape: string | null; byName: string | null }>({
+  const [problems, setProblems] = useState<{
+    params: Record<string, string>
+    tape: string | null
+    byName: string | null
+  }>({
     params: {},
     tape: null,
     byName: null,
   })
-  const [saveErrors, setSaveErrors] = useState<{ params: Record<string, unknown>; tapes: unknown; policy: unknown; backToBack: unknown }>({
+  const [saveErrors, setSaveErrors] = useState<{
+    params: Record<string, unknown>
+    tapes: unknown
+    policy: unknown
+    backToBack: unknown
+  }>({
     params: {},
     tapes: null,
     policy: null,
@@ -199,9 +206,7 @@ function SetupForm({
   const effectiveMetric = metrics.length === 1 ? metrics[0] : tapeMetric || metrics[0]
   // Tapes have no draw gate (the engine has none; owner, 2026-10-23).
   const tapeDirty =
-    tapesApply &&
-    tapeSelection !== '' &&
-    !(declared !== null && tapeSelection === 'none' && declared.length === 0)
+    tapesApply && tapeSelection !== '' && !(declared !== null && tapeSelection === 'none' && declared.length === 0)
 
   const capturers = policyMode === 'AllowList' ? listed.map((person) => person.id) : []
   const policyDirty =
@@ -232,7 +237,8 @@ function SetupForm({
       const problem = inputProblem(param, typed)
       if (problem) paramProblems[param.name] = problem
     }
-    const tapeProblem = tapeDirty && declared !== null && !tapeReason.trim() ? 'Say why you are changing the tapes.' : null
+    const tapeProblem =
+      tapeDirty && declared !== null && !tapeReason.trim() ? 'Say why you are changing the tapes.' : null
     const effectiveBy = (personName ?? byName).trim()
     const byProblem = needsAttribution && !effectiveBy ? 'Give your name so the record shows who did this.' : null
     setProblems({ params: paramProblems, tape: tapeProblem, byName: byProblem })
@@ -431,17 +437,15 @@ function SetupForm({
       />
       <Divider />
       <Stack gap="xs" align="flex-start">
-        {personName ? (
-          (params.length > 0 || tapesApply || !backToBackFrozen) && (
-            <Text size="sm" c="dimmed">
-              Recorded as {personName}.
-            </Text>
-          )
-        ) : (
-          (params.length > 0 || tapesApply || !backToBackFrozen) && (
-            <TextInput label="Your name" value={byName} onChange={(e) => setByName(e.currentTarget.value)} w={240} />
-          )
-        )}
+        {personName
+          ? (params.length > 0 || tapesApply || !backToBackFrozen) && (
+              <Text size="sm" c="dimmed">
+                Recorded as {personName}.
+              </Text>
+            )
+          : (params.length > 0 || tapesApply || !backToBackFrozen) && (
+              <TextInput label="Your name" value={byName} onChange={(e) => setByName(e.currentTarget.value)} w={240} />
+            )}
         {problems.byName && (
           <Text size="sm" c="red" role="alert">
             {problems.byName}

@@ -25,21 +25,15 @@ describe('readConfig', () => {
   })
 
   it('names every missing Auth0 value', () => {
-    expect(() =>
-      readConfig({ VITE_API_BASE: 'http://localhost:5000', VITE_AUTH0_CLIENT_ID: 'c' }, production),
-    ).toThrow(/VITE_AUTH0_DOMAIN, VITE_AUTH0_AUDIENCE not set/)
+    expect(() => readConfig({ VITE_API_BASE: 'http://localhost:5000', VITE_AUTH0_CLIENT_ID: 'c' }, production)).toThrow(
+      /VITE_AUTH0_DOMAIN, VITE_AUTH0_AUDIENCE not set/,
+    )
   })
 
   it('requires the engine origin, as an http or https URL', () => {
-    expect(() => readConfig({ ...auth0, VITE_API_BASE: ' ' }, production)).toThrow(
-      /VITE_API_BASE is not set/,
-    )
-    expect(() => readConfig({ ...auth0, VITE_API_BASE: 'localhost:5000' }, production)).toThrow(
-      ConfigError,
-    )
-    expect(() => readConfig({ ...auth0, VITE_API_BASE: 'ftp://engine.example' }, production)).toThrow(
-      /http or https/,
-    )
+    expect(() => readConfig({ ...auth0, VITE_API_BASE: ' ' }, production)).toThrow(/VITE_API_BASE is not set/)
+    expect(() => readConfig({ ...auth0, VITE_API_BASE: 'localhost:5000' }, production)).toThrow(ConfigError)
+    expect(() => readConfig({ ...auth0, VITE_API_BASE: 'ftp://engine.example' }, production)).toThrow(/http or https/)
   })
 
   it('allows mock sign-in in development only, needing no Auth0 values', () => {
@@ -53,8 +47,6 @@ describe('readConfig', () => {
   })
 
   it('refuses an unknown sign-in mode', () => {
-    expect(() => readConfig({ ...auth0, VITE_AUTH_MODE: 'none' }, development)).toThrow(
-      /VITE_AUTH_MODE is 'none'/,
-    )
+    expect(() => readConfig({ ...auth0, VITE_AUTH_MODE: 'none' }, development)).toThrow(/VITE_AUTH_MODE is 'none'/)
   })
 })

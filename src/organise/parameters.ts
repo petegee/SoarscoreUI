@@ -11,7 +11,9 @@ export type MeasuredValue = Schema<'MeasuredValue'>
 
 /** Parameters bound on the setup screens: everything but PerRound. */
 export function setupParameters(competition: Competition): ClassParameter[] {
-  return (competition.adoptedRules.definition.parameters ?? []).filter((p) => (p.boundAt ?? 'CompetitionSetup') !== 'PerRound')
+  return (competition.adoptedRules.definition.parameters ?? []).filter(
+    (p) => (p.boundAt ?? 'CompetitionSetup') !== 'PerRound',
+  )
 }
 
 /** PerRound parameters, noted as the day's running rather than bound here. */

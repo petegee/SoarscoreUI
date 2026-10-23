@@ -95,15 +95,21 @@ describe('the README engine build', () => {
   })
 
   it('allows it with a literal artifacts path outside the tree', () => {
-    allowed('dotnet build ~/Source/SoarScore2/src/Soarscore.Api/Soarscore.Api.csproj --artifacts-path=/home/pete/.cache/soarscore-engine')
+    allowed(
+      'dotnet build ~/Source/SoarScore2/src/Soarscore.Api/Soarscore.Api.csproj --artifacts-path=/home/pete/.cache/soarscore-engine',
+    )
   })
 
   it('blocks a build without --artifacts-path, since bin/ and obj/ would land in the tree', () => {
-    expect(blocked('dotnet build ~/Source/SoarScore2/src/Soarscore.Api/Soarscore.Api.csproj')).toContain('--artifacts-path')
+    expect(blocked('dotnet build ~/Source/SoarScore2/src/Soarscore.Api/Soarscore.Api.csproj')).toContain(
+      '--artifacts-path',
+    )
   })
 
   it('blocks artifacts inside SoarScore2, or a path it cannot see', () => {
-    expect(blocked('dotnet build ~/Source/SoarScore2/Soarscore.sln --artifacts-path ~/Source/SoarScore2/artifacts')).toContain('inside SoarScore2')
+    expect(
+      blocked('dotnet build ~/Source/SoarScore2/Soarscore.sln --artifacts-path ~/Source/SoarScore2/artifacts'),
+    ).toContain('inside SoarScore2')
     expect(blocked('dotnet build ~/Source/SoarScore2/Soarscore.sln --artifacts-path "$ENGINE"')).toContain("can't tell")
   })
 
@@ -158,7 +164,7 @@ describe('writes into SoarScore2', () => {
     'mv ~/Source/SoarScore2/a ~/Source/SoarScore2/b',
     'for f in ~/Source/SoarScore2/*.md; do rm "$f"; done',
     'grep -rl TODO ~/Source/SoarScore2/src | xargs rm',
-    'python3 -c "open(\'/home/pete/Source/SoarScore2/x\', \'w\').write(\'y\')"',
+    "python3 -c \"open('/home/pete/Source/SoarScore2/x', 'w').write('y')\"",
     'bash -c "touch ~/Source/SoarScore2/x"',
     'cd ~/Source/SoarScore2 && npm install',
   ])('blocks %s', (command) => {
@@ -183,9 +189,12 @@ describe('writes into SoarScore2', () => {
     expect(blocked(command)).toContain('find')
   })
 
-  it.each(['cd ~/Source/SoarScore2 && graphify update .', 'graphify update ~/Source/SoarScore2'])('blocks %s', (command) => {
-    expect(blocked(command)).toContain('graphify')
-  })
+  it.each(['cd ~/Source/SoarScore2 && graphify update .', 'graphify update ~/Source/SoarScore2'])(
+    'blocks %s',
+    (command) => {
+      expect(blocked(command)).toContain('graphify')
+    },
+  )
 })
 
 describe('commands that never reach SoarScore2', () => {
@@ -194,7 +203,7 @@ describe('commands that never reach SoarScore2', () => {
     'npm run lint && npm run build',
     'git status && git diff --stat',
     'git commit -m "Add the ss_ hand-over for SoarScore2"',
-    'git commit -m "$(cat <<\'EOF\'\nDon\'t touch SoarScore2 (law 1)\nEOF\n)"',
+    "git commit -m \"$(cat <<'EOF'\nDon't touch SoarScore2 (law 1)\nEOF\n)\"",
     'grep -rn "SoarScore2" CLAUDE.md docs/ kanban/',
     'rm -rf dist node_modules/.vite',
     'cd /tmp && rm -rf scratch',

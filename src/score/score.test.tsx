@@ -30,8 +30,20 @@ const field = () =>
 const accepted = (taskRef = 'F5J'): FakePhase => ({
   status: 'accepted',
   rounds: [
-    { taskRef, groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']] },
-    { taskRef, groups: [['k-aroha', 'k-kiri'], ['k-mere', 'k-tama']] },
+    {
+      taskRef,
+      groups: [
+        ['k-tama', 'k-aroha'],
+        ['k-kiri', 'k-mere'],
+      ],
+    },
+    {
+      taskRef,
+      groups: [
+        ['k-aroha', 'k-kiri'],
+        ['k-mere', 'k-tama'],
+      ],
+    },
   ],
 })
 
@@ -193,11 +205,21 @@ describe('recording a flight', () => {
       ['/open-flight', { entryRef: { value: 'e-100' }, sequence: 1 }],
       [
         '/capture-measurement',
-        { entryRef: { value: 'e-100' }, flightSequence: 1, metric: 'flightTime', value: { kind: 'Number', number: 512.7 } },
+        {
+          entryRef: { value: 'e-100' },
+          flightSequence: 1,
+          metric: 'flightTime',
+          value: { kind: 'Number', number: 512.7 },
+        },
       ],
       [
         '/capture-measurement',
-        { entryRef: { value: 'e-100' }, flightSequence: 1, metric: 'landingDistance', value: { kind: 'Number', number: 3 } },
+        {
+          entryRef: { value: 'e-100' },
+          flightSequence: 1,
+          metric: 'landingDistance',
+          value: { kind: 'Number', number: 3 },
+        },
       ],
     ])
     const result = await screen.findByRole('region', { name: "SoarScore's result" })
@@ -407,7 +429,12 @@ describe('recording a flight', () => {
     expect(captures(fake)).toEqual([
       [
         '/capture-measurement',
-        { entryRef: { value: 'e-1' }, flightSequence: 1, metric: 'landingDistance', value: { kind: 'Number', number: 2 } },
+        {
+          entryRef: { value: 'e-1' },
+          flightSequence: 1,
+          metric: 'landingDistance',
+          value: { kind: 'Number', number: 2 },
+        },
       ],
     ])
   })
@@ -490,7 +517,7 @@ describe('own-entry-only capture', () => {
   const policy = { mode: 'OwnEntryOnly' as const, capturers: [] }
   const ownEngine = (me: FakePerson = tama) => engine({ capturePolicy: policy }, me)
 
-  it("takes a pilot straight to their own page, skipping the pilot choice", async () => {
+  it('takes a pilot straight to their own page, skipping the pilot choice', async () => {
     renderApp({ respond: ownEngine().respond, path: round1 })
 
     // No pilot choice: a choice of one is no choice. The round page
@@ -599,8 +626,12 @@ describe('drafts and replays', () => {
     expect(again.getByRole('textbox', { name: 'Flight time (sec)' })).toHaveValue('1')
 
     await userEvent.click(screen.getByRole('button', { name: 'Discard it' }))
-    expect(within(screen.getByRole('group', { name: 'Flight 1' })).getByRole('textbox', { name: 'Flight time (min)' })).toHaveValue('')
-    expect(within(screen.getByRole('group', { name: 'Flight 1' })).getByRole('textbox', { name: 'Flight time (sec)' })).toHaveValue('')
+    expect(
+      within(screen.getByRole('group', { name: 'Flight 1' })).getByRole('textbox', { name: 'Flight time (min)' }),
+    ).toHaveValue('')
+    expect(
+      within(screen.getByRole('group', { name: 'Flight 1' })).getByRole('textbox', { name: 'Flight time (sec)' }),
+    ).toHaveValue('')
   })
 
   describe('on a shared phone', () => {
@@ -754,7 +785,9 @@ describe('drafts and replays', () => {
 
     expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
     // The entry and flight weren't asked for twice; the lost capture was, and was adopted.
-    expect(captures(fake).map(([path, body]) => `${path} ${(body as { metric?: string }).metric ?? ''}`.trim())).toEqual([
+    expect(
+      captures(fake).map(([path, body]) => `${path} ${(body as { metric?: string }).metric ?? ''}`.trim()),
+    ).toEqual([
       '/open-entry',
       '/open-flight',
       '/capture-measurement flightTime',

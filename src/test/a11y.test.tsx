@@ -29,8 +29,20 @@ const field = [tama, aroha, kiri, mere].map((person, i) => ({
 }))
 
 const rounds = [
-  { taskRef: 'F5J', groups: [['k-tama', 'k-aroha'], ['k-kiri', 'k-mere']] },
-  { taskRef: 'F5J', groups: [['k-aroha', 'k-kiri'], ['k-mere', 'k-tama']] },
+  {
+    taskRef: 'F5J',
+    groups: [
+      ['k-tama', 'k-aroha'],
+      ['k-kiri', 'k-mere'],
+    ],
+  },
+  {
+    taskRef: 'F5J',
+    groups: [
+      ['k-aroha', 'k-kiri'],
+      ['k-mere', 'k-tama'],
+    ],
+  },
 ]
 
 function engine(competition: Partial<FakeCompetition> = {}) {

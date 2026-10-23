@@ -14,9 +14,9 @@ describe('parameterLabel', () => {
 
 describe('withParameterLabels', () => {
   it('swaps a known slug for its label inside engine details', () => {
-    expect(
-      withParameterLabels("Round 1 ('F5J'): parameter 'groupSize' has no value.", [groupSize, nlh]),
-    ).toBe("Round 1 ('F5J'): parameter 'Pilots per group' has no value.")
+    expect(withParameterLabels("Round 1 ('F5J'): parameter 'groupSize' has no value.", [groupSize, nlh])).toBe(
+      "Round 1 ('F5J'): parameter 'Pilots per group' has no value.",
+    )
   })
 
   it('leaves unknown slugs and labels identical to the name alone', () => {

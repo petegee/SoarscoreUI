@@ -26,17 +26,18 @@ const REFUSALS: Record<string, Omit<ScoreRefusal, 'detail'>> = {
   'score.reflightShapeUnsupported': {
     title: 'Waiting on the organiser',
     waiting:
-      "A pilot has more entries in one task-round than SoarScore can score. Results show again once the organiser has sorted it out.",
+      'A pilot has more entries in one task-round than SoarScore can score. Results show again once the organiser has sorted it out.',
     fix: "Look at the task-round's entries for that pilot and annul the one that shouldn't be there.",
   },
   'score.reflightDestinationUnresolved': {
     title: 'Waiting on the organiser',
-    waiting: "A make-up flight names a round it can't count for. Results show again once the organiser has corrected it.",
+    waiting:
+      "A make-up flight names a round it can't count for. Results show again once the organiser has corrected it.",
     fix: 'Correct the make-up entry so it counts for an earlier round of the same phase.',
   },
   'score.reflightDestinationConflict': {
     title: 'Waiting on the organiser',
-    waiting: "Two make-up flights claim the same round. Results show again once the organiser has corrected them.",
+    waiting: 'Two make-up flights claim the same round. Results show again once the organiser has corrected them.',
     fix: 'Correct the make-up entries so each counts for a different round.',
   },
   'score.zeroEffectUnanchored': {

@@ -54,10 +54,13 @@ describe('flight time parsing', () => {
 
   it('reads an old plain-seconds draft as the same time once split into the boxes', () => {
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 10 * 3600 * 1000 }).map((n) => n / 1000), (x) => {
-        const { minutes, seconds: secs } = splitDuration(String(x))
-        expect(seconds(joinDuration(minutes, secs))).toBe(x)
-      }),
+      fc.property(
+        fc.integer({ min: 0, max: 10 * 3600 * 1000 }).map((n) => n / 1000),
+        (x) => {
+          const { minutes, seconds: secs } = splitDuration(String(x))
+          expect(seconds(joinDuration(minutes, secs))).toBe(x)
+        },
+      ),
     )
   })
 
@@ -133,7 +136,19 @@ describe('flight time parsing', () => {
   })
 
   it('refuses what only looks like a number: signs, exponents, hex, infinity', () => {
-    for (const text of ['-1', '-0', '1e3', '0x10', 'Infinity', '1:-5', '1:-0', '1:1e1', '1:0x10', '-1:30', '1:Infinity']) {
+    for (const text of [
+      '-1',
+      '-0',
+      '1e3',
+      '0x10',
+      'Infinity',
+      '1:-5',
+      '1:-0',
+      '1:1e1',
+      '1:0x10',
+      '-1:30',
+      '1:Infinity',
+    ]) {
       expect(seconds(text), text).toBe('invalid')
     }
   })

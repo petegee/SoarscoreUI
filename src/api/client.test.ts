@@ -23,9 +23,7 @@ const anonymous = async () => undefined
 
 const roster: Schema<'CompetitionRosterView'> = {
   competitionRef: { value: 'c-1' },
-  entries: [
-    { competitorRef: { value: 'k-1' }, competitorNumber: 1, name: 'Aroha Ngata', withdrawn: false },
-  ],
+  entries: [{ competitorRef: { value: 'k-1' }, competitorNumber: 1, name: 'Aroha Ngata', withdrawn: false }],
 }
 
 describe('queries', () => {
@@ -33,9 +31,7 @@ describe('queries', () => {
     const { fetch, requests } = engine(() => json(roster))
     const api = createEngineClient({ baseUrl, getToken: signedIn, fetch })
 
-    await expect(api.query('/competition-roster', { CompetitionRef: 'c-1' })).resolves.toEqual(
-      roster,
-    )
+    await expect(api.query('/competition-roster', { CompetitionRef: 'c-1' })).resolves.toEqual(roster)
 
     expect(requests).toHaveLength(1)
     expect(requests[0].method).toBe('GET')
@@ -84,9 +80,10 @@ describe('commands', () => {
     const { fetch } = engine(() => json({ value: { value: 'c-1' }, warnings }))
     const api = createEngineClient({ baseUrl, getToken: signedIn, fetch })
 
-    await expect(
-      api.command('/draw-phase', {} as Schema<'DrawPhase'>),
-    ).resolves.toEqual({ value: { value: 'c-1' }, warnings })
+    await expect(api.command('/draw-phase', {} as Schema<'DrawPhase'>)).resolves.toEqual({
+      value: { value: 'c-1' },
+      warnings,
+    })
   })
 
   it('send no body for a bodiless command', async () => {
@@ -174,11 +171,9 @@ describe('types follow the engine document', () => {
   const api = createEngineClient({ baseUrl, getToken: anonymous })
 
   it('types results from the document', () => {
-    expectTypeOf(api.query<'/competition-roster'>)
-      .returns.resolves.toEqualTypeOf<Schema<'CompetitionRosterView'>>()
+    expectTypeOf(api.query<'/competition-roster'>).returns.resolves.toEqualTypeOf<Schema<'CompetitionRosterView'>>()
     expectTypeOf(api.query<'/who-am-i'>).returns.resolves.toEqualTypeOf<Schema<'CurrentUserView'>>()
-    expectTypeOf(api.command<'/open-entry'>)
-      .returns.resolves.toEqualTypeOf<Outcome<Schema<'EntryId'>>>()
+    expectTypeOf(api.command<'/open-entry'>).returns.resolves.toEqualTypeOf<Outcome<Schema<'EntryId'>>>()
   })
 
   it('types arguments from the document', () => {

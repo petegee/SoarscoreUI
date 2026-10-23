@@ -44,9 +44,7 @@ function setUp(entries: FakeEntry[] = []): { fake: FakeEngine; engine: EngineCli
   return { fake, engine }
 }
 
-const numberValue = fc
-  .integer({ min: 0, max: 100_000 })
-  .map((n): MeasuredValue => ({ kind: 'Number', number: n / 10 }))
+const numberValue = fc.integer({ min: 0, max: 100_000 }).map((n): MeasuredValue => ({ kind: 'Number', number: n / 10 }))
 const flagValue = fc.boolean().map((flag): MeasuredValue => ({ kind: 'Flag', flag }))
 
 /** Values for the fixed task's metrics (DURATION_METRICS): three numbers and a flag, any subset. */
@@ -67,13 +65,11 @@ const plannedFlights = fc
   .uniqueArray(fc.integer({ min: 1, max: 9 }), { minLength: 1, maxLength: 3 })
   .chain((sequences) =>
     fc.tuple(...sequences.map(() => flightValues)).map((valuesPerFlight) =>
-      sequences.map(
-        (sequence, i): PlannedFlight => ({
-          sequence,
-          existing: false,
-          values: Object.entries(valuesPerFlight[i]).map(([metric, value]) => ({ metric, value, instrument: null })),
-        }),
-      ),
+      sequences.map((sequence, i): PlannedFlight => ({
+        sequence,
+        existing: false,
+        values: Object.entries(valuesPerFlight[i]).map(([metric, value]) => ({ metric, value, instrument: null })),
+      })),
     ),
   )
 
@@ -224,7 +220,13 @@ describe('adopting a replayed capture', () => {
             expect(journal.captured[key]).toBeUndefined()
             expect(journal.sent[key]).toBe(before)
             expect(already).toEqual([
-              expect.objectContaining({ sequence: 1, metric: name, value: stored, instrument: storedInstrument, sentValue: sent }),
+              expect.objectContaining({
+                sequence: 1,
+                metric: name,
+                value: stored,
+                instrument: storedInstrument,
+                sentValue: sent,
+              }),
             ])
           }
           // Whatever happened, the stored value is untouched.
@@ -250,7 +252,13 @@ describe('adopting a replayed capture', () => {
     const start: Journal = { ...emptyJournal(), entryId: 'e-1', sent: { '1:flightTime': earlier } }
     const { already, journal } = await save(
       engine,
-      [{ sequence: 1, existing: true, values: [{ metric: 'flightTime', value: { kind: 'Number', number: 420 }, instrument: null }] }],
+      [
+        {
+          sequence: 1,
+          existing: true,
+          values: [{ metric: 'flightTime', value: { kind: 'Number', number: 420 }, instrument: null }],
+        },
+      ],
       start,
     )
     expect(already).toHaveLength(1)

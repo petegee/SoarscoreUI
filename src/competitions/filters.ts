@@ -68,7 +68,5 @@ export function filterCompetitions(
 
 /** The classes present in the list, alphabetically — no class is invented (law 4). */
 export function classOptions(competitions: readonly CompetitionSummary[]): string[] {
-  return [...new Set(competitions.map((competition) => competition.className))].sort((a, b) =>
-    a.localeCompare(b),
-  )
+  return [...new Set(competitions.map((competition) => competition.className))].sort((a, b) => a.localeCompare(b))
 }

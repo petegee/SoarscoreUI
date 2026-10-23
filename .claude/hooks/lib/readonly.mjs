@@ -6,18 +6,100 @@
 /** Programs that read files or print, and change nothing. */
 export const READ_ONLY = new Set([
   // reading and searching
-  'cat', 'head', 'tail', 'less', 'more', 'bat', 'grep', 'egrep', 'fgrep', 'rg', 'ugrep', 'ug', 'ls', 'tree',
-  'find', 'bfs', 'fd', 'fdfind', 'wc', 'sed', 'diff', 'cmp', 'comm', 'stat', 'file', 'jq', 'cut', 'tr', 'nl',
-  'column', 'fold', 'rev', 'tac', 'strings', 'od', 'hexdump', 'xxd', 'sort', 'uniq', 'du', 'df',
-  'md5sum', 'sha1sum', 'sha256sum', 'sha512sum', 'cksum', 'realpath', 'readlink', 'basename', 'dirname',
+  'cat',
+  'head',
+  'tail',
+  'less',
+  'more',
+  'bat',
+  'grep',
+  'egrep',
+  'fgrep',
+  'rg',
+  'ugrep',
+  'ug',
+  'ls',
+  'tree',
+  'find',
+  'bfs',
+  'fd',
+  'fdfind',
+  'wc',
+  'sed',
+  'diff',
+  'cmp',
+  'comm',
+  'stat',
+  'file',
+  'jq',
+  'cut',
+  'tr',
+  'nl',
+  'column',
+  'fold',
+  'rev',
+  'tac',
+  'strings',
+  'od',
+  'hexdump',
+  'xxd',
+  'sort',
+  'uniq',
+  'du',
+  'df',
+  'md5sum',
+  'sha1sum',
+  'sha256sum',
+  'sha512sum',
+  'cksum',
+  'realpath',
+  'readlink',
+  'basename',
+  'dirname',
   // printing and testing
-  'echo', 'printf', 'pwd', 'true', 'false', 'test', '[', '[[', ':', 'type', 'which', 'command', 'sleep', 'date',
+  'echo',
+  'printf',
+  'pwd',
+  'true',
+  'false',
+  'test',
+  '[',
+  '[[',
+  ':',
+  'type',
+  'which',
+  'command',
+  'sleep',
+  'date',
   // shell state only
-  'cd', 'pushd', 'popd', 'export', 'unset', 'set', 'declare', 'typeset', 'local', 'readonly', 'shopt', 'read',
-  'exit', 'return', 'wait',
+  'cd',
+  'pushd',
+  'popd',
+  'export',
+  'unset',
+  'set',
+  'declare',
+  'typeset',
+  'local',
+  'readonly',
+  'shopt',
+  'read',
+  'exit',
+  'return',
+  'wait',
 ])
 
-const FIND_WRITES = new Set(['-delete', '-exec', '-execdir', '-ok', '-okdir', '-fprint', '-fprint0', '-fprintf', '-fls'])
+const FIND_WRITES = new Set([
+  '-delete',
+  '-exec',
+  '-execdir',
+  '-ok',
+  '-okdir',
+  '-fprint',
+  '-fprint0',
+  '-fprintf',
+  '-fls',
+])
 const FD_RUNS = new Set(['-x', '--exec', '-X', '--exec-batch'])
 
 const operands = (args) => {
@@ -62,7 +144,8 @@ export function sedProblem(args) {
       }
     } else if (!explicit && scripts.length === 0) scripts.push(a)
   }
-  for (const script of scripts) if (sedScriptWrites(script)) return 'the sed script writes or runs files (w, W, e, or an s///w or s///e flag)'
+  for (const script of scripts)
+    if (sedScriptWrites(script)) return 'the sed script writes or runs files (w, W, e, or an s///w or s///e flag)'
   return null
 }
 
@@ -70,7 +153,9 @@ export function sedProblem(args) {
 // then the command letter. w/W write files and e runs a shell command; s/// can
 // do either through its flags.
 const SED_ADDRESS = String.raw`(?:\d+(?:~\d+)?|\$|\/(?:\\.|[^/])*\/[IM]*)`
-const SED_COMMAND = new RegExp(String.raw`^\s*(?:${SED_ADDRESS}(?:\s*,\s*(?:${SED_ADDRESS}|[+~]\d+))?)?\s*!?\s*([\s\S])`)
+const SED_COMMAND = new RegExp(
+  String.raw`^\s*(?:${SED_ADDRESS}(?:\s*,\s*(?:${SED_ADDRESS}|[+~]\d+))?)?\s*!?\s*([\s\S])`,
+)
 
 function sedScriptWrites(script) {
   for (const piece of script.split(/[;\n{}]/)) {
@@ -117,7 +202,9 @@ export function readOnlyProblem(run) {
     case 'rg':
       return args.some((a) => a === '--pre' || a.startsWith('--pre=')) ? 'rg --pre runs a command on each file' : null
     case 'sort':
-      return args.some((a) => a === '-o' || a.startsWith('--output') || /^-[^-]*o/.test(a)) ? 'sort -o writes a file' : null
+      return args.some((a) => a === '-o' || a.startsWith('--output') || /^-[^-]*o/.test(a))
+        ? 'sort -o writes a file'
+        : null
     case 'tree':
       return args.includes('-o') ? 'tree -o writes a file' : null
     case 'file':

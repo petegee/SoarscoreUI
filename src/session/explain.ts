@@ -13,12 +13,7 @@ const EXPIRED = { message: 'Your sign-in has expired. Sign in again.', remedy: '
 
 // auth0-spa-js puts the OAuth error code in `error`. These mean the session
 // can no longer supply a token.
-const EXPIRED_SESSION_CODES = new Set([
-  'login_required',
-  'missing_refresh_token',
-  'invalid_grant',
-  'consent_required',
-])
+const EXPIRED_SESSION_CODES = new Set(['login_required', 'missing_refresh_token', 'invalid_grant', 'consent_required'])
 
 export function explainSignInFailure(error: unknown): Explanation {
   if (isApiError(error)) {
@@ -66,8 +61,7 @@ export function explainSignInFailure(error: unknown): Explanation {
     }
   }
 
-  const code =
-    typeof error === 'object' && error !== null && 'error' in error ? String(error.error) : ''
+  const code = typeof error === 'object' && error !== null && 'error' in error ? String(error.error) : ''
   if (EXPIRED_SESSION_CODES.has(code)) return EXPIRED
   const reason = error instanceof Error && error.message ? error.message : 'no reason given'
   return { message: `The sign-in service refused: ${reason}`, remedy: 'signIn' }

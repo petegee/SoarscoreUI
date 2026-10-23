@@ -27,7 +27,9 @@ export function DetailedResultsPage() {
         ← Standings
       </AnchorLink>
       {!finalisation ? (
-        <Text c="dimmed">Detailed results are published at finalisation. The standings show what is recorded so far.</Text>
+        <Text c="dimmed">
+          Detailed results are published at finalisation. The standings show what is recorded so far.
+        </Text>
       ) : (
         <DetailedResults competitionId={competitionId} poll={poll} />
       )}

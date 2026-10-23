@@ -33,9 +33,7 @@ export function RecordedValues({
     const declared = (instruments ?? []).find((d) => d.metric === name)
     // The stored instrument names the tape actually read; otherwise the
     // declared one sets the unit a new reading would use.
-    const shown = stored?.instrument
-      ? (instruments ?? []).find((d) => d.instrument === stored.instrument)
-      : declared
+    const shown = stored?.instrument ? (instruments ?? []).find((d) => d.instrument === stored.instrument) : declared
     return metricLabelFor(metric, shown)
   }
   return (
@@ -44,7 +42,13 @@ export function RecordedValues({
         Recorded
       </Title>
       {entry.flights.map((flight) => (
-        <Card key={flight.sequence} withBorder padding="sm" role="group" aria-label={`Recorded flight ${flight.sequence}`}>
+        <Card
+          key={flight.sequence}
+          withBorder
+          padding="sm"
+          role="group"
+          aria-label={`Recorded flight ${flight.sequence}`}
+        >
           <Stack gap="xs">
             {!single && <Text fw={600}>Flight {flight.sequence}</Text>}
             {flight.measurements.length === 0 && (

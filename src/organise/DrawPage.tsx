@@ -61,12 +61,7 @@ function Draw({ competitionId }: { competitionId: string }) {
         <>
           <DrawWarnings warnings={phase.warnings ?? []} />
           <DrawDecision competitionId={competitionId} phase={phase} />
-          <DrawReview
-            competitionId={competitionId}
-            competition={competition}
-            phase={phase}
-            roster={roster.data}
-          />
+          <DrawReview competitionId={competitionId} competition={competition} phase={phase} roster={roster.data} />
         </>
       )}
     </Stack>

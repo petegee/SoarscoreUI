@@ -108,9 +108,7 @@ describe('App, signing in', () => {
     const auth = fakeAuth({ status: 'signedOut', error: new Error('Service not found: x') })
     const { requests } = renderApp({ auth, respond: signsIn })
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'The sign-in service refused: Service not found: x',
-    )
+    expect(screen.getByRole('alert')).toHaveTextContent('The sign-in service refused: Service not found: x')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in again' }))
     expect(auth.signIn).toHaveBeenCalledOnce()
     expect(requests).toHaveLength(0)

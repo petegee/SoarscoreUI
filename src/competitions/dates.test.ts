@@ -40,13 +40,7 @@ describe('competition dates', () => {
       competition('upcoming-soon', '2026-10-10'),
     ])
 
-    expect(ordered.map((c) => c.name)).toEqual([
-      'upcoming-late',
-      'upcoming-soon',
-      'today',
-      'past-late',
-      'past-early',
-    ])
+    expect(ordered.map((c) => c.name)).toEqual(['upcoming-late', 'upcoming-soon', 'today', 'past-late', 'past-early'])
   })
 
   it('writes one day, or a range, as calendar dates in any time zone', () => {

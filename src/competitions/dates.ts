@@ -22,9 +22,7 @@ export function whenIs(competition: CompetitionSummary, today: string): When {
  * Chronologically by start date, newest first; ties break by end date, then
  * name. Nothing is hidden or grouped.
  */
-export function orderCompetitions(
-  competitions: readonly CompetitionSummary[],
-): CompetitionSummary[] {
+export function orderCompetitions(competitions: readonly CompetitionSummary[]): CompetitionSummary[] {
   return [...competitions].sort((a, b) => {
     const byStart = b.startDate.localeCompare(a.startDate)
     if (byStart !== 0) return byStart

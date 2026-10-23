@@ -51,7 +51,11 @@ export function problems({ status, headers, body }, sha) {
  * Fetches `url` until it passes, retrying after each wait in `backoff`.
  * Returns the last attempt's problems: empty when it passed.
  */
-export async function smokeCheck(url, sha, { fetch = globalThis.fetch, sleep = defaultSleep, backoff = BACKOFF, log = () => {} } = {}) {
+export async function smokeCheck(
+  url,
+  sha,
+  { fetch = globalThis.fetch, sleep = defaultSleep, backoff = BACKOFF, log = () => {} } = {},
+) {
   let found = []
   for (let attempt = 0; attempt <= backoff.length; attempt++) {
     if (attempt > 0) {

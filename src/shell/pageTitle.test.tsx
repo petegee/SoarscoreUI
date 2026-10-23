@@ -41,7 +41,10 @@ describe('page titles (engineering-rigour.md WI-8)', () => {
     ['/competitions/c-1/results', 'Results · Winter series · SoarScore'],
     ['/competitions/c-1/organise/draw', 'Draw · Winter series · SoarScore'],
     ['/competitions/c-1/score/0/1/1', 'Round 1 · Task F5J - Thermal duration · Score · Winter series · SoarScore'],
-    ['/competitions/c-1/score/0/1/1/k-tama', 'Tama · Round 1 · Task F5J - Thermal duration · Winter series · SoarScore'],
+    [
+      '/competitions/c-1/score/0/1/1/k-tama',
+      'Tama · Round 1 · Task F5J - Thermal duration · Winter series · SoarScore',
+    ],
     ['/nowhere', 'Page not found · SoarScore'],
   ])('%s is titled "%s"', async (path, title) => {
     renderApp({ respond: engine().respond, path })
@@ -72,12 +75,16 @@ describe('route announcer (engineering-rigour.md WI-8)', () => {
     })
     observer.observe(document.body, { subtree: true, childList: true, characterData: true })
 
-    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Organise' }))
+    await userEvent.click(
+      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Organise' }),
+    )
     await waitFor(() => expect(announced('Organise · SoarScore')).toBe(true))
     expect(said).not.toContain('Competitions · SoarScore')
     observer.disconnect()
 
-    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Competitions' }))
+    await userEvent.click(
+      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Competitions' }),
+    )
     await waitFor(() => expect(announced('Competitions · SoarScore')).toBe(true))
   })
 })

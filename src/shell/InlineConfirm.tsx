@@ -44,7 +44,9 @@ function YesNo({
   wrap?: 'wrap' | 'nowrap'
 }) {
   return (
-    <Group gap={compact ? 4 : 'xs'} wrap={wrap}>
+    // Yes and No sit a finger's width apart even in a list row: a gloved
+    // thumb must not land on the other one (engineering-rigour.md WI-1).
+    <Group gap={compact ? 8 : 'xs'} wrap={wrap}>
       <Button
         size={size}
         type={submit ? 'submit' : 'button'}
@@ -204,7 +206,7 @@ export function InlineConfirmRow({
             wrap={wrap}
           />
         ) : idle ? (
-          <Group gap={4} wrap={wrap}>
+          <Group gap={8} wrap={wrap}>
             {idle}
             {asking}
           </Group>

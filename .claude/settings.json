@@ -17,7 +17,7 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-push-gate.mjs\"",
             "timeout": 900,
-            "statusMessage": "Pre-push gate: npm run lint, build and test"
+            "statusMessage": "Pre-push gate: npm run lint, format:check, build and test"
           }
         ]
       }

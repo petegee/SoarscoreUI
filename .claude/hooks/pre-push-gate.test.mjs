@@ -1,4 +1,4 @@
-// pre-push-gate.mjs: lint, build and test before any git push.
+// pre-push-gate.mjs: lint, format check, build and test before any git push.
 
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
-import { findPush, runGate } from './pre-push-gate.mjs'
+import { STEPS, findPush, runGate } from './pre-push-gate.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const GATE = path.join(HERE, 'pre-push-gate.mjs')
@@ -22,7 +22,12 @@ function project(failing = {}) {
     failing[name]
       ? `node -e "console.log('${name} output'); console.error('${failing[name]}'); process.exit(3)"`
       : `node -e "console.log('${name} ok')"`
-  const scripts = { lint: script('lint'), build: script('build'), test: script('test') }
+  const scripts = {
+    lint: script('lint'),
+    'format:check': script('format:check'),
+    build: script('build'),
+    test: script('test'),
+  }
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'gate-fixture', private: true, scripts }))
   return dir
 }
@@ -66,7 +71,11 @@ describe('which commands push', () => {
 })
 
 describe('the gate', () => {
-  it('passes when lint, build and test all pass', () => {
+  it('runs what CI runs, in that order: lint, format check, build, test', () => {
+    expect(STEPS).toEqual([['run', 'lint'], ['run', 'format:check'], ['run', 'build'], ['test']])
+  })
+
+  it('passes when lint, format check, build and test all pass', () => {
     expect(runGate(project())).toBeNull()
   }, 30_000)
 
@@ -74,6 +83,13 @@ describe('the gate', () => {
     const failure = runGate(project({ build: 'boom: TS2345' }))
     expect(failure).toMatchObject({ label: 'npm run build', status: 3 })
     expect(failure.tail).toContain('boom: TS2345')
+  }, 30_000)
+
+  it('stops on unformatted code before building', () => {
+    const failure = runGate(project({ 'format:check': '[warn] src/App.tsx', build: 'should not run' }))
+    expect(failure).toMatchObject({ label: 'npm run format:check', status: 3 })
+    expect(failure.tail).toContain('[warn] src/App.tsx')
+    expect(failure.tail).not.toContain('should not run')
   }, 30_000)
 
   it('blocks a push with exit 2, naming the failing step', () => {

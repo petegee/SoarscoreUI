@@ -190,7 +190,8 @@ inventories at `kanban/` root:
 
 A story is done, and moves to `completed/`, when:
 
-- `npm run lint`, `npm run build` and `npm test` are green;
+- `npm run lint`, `npm run format:check`, `npm run build` and `npm test` are
+  green;
 - `npm run api:check` passes, if the engine contract changed;
 - every screen it touched has had its 375 px check;
 - the `ui-reviewer` agent has been run over the diff, and each finding is
@@ -207,7 +208,7 @@ The tooling behind this:
 - **Hooks and permissions** (`.claude/settings.json`, scripts in
   `.claude/hooks/`):
   - Bash that would write into SoarScore2 is blocked (law 1);
-  - `git push` waits for lint, build and test;
+  - `git push` waits for lint, format check, build and test;
   - `src/api/schema.d.ts` can't be edited;
   - edits under `kanban/completed/` and `docs/` ask the owner first.
 
@@ -340,6 +341,7 @@ npm install
 cp .env.example .env   # local settings, git-ignored (README "Running locally")
 npm run dev            # http://localhost:5174 (pinned, strictPort)
 npm run lint
+npm run format         # Prettier; CI and the pre-push gate run format:check
 npm run build          # tsc -b, vite build, then the bundle check
 npm test               # vitest run
 npm run api:generate   # regenerate src/api/schema.d.ts from the deployed engine (ENGINE_URL to override)

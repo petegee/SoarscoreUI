@@ -119,8 +119,8 @@ serves. Regenerate, fix whatever the compiler then flags, and commit.
 
 ## Deploy
 
-GitHub Actions (`.github/workflows/build-and-test.yml`) runs lint, build, test
-and the API drift check on every push and PR to `main`, and once a day.
+GitHub Actions (`.github/workflows/build-and-test.yml`) runs lint, the format
+check, build, test and the API drift check on every push and PR to `main`, and once a day.
 
 Pushes then deploy to Fly.io with `flyctl deploy --remote-only`. The image is
 built with `fly.toml`'s `[build.args]`: the engine's URL and the Auth0 SPA

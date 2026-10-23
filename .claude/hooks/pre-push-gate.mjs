@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // PreToolUse hook: CI's checks before any `git push`. A push to main deploys
-// (README "Deploy"), so a push runs `npm run lint`, `npm run build` and
-// `npm test` in the project first, and is blocked (exit code 2) with the tail
+// (README "Deploy"), so a push runs `npm run lint`, `npm run format:check`,
+// `npm run build` and `npm test` in the project first, and is blocked (exit code 2) with the tail
 // of the failing output if any of them fails. `npm run api:check` stays with
 // CI: it needs the deployed engine.
 //
@@ -13,7 +13,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { commandOf, gitCommand, parse, readStdin, startDirectory, walk } from './lib/shell.mjs'
 
-export const STEPS = [['run', 'lint'], ['run', 'build'], ['test']]
+export const STEPS = [['run', 'lint'], ['run', 'format:check'], ['run', 'build'], ['test']]
 
 const within = (dir, root) => dir === root || dir.startsWith(`${root}${path.sep}`)
 
@@ -60,7 +60,7 @@ export function message(failure) {
     failure.status === null ? `was stopped (${failure.signal ?? 'no exit status'})` : `failed (exit ${failure.status})`
   return [
     `Push blocked by the pre-push gate: \`${failure.label}\` ${how}.`,
-    'A push to main deploys, so lint, build and test must be green first (CLAUDE.md "Definition of done"). Fix it, then push again.',
+    'A push to main deploys, so lint, format, build and test must be green first (CLAUDE.md "Definition of done"). Fix it, then push again.',
     '',
     `Last lines of \`${failure.label}\`:`,
     failure.tail,

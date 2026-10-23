@@ -36,6 +36,10 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # Prettier (.prettierrc.json); fix with `npm run format`.
+      - name: Format
+        run: npm run format:check
+
       - name: Build
         run: npm run build
 

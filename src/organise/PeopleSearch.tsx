@@ -5,7 +5,7 @@
 
 import { Alert, Button, Group, Loader, Paper, Stack, Text, TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useState, type SubmitEvent, type ReactNode } from 'react'
 import type { Schema } from '../api/client'
 import { isApiError } from '../api/errors'
 import { LoadFailed } from '../shell/notices'
@@ -52,7 +52,7 @@ export function PeopleSearch({
   const visible = (people.data ?? []).filter((person) => !hiddenIds?.has(person.id.value))
   const allHidden = !people.isFetching && (people.data?.length ?? 0) > 0 && visible.length === 0
 
-  function search(event: FormEvent) {
+  function search(event: SubmitEvent) {
     event.preventDefault()
     const query = text.trim()
     if (!query) return
@@ -183,7 +183,7 @@ function RegisterPersonForm({
   const [clubName, setClubName] = useState('')
   const register = useRegisterPerson()
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     register.mutate(
       {

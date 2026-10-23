@@ -83,10 +83,12 @@ export async function saveFlights(
     record(next)
   }
 
-  if (!journal.entryId) {
-    update({ ...journal, entryId: await openEntry(engine, target) })
+  let entryId = journal.entryId
+  if (!entryId) {
+    entryId = await openEntry(engine, target)
+    update({ ...journal, entryId })
   }
-  const entryRef = { value: journal.entryId! }
+  const entryRef = { value: entryId }
 
   const already: AlreadyRecorded[] = []
   for (const flight of flights) {
@@ -115,7 +117,7 @@ export async function saveFlights(
         })
       } catch (error) {
         if (!isApiError(error, 'captureMeasurement.alreadyCaptured')) throw error
-        const stored = await readStored(engine, journal.entryId!)
+        const stored = await readStored(engine, entryId)
         const found = stored?.flights
           .find((f) => f.sequence === flight.sequence)
           ?.measurements.find((m) => m.metric === metric)

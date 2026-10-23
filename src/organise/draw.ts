@@ -174,7 +174,7 @@ function asLiteral(value: unknown): number | null {
 /** A `NumberOrParam` reference on the wire is `{"param": name}`. */
 function asParam(value: unknown): string | null {
   if (typeof value !== 'object' || value === null || !('param' in value)) return null
-  const name = (value as { param: unknown }).param
+  const name = value.param
   return typeof name === 'string' ? name : null
 }
 

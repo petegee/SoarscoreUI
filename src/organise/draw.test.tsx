@@ -360,7 +360,7 @@ describe('reviewing the draw', () => {
     renderApp({
       respond: engine({
         phase: {
-          ...drawn!,
+          ...drawn,
           warnings: [
             {
               code: 'drawPhase.backToBackUnavoidable',
@@ -548,7 +548,7 @@ describe('deciding', () => {
 
   it('explains that a draw with scores against it can no longer be rejected', async () => {
     renderApp({
-      respond: engine({ phase: { ...drawn!, status: 'accepted' }, entriesExist: true }).respond,
+      respond: engine({ phase: { ...drawn, status: 'accepted' }, entriesExist: true }).respond,
       path: drawPath,
     })
 
@@ -809,7 +809,7 @@ describe('shaping the draw with a group size', () => {
       }).respond,
       path: drawPath,
     })
-    expect(((await screen.findByRole('textbox', { name: 'Group size' })) as HTMLInputElement).value).toBe('4')
+    expect((await screen.findByRole<HTMLInputElement>('textbox', { name: 'Group size' })).value).toBe('4')
   })
 
   it('blocks the draw while a setup value is unbound, naming it by label', async () => {

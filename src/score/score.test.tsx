@@ -720,7 +720,9 @@ describe('drafts and replays', () => {
       renderApp({ respond: engine().respond, path: tamaR1 })
       await typeFlightTime('7')
       // Rewrite it as this app stored drafts before: the bare draft, no owner or time.
-      const stored = JSON.parse(window.localStorage.getItem(key)!)
+      const stored: unknown = JSON.parse(window.localStorage.getItem(key)!)
+      if (typeof stored !== 'object' || stored === null || !('draft' in stored))
+        throw new Error('Expected a stored draft.')
       window.localStorage.setItem(key, JSON.stringify(stored.draft))
 
       cleanup()

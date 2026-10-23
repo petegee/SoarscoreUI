@@ -142,22 +142,52 @@ const banIn = (files, ignores, ...bans) => ({
 })
 
 export default tseslint.config([
-  globalIgnores(['dist', 'coverage']),
+  // The generated schema (npm run api:generate) isn't ours to lint.
+  globalIgnores(['dist', 'coverage', 'src/api/schema.d.ts']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
       js.configs.recommended,
-      tseslint.configs.recommended,
+      tseslint.configs.recommendedTypeChecked,
       reactHooks.configs.flat['recommended-latest'],
       reactRefresh.configs.vite,
     ],
     languageOptions: {
       ecmaVersion: 2022,
       globals: globals.browser,
+      // Type-aware rules (engineering-rigour.md WI-5): each file is linted
+      // with its own tsconfig project (src/ by tsconfig.app.json,
+      // vite.config.ts by tsconfig.node.json).
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
     rules: {
       // TanStack Router's createLink returns a component (src/shell/links.tsx).
       'react-refresh/only-export-components': ['error', { extraHOCs: ['createLink'] }],
+      // A style rule, left off (engineering-rigour.md WI-5).
+      '@typescript-eslint/restrict-template-expressions': 'off',
+      // TanStack Router redirects by throwing redirect() (src/router.tsx).
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        { allow: [{ from: 'package', package: '@tanstack/router-core', name: 'Redirect' }] },
+      ],
+    },
+  },
+  {
+    // Tests hand methods to expectTypeOf() and save window methods to
+    // restore them; none is called unbound.
+    files: TESTS,
+    rules: { '@typescript-eslint/unbound-method': 'off' },
+  },
+  {
+    // The stricter type-aware checks, outside tests (engineering-rigour.md
+    // WI-5). Tests may assert non-null: a wrong guess fails the test.
+    files: ['**/*.{ts,tsx}'],
+    ignores: TESTS,
+    rules: {
+      '@typescript-eslint/no-unnecessary-condition': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/no-deprecated': 'error',
+      '@typescript-eslint/no-non-null-assertion': 'error',
     },
   },
   {

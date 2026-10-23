@@ -36,7 +36,7 @@ describe('useResumeSession', () => {
   function auth(overrides: Partial<Auth>): Auth {
     return {
       status: 'signedOut',
-      getToken: async () => undefined,
+      getToken: () => Promise.resolve(undefined),
       signIn: vi.fn(),
       signOut: vi.fn(),
       ...overrides,

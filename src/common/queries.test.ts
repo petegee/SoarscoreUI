@@ -61,8 +61,8 @@ describe('queryKeys', () => {
 /** Runs a command hook against an engine that accepts everything, and lists the keys it re-read. */
 async function invalidatedBy<T>(useHook: () => { mutateAsync: (args: T) => Promise<unknown> }, args: T) {
   const engine = {
-    command: vi.fn(async () => ({ value: { value: 'new-id' }, warnings: [] })),
-    query: vi.fn(async () => []),
+    command: vi.fn(() => Promise.resolve({ value: { value: 'new-id' }, warnings: [] })),
+    query: vi.fn(() => Promise.resolve([])),
   } as unknown as EngineClient
   const queryClient = new QueryClient()
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries')

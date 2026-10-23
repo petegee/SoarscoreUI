@@ -59,7 +59,11 @@ function Groups({
   label: (id: string | undefined) => string
 }) {
   const taskRounds = phase.rounds.flatMap((round) =>
-    round.taskRounds.map((taskRound) => ({ round: round.ordinal, taskRound })),
+    round.taskRounds.map((taskRound) => ({
+      round: round.ordinal,
+      taskRound,
+      multiTask: round.taskRounds.length > 1,
+    })),
   )
   return (
     <Stack gap="sm">
@@ -70,8 +74,7 @@ function Groups({
         multiple
         defaultValue={taskRounds.slice(0, 1).map(({ round, taskRound }) => `${round}-${taskRound.ordinal}`)}
       >
-        {taskRounds.map(({ round, taskRound }) => {
-          const multiTask = phase.rounds.find((r) => r.ordinal === round)!.taskRounds.length > 1
+        {taskRounds.map(({ round, taskRound, multiTask }) => {
           return (
             <Accordion.Item key={`${round}-${taskRound.ordinal}`} value={`${round}-${taskRound.ordinal}`}>
               <Accordion.Control>

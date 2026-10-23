@@ -30,10 +30,10 @@ export function RecordedValues({
     const metric = task.metrics.find((m) => m.name === name)
     if (!metric) return name
     const stored = entry.flights.flatMap((f) => f.measurements).find((m) => m.metric === name)
-    const declared = (instruments ?? []).find((d) => d.metric === name)
+    const declared = instruments.find((d) => d.metric === name)
     // The stored instrument names the tape actually read; otherwise the
     // declared one sets the unit a new reading would use.
-    const shown = stored?.instrument ? (instruments ?? []).find((d) => d.instrument === stored.instrument) : declared
+    const shown = stored?.instrument ? instruments.find((d) => d.instrument === stored.instrument) : declared
     return metricLabelFor(metric, shown)
   }
   return (

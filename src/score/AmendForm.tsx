@@ -72,7 +72,7 @@ export function AmendForm({
     if (!form.reason.trim()) return setProblem('Say why the value is being corrected.')
     if (!by) return setProblem('Say who is making the correction.')
     setProblem(undefined)
-    const declared = metric ? instrumentFor(instruments, metric.name) : undefined
+    const declared = instrumentFor(instruments, metric.name)
     amend.mutate(
       {
         target,

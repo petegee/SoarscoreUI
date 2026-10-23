@@ -182,6 +182,10 @@ export function settledBy(directive: TieBreakDirective): string {
       return 'the qualifying places'
     case 'bestDroppedScore':
       return 'the best dropped score'
+    // Equal places leave nothing pending to settle; the generated schema
+    // leaves $kind optional.
+    case 'equalPlaces':
+    case undefined:
     default:
       return 'the organiser'
   }

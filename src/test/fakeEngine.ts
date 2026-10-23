@@ -874,7 +874,7 @@ export class FakeEngine {
     if (c.scoreRefusal) return refuse(c.scoreRefusal, 400, c.scoreRefusalDetail)
     const metrics = this.task(c, round, taskRoundOrdinal).metrics ?? []
     const groups = drawn.groups
-      .map((_, g) => drawnGroupId(stored!, round, taskRoundOrdinal, g + 1))
+      .map((_, g) => drawnGroupId(stored, round, taskRoundOrdinal, g + 1))
       .filter((id) => !groupId || id === groupId)
     return ok(
       'GET /task-round-result',
@@ -1245,7 +1245,7 @@ export class FakeEngine {
     }
     // Effective size per task-round index k (round-major): the array entry,
     // else the scalar shorthand, else the class minimum (null plan).
-    const plansByK: (number[] | null)[] = Array(taskRoundCount).fill(null)
+    const plansByK = new Array<number[] | null>(taskRoundCount).fill(null)
     if (scalar !== null && scalar < 2) {
       return refuse('drawPhase.targetGroupSizeInvalid', 400, 'Target group size must be at least 2.')
     }

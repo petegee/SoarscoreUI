@@ -39,7 +39,7 @@ function setUp(entries: FakeEntry[] = []): { fake: FakeEngine; engine: EngineCli
   const fake = new FakeEngine(pete, { competitions: [competition] })
   const engine = createEngineClient({
     baseUrl: 'https://engine.test',
-    getToken: async () => 'token-1',
+    getToken: () => Promise.resolve('token-1'),
     fetch: async (input, init) => fake.respond(new Request(input, init)),
   })
   return { fake, engine }

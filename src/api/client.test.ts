@@ -19,8 +19,8 @@ function json(body: unknown, status = 200, contentType = 'application/json') {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': contentType } })
 }
 
-const signedIn = async () => 'token-1'
-const anonymous = async () => undefined
+const signedIn = () => Promise.resolve('token-1')
+const anonymous = () => Promise.resolve(undefined)
 
 const roster: Schema<'CompetitionRosterView'> = {
   competitionRef: { value: 'c-1' },
@@ -112,7 +112,7 @@ describe('failures', () => {
     )
     const api = createEngineClient({ baseUrl, getToken: signedIn, fetch })
 
-    const error = await api.command('/create-competition', {} as Schema<'CreateCompetition'>).catch((e) => e)
+    const error = await api.command('/create-competition', {} as Schema<'CreateCompetition'>).catch((e: unknown) => e)
 
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({
@@ -142,9 +142,7 @@ describe('failures', () => {
     const api = createEngineClient({
       baseUrl,
       getToken: signedIn,
-      fetch: async () => {
-        throw new TypeError('Failed to fetch')
-      },
+      fetch: () => Promise.reject(new TypeError('Failed to fetch')),
     })
 
     await expect(api.query('/who-am-i')).rejects.toMatchObject({

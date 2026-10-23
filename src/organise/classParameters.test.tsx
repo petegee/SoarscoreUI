@@ -630,7 +630,7 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
         new Request(`https://engine.test${path}`, { method: 'POST', body: JSON.stringify(body) }),
       )
       expect(response.status).toBe(403)
-      expect((await response.json()).title).toBe('auth.forbidden')
+      expect(await response.json()).toMatchObject({ title: 'auth.forbidden' })
     }
     expect(fake.firstCompetition.parameterBindings ?? []).toHaveLength(0)
   })

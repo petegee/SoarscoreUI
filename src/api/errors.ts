@@ -65,12 +65,18 @@ function isProblem(body: unknown): body is { title: string; detail?: unknown; de
 
 function toDefects(raw: unknown): Defect[] {
   if (!Array.isArray(raw)) return []
-  return raw.filter(
-    (d): d is Defect =>
-      typeof d === 'object' &&
-      d !== null &&
-      typeof d.code === 'string' &&
-      typeof d.path === 'string' &&
-      typeof d.message === 'string',
+  return raw.filter(isDefect)
+}
+
+function isDefect(d: unknown): d is Defect {
+  return (
+    typeof d === 'object' &&
+    d !== null &&
+    'code' in d &&
+    typeof d.code === 'string' &&
+    'path' in d &&
+    typeof d.path === 'string' &&
+    'message' in d &&
+    typeof d.message === 'string'
   )
 }

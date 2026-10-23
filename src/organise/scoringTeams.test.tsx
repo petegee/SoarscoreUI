@@ -561,9 +561,8 @@ describe('scoring-team refusal wordings', () => {
       }),
     )
     expect(response.status).toBe(400)
-    const problem = await response.json()
-    expect(problem.title).toBe('assignTeamMembership.competitorAlreadyAssigned')
-    expect(explainCommandFailure(new ApiError(response.status, problem.title))).toBe(
+    expect(await response.json()).toMatchObject({ title: 'assignTeamMembership.competitorAlreadyAssigned' })
+    expect(explainCommandFailure(new ApiError(response.status, 'assignTeamMembership.competitorAlreadyAssigned'))).toBe(
       'They are already in another team. Clear that membership first.',
     )
   })
@@ -670,7 +669,7 @@ describe('keeping a team apart in the draw', () => {
     renderApp({ respond: fake.respond, path: setupPath })
 
     expect(await (await teamBlock('Kahu')).findByText('All 3 live members are kept apart.')).toBeInTheDocument()
-    const before = JSON.parse(
+    const before: unknown = JSON.parse(
       JSON.stringify({
         groups: fake.firstCompetition.protectionGroups,
         memberships: fake.firstCompetition.protectionGroupMemberships,
@@ -740,7 +739,7 @@ describe('keeping a team apart in the draw', () => {
     expect(
       await (await teamBlock('Kahu')).findByText('Rangi has withdrawn, so was not kept apart.'),
     ).toBeInTheDocument()
-    const before = JSON.parse(JSON.stringify(fake.firstCompetition.protectionGroupMemberships))
+    const before: unknown = JSON.parse(JSON.stringify(fake.firstCompetition.protectionGroupMemberships))
 
     await userEvent.click(await protectButton('Kahu'))
 
@@ -1142,9 +1141,10 @@ describe('protect-scoring-team refusal wordings', () => {
       }),
     )
     expect(response.status).toBe(200)
-    const body = await response.json()
-    expect(body.value).toEqual({ value: expect.any(String) })
-    expect(body.warnings).toHaveLength(1)
+    const body: unknown = await response.json()
+    const anyString: unknown = expect.any(String)
+    expect(body).toHaveProperty('value', { value: anyString })
+    expect(body).toHaveProperty('warnings.length', 1)
   })
 
   it('checks the freeze before the team, so a frozen draw reports drawExists', async () => {
@@ -1162,7 +1162,7 @@ describe('protect-scoring-team refusal wordings', () => {
       }),
     )
     expect(response.status).toBe(400)
-    expect((await response.json()).title).toBe('protectScoringTeam.drawExists')
+    expect(await response.json()).toMatchObject({ title: 'protectScoringTeam.drawExists' })
   })
 
   it('words teamNotFound from its code even though it arrives as 400', async () => {
@@ -1177,9 +1177,10 @@ describe('protect-scoring-team refusal wordings', () => {
       }),
     )
     expect(response.status).toBe(400)
-    const problem = await response.json()
-    expect(problem.title).toBe('protectScoringTeam.teamNotFound')
-    expect(explainCommandFailure(new ApiError(response.status, problem.title))).toBe('That team is gone. Look again.')
+    expect(await response.json()).toMatchObject({ title: 'protectScoringTeam.teamNotFound' })
+    expect(explainCommandFailure(new ApiError(response.status, 'protectScoringTeam.teamNotFound'))).toBe(
+      'That team is gone. Look again.',
+    )
   })
 
   it('refuses a non-organiser with auth.forbidden', async () => {
@@ -1194,7 +1195,7 @@ describe('protect-scoring-team refusal wordings', () => {
       }),
     )
     expect(response.status).toBe(403)
-    expect((await response.json()).title).toBe('auth.forbidden')
+    expect(await response.json()).toMatchObject({ title: 'auth.forbidden' })
     expect(fake.firstCompetition.protectionGroups ?? []).toHaveLength(0)
   })
 })

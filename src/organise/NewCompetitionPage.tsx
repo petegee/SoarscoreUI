@@ -3,7 +3,7 @@
 
 import { Alert, Button, Group, Select, Stack, TextInput, Title } from '@mantine/core'
 import { useNavigate } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { localToday } from '../competitions/dates'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
@@ -41,7 +41,7 @@ function NewCompetitionForm() {
   const endsBeforeStart = endDate !== '' && startDate !== '' && endDate < startDate
   const complete = name.trim() && location.trim() && startDate && endDate && classContentHash
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     if (!complete || endsBeforeStart || !classContentHash) return
     create.mutate(

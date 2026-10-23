@@ -179,9 +179,8 @@ describe('managing members', () => {
       }),
     )
     expect(response.status).toBe(400)
-    const problem = await response.json()
-    expect(problem.title).toBe('addProtectionMember.duplicateMembership')
-    expect(explainCommandFailure(new ApiError(response.status, problem.title))).toBe(
+    expect(await response.json()).toMatchObject({ title: 'addProtectionMember.duplicateMembership' })
+    expect(explainCommandFailure(new ApiError(response.status, 'addProtectionMember.duplicateMembership'))).toBe(
       'They are already in this group. A competitor can be in several groups, but not twice in one.',
     )
   })

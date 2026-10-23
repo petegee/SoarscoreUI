@@ -38,7 +38,7 @@ function TaskRounds({ competitionId }: { competitionId: string }) {
   // page in each round — the intermediate pilot choice would offer only
   // themselves. Organisers keep the round pages with everyone on them.
   const selfOnly = !!competition && competition.capturePolicy?.mode === 'OwnEntryOnly' && !isOrganiser(person)
-  const ownId = selfOnly ? competitorEntry(person, competition!)?.id.value : undefined
+  const ownId = competition && selfOnly ? competitorEntry(person, competition)?.id.value : undefined
 
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
   if (!competition) return <PageLoader label="Loading the rounds…" />

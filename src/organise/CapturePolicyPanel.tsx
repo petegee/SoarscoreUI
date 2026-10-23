@@ -95,7 +95,7 @@ export function CapturePolicyPanel({
         Who can enter scores
       </Title>
 
-      <Radio.Group value={mode} onChange={(value) => onModeChange(value as Mode)} aria-label="Who can enter scores">
+      <Radio.Group value={mode} onChange={(value) => onModeChange(value)} aria-label="Who can enter scores">
         <Stack gap="sm">
           <Radio
             value="AnyRegisteredPerson"

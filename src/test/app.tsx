@@ -20,7 +20,7 @@ export type Respond = (request: Request) => Response | Promise<Response>
 export function fakeAuth(overrides: Partial<Auth> = {}): Auth {
   return {
     status: 'signedIn',
-    getToken: async () => 'token-1',
+    getToken: () => Promise.resolve('token-1'),
     signIn: vi.fn(),
     signOut: vi.fn(),
     ...overrides,

@@ -80,6 +80,8 @@ function specMetric(spec: Schema<'ScoreTerm'> | undefined): string | null {
       const otherwise = spec.else ? specMetric(spec.else) : then
       return then !== null && then === otherwise ? then : null
     }
+    // The generated schema leaves $kind optional.
+    case undefined:
     default:
       return null
   }

@@ -10,7 +10,7 @@
 // key below reaches dist/, which is how that is checked.
 
 import { Button, Code, Container, Stack, Text, Textarea, Title } from '@mantine/core'
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useState, type SubmitEvent, type ReactNode } from 'react'
 import { AuthContext, type Auth } from './auth'
 
 const STORAGE_KEY = 'soarscore-ui:dev-token-source'
@@ -25,7 +25,7 @@ export default function DevSession({ children }: { children: ReactNode }) {
     }
     return {
       status: token ? 'signedIn' : 'signedOut',
-      getToken: async () => token,
+      getToken: () => Promise.resolve(token),
       // Signing in again means pasting a token again.
       signIn: signOut,
       signOut,
@@ -53,7 +53,7 @@ function DevSignIn({ onSignIn }: { onSignIn: (token: string) => void }) {
   const token = text.trim().replace(/^(Authorization:\s*)?Bearer\s+/i, '')
   const looksLikeToken = /^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     if (looksLikeToken) onSignIn(token)
   }

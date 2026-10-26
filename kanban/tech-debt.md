@@ -38,6 +38,10 @@ a story. See `CLAUDE.md`, "House-keeping".
     - Mantine's per-component CSS instead of `styles.css`;
     - a smaller OIDC client in place of the Auth0 SDK. That changes LADR-0001,
       so it needs the owner.
+  - **Guarded 2026-10-26** (`engineering-rigour.md` WI-11): the build now
+    fails when first-load JavaScript passes 285 kB gzipped
+    (`scripts/check-bundle.mjs` `BUDGET_KB`; 257 kB at the time). Vite's
+    ">500 kB chunk" warning is no longer the only reminder.
   - First raised by `sign-in-and-identity.md` at 498 kB.
 - [ ] The generated ID types have an optional `value`.
   - The engine's OpenAPI document doesn't mark `value` as required on its id

@@ -448,8 +448,15 @@ Closed 2026-10-23 (owner).
 
 ### WI-11 — Performance
 
-- [ ] P2 Add a bundle budget to `scripts/check-bundle.mjs`, so the start-up
+- [x] P2 Add a bundle budget to `scripts/check-bundle.mjs`, so the start-up
   chunk can't quietly grow. It is 749 kB (226 kB gzipped) today; `tech-debt.md`
   tracks the size itself.
+  - **Done 2026-10-26.** `npm run build` fails when the first-load JavaScript
+    (every chunk `index.html` loads or preloads, gzipped, added up) passes
+    `BUDGET_KB`, which is 285 kB. Today it is 257.4 kB. The build prints each
+    chunk's size, and the script has tests (`check-bundle.test.mjs`).
 - [ ] P3 Close the polling fan-outs (WI-4's per-entry reads, and the
   per-task-round reads in `tech-debt.md`) as the engine adds batched reads.
+  - Waits on `ss_batched-entry-read.md`, and on a competition-wide recording
+    read (no `ss_` story yet; `tech-debt.md`, "One recording read per
+    task-round").

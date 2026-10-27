@@ -1,12 +1,14 @@
 // The frame around every signed-in page
 // (app-shell-and-navigation.md WI-3). Phone first: on a
 // small screen the navigation folds behind the menu button and closes once a
-// link is chosen.
+// link is chosen. Inside a competition, an organiser also finds its Organise
+// pages under it.
 
-import { AppShell, Burger, Button, Group, Menu, Stack, Text, VisuallyHidden } from '@mantine/core'
+import { AppShell, Burger, Button, Group, Menu, NavLink, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { Outlet, useRouterState } from '@tanstack/react-router'
+import { Outlet, useParams, useRouterState } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useCompetitionRecord } from '../common/queries'
 import { countDrafts } from '../drafts/store'
 import { usePerson, useSignOut } from '../session/person'
 import type { Person } from '../session/useSession'
@@ -14,6 +16,7 @@ import { isOrganiser } from './access'
 import { BUILD, buildLabel } from './buildId'
 import { AnchorLink, NavLinkLink } from './links'
 import { Logo } from './Logo'
+import { ORGANISE_PAGES } from './organisePages'
 import { useDocumentTitle } from './pageTitle'
 
 export function Shell() {
@@ -21,6 +24,7 @@ export function Shell() {
   const signOut = useSignOut({ discardDrafts: true })
   const [navOpen, nav] = useDisclosure(false)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const { competitionId } = useParams({ strict: false })
 
   return (
     <AppShell
@@ -56,6 +60,9 @@ export function Shell() {
           active={pathname === '/' || pathname.startsWith('/competitions/')}
           onClick={nav.close}
         />
+        {competitionId && isOrganiser(person) && (
+          <CompetitionOrganiseNav competitionId={competitionId} pathname={pathname} onChoose={nav.close} />
+        )}
         {isOrganiser(person) && (
           <NavLinkLink to="/organise" label="Organise" active={pathname.startsWith('/organise')} onClick={nav.close} />
         )}
@@ -66,6 +73,37 @@ export function Shell() {
       </AppShell.Main>
       <RouteAnnouncer pathname={pathname} />
     </AppShell>
+  )
+}
+
+/** The competition being looked at, by name, with its Organise pages under it. */
+function CompetitionOrganiseNav({
+  competitionId,
+  pathname,
+  onChoose,
+}: {
+  competitionId: string
+  pathname: string
+  onChoose: () => void
+}) {
+  // The competition's page reads the same record, so this is the cache's copy.
+  const name = useCompetitionRecord(competitionId).data?.competition.name
+  const base = `/competitions/${competitionId}/`
+  return (
+    <NavLink label={name ?? 'This competition'} defaultOpened childrenOffset="sm">
+      {ORGANISE_PAGES.map((page) => (
+        <NavLinkLink
+          key={page.to}
+          to={page.to}
+          params={{ competitionId }}
+          label={page.label}
+          active={pathname === base + page.path}
+          // Setup's path prefixes the others: only the page itself counts.
+          activeOptions={{ exact: true }}
+          onClick={onChoose}
+        />
+      ))}
+    </NavLink>
   )
 }
 

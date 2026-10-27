@@ -201,7 +201,24 @@ describe('the chase list', () => {
     expect(screen.queryByRole('group', { name: /^Round 1/ })).not.toBeInTheDocument()
   })
 
-  it('is one of the Organise pages, each a button on every one of them', async () => {
+  it('lists the competition’s Organise pages under it in the side menu, for organisers', async () => {
+    renderApp({ respond: engine().respond, path: day })
+    const main = within(await screen.findByRole('navigation', { name: 'Main' }))
+    expect(await main.findByText('Club day')).toBeInTheDocument()
+    expect(main.getByRole('link', { name: 'Draw' })).toHaveAttribute('href', '/competitions/c-1/organise/draw')
+    expect(main.getByRole('link', { name: 'Day board' })).toHaveAttribute('aria-current', 'page')
+    // Setup's path prefixes the others, but only the page itself is current.
+    expect(main.getByRole('link', { name: 'Setup' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('leaves the competition’s Organise pages out of the side menu for anyone else', async () => {
+    renderApp({ respond: engine({}, tama).respond, path: '/competitions/c-1/results' })
+    await screen.findByRole('heading', { name: 'Club day' })
+    const main = within(screen.getByRole('navigation', { name: 'Main' }))
+    expect(main.queryByRole('link', { name: 'Day board' })).not.toBeInTheDocument()
+  })
+
+  it('is one of the Organise pages, each a tab on every one of them', async () => {
     renderApp({ respond: engine().respond, path: day })
     const nav = within(await screen.findByRole('navigation', { name: 'Organise' }))
     expect(nav.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([

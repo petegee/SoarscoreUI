@@ -65,7 +65,7 @@ test('the organiser chases scores and rules on them from the day board', async (
 
   await test.step('the day board waits on both pilots', async () => {
     await page.goto(`${competitionPath}/organise`)
-    await page.getByRole('link', { name: 'Day board →' }).click()
+    await page.getByRole('navigation', { name: 'Organise' }).getByRole('link', { name: 'Day board' }).click()
     await expect(round1()).toContainText('2 of 2 not recorded.')
     await expect(waitingOn().getByRole('listitem')).toHaveText([/^Tama.*Not recorded$/, /^Pete.*Not recorded$/])
   })

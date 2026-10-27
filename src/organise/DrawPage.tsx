@@ -8,13 +8,13 @@ import { useParams } from '@tanstack/react-router'
 import type { Schema } from '../api/client'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
-import { AnchorLink } from '../shell/links'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { DrawDecision } from './DrawDecision'
 import { DrawReview } from './DrawReview'
 import { isAccepted, isOperationalNote, livePhase } from './draw'
 import { MakeDrawForm } from './MakeDrawForm'
+import { OrganiseNav } from './OrganiseNav'
 import { useCompetitionRecord, useRoster } from '../common/queries'
 
 export function DrawPage() {
@@ -22,7 +22,12 @@ export function DrawPage() {
   const person = usePerson()
   usePageTitle('Draw')
   if (!isOrganiser(person)) return <OrganisersOnly />
-  return <Draw competitionId={competitionId} />
+  return (
+    <Stack gap="lg">
+      <OrganiseNav competitionId={competitionId} />
+      <Draw competitionId={competitionId} />
+    </Stack>
+  )
 }
 
 function Draw({ competitionId }: { competitionId: string }) {
@@ -39,9 +44,6 @@ function Draw({ competitionId }: { competitionId: string }) {
   return (
     <Stack gap="lg">
       <Stack gap={4}>
-        <AnchorLink to="/competitions/$competitionId/organise" params={{ competitionId }} size="sm">
-          ← Setup
-        </AnchorLink>
         <Group justify="space-between" wrap="nowrap">
           <Title order={2} size="h3">
             Draw

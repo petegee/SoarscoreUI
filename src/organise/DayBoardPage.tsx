@@ -30,6 +30,7 @@ import { usePageTitle } from '../shell/pageTitle'
 import { useRecordedBy } from '../shell/RecordedBy'
 import { penaltyChoices, penaltyName, scopeText } from '../common/penalties'
 import { mayAnnul, mayReopen, outstanding, stateText, type Outstanding } from './day'
+import { OrganiseNav } from './OrganiseNav'
 import { useRecordCompetitionPenalty, useTaskRoundRuling } from './queries'
 
 type Competition = Schema<'Competition'>
@@ -43,7 +44,12 @@ export function DayBoardPage() {
   const person = usePerson()
   usePageTitle('Day board')
   if (!isOrganiser(person)) return <OrganisersOnly />
-  return <DayBoard competitionId={competitionId} />
+  return (
+    <Stack gap="lg">
+      <OrganiseNav competitionId={competitionId} />
+      <DayBoard competitionId={competitionId} />
+    </Stack>
+  )
 }
 
 function DayBoard({ competitionId }: { competitionId: string }) {
@@ -64,9 +70,6 @@ function DayBoard({ competitionId }: { competitionId: string }) {
   return (
     <Stack gap="lg">
       <Stack gap={4}>
-        <AnchorLink to="/competitions/$competitionId/organise" params={{ competitionId }} size="sm">
-          ← Setup
-        </AnchorLink>
         <Title order={2} size="h3">
           Day board
         </Title>

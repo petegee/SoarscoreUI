@@ -33,7 +33,6 @@ import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
-import { AnchorLink } from '../shell/links'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import {
@@ -47,6 +46,7 @@ import {
   NO_PERSON,
   streamTitle,
 } from './eventHistory'
+import { OrganiseNav } from './OrganiseNav'
 import { useCompetitionEventLog, usePersonNames } from './queries'
 
 type EventLogEvent = Schema<'EventLogEventView'>
@@ -58,7 +58,12 @@ export function EventHistoryPage() {
   const person = usePerson()
   usePageTitle('Event history')
   if (!isOrganiser(person)) return <OrganisersOnly />
-  return <EventHistory competitionId={competitionId} />
+  return (
+    <Stack gap="lg">
+      <OrganiseNav competitionId={competitionId} />
+      <EventHistory competitionId={competitionId} />
+    </Stack>
+  )
 }
 
 function EventHistory({ competitionId }: { competitionId: string }) {
@@ -100,9 +105,6 @@ function EventHistory({ competitionId }: { competitionId: string }) {
   return (
     <Stack gap="lg">
       <Stack gap={4}>
-        <AnchorLink to="/competitions/$competitionId/organise" params={{ competitionId }} size="sm">
-          ← Setup
-        </AnchorLink>
         <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
           <Stack gap={2} maw={560}>
             <Title order={2} size="h3">

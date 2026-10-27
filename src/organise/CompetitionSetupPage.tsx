@@ -5,7 +5,7 @@
 // draw. Entering and withdrawing competitors stays immediate per person.
 // The draw has its own page (draw-review.md).
 
-import { Button, Divider, Group, Stack, Text, TextInput } from '@mantine/core'
+import { Button, Divider, Group, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -13,12 +13,12 @@ import type { Schema } from '../api/client'
 import { useEngine } from '../api/engine'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
-import { AnchorLink } from '../shell/links'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { CapturePolicyPanel, type Listed } from './CapturePolicyPanel'
 import { BackToBackPanel } from './BackToBackPanel'
 import { DrawPanel } from './DrawPanel'
+import { OrganiseNav } from './OrganiseNav'
 import { isAccepted, livePhase } from './draw'
 import { FieldPanel } from './FieldPanel'
 import { ProtectionGroupsPanel } from './ProtectionGroupsPanel'
@@ -53,7 +53,12 @@ export function CompetitionSetupPage() {
   const person = usePerson()
   usePageTitle('Setup')
   if (!isOrganiser(person)) return <OrganisersOnly />
-  return <CompetitionSetup competitionId={competitionId} personName={person.name} />
+  return (
+    <Stack gap="lg">
+      <OrganiseNav competitionId={competitionId} />
+      <CompetitionSetup competitionId={competitionId} personName={person.name} />
+    </Stack>
+  )
 }
 
 function CompetitionSetup({ competitionId, personName }: { competitionId: string; personName: string | null }) {
@@ -93,17 +98,9 @@ function CompetitionSetupLoaded({
   const [paramDrafts, setParamDrafts] = useState<Record<string, string>>({})
   return (
     <Stack gap="xl">
-      <Group justify="space-between" align="center" wrap="wrap">
-        <Text fw={600}>Setup</Text>
-        <Group gap="md">
-          <AnchorLink to="/competitions/$competitionId/organise/day" params={{ competitionId }} size="sm">
-            Day board →
-          </AnchorLink>
-          <AnchorLink to="/competitions/$competitionId/organise/history" params={{ competitionId }} size="sm">
-            Event history →
-          </AnchorLink>
-        </Group>
-      </Group>
+      <Title order={2} size="h3">
+        Setup
+      </Title>
       <FieldPanel competitionId={competitionId} competition={competition} roster={roster} />
       <Divider />
       <ScoringTeamsPanel

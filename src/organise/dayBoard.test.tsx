@@ -201,12 +201,17 @@ describe('the chase list', () => {
     expect(screen.queryByRole('group', { name: /^Round 1/ })).not.toBeInTheDocument()
   })
 
-  it('is linked from the setup page', async () => {
-    renderApp({ respond: engine().respond, path: '/competitions/c-1/organise' })
-    expect(await screen.findByRole('link', { name: 'Day board →' })).toHaveAttribute(
-      'href',
-      '/competitions/c-1/organise/day',
-    )
+  it('is one of the Organise pages, each a button on every one of them', async () => {
+    renderApp({ respond: engine().respond, path: day })
+    const nav = within(await screen.findByRole('navigation', { name: 'Organise' }))
+    expect(nav.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Setup', '/competitions/c-1/organise'],
+      ['Draw', '/competitions/c-1/organise/draw'],
+      ['Day board', '/competitions/c-1/organise/day'],
+      ['History', '/competitions/c-1/organise/history'],
+    ])
+    expect(nav.getByRole('link', { name: 'Day board' })).toHaveAttribute('aria-current', 'page')
+    expect(nav.getByRole('link', { name: 'Setup' })).not.toHaveAttribute('aria-current')
   })
 })
 

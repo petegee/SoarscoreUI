@@ -463,8 +463,8 @@ Closed 2026-10-23 (owner).
 - [ ] P3 Close the polling fan-outs (WI-4's per-entry reads, and the
   per-task-round reads in `tech-debt.md`) as the engine adds batched reads.
   - Waits on `ss_batched-entry-read.md`, and on a competition-wide recording
-    read (no `ss_` story yet; `tech-debt.md`, "One recording read per
-    task-round").
+    read (`ss_competition-recording-read.md`, raised 2026-10-27; `tech-debt.md`,
+    "One recording read per task-round").
   - **Per-entry reads done 2026-10-27** (`ss_batched-entry-read.md`): the
     Score task-round page and the detailed results view read
     `/task-round-entries`. The recording reads still wait.

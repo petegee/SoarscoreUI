@@ -1,7 +1,7 @@
 # Story — The organiser's day board (Organise)
 
 **Status:** Backlog · **Raised:** 2026-10-02 (LADR-0001) · **Planned:**
-2026-10-27
+2026-10-27 · **Owner decisions:** 2026-10-27
 
 ## What
 
@@ -16,9 +16,6 @@ interventions that change results:
 - **Corrections and rulings:**
   - annul an entry;
   - entry and competition penalties;
-  - reflights: append a reflight group, assign spots, open Entitled and
-    Filler entries, and capture onto them;
-  - reflight rulings;
   - tie-break outcomes.
 - **Results' fix links** point at the screens this story builds.
 
@@ -33,6 +30,13 @@ they're out of scope here:
   all rounds" in the finalise dialog (`src/results/queries.ts`).
 - **History:** `organise/history` (`competition-event-history.md`).
 
+### Split out
+
+- **Reflights and reflight rulings** are their own story, `reflights.md`
+  (owner, 2026-10-27).
+- **Per-round parameters** stay in `per-round-parameters.md`, off this board
+  (owner, 2026-10-27).
+
 ## Why it matters
 
 In v1 the Organiser also holds the Contest Director's authority. These are
@@ -40,6 +44,7 @@ the interventions that change results, and the chase list is how the
 organiser gets every score in before the day ends. Without them, a
 reflight, a penalty or a faulty round can't be recorded, and Results can
 only explain a refusal (`score.reflightRequiresRuling`), not fix it.
+Reflights themselves follow in `reflights.md`.
 
 ## Before starting
 
@@ -58,24 +63,27 @@ only explain a refusal (`score.reflightRequiresRuling`), not fix it.
     a typed name when there isn't one.
 - **Law 4.** Penalties come from the class
   (`GET /class-definition` `penalties`: `infractionType`, `permittedScopes`).
-  Reflight and tie-break choices come from the engine's
-  `ReflightSelection` and `TieBreakDirective`. Never branch on a class.
-- **Law 5.** One action, one command, named as the API names it. Reflights
-  are several acts (append a group, assign spots, open entries, capture),
-  each with its own button, not one "Reflight" button.
+  Tie-break choices come from the engine's `TieBreakDirective`. Never
+  branch on a class.
+- **Law 5.** One action, one command, named as the API names it.
 - **The recording read.** The chase list starts on the per-task-round
   `/task-round-recording` reads that `useRecordings` already makes. When
   `ss_competition-recording-read.md` lands, it moves to the one read. It
   doesn't wait on it.
-- **Owner questions** (settle before WI-1):
-  1. **Where it lives.** A Day tab in the competition's Organise area
-     (`organise/day`), next to setup, the draw and history? And do
-     corrections live on the screens they correct (the pilot's Score page for
-     an entry, Results for a tie), linked from the board?
-  2. **Split reflights?** WI-5 is the largest piece. Make it its own story
-     (a new "reflights" story) and ship WI-1 to WI-4 and WI-6 first?
-  3. **Per-round parameters.** `per-round-parameters.md` asks whether
-     binding them belongs on this board. Take it here, or keep it apart?
+- **Owner decisions** (2026-10-27):
+  1. **Where it lives.**
+     - The board is a new page, `organise/day`, linked from the setup page
+       beside the draw and history (Organise has no tabs; each is its own
+       route in `src/router.tsx`). It holds the chase list, task-round
+       reopen and annul, and competition penalties.
+     - Each other correction sits on the screen that shows what it
+       corrects, and the board links there:
+       - annulling an entry and entry penalties on the pilot's Score page
+         (`src/score/PilotPage.tsx`), for organisers;
+       - tie-break outcomes on Results, beside the pending tie.
+  2. **Reflights split** into `reflights.md`. This story ships WI-1 to WI-4,
+     WI-6 and WI-7.
+  3. **Per-round parameters stay apart**, in `per-round-parameters.md`.
 
 ## Engine facts
 
@@ -89,30 +97,47 @@ generated `src/api/schema.d.ts`:
 | Annul an entry | `/annul-entry` | `entryRef`, `reason`, `by` |
 | Entry penalty | `/record-entry-penalty` | `entryRef`, `infractionType`, `scope` (`Flight`, `Entry`, `TaskRound` or `Competition`), `by` |
 | Competition penalty | `/record-competition-penalty` | `competitorRef`, `infractionType`, `scope`, optional `taskRound`, `by` |
-| Reflight group | `/append-reflight-group` | task-round coordinate, `members`, `reason` |
-| Spots | `/assign-group-spots` | `groupRef`, `spots` (`competitorRef`, `spot`) |
-| Reflight entry | `/open-entry` | `role` `Entitled` or `Filler`, `countsForRoundOrdinal`, `reason` |
-| Reflight ruling | `/record-reflight-ruling` | `competitorRef`, `selection` (`ReflightSelection`), `reason`, `by` |
 | Tie-break outcome | `/record-tie-break-outcome` | `phaseOrdinal`, `directive`, `placings` (`competitorRef`, `placeInGroup`), `reason`, `by` |
 
 - Pending ties come from `/competition-pending-tie-breaks`, which Results
   already reads (`usePendingTieBreaks`).
-- `/open-entry` is under the capture policy, not organiser-only
-  (`CommandPolicyTable.cs:87`). Opening a reflight entry is still the
-  organiser's act: the reflight group has to exist first.
+- **Task-round states.** `TaskRoundState` is `Drawn`, `InProgress`,
+  `Complete` or `Annulled` (`Competition.cs:106`), but no event sets
+  `InProgress`: completing, annulling and reopening set the other three
+  (`:691`, `:702`, `:713`), and drawing sets `Drawn`. The board shows
+  whatever state the engine reports and offers reopen and annul by the
+  rules below, never by a state it expects.
+- **Reopen and annul rules** (`Competition.cs:2340-2384`):
+  - annul is refused only when already annulled
+    (`annulTaskRound.alreadyAnnulled`), so a complete task-round may be
+    annulled;
+  - reopen is accepted only from `Complete` or `Annulled`, to `Drawn`
+    (`reopenTaskRound.notClosed` otherwise);
+  - both need a reason (`ReasonGiven`);
+  - reopening leaves any finalisation alone, so declared and derived
+    results may then differ, which Results already shows.
+- **The recording read** (`TaskRoundRecordingView.groups[]`) gives, per
+  group, `notRecordedCompetitorRefs`,
+  `recordedWithoutFlightCompetitorRefs` and `metricGaps`. Each gap is per
+  entry, then per flight (`FlightGapsView`), with `missingMetrics` (not
+  recorded, which may be fine where the class assumes a value) and
+  `awaitingCapture` (what holds the score up). The read's `metrics` carry
+  only `name` and `whenNotRecorded`, so labels come from
+  `GET /class-definition`, as on the Score pages.
 - Verify the engine's refusal codes for each command in
   `SoarScore2/src/Soarscore.Application/Commands/` before building its
   screen, and test each refusal the screen handles (ui-review Q3).
 
 ## Plan
 
-- **WI-1 — The chase list.** A day board at the place the owner chooses
-  (question 1):
+- **WI-1 — The chase list.** A day board at `organise/day` (decision 1):
   - every drawn task-round, in contest order, with its state from
     `/competition`;
-  - under each, from `/task-round-recording`: who isn't recorded, who is
-    recorded without a flight, and the gaps that hold a score up
-    (`AwaitingCapture`), named with the class's metric labels;
+  - under each, from `/task-round-recording`: who isn't recorded
+    (`notRecordedCompetitorRefs`), who is recorded without a flight
+    (`recordedWithoutFlightCompetitorRefs`), and each flight's values that
+    hold a score up (`metricGaps` → `awaitingCapture`), named with the
+    class's metric labels;
   - each pilot links to their Score page in that task-round, to enter or
     correct it;
   - facts, never verdicts: nothing says "complete" or "done" (the engine's
@@ -120,30 +145,30 @@ generated `src/api/schema.d.ts`:
     says so in those terms;
   - polled like the Score list (30 s); see `ss_competition-recording-read.md`.
 - **WI-2 — Reopen and annul a task-round.** On the board's task-round rows,
-  each with its reason, one command each, in an inline confirm. Re-read the
+  each with its reason, one command each, in an inline confirm. Annul is
+  offered unless the task-round is annulled; reopen when it's complete or
+  annulled (Engine facts). Re-read the
   competition, standings and recording after each.
 - **WI-3 — Annul an entry, and entry penalties.** On the pilot's Score page
-  for organisers (question 1):
+  for organisers (decision 1):
   - annul with a reason;
   - a penalty picked from the class's penalties, with a scope from the
     penalty's `permittedScopes`;
   - an annulled entry shows as annulled, with its reason.
-- **WI-4 — Competition penalties.** Per competitor, optionally against a
-  task-round, from the class's penalties.
-- **WI-5 — Reflights** (or its own story; question 2):
-  - append a reflight group to a task-round, with its members and reason;
-  - assign the group's spots;
-  - open an Entitled or Filler entry for each member;
-  - capture onto those entries, extending `score-capture.md`'s form, which
-    captures only `Original` entries today;
-  - record a reflight ruling where the class leaves the choice to the CD
-    (`UndefinedRequiresRuling`).
-- **WI-6 — Tie-break outcomes.** From Results' pending ties: record the
-  outcome with its directive, placings and reason.
+- **WI-4 — Competition penalties.** On the board, per competitor,
+  optionally against a task-round, from the class's penalties.
+- **WI-5 — Reflights:** moved to `reflights.md` (decision 2). The number
+  stays retired here so citations don't shift.
+- **WI-6 — Tie-break outcomes.** On Results, beside each pending tie
+  (decision 1): record the outcome with its directive, placings and
+  reason.
 - **WI-7 — Results' fix links.** Point `src/results/RefusalNotice.tsx` at the
-  screen for each refusal (a reflight ruling, annulling an entry,
-  re-recording a penalty). This discharges the tech-debt item "Results'
-  refusal notice sends organisers to Organise, not to the fix".
+  screen for each refusal this story builds (annulling an entry,
+  re-recording a penalty, a tie-break). A reflight-ruling refusal keeps
+  the Organise link until `reflights.md` builds the ruling. Tick the
+  tech-debt item "Results' refusal notice sends organisers to Organise, not
+  to the fix" for what this covers, and leave the reflight case open,
+  citing `reflights.md`.
 - **WI-8 — Tests and checks:**
   - Vitest through the screen for each command, its body and the re-reads
     that follow it, and each refusal the screen handles;
@@ -159,4 +184,7 @@ showing for another, which `fakeEngine.ts` can only imitate. The spec covers:
 - annulling and reopening a task-round;
 - one entry penalty, which changes the score.
 
-Reflights and tie-breaks join it when they're built.
+- one tie-break outcome, if the e2e engine's data can produce a tie;
+  otherwise Vitest covers it, and the spec says so.
+
+Reflights join it in `reflights.md`.

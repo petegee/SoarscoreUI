@@ -30,9 +30,11 @@ default.
   per-round values with the day's running. The story doesn't record a
   decision against building them, so this is waiting work, not a deferred
   decision.
-- **Where it lives.** Decide with the owner whether this belongs on the
-  organiser's day board (`organiser-day-board.md`) or beside the
-  draw's rounds.
+- **Where it lives.** Not on the organiser's day board: the owner kept
+  it apart from `organiser-day-board.md` on 2026-10-27, since it is setup
+  done on the day, not chasing or correcting scores. Settle with the owner
+  whether it goes beside the draw's rounds or in the setup page's
+  parameters panel (`ParametersPanel.tsx`).
 - **No engine change found.** SoarScore2 already takes round-scoped binds
   (`BindParameter{phaseOrdinal?, roundOrdinal?}` in `src/api/schema.d.ts`;
   `SoarScore2/kanban/completed/per-round-parameter-bindings-plan.md`). Its

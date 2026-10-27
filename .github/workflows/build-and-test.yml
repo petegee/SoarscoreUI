@@ -71,8 +71,11 @@ jobs:
     timeout-minutes: 20
     env:
       SOARSCORE2_DIR: ${{ github.workspace }}/soarscore2
-      E2E_DIR: ${{ runner.temp }}/soarscore-e2e
     steps:
+      # The runner context isn't available in a job's env, so E2E_DIR is set here.
+      - name: E2E directory
+        run: echo "E2E_DIR=$RUNNER_TEMP/soarscore-e2e" >> "$GITHUB_ENV"
+
       # The token goes only to the engine checkout below, never into the job's
       # environment, where npm, NuGet, Playwright and the engine could read it.
       - name: Engine token configured?

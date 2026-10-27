@@ -346,6 +346,8 @@ npm run build          # tsc -b, vite build, then the bundle check
 npm test               # vitest run
 npm run api:generate   # regenerate src/api/schema.d.ts from the deployed engine (ENGINE_URL to override)
 npm run api:check      # CI's drift check: regenerate and fail on a diff
+npm run e2e:engine     # build the e2e engine into ~/.cache/soarscore-e2e (README "End-to-end tests")
+npm run e2e            # Playwright against that engine on :5100 and a dev server on :5175
 ```
 
 ### Browser checks against the local engine

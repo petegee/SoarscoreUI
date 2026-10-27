@@ -117,6 +117,32 @@ ENGINE_URL=http://localhost:5000 npm run api:generate   # from a local one
 CI fails when the committed file differs from what the deployed engine
 serves. Regenerate, fix whatever the compiler then flags, and commit.
 
+### End-to-end tests
+
+Playwright drives the app against a real engine (`e2e/`). The suite starts
+its own engine on port 5100, with a fresh database each run, and a dev
+server on port 5175, so your own engine on 5000 and its data are untouched.
+The engine's build, database and log go to `~/.cache/soarscore-e2e`, never
+into the SoarScore2 tree.
+
+```sh
+npm run e2e:engine                  # build the engine from ~/Source/SoarScore2 (again when it moves on)
+npx playwright install chromium     # once
+npm run e2e
+```
+
+`SOARSCORE2_DIR` and `E2E_DIR` override the two paths.
+
+The mock signing key in `e2e/appsettings.E2E.json` is public on purpose: it
+signs persona tokens only for the throwaway e2e engine, and the engine
+refuses mock auth in Production. Never configure it on a real engine.
+
+In CI the `e2e` job builds the engine from SoarScore2's `master` HEAD, and a
+deploy waits on it. SoarScore2 is private, so the job needs a repository
+secret, `SOARSCORE2_READ_TOKEN`. It's a fine-grained personal access token
+with read-only **Contents** access to `petegee/Soarscore2` only. Until it is
+set, the job skips with a notice.
+
 ## Deploy
 
 GitHub Actions (`.github/workflows/build-and-test.yml`) runs lint, the format

@@ -244,7 +244,7 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
   outside tests.
   - **Done 2026-10-23** (`c23e66b`): 146 errors (25 outside tests) fixed by
     narrowing, with no `!`; tests use `src/test/must.ts`.
-- [ ] P2 Turn on type-aware linting:
+- [x] P2 Turn on type-aware linting:
   - use `recommendedTypeChecked`;
   - add `no-unnecessary-condition`, `switch-exhaustiveness-check`,
     `no-deprecated` and `no-non-null-assertion` outside tests;
@@ -284,6 +284,9 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
 - [ ] P1 Pull `e2e-against-the-real-engine.md`, which has waited since
   2026-10-02. It has its own plan.
   - Still open (2026-10-23): it is its own story, `e2e-against-the-real-engine.md`.
+  - **Started 2026-10-27** against engine `master` HEAD (owner's decision):
+    the harness, the sign-in slice and the CI job are in; further journeys
+    are that story's WI-4.
 - [x] P1 Add unit and property tests (fast-check) for `src/score/capture.ts`
   and `src/score/typed.ts`:
   - the save journal and the adoption of a replayed save;

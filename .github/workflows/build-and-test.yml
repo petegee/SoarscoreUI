@@ -57,9 +57,96 @@ jobs:
       - name: API types match the deployed engine
         run: npm run api:check
 
+  # The SPA driven against a real engine built from SoarScore2's master HEAD
+  # (e2e-against-the-real-engine.md WI-3; owner's decision 2026-10-27), so an
+  # engine change that breaks the UI shows here, the daily run included. A red
+  # run may be the engine's doing: the report names the failing step.
+  # SoarScore2 is private: SOARSCORE2_READ_TOKEN is a fine-grained token with
+  # read-only Contents on petegee/Soarscore2. Until it is set, the job skips
+  # with a notice. The checkout is never written to (law 1): the build, the
+  # database and the log go to the runner's temp directory.
+  e2e:
+    name: End-to-end against the engine
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    env:
+      SOARSCORE2_DIR: ${{ github.workspace }}/soarscore2
+      E2E_DIR: ${{ runner.temp }}/soarscore-e2e
+    steps:
+      # The token goes only to the engine checkout below, never into the job's
+      # environment, where npm, NuGet, Playwright and the engine could read it.
+      - name: Engine token configured?
+        id: token
+        run: echo "set=${{ secrets.SOARSCORE2_READ_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Engine token not configured
+        if: steps.token.outputs.set != 'true'
+        run: echo "::notice title=E2E skipped::SOARSCORE2_READ_TOKEN is not set — see README 'End-to-end tests'."
+
+      - name: Checkout
+        if: steps.token.outputs.set == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checkout the engine (master HEAD, read only)
+        id: engine
+        if: steps.token.outputs.set == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: petegee/Soarscore2
+          ref: master
+          path: soarscore2
+          token: ${{ secrets.SOARSCORE2_READ_TOKEN }}
+          persist-credentials: false
+
+      - name: Engine commit
+        if: steps.token.outputs.set == 'true'
+        run: echo "Engine at petegee/Soarscore2@${{ steps.engine.outputs.commit }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Setup .NET
+        if: steps.token.outputs.set == 'true'
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup Node
+        if: steps.token.outputs.set == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Restore
+        if: steps.token.outputs.set == 'true'
+        run: npm ci
+
+      - name: Build the engine
+        if: steps.token.outputs.set == 'true'
+        run: npm run e2e:engine
+
+      - name: Install Chromium
+        if: steps.token.outputs.set == 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        if: steps.token.outputs.set == 'true'
+        run: npm run e2e
+
+      # The report, traces and the engine log (persona tokens there are minted
+      # by this run's throwaway engine and die with it).
+      - name: Upload the report
+        if: failure() && steps.token.outputs.set == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: |
+            playwright-report/
+            test-results/
+            ${{ runner.temp }}/soarscore-e2e/engine.log
+          retention-days: 7
+
   deploy:
     name: Deploy app
-    needs: build-and-test
+    needs: [build-and-test, e2e]
     if: github.event_name == 'push' # never deploy from pull_request runs
     runs-on: ubuntu-26.04
     concurrency: deploy-group # only one deploy at a time

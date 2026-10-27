@@ -1,0 +1,44 @@
+// End-to-end tests against the real engine (e2e-against-the-real-engine.md).
+// Starts the e2e engine (e2e/engine.mjs; build it once with `npm run
+// e2e:engine`) and a Vite dev server pointed at it, then runs e2e/. The dev
+// server, not dist/, because the development sign-in exists only in dev builds.
+
+import { defineConfig, devices } from '@playwright/test'
+import { ENGINE_PORT } from './e2e/engine.mjs'
+
+const UI_PORT = 5175
+const CI = Boolean(process.env.CI)
+
+export default defineConfig({
+  testDir: 'e2e',
+  // One engine and one database for the run: tests make their own data, and
+  // run one file at a time so none reads another's half-made state.
+  fullyParallel: false,
+  workers: 1,
+  forbidOnly: CI,
+  retries: 0,
+  reporter: CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: `http://localhost:${UI_PORT}`,
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    // A phone at the house width (CLAUDE.md: every screen checked at 375 px).
+    { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 375, height: 812 } } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+  ],
+  webServer: [
+    {
+      command: 'node e2e/engine.mjs start',
+      url: `http://localhost:${ENGINE_PORT}/openapi/v1.json`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: `vite --port ${UI_PORT} --strictPort`,
+      url: `http://localhost:${UI_PORT}`,
+      reuseExistingServer: false,
+      env: { VITE_API_BASE: `http://localhost:${ENGINE_PORT}`, VITE_AUTH_MODE: 'mock' },
+    },
+  ],
+})

@@ -84,6 +84,17 @@ and delete it from here, carrying the reasoning across.
     Options then: an amended law 2 with a hosted service, or a client-error
     endpoint in the engine (an `ss_` story), which keeps the engine the only
     server.
+- **No bypass of the e2e gate on deploys.** **Decided 2026-10-27** (owner chose
+  engine `master` HEAD; `e2e-against-the-real-engine.md` WI-3).
+  - A deploy waits on the `e2e` job, which runs against SoarScore2's `master`
+    HEAD. So an engine commit that breaks the suite blocks every UI deploy,
+    hotfixes included, until the engine or the UI is fixed.
+  - There is no "deploy anyway" switch (such as a `workflow_dispatch` input
+    that skips e2e): with one environment and one owner of both repos, fixing
+    forward is quick, and a switch would be the easy way round a real break.
+  - Reopen when a red engine `master` first holds up a UI fix that couldn't
+    wait. Options then: a dispatch input that skips e2e, or pinning the engine
+    commit for the e2e job.
 
 ## Code
 

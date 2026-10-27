@@ -1,6 +1,6 @@
 # Story — Organiser pilot groups: manage them, and use them to build a field (Organise)
 
-**Status:** In progress · **Raised:** 2026-10-23 (owner asked whether the UI
+**Status:** Complete, built 2026-10-27 · **Raised:** 2026-10-23 (owner asked whether the UI
 exposes the engine's pilot groups; the board had no story for it) ·
 **Started:** 2026-10-27
 
@@ -182,3 +182,49 @@ no UI of its own, integrators guide not yet updated either).
 - **WI-7 End-to-end.** `e2e/pilot-groups.spec.ts`: Pete makes a group, adds
   Tama, enters her from the group on a new competition; a second organiser
   sees none of Pete's groups and is refused his group's page.
+
+## As built (2026-10-27)
+
+The plan was built as written, with these changes from the review:
+
+- **`auth.forbidden` has two causes on a command.** The engine's
+  `OrganiserPolicy` denies a revoked role with the same code as the
+  handler's ownership check. `explainPilotGroupFailure` therefore says "Only
+  organisers can do this, and only with their own pilot groups." The group
+  page's own read (`AuthenticatedPolicy`) can only mean ownership, so it
+  keeps "This pilot group isn't yours". Create has no group yet, so it uses
+  `explainCommandFailure`.
+- **Copy says "pilot group"**, never bare "group": on the field panel a Group
+  is also the competitors who fly together.
+- **Name refusals sit on their field** (the TextInput's `error`), so they are
+  described by it.
+- **The field panel's picker has every state**: a failed `/pilot-groups`
+  read says so with Try again, and a chosen group shows "Loading the pilot
+  group…" until it arrives.
+- **Deleting drops the group's last read** once its page has gone.
+
+Files: `src/organise/PilotGroupsPage.tsx`, `src/organise/PilotGroupPage.tsx`,
+`src/organise/FieldPanel.tsx` (`EnterFromPilotGroup`; `EnterButton` now takes
+an id and a name), `src/organise/queries.ts`, `src/common/queries.ts`,
+`src/common/explainCommand.ts`, `src/router.tsx`, `src/organise/OrganiseHome.tsx`,
+`src/test/fakeEngine.ts` (the seven routes, owner-filtered, in the engine's
+order of checks), `e2e/pilot-groups.spec.ts`, and a Mere organiser persona in
+`e2e/appsettings.E2E.json`. `onAnotherPhone` moved to `e2e/personas.ts` for
+both specs.
+
+## Verification (2026-10-27)
+
+- `npm run lint`, `format:check`, `build` and `test` green: 734 tests, 37 of
+  them in `src/organise/pilotGroups.test.tsx`, plus an axe check of the
+  group page and the field panel's picker, and page titles for both routes.
+- `npm run e2e`: 12 of 12 against the real engine, phone and desktop, in
+  two full runs. One earlier run failed `competition-day.spec.ts` once on
+  the phone project; it is recorded in `tech-debt.md`.
+- 375 px: the list, a group with a member, and the field panel's picker
+  showing "Everyone in this pilot group is already entered.", against the
+  local engine.
+- `ui-reviewer`: no law breaks, nothing at P0 or P1. The three P2s and three
+  of the four P3s were fixed as above. The fourth, compact Add and Enter
+  buttons, needs no change: the coarse-pointer rule in `src/index.css`
+  already brings Mantine buttons to 44 px on touch screens.
+- `api:check` not needed: `schema.d.ts` did not change.

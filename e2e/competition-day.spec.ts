@@ -3,8 +3,8 @@
 // flight and sees the engine's result, someone not entered is kept out, and
 // the standings show the result.
 
-import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test'
-import { signIn, type Persona } from './personas'
+import { expect, test } from '@playwright/test'
+import { onAnotherPhone, signIn } from './personas'
 
 test('an organiser sets up and draws, a competitor scores a flight, and the standings show it', async ({
   page,
@@ -106,24 +106,3 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
     await expect(rows.filter({ hasText: 'Pete' })).toContainText('No result yet')
   })
 })
-
-/**
- * Runs `act` on a second phone signed in as `persona`: its own browser
- * context, so its sign-in is its own, and always closed. Playwright traces it
- * alongside the test's own page.
- */
-async function onAnotherPhone(
-  browser: Browser,
-  testInfo: TestInfo,
-  persona: Persona,
-  act: (page: Page) => Promise<void>,
-): Promise<void> {
-  const context = await browser.newContext({ ...testInfo.project.use })
-  try {
-    const page = await context.newPage()
-    await signIn(page, persona)
-    await act(page)
-  } finally {
-    await context.close()
-  }
-}

@@ -125,6 +125,30 @@ describe('accessibility of the key screens (axe, contrast excepted)', () => {
     expect(await violations()).toEqual([])
   })
 
+  it('a pilot group', async () => {
+    const fake = new FakeEngine(pete, {
+      people: [tama, aroha],
+      pilotGroups: [{ id: 'pg-1', ownerId: pete.id, name: 'Regulars', memberIds: [tama.id, aroha.id] }],
+    })
+    renderApp({ respond: fake.respond, path: '/organise/pilot-groups/pg-1' })
+    await screen.findByRole('list', { name: 'Members of Regulars' })
+
+    expect(await violations()).toEqual([])
+  })
+
+  it('entering from a pilot group', async () => {
+    const fake = new FakeEngine(pete, {
+      people: [tama, aroha],
+      competitions: [{ id: 'c-1', name: 'Club day' }],
+      pilotGroups: [{ id: 'pg-1', ownerId: pete.id, name: 'Regulars', memberIds: [tama.id, aroha.id] }],
+    })
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/organise' })
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Enter from a pilot group' }), 'pg-1')
+    await screen.findByRole('list', { name: 'Members of Regulars' })
+
+    expect(await violations()).toEqual([])
+  })
+
   it('draw review', async () => {
     const fake = engine({ phase: { status: 'drawn', rounds } })
     renderApp({ respond: fake.respond, path: '/competitions/c-1/organise/draw' })

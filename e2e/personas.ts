@@ -4,11 +4,11 @@
 // only covers the log stream's flush.
 
 import { readFileSync } from 'node:fs'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Browser, type Page, type TestInfo } from '@playwright/test'
 import { ENGINE_LOG } from './engine.mjs'
 
 /** The personas in e2e/appsettings.E2E.json. */
-export type Persona = 'Pete' | 'Tama' | 'FieldRig'
+export type Persona = 'Pete' | 'Tama' | 'Mere' | 'FieldRig'
 
 const TOKEN_LINE = /Mock persona "(\w+)" <[^>]*> — Authorization: Bearer (\S+)/g
 
@@ -34,4 +34,25 @@ export async function signInWith(page: Page, token: string): Promise<void> {
   await page.goto('/')
   await page.getByLabel('Persona token').fill(token)
   await page.getByRole('button', { name: 'Sign in' }).click()
+}
+
+/**
+ * Runs `act` on a second phone signed in as `persona`: its own browser
+ * context, so its sign-in is its own, and always closed. Playwright traces it
+ * alongside the test's own page.
+ */
+export async function onAnotherPhone(
+  browser: Browser,
+  testInfo: TestInfo,
+  persona: Persona,
+  act: (page: Page) => Promise<void>,
+): Promise<void> {
+  const context = await browser.newContext({ ...testInfo.project.use })
+  try {
+    const page = await context.newPage()
+    await signIn(page, persona)
+    await act(page)
+  } finally {
+    await context.close()
+  }
 }

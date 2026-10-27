@@ -122,6 +122,24 @@ export function explainCommandFailure(error: unknown): string {
       return 'That team is gone. Look again.'
     case 'protectScoringTeam.noLiveMembers':
       return 'No one on this team is flying, so there is no one to keep apart.'
+    case 'pilotGroup.name.blank':
+      return 'Give the group a name.'
+    case 'pilotGroup.nameTaken':
+      return 'You already have a pilot group with that name.'
+    case 'pilotGroup.members.duplicate':
+      return 'Someone is listed twice. Look again, then try again.'
+    case 'pilotGroup.memberAlreadyPresent':
+      return 'They are already in this group.'
+    case 'pilotGroup.memberNotFound':
+      return 'They are not in this group any more. Look again.'
+    case 'pilotGroup.unknownPerson':
+      return 'SoarScore has no record of that person. Search again.'
+    case 'pilotGroup.notFound':
+    case 'pilotGroup.deleted':
+    case 'pilotGroup.alreadyDeleted':
+      return 'That group has been deleted. Look again.'
+    case 'pilotGroup.ownerMissing':
+      return 'Your sign-in is not linked to a person yet, so it cannot own a group. Sign out, then sign in again.'
     case 'completeTaskRound.alreadyComplete':
       return 'This task-round is already complete. Look again.'
     case 'completeTaskRound.annulled':
@@ -145,4 +163,16 @@ export function explainCommandFailure(error: unknown): string {
       }
       return error.detail ?? `SoarScore refused this (${error.code}).`
   }
+}
+
+/**
+ * A refusal on an existing pilot group (pilot-groups.md WI-2). Two codes read
+ * differently here. `auth.forbidden` means either the Organiser role is gone
+ * or the group is another organiser's, and the engine doesn't say which. A
+ * unique clash can only be with one of the caller's own names.
+ */
+export function explainPilotGroupFailure(error: unknown): string {
+  if (isApiError(error, 'auth.forbidden')) return 'Only organisers can do this, and only with their own pilot groups.'
+  if (isApiError(error, 'eventStore.uniqueConstraintViolation')) return 'You already have a pilot group with that name.'
+  return explainCommandFailure(error)
 }

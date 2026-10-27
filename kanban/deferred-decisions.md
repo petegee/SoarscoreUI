@@ -56,6 +56,17 @@ and delete it from here, carrying the reasoning across.
     2026-10-06) and then withdrawn the same day when the owner chose the
     seed-only stance. Reopen deliberately: it needs engine storage plus the
     snapshot-vs-reference decision, raised through a new hand-over.
+- **No "enter the whole pilot group" button.** **Decided 2026-10-23**
+  (`pilot-groups.md`; the engine's `pilot-groups.md` Out of scope).
+  - The field panel enters a group's members one `register-competitor`
+    each. Law 5 forbids a button that hides a batch, and the engine
+    deliberately has no bulk-entry command.
+  - Reopen through an `ss_` hand-over for a new engine command, never a UI
+    loop.
+- **No shared (club-visible) pilot groups.** **Decided 2026-10-23**
+  (`pilot-groups.md`): a group is its owner's alone, the engine's v1
+  ownership model. Reopen with the engine's
+  `SoarScore2/kanban/backlog/shared-pilot-groups.md`.
 
 ## Delivery
 

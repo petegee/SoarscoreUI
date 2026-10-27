@@ -1,13 +1,17 @@
 // The competition's field: who is entered, entering more, and withdrawing
-// (competition-setup.md WI-3).
+// (competition-setup.md WI-3). Entering is by searching for someone, or by
+// picking them from one of the organiser's pilot groups
+// (pilot-groups.md WI-5); either way, one /register-competitor per person
+// (law 5), and the competition never records which group was used.
 
-import { Alert, Badge, Button, Stack, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, NativeSelect, Stack, Text, Title } from '@mantine/core'
+import { useState } from 'react'
 import type { Schema } from '../api/client'
-import { explainCommandFailure } from '../common/explainCommand'
+import { explainCommandFailure, explainPilotGroupFailure } from '../common/explainCommand'
 import { InlineConfirmRow } from '../shell/InlineConfirm'
 import { isFieldFrozen } from './field'
-import { PeopleSearch, type PersonSummary } from './PeopleSearch'
-import { useRegisterCompetitor, useWithdrawCompetitor } from './queries'
+import { PeopleSearch } from './PeopleSearch'
+import { usePilotGroup, usePilotGroups, useRegisterCompetitor, useWithdrawCompetitor } from './queries'
 
 type Competitor = Schema<'Competitor'>
 
@@ -57,12 +61,15 @@ export function FieldPanel({
           The draw has been accepted, so no one else can be entered. You can still withdraw competitors.
         </Alert>
       ) : (
-        <PeopleSearch
-          label="Enter someone"
-          hiddenIds={enteredPeople}
-          hiddenNotice="Already entered."
-          renderAction={(person) => <EnterButton competitionId={competitionId} person={person} />}
-        />
+        <Stack gap="lg">
+          <PeopleSearch
+            label="Enter someone"
+            hiddenIds={enteredPeople}
+            hiddenNotice="Already entered."
+            renderAction={(person) => <EnterButton competitionId={competitionId} person={person} />}
+          />
+          <EnterFromPilotGroup competitionId={competitionId} enteredPeople={enteredPeople} />
+        </Stack>
       )}
     </Stack>
   )
@@ -101,7 +108,90 @@ function CompetitorRow({
   )
 }
 
-function EnterButton({ competitionId, person }: { competitionId: string; person: PersonSummary }) {
+/**
+ * Entering people from one of the organiser's pilot groups: pick a group,
+ * then enter its members one at a time. Offered only once they have a group.
+ */
+function EnterFromPilotGroup({
+  competitionId,
+  enteredPeople,
+}: {
+  competitionId: string
+  enteredPeople: ReadonlySet<string | undefined>
+}) {
+  const groups = usePilotGroups()
+  const [choice, setChoice] = useState('')
+  const group = usePilotGroup(choice || undefined)
+
+  if (groups.isError) {
+    return (
+      <Group gap="xs">
+        <Text size="sm" c="dimmed">
+          Your pilot groups couldn't be loaded.
+        </Text>
+        <Button size="compact-sm" variant="light" onClick={() => void groups.refetch()}>
+          Try again
+        </Button>
+      </Group>
+    )
+  }
+  if (!groups.data || groups.data.length === 0) return null
+
+  const sorted = [...groups.data].sort((a, b) => a.name.localeCompare(b.name))
+  const notEntered = [...(group.data?.members ?? [])]
+    .filter((member) => !enteredPeople.has(member.personRef.value))
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+  return (
+    <Stack gap="sm">
+      <NativeSelect
+        label="Enter from a pilot group"
+        value={choice}
+        onChange={(event) => setChoice(event.currentTarget.value)}
+        data={[{ value: '', label: 'Choose…' }, ...sorted.map((g) => ({ value: g.id.value ?? '', label: g.name }))]}
+      />
+      {group.isFetching && !group.data ? (
+        <Text size="sm" c="dimmed" role="status">
+          Loading the pilot group…
+        </Text>
+      ) : group.isError ? (
+        <Text size="sm" c="red" role="alert">
+          {explainPilotGroupFailure(group.error)}
+        </Text>
+      ) : group.data && group.data.members.length === 0 ? (
+        <Text size="sm" c="dimmed">
+          No one is in this pilot group yet.
+        </Text>
+      ) : group.data && notEntered.length === 0 ? (
+        <Text size="sm" c="dimmed">
+          Everyone in this pilot group is already entered.
+        </Text>
+      ) : (
+        group.data && (
+          <Stack gap={4} role="list" aria-label={`Members of ${group.data.name}`}>
+            {notEntered.map((member) => (
+              <Group key={member.personRef.value} role="listitem" justify="space-between" wrap="nowrap" gap="xs">
+                <Text size="sm" fw={500}>
+                  {member.name}
+                </Text>
+                <EnterButton competitionId={competitionId} person={{ id: member.personRef, name: member.name }} />
+              </Group>
+            ))}
+          </Stack>
+        )
+      )}
+    </Stack>
+  )
+}
+
+/** One /register-competitor, for someone found by search or picked from a pilot group. */
+function EnterButton({
+  competitionId,
+  person,
+}: {
+  competitionId: string
+  person: { id: Schema<'PersonId'>; name: string }
+}) {
   const register = useRegisterCompetitor(competitionId)
   return (
     <Stack gap={2} align="flex-end">

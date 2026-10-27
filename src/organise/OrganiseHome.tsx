@@ -1,7 +1,7 @@
 // The organiser's work that isn't tied to one competition
-// (competition-setup.md WI-5).
+// (competition-setup.md WI-5), and their pilot groups (pilot-groups.md WI-3).
 
-import { Stack, Text, Title } from '@mantine/core'
+import { Group, Stack, Text, Title } from '@mantine/core'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { ButtonLink } from '../shell/links'
@@ -18,7 +18,12 @@ export function OrganiseHome() {
       </Title>
       {isOrganiser(person) ? (
         <Stack gap="xs" align="flex-start">
-          <ButtonLink to="/organise/new-competition">New competition</ButtonLink>
+          <Group gap="xs">
+            <ButtonLink to="/organise/new-competition">New competition</ButtonLink>
+            <ButtonLink to="/organise/pilot-groups" variant="light">
+              Pilot groups
+            </ButtonLink>
+          </Group>
           <Text size="sm" c="dimmed">
             To set up an existing competition, open it from Competitions and choose Organise.
           </Text>

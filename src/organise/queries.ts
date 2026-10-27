@@ -329,3 +329,70 @@ export function useTapes() {
   const engine = useEngine()
   return useQuery(reads.tapes(engine))
 }
+
+// Pilot groups (pilot-groups.md WI-1): the organiser's own working sets of
+// people, across competitions. The engine filters by the token, so nothing
+// here names an owner. One command each (law 5); each re-reads the list,
+// which prefixes every group's own read (law 7).
+
+export function usePilotGroups(enabled = true) {
+  const engine = useEngine()
+  return useQuery({ ...reads.pilotGroups(engine), enabled })
+}
+
+export function usePilotGroup(pilotGroupId: string | undefined) {
+  const engine = useEngine()
+  return useQuery({ ...reads.pilotGroup(engine, pilotGroupId ?? ''), enabled: pilotGroupId !== undefined })
+}
+
+export function useCreatePilotGroup() {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (name: string) => engine.command('/create-pilot-group', { name, members: [] }),
+    onSuccess: () => refetch(queryKeys.pilotGroups),
+  })
+}
+
+export function useRenamePilotGroup(pilotGroupId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (name: string) => engine.command('/rename-pilot-group', { id: { value: pilotGroupId }, name }),
+    onSuccess: () => refetch(queryKeys.pilotGroups),
+  })
+}
+
+export function useAddPilotGroupMember(pilotGroupId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (personRef: Schema<'PersonId'>) =>
+      engine.command('/add-pilot-group-member', { id: { value: pilotGroupId }, personRef }),
+    onSuccess: () => refetch(queryKeys.pilotGroups),
+  })
+}
+
+export function useRemovePilotGroupMember(pilotGroupId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (personRef: Schema<'PersonId'>) =>
+      engine.command('/remove-pilot-group-member', { id: { value: pilotGroupId }, personRef }),
+    onSuccess: () => refetch(queryKeys.pilotGroups),
+  })
+}
+
+/**
+ * Deleting re-reads only the list: the group's own read would now be refused
+ * while its page is still leaving. A later visit re-reads it and is told the
+ * group is gone.
+ */
+export function useDeletePilotGroup(pilotGroupId: string) {
+  const engine = useEngine()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => engine.command('/delete-pilot-group', { id: { value: pilotGroupId } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilotGroups, exact: true }),
+  })
+}

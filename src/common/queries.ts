@@ -33,6 +33,9 @@ export const queryKeys = {
   people: ['people'] as const,
   peopleSearch: (criterion: PeopleCriterion) => ['people', criterion] as const,
   person: (personId: string) => ['person', personId] as const,
+  /** The caller's pilot groups; it prefixes each group's own read. */
+  pilotGroups: ['pilot-groups'] as const,
+  pilotGroup: (pilotGroupId: string) => ['pilot-groups', pilotGroupId] as const,
   classDefinitions: ['class-definitions'] as const,
   tapes: ['tapes'] as const,
   drawMatrix: (competitionId: string) => ['draw-matrix', competitionId] as const,
@@ -89,6 +92,15 @@ export const reads = {
     }),
   person: (engine: EngineClient, personId: string) =>
     queryOptions({ queryKey: queryKeys.person(personId), queryFn: () => engine.query('/person', { Id: personId }) }),
+  /** The caller's own pilot groups: the engine filters by the token (pilot-groups.md WI-1). */
+  pilotGroups: (engine: EngineClient) =>
+    queryOptions({ queryKey: queryKeys.pilotGroups, queryFn: () => engine.query('/pilot-groups') }),
+  /** One pilot group, its members named. */
+  pilotGroup: (engine: EngineClient, pilotGroupId: string) =>
+    queryOptions({
+      queryKey: queryKeys.pilotGroup(pilotGroupId),
+      queryFn: () => engine.query('/pilot-group', { Id: pilotGroupId }),
+    }),
   /** The active class definitions. They change rarely, so they are kept for a while. */
   classDefinitions: (engine: EngineClient) =>
     queryOptions({

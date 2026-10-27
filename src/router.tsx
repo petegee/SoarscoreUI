@@ -113,6 +113,19 @@ const newCompetitionRoute = createRoute({
   component: lazyRouteComponent(() => import('./organise/NewCompetitionPage'), 'NewCompetitionPage'),
 })
 
+// The organiser's own pilot groups, across competitions (pilot-groups.md WI-3, WI-4).
+const pilotGroupsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'organise/pilot-groups',
+  component: lazyRouteComponent(() => import('./organise/PilotGroupsPage'), 'PilotGroupsPage'),
+})
+
+const pilotGroupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'organise/pilot-groups/$pilotGroupId',
+  component: lazyRouteComponent(() => import('./organise/PilotGroupPage'), 'PilotGroupPage'),
+})
+
 const routeTree = rootRoute.addChildren([
   competitionsRoute,
   competitionRoute.addChildren([
@@ -129,6 +142,8 @@ const routeTree = rootRoute.addChildren([
   ]),
   organiseRoute,
   newCompetitionRoute,
+  pilotGroupsRoute,
+  pilotGroupRoute,
 ])
 
 /** The router. Tests pass a memory history; the app uses the browser's. */

@@ -290,6 +290,15 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Find what makes the first render slow there. Raise the timeout only if
     nothing in the page is at fault. If other files flake the same way,
     consider a suite-wide `asyncUtilTimeout`.
+- [ ] `e2e/competition-day.spec.ts` failed once on the phone project.
+  - On 2026-10-27, during `pilot-groups.md`'s final gate run, it failed once
+    as the first test of a full `npm run e2e`. It passed alone straight
+    after, and in two full runs after that. The trace was overwritten
+    before it was read, so the cause is unknown.
+  - The setup page now also reads `/pilot-groups`, which can add the group
+    picker under the person search after the page settles. If it fails
+    again, keep the trace and check for a layout shift under the
+    `Enter someone` search first.
 - [x] `docs/architecture.md` doesn't mention the format check, build id or
   smoke check.
   - Its CI/CD row still reads "lint, build and test" (`engineering-rigour.md`

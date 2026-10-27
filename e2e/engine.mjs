@@ -9,7 +9,7 @@
 // E2E_DIR         build output, database and log (default ~/.cache/soarscore-e2e)
 //
 // It runs under its own E2E environment with e2e/appsettings.E2E.json, copied
-// into the build output: mock auth, the three personas and CORS for the e2e
+// into the build output: mock auth, the personas and CORS for the e2e
 // dev server. The mock signing key there signs tokens only this throwaway
 // engine accepts; Production refuses mock auth. Persona tokens go to the log
 // (e2e/personas.ts reads them), never to the console.

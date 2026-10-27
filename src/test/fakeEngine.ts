@@ -52,6 +52,15 @@ export interface FakePerson {
   clubName?: string
 }
 
+/** A pilot group: one organiser's own working set of people (pilot-groups.md WI-1). */
+export interface FakePilotGroup {
+  id: string
+  ownerId: string
+  name: string
+  memberIds: string[]
+  deleted?: boolean
+}
+
 interface FakeCompetitor {
   id: string
   personId: string
@@ -309,6 +318,7 @@ export class FakeEngine {
   readonly calls: Call[] = []
   readonly people: FakePerson[]
   readonly competitions: FakeCompetition[]
+  readonly pilotGroups: FakePilotGroup[]
   private readonly me: FakePerson
   /** Commands whose next response is lost after the engine applied them, as a dropped connection would. */
   readonly loseNextResponse = new Set<string>()
@@ -316,10 +326,15 @@ export class FakeEngine {
 
   constructor(
     me: FakePerson,
-    { people = [], competitions = [] }: { people?: FakePerson[]; competitions?: FakeCompetition[] } = {},
+    {
+      people = [],
+      competitions = [],
+      pilotGroups = [],
+    }: { people?: FakePerson[]; competitions?: FakeCompetition[]; pilotGroups?: FakePilotGroup[] } = {},
   ) {
     this.me = me
     this.people = [me, ...people]
+    this.pilotGroups = pilotGroups
     this.competitions = competitions.map((c) => ({
       competitors: [],
       capturePolicy: null,
@@ -385,6 +400,53 @@ export class FakeEngine {
         return this.findPeople(params<'/people'>())
       case 'GET /person':
         return this.getPerson(params<'/person'>().Id)
+      case 'GET /pilot-groups':
+        return ok('GET /pilot-groups', this.myPilotGroups())
+      case 'GET /pilot-group':
+        return this.getPilotGroup(params<'/pilot-group'>().Id)
+      case 'POST /create-pilot-group':
+        return this.createPilotGroup(body<'/create-pilot-group'>())
+      case 'POST /rename-pilot-group': {
+        const command = body<'/rename-pilot-group'>()
+        return this.withPilotGroup(idOf(command.id), (g) => {
+          if (!command.name?.trim()) return refuse('pilotGroup.name.blank')
+          if (this.myPilotGroups().some((other) => other.name === command.name && other.id.value !== g.id)) {
+            return refuse('eventStore.uniqueConstraintViolation', 409, 'SQLite Error 19: UNIQUE…')
+          }
+          g.name = command.name
+          return ok('POST /rename-pilot-group', { value: g.id })
+        })
+      }
+      case 'POST /add-pilot-group-member': {
+        const command = body<'/add-pilot-group-member'>()
+        return this.withPilotGroup(idOf(command.id), (g) => {
+          const personId = idOf(command.personRef)
+          if (!this.people.some((p) => p.id === personId)) return refuse('pilotGroup.unknownPerson')
+          if (g.memberIds.includes(personId)) return refuse('pilotGroup.memberAlreadyPresent', 409)
+          g.memberIds.push(personId)
+          return ok('POST /add-pilot-group-member', { value: g.id })
+        })
+      }
+      case 'POST /remove-pilot-group-member': {
+        const command = body<'/remove-pilot-group-member'>()
+        return this.withPilotGroup(idOf(command.id), (g) => {
+          const personId = idOf(command.personRef)
+          if (!g.memberIds.includes(personId)) return refuse('pilotGroup.memberNotFound', 404)
+          g.memberIds = g.memberIds.filter((id) => id !== personId)
+          return ok('POST /remove-pilot-group-member', { value: g.id })
+        })
+      }
+      case 'POST /delete-pilot-group': {
+        const command = body<'/delete-pilot-group'>()
+        return this.withPilotGroup(
+          idOf(command.id),
+          (g) => {
+            g.deleted = true
+            return ok('POST /delete-pilot-group', { value: g.id })
+          },
+          'pilotGroup.alreadyDeleted',
+        )
+      }
       case 'POST /create-competition':
         return this.createCompetition(body<'/create-competition'>())
       case 'POST /register-person':
@@ -1600,6 +1662,67 @@ export class FakeEngine {
     }
     c.competitors!.push(competitor)
     return ok('POST /register-competitor', { value: competitor.id })
+  }
+
+  // Pilot groups (pilot-groups.md WI-1): the engine's order of checks and
+  // codes. Commands are organiser-only; reads only need a sign-in. A group
+  // belongs to one organiser: the list is filtered by the caller, and any
+  // other group is refused as auth.forbidden.
+
+  private myPilotGroups(): Schema<'PilotGroupSummary'>[] {
+    return this.pilotGroups
+      .filter((g) => !g.deleted && g.ownerId === this.me.id)
+      .map((g) => ({
+        id: { value: g.id },
+        owner: { value: g.ownerId },
+        name: g.name,
+        members: g.memberIds.map((value) => ({ value })),
+      }))
+  }
+
+  private getPilotGroup(id: string): Response {
+    const g = this.pilotGroups.find((group) => group.id === id)
+    if (!g || g.deleted) return refuse('pilotGroup.notFound', 404)
+    if (g.ownerId !== this.me.id) return refuse('auth.forbidden', 403, 'This pilot group belongs to another organiser.')
+    return ok('GET /pilot-group', {
+      id: { value: g.id },
+      owner: { value: g.ownerId },
+      name: g.name,
+      members: g.memberIds.map((personId) => ({
+        personRef: { value: personId },
+        name: this.people.find((p) => p.id === personId)?.name ?? personId,
+      })),
+    })
+  }
+
+  private createPilotGroup(body: CommandBody<'/create-pilot-group'>): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    if (!body.name?.trim()) return refuse('pilotGroup.name.blank')
+    const members = body.members.map(idOf)
+    if (members.some((personId) => !this.people.some((p) => p.id === personId))) {
+      return refuse('pilotGroup.unknownPerson')
+    }
+    if (this.myPilotGroups().some((g) => g.name === body.name)) return refuse('pilotGroup.nameTaken', 409)
+    if (new Set(members).size !== members.length) return refuse('pilotGroup.members.duplicate')
+    const id = this.id('pg')
+    this.pilotGroups.push({ id, ownerId: this.me.id, name: body.name, memberIds: members })
+    return ok('POST /create-pilot-group', { value: id })
+  }
+
+  /** An instance command: organisers only, then found, then the caller's, then not deleted. */
+  private withPilotGroup(
+    id: string,
+    then: (g: FakePilotGroup) => Response,
+    deletedCode = 'pilotGroup.deleted',
+  ): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    const g = this.pilotGroups.find((group) => group.id === id)
+    if (!g) return refuse('pilotGroup.notFound', 404)
+    if (g.ownerId !== this.me.id) return refuse('auth.forbidden', 403, 'This pilot group belongs to another organiser.')
+    if (g.deleted) return refuse(deletedCode)
+    return then(g)
   }
 
   // Protection groups (protection-groups.md WI-5): the

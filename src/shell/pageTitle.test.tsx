@@ -23,6 +23,7 @@ function engine() {
         phase: { status: 'accepted', rounds: [{ taskRef: 'F5J', groups: [['k-tama', 'k-aroha']] }] },
       },
     ],
+    pilotGroups: [{ id: 'pg-1', ownerId: pete.id, name: 'Regulars', memberIds: [tama.id] }],
   })
 }
 
@@ -38,6 +39,8 @@ describe('page titles (engineering-rigour.md WI-8)', () => {
   it.each([
     ['/', 'Competitions · SoarScore'],
     ['/organise', 'Organise · SoarScore'],
+    ['/organise/pilot-groups', 'Pilot groups · SoarScore'],
+    ['/organise/pilot-groups/pg-1', 'Regulars · Pilot groups · SoarScore'],
     ['/competitions/c-1/results', 'Results · Winter series · SoarScore'],
     ['/competitions/c-1/organise/draw', 'Draw · Winter series · SoarScore'],
     ['/competitions/c-1/score/0/1/1', 'Round 1 · Task F5J - Thermal duration · Score · Winter series · SoarScore'],

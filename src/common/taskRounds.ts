@@ -24,6 +24,11 @@ export function ordinal(text: string, min: number): number | undefined {
   return value >= min ? value : undefined
 }
 
+/** "1" to `count`, for choosing a place or position: input choices, never a score (law 3). */
+export function ordinalsTo(count: number): string[] {
+  return Array.from({ length: count }, (_, index) => String(index + 1))
+}
+
 /** A task-round of the competition's live draw, with its round. */
 export interface DrawnTaskRound {
   ref: TaskRoundRef

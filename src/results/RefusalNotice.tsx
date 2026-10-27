@@ -1,6 +1,6 @@
 // A score read refused by design, as the state it is (D5): what the results
-// are waiting on for everyone, and for organisers what to do, with the way to
-// Organise. The screens that do it come with organiser-day-board.md.
+// are waiting on for everyone, and for organisers what to do, with a link to
+// the screen where it's done (organiser-day-board.md WI-7).
 
 import { Alert, Stack, Text } from '@mantine/core'
 import { withParameterLabels, type ClassParameter } from '../common/parameterLabels'
@@ -34,12 +34,33 @@ export function RefusalNotice({
                 SoarScore says: {withParameterLabels(refusal.detail, params)}
               </Text>
             )}
-            <ButtonLink to="/competitions/$competitionId/organise" params={{ competitionId }} size="xs" variant="light">
-              Open Organise
-            </ButtonLink>
+            <FixLink fixAt={refusal.fixAt} competitionId={competitionId} />
           </>
         )}
       </Stack>
     </Alert>
   )
+}
+
+function FixLink({ fixAt, competitionId }: { fixAt: ScoreRefusal['fixAt']; competitionId: string }) {
+  switch (fixAt) {
+    case 'day':
+      return (
+        <ButtonLink to="/competitions/$competitionId/organise/day" params={{ competitionId }} size="xs" variant="light">
+          Open the day board
+        </ButtonLink>
+      )
+    case 'score':
+      return (
+        <ButtonLink to="/competitions/$competitionId/score" params={{ competitionId }} size="xs" variant="light">
+          Open Score
+        </ButtonLink>
+      )
+    case 'setup':
+      return (
+        <ButtonLink to="/competitions/$competitionId/organise" params={{ competitionId }} size="xs" variant="light">
+          Open Organise
+        </ButtonLink>
+      )
+  }
 }

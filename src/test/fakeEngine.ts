@@ -104,6 +104,8 @@ export interface FakeEntry {
   competitorId: string
   role: Schema<'ReflightRole'>
   annulled?: boolean
+  /** The annulment's reason and who ruled, as /annul-entry stored it (absent: the fixture's default). */
+  annulment?: { reason: string; by: string }
   /** Penalties recorded against the entry, as the event log lists them. */
   penalties?: {
     infractionType: string
@@ -204,6 +206,8 @@ export interface FakeCompetition {
   finalisations?: Schema<'Finalisation'>[]
   /** Penalties the organiser recorded, as /competition lists them. */
   penalties?: Schema<'Penalty'>[]
+  /** Tie-break outcomes, as POST /record-tie-break-outcome stored them; recording one settles its pending tie. */
+  tieBreakOutcomes?: Omit<Schema<'RecordTieBreakOutcome'>, 'competitionRef'>[]
   /** Refuse the next /finalise-competition with this code (test knob). */
   finaliseRefusal?: string
   /** Refuse /finalise-competition while a round is still open, as the engine's MinRounds gate does. */
@@ -682,6 +686,26 @@ export class FakeEngine {
         const command = body<'/complete-task-round'>()
         return this.withCompetition(idOf(command.competitionRef), (c) => this.completeRound(c, command))
       }
+      case 'POST /reopen-task-round': {
+        const command = body<'/reopen-task-round'>()
+        return this.withCompetition(idOf(command.competitionRef), (c) => this.reopenRound(c, command))
+      }
+      case 'POST /annul-task-round': {
+        const command = body<'/annul-task-round'>()
+        return this.withCompetition(idOf(command.competitionRef), (c) => this.annulRound(c, command))
+      }
+      case 'POST /annul-entry':
+        return this.annulEntry(body<'/annul-entry'>())
+      case 'POST /record-entry-penalty':
+        return this.recordEntryPenalty(body<'/record-entry-penalty'>())
+      case 'POST /record-competition-penalty': {
+        const command = body<'/record-competition-penalty'>()
+        return this.withCompetition(idOf(command.competitionRef), (c) => this.recordCompetitionPenalty(c, command))
+      }
+      case 'POST /record-tie-break-outcome': {
+        const command = body<'/record-tie-break-outcome'>()
+        return this.withCompetition(idOf(command.competitionRef), (c) => this.recordTieBreakOutcome(c, command))
+      }
       default:
         return refuse('test.unexpectedCall', 500)
     }
@@ -871,7 +895,7 @@ export class FakeEngine {
       countsForRoundOrdinal: null,
       reason: null,
       annulment: entry.annulled
-        ? { reason: 'Reflown under protest', by: 'Organiser', at: '2026-10-03T03:00:00Z' }
+        ? { ...(entry.annulment ?? { reason: 'Reflown under protest', by: 'Organiser' }), at: '2026-10-03T03:00:00Z' }
         : null,
       flights: [...entry.flights]
         .sort((a, b) => a.sequence - b.sequence)
@@ -2006,6 +2030,130 @@ export class FakeEngine {
     if (round.state === 'Annulled') return refuse('completeTaskRound.annulled')
     round.state = 'Complete'
     return ok('POST /complete-task-round', { value: c.id })
+  }
+
+  // ---- Rulings (organiser-day-board.md) ----------------------------------------
+  // The engine's checks in its order (Competition.cs AnnulTaskRound,
+  // ReopenTaskRound, RecordPenalty, RecordTieBreakOutcome; Entry.cs AnnulEntry,
+  // RecordPenalty). What a ruling does to the scores is the test's to supply.
+
+  private reopenRound(c: FakeCompetition, body: CommandBody<'/reopen-task-round'>): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    const round = c.phase?.rounds[body.roundOrdinal - 1]
+    if (!round) return refuse('reopenTaskRound.taskRoundNotFound')
+    if (round.state !== 'Complete' && round.state !== 'Annulled') return refuse('reopenTaskRound.notClosed')
+    if (!body.reason?.trim()) return refuse('reopenTaskRound.reasonRequired')
+    round.state = 'Drawn'
+    return ok('POST /reopen-task-round', { value: c.id })
+  }
+
+  private annulRound(c: FakeCompetition, body: CommandBody<'/annul-task-round'>): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    const round = c.phase?.rounds[body.roundOrdinal - 1]
+    if (!round) return refuse('annulTaskRound.taskRoundNotFound')
+    if (round.state === 'Annulled') return refuse('annulTaskRound.alreadyAnnulled')
+    if (!body.reason?.trim()) return refuse('annulTaskRound.reasonRequired')
+    round.state = 'Annulled'
+    return ok('POST /annul-task-round', { value: c.id })
+  }
+
+  private annulEntry(body: CommandBody<'/annul-entry'>): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    const entry = this.competitions.flatMap((c) => c.entries!).find((e) => e.id === idOf(body.entryRef))
+    if (!entry) return refuse('entry.notFound', 404)
+    if (!body.reason?.trim()) return refuse('annulEntry.reasonRequired')
+    if (!body.by?.trim()) return refuse('annulEntry.byRequired')
+    entry.annulled = true
+    entry.annulment = { reason: body.reason, by: body.by }
+    return ok('POST /annul-entry', { value: entry.id })
+  }
+
+  private penaltyDefinition(c: FakeCompetition, infractionType: string) {
+    return (c.classPhase?.penalties ?? []).find((d) => d.infractionType === infractionType)
+  }
+
+  private recordEntryPenalty(body: CommandBody<'/record-entry-penalty'>): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    const c = this.competitions.find((k) => k.entries!.some((e) => e.id === idOf(body.entryRef)))
+    const entry = c?.entries!.find((e) => e.id === idOf(body.entryRef))
+    if (!c || !entry) return refuse('entry.notFound', 404)
+    if (entry.annulled) return refuse('entry.annulled')
+    if (body.scope !== 'Flight' && body.scope !== 'Entry') return refuse('recordPenalty.wrongScope')
+    const definition = this.penaltyDefinition(c, body.infractionType)
+    if (!definition) return refuse('recordPenalty.infractionTypeNotDeclared')
+    if (definition.permittedScopes && !definition.permittedScopes.includes(body.scope)) {
+      return refuse('recordPenalty.scopeNotAllowed')
+    }
+    if (body.by !== null && !body.by.trim()) return refuse('recordPenalty.byBlank')
+    entry.penalties = [
+      ...(entry.penalties ?? []),
+      { infractionType: body.infractionType, scope: body.scope, by: body.by ?? undefined },
+    ]
+    return ok('POST /record-entry-penalty', { value: entry.id })
+  }
+
+  private recordCompetitionPenalty(c: FakeCompetition, body: CommandBody<'/record-competition-penalty'>): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    if (body.scope !== 'TaskRound' && body.scope !== 'Competition') return refuse('recordPenalty.wrongScope')
+    if (!c.competitors!.some((k) => k.id === idOf(body.competitorRef))) {
+      return refuse('recordPenalty.competitorNotFound')
+    }
+    const definition = this.penaltyDefinition(c, body.infractionType)
+    if (!definition) return refuse('recordPenalty.infractionTypeNotDeclared')
+    if (definition.permittedScopes && !definition.permittedScopes.includes(body.scope)) {
+      return refuse('recordPenalty.scopeNotAllowed')
+    }
+    const zeroes = definition.effects.some(
+      (e) => e.effect === 'ZeroFlight' || e.effect === 'ZeroRound' || e.effect === 'ZeroTask',
+    )
+    if (zeroes && !body.taskRound) return refuse('recordPenalty.zeroEffectRequiresTaskRound')
+    if (body.by !== null && !body.by.trim()) return refuse('recordPenalty.byBlank')
+    c.penalties = [
+      ...(c.penalties ?? []),
+      {
+        infractionType: body.infractionType,
+        scope: body.scope,
+        by: body.by,
+        competitorRef: body.competitorRef,
+        taskRound: body.taskRound,
+      },
+    ]
+    return ok('POST /record-competition-penalty', { value: c.id })
+  }
+
+  private recordTieBreakOutcome(c: FakeCompetition, body: CommandBody<'/record-tie-break-outcome'>): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    if (body.phaseOrdinal !== 0 || !c.phase) return refuse('recordTieBreakOutcome.phaseNotFound')
+    const ids = body.placings.map((p) => idOf(p.competitorRef))
+    if (ids.some((id) => !c.competitors!.some((k) => k.id === id))) {
+      return refuse('recordTieBreakOutcome.competitorNotFound')
+    }
+    // D1's shape: everyone once, places dense from 1 with skip-ahead after a tie.
+    const places = body.placings.map((p) => p.placeInGroup).sort((a, b) => a - b)
+    const dense = places.every((place, index) => place === index + 1 || place === places[index - 1])
+    if (ids.length < 2 || new Set(ids).size !== ids.length || places[0] !== 1 || !dense) {
+      return refuse('recordTieBreakOutcome.placingsMalformed')
+    }
+    if (!body.reason?.trim()) return refuse('recordTieBreakOutcome.reasonRequired')
+    if (body.by !== null && body.by !== undefined && !body.by.trim()) return refuse('recordTieBreakOutcome.byBlank')
+    c.tieBreakOutcomes = [
+      ...(c.tieBreakOutcomes ?? []),
+      {
+        phaseOrdinal: body.phaseOrdinal,
+        directive: body.directive,
+        placings: body.placings,
+        reason: body.reason,
+        by: body.by,
+      },
+    ]
+    c.pendingTies = (c.pendingTies ?? []).filter((tie) => !tie.competitorIds.every((id) => ids.includes(id)))
+    return ok('POST /record-tie-break-outcome', { value: c.id })
   }
 }
 

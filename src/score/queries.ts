@@ -6,7 +6,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Schema } from '../api/client'
 import { useEngine } from '../api/engine'
-import { queryKeys, reads } from '../common/queries'
+import { queryKeys, reads, resultKeys } from '../common/queries'
 import { findOriginalEntry, saveFlights, type AlreadyRecorded, type Journal, type SaveTarget } from './capture'
 import type { PlannedFlight } from './typed'
 import type { TaskRoundRef } from '../common/taskRounds'
@@ -81,5 +81,37 @@ export function useAmendMeasurement() {
     mutationFn: ({ body }: { target: SaveTarget; body: Schema<'AmendMeasurement'> }) =>
       engine.command('/amend-measurement', body),
     onSettled: (_data, _error, { target }) => refetch(target),
+  })
+}
+
+// The organiser's rulings on an entry (organiser-day-board.md WI-3). Each is
+// one command. Annulling changes who is recorded, so it re-reads what a
+// capture does; both re-read every read whose results they change (law 7).
+
+/** Annuls one entry, with the reason and who ruled. */
+export function useAnnulEntry() {
+  const engine = useEngine()
+  const refetch = useRefetchCapture()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ body }: { target: SaveTarget; body: Schema<'AnnulEntry'> }) => engine.command('/annul-entry', body),
+    onSuccess: (_data, { target }) =>
+      Promise.all([
+        refetch(target),
+        queryClient.invalidateQueries({ queryKey: queryKeys.entries(target) }),
+        ...resultKeys(target.competitionId).map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      ]),
+  })
+}
+
+/** Records one penalty against an entry, scoped to a flight or the entry. */
+export function useRecordEntryPenalty() {
+  const engine = useEngine()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ body }: { competitionId: string; body: Schema<'RecordEntryPenalty'> }) =>
+      engine.command('/record-entry-penalty', body),
+    onSuccess: (_data, { competitionId }) =>
+      Promise.all(resultKeys(competitionId).map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   })
 }

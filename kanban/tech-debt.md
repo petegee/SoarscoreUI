@@ -95,8 +95,8 @@ a story. See `CLAUDE.md`, "House-keeping".
     20 s, and every 5 s on a big screen: 8 reads every 5 s for one screen
     (`results-and-standings.md`).
   - Waits on `ss_competition-recording-read.md` (raised 2026-10-27). The
-    organiser's chase list (`organiser-day-board.md` WI-1) will use the same
-    read.
+    organiser's day board (`organiser-day-board.md` WI-1) polls the same
+    way, every 30 s (`src/organise/DayBoardPage.tsx`).
 - [x] One `/entry` read per pilot on the Score task-round page.
   - `src/score/TaskRoundPage.tsx` (`useEntryViews`) reads `/entries`, then
     `/entry` for every entry, all polled every 15 s: about 80 reads a minute
@@ -105,13 +105,56 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **Done 2026-10-27** (`ss_batched-entry-read.md`): one
     `/task-round-entries` read per poll; the detailed results view uses it
     per task-round too.
-- [ ] Results' refusal notice sends organisers to Organise, not to the fix.
+- [x] Results' refusal notice sends organisers to Organise, not to the fix.
   - A score read refused by design (`score.reflightRequiresRuling` and the
     rest) tells an organiser what to do and links to the competition's
     Organise page (`src/results/RefusalNotice.tsx`). The screens that record
     rulings, annul entries and re-record penalties don't exist yet.
   - Re-point the link at each fix when `organiser-day-board.md` builds it
     (`results-and-standings.md` D5).
+  - **Discharged 2026-10-27** (`organiser-day-board.md` WI-7): each
+    refusal names where it's fixed (`ScoreRefusal.fixAt`). An unanchored
+    penalty links to the day board, and an entry the engine can't score
+    links to Score. The reflight refusals stay below.
+- [ ] Results' reflight refusals still send organisers to Organise.
+  - `score.reflightRequiresRuling` and the two `reflightDestination*`
+    refusals link to Organise setup (`src/results/refusals.ts`), because
+    nothing records a reflight ruling or corrects a make-up entry yet.
+  - Point them at the screens `reflights.md` builds.
+- [ ] The day board's rulings drop focus and don't announce what changed.
+  - After annulling or reopening a task-round, recording a competition
+    penalty, annulling an entry or settling a tie, the confirm panel
+    unmounts with focus inside it, so focus falls to the page. The new
+    state (badge, list item, annulled alert, the tie gone) shows but isn't
+    announced (`src/organise/DayBoardPage.tsx`, `src/score/EntryRulings.tsx`,
+    `src/results/TieBreakOutcomes.tsx`; ui-review U4,
+    `organiser-day-board.md` review). Only an entry penalty says what it
+    recorded, in a status line.
+  - Return focus to the button that asked, and announce each outcome in a
+    live region.
+- [ ] The rulings' missing-input messages sit apart from their fields.
+  - "Say why…", "Choose the pilot…" and "Give each pilot a place" show as
+    an alert under the panel, not as the Reason, Pilot or place field's
+    `error` (ui-review U3, `organiser-day-board.md` review).
+- [ ] Results' "Open Score" link for an entry it can't score stops at the
+  Score list.
+  - `score.reflightShapeUnsupported` says to open the pilot's page in the
+    task-round, but the engine's refusal names them only in `detail`, so
+    the link goes to the round list (`src/results/RefusalNotice.tsx`).
+    A structured pilot and task-round on the refusal would let it link
+    straight there (`organiser-day-board.md` WI-7).
+- [ ] Results' "Ties to settle" hasn't had its 375 px check against an engine.
+  - Neither the local engine's data nor the e2e journey has a pending tie,
+    so it's checked only in Vitest (`organiser-day-board.md` WI-8). Check
+    it the first time a competition has one.
+- [ ] Entry penalties aren't shown on the pilot's Score page.
+  - The Rulings section records a penalty against an entry
+    (`src/score/EntryRulings.tsx`), but `/entry` and `/task-round-entries`
+    carry no penalties. Only the event log does, which the detailed results
+    read (`src/results/penalties.ts` `logPenalties`). An organiser can't see
+    there what's already been recorded, so could record it twice.
+  - Either read the log there too, or raise an `ss_` story for penalties
+    on the entry view (`organiser-day-board.md`).
 - [ ] The Score area knows the metric named `flightTime` (law 4).
   - The UI treats a metric named `flightTime` as a duration, typed as
     minutes and seconds and shown as M:SS (`formatMeasurement` and

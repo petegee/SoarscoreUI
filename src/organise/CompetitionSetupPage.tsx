@@ -95,9 +95,14 @@ function CompetitionSetupLoaded({
     <Stack gap="xl">
       <Group justify="space-between" align="center" wrap="wrap">
         <Text fw={600}>Setup</Text>
-        <AnchorLink to="/competitions/$competitionId/organise/history" params={{ competitionId }} size="sm">
-          Event history →
-        </AnchorLink>
+        <Group gap="md">
+          <AnchorLink to="/competitions/$competitionId/organise/day" params={{ competitionId }} size="sm">
+            Day board →
+          </AnchorLink>
+          <AnchorLink to="/competitions/$competitionId/organise/history" params={{ competitionId }} size="sm">
+            Event history →
+          </AnchorLink>
+        </Group>
       </Group>
       <FieldPanel competitionId={competitionId} competition={competition} roster={roster} />
       <Divider />

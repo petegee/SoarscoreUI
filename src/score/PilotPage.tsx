@@ -2,7 +2,8 @@
 // corrections (score-capture.md WI-5 to WI-9). Capture is
 // offered whenever it is structurally possible (law 6): a closed task-round
 // or a withdrawn pilot refuses only a new entry, so a pilot already entered
-// can still have values added and corrected.
+// can still have values added and corrected. Organisers also get the rulings
+// on the pilot's entries here (organiser-day-board.md WI-3).
 
 import { Alert, Badge, Button, Divider, Group, Stack, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
@@ -38,6 +39,7 @@ import { CaptureForm } from './CaptureForm'
 import { draftOwner } from '../drafts/store'
 import { clearDraft, draftKey, type Draft } from './draft'
 import { EntryResult } from './EntryResult'
+import { EntryRulings } from './EntryRulings'
 import { useEntryView, useGroupResult, useOriginalEntry } from './queries'
 import { RecordedValues } from './RecordedValues'
 import { ScoreGate } from './ScoreGate'
@@ -315,6 +317,14 @@ function PilotLoaded({
             setSaved(true)
             setGeneration((g) => g + 1)
           }}
+        />
+      )}
+      {isOrganiser(person) && (
+        <EntryRulings
+          at={at}
+          competitorId={competitorId}
+          groupId={target.groupId}
+          penalties={competition.adoptedRules.definition.penalties ?? []}
         />
       )}
       {ownNav}

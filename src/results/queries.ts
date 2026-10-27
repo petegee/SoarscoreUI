@@ -7,7 +7,8 @@
 import { useMediaQuery } from '@mantine/hooks'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEngine } from '../api/engine'
-import { queryKeys, reads } from '../common/queries'
+import { queryKeys, reads, resultKeys } from '../common/queries'
+import type { Schema } from '../api/client'
 import type { TaskRoundRef } from '../common/taskRounds'
 
 /** Phones and laptops: within the 15–30 s the architecture allows (docs/architecture.md §7). */
@@ -110,5 +111,23 @@ export function useCompleteTaskRound(competitionId: string) {
         queryClient.invalidateQueries({ queryKey: queryKeys.standings(competitionId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.teamResult(competitionId) }),
       ]),
+  })
+}
+
+// Settling a pending tie (organiser-day-board.md WI-6): one command with the
+// directive the engine named, the placings and the reason. The outcome is on
+// the competition's record, and it changes the standings and the ties.
+export function useRecordTieBreakOutcome(competitionId: string) {
+  const engine = useEngine()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: Omit<Schema<'RecordTieBreakOutcome'>, 'competitionRef'>) =>
+      engine.command('/record-tie-break-outcome', { competitionRef: { value: competitionId }, ...body }),
+    onSuccess: () =>
+      Promise.all(
+        [queryKeys.competition(competitionId), ...resultKeys(competitionId)].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   })
 }

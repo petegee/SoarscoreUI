@@ -1,6 +1,6 @@
 # Story — The organiser's day board (Organise)
 
-**Status:** Backlog · **Raised:** 2026-10-02 (LADR-0001) · **Planned:**
+**Status:** Complete, built 2026-10-27 · **Raised:** 2026-10-02 (LADR-0001) · **Planned:**
 2026-10-27 · **Owner decisions:** 2026-10-27
 
 ## What
@@ -182,9 +182,62 @@ showing for another, which `fakeEngine.ts` can only imitate. The spec covers:
 - a competitor's capture leaving the chase list;
 - annulling an entry, which changes the standings;
 - annulling and reopening a task-round;
-- one entry penalty, which changes the score.
-
+- one entry penalty, which changes the score;
 - one tie-break outcome, if the e2e engine's data can produce a tie;
   otherwise Vitest covers it, and the spec says so.
 
 Reflights join it in `reflights.md`.
+
+## As built (2026-10-27)
+
+- **WI-1:** `src/organise/DayBoardPage.tsx` at `organise/day`, linked
+  "Day board →" from the setup page. Each drawn task-round is a card with
+  the engine's state, "n of m not recorded", and who it waits on
+  (`src/organise/day.ts` `outstanding`). Waiting means: no entry, no
+  flight, or a flight's `awaitingCapture` (values the class assumes aren't
+  listed). Each pilot links to their Score page. Polled every 30 s, one
+  recording read per accepted task-round (`useRecordings`).
+- **WI-2:** reopen and annul on each card, each with its reason in an
+  inline confirm. One command each (`useTaskRoundRuling`), offered by the
+  engine's rules (`mayReopen`, `mayAnnul`).
+- **WI-3:** `src/score/EntryRulings.tsx`, the Rulings section on the
+  pilot's Score page, for organisers. It reads `/task-round-entries` for
+  the pilot and shows each entry: an annulled one with its reason, who
+  ruled and when; a live one with "Annul entry…" and "Record a penalty…"
+  (Flight or Entry scopes the class permits).
+- **WI-4:** "Penalties against a pilot" on the board. It lists
+  `/competition`'s penalties and records one (TaskRound or Competition
+  scope, optional task-round). The engine's
+  `recordPenalty.zeroEffectRequiresTaskRound` is explained, not
+  pre-empted.
+- **WI-6:** `src/results/TieBreakOutcomes.tsx`, "Ties to settle" under the
+  standings for organisers. For each pending tie: places within the tie,
+  a reason, and the engine's own directive sent back.
+- **WI-7:** `ScoreRefusal.fixAt` (`src/results/refusals.ts`): an
+  unanchored zeroing penalty links to the day board, an entry the engine
+  can't score links to Score, and everything else links to Organise
+  setup, including the reflight rulings that `reflights.md` will take.
+- **Shared:** `src/common/penalties.ts` holds the class's penalties as
+  choices, and `penaltyName`, which puts the infraction type into words
+  and is now also used by the detailed results. `src/shell/RecordedBy.tsx`
+  is the "who ruled" field, as `FinaliseCompetition` does it.
+  `resultKeys` (`src/common/queries.ts`) is every read a ruling re-reads.
+  Engine refusals are in `explainCommandFailure`.
+- **WI-8:** Vitest in `src/organise/dayBoard.test.tsx`,
+  `src/score/entryRulings.test.tsx` and `src/results/results.test.tsx`,
+  with the fake engine's new commands. `e2e/organiser-day.spec.ts` covers
+  the four acts above against the real engine; the tie-break is left to
+  Vitest, and the spec says why (the seeded F5J's first phase states no
+  tie-break). Checked at 375 px against the local engine: the day board
+  and the pilot page's Rulings. The e2e phone project covers both again.
+  Results' "Ties to settle" has no pending tie to show in either engine,
+  so it's in tech-debt.md. 764 Vitest tests and 14 e2e tests pass.
+- **Review:** the `ui-reviewer` found no law breaks. Fixed: an entry
+  penalty now says what it recorded, refusal tests for annulling an entry,
+  competition penalties and tie outcomes, plain copy for scope, directive
+  and placing refusals, reflight roles in words, and a load failure shown
+  in place of the Rulings. Recorded in tech-debt.md: focus and
+  announcements after a ruling, field-tied input messages, the Score link
+  for an unscorable entry, and the ties' 375 px check. Kept as is: the
+  ruling buttons are 30 px (`size="xs"`), above the 24 px minimum. They
+  are rulings, not the field capture that needs the larger targets.

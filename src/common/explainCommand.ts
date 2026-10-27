@@ -144,6 +144,45 @@ export function explainCommandFailure(error: unknown): string {
       return 'This task-round is already complete. Look again.'
     case 'completeTaskRound.annulled':
       return 'This task-round is annulled. Reopen it before completing it.'
+    case 'annulTaskRound.alreadyAnnulled':
+      return 'This task-round is already annulled. Look again.'
+    case 'reopenTaskRound.notClosed':
+      return 'This task-round is not complete or annulled, so there is nothing to reopen. Look again.'
+    case 'annulTaskRound.reasonRequired':
+    case 'reopenTaskRound.reasonRequired':
+    case 'annulEntry.reasonRequired':
+    case 'recordTieBreakOutcome.reasonRequired':
+      return 'Say why. The reason is kept as the ruling.'
+    case 'annulTaskRound.taskRoundNotFound':
+    case 'reopenTaskRound.taskRoundNotFound':
+    case 'recordPenalty.taskRoundNotFound':
+      return 'That task-round is not in the draw any more. Look again.'
+    case 'annulEntry.byRequired':
+    case 'recordPenalty.byBlank':
+    case 'recordTieBreakOutcome.byBlank':
+      return 'Give your name so the record shows who did this.'
+    case 'entry.annulled':
+      return 'This entry has been annulled, so nothing more can be recorded against it.'
+    case 'recordPenalty.infractionTypeNotDeclared':
+      return "This competition's class has no such penalty. Look again."
+    case 'recordPenalty.scopeNotAllowed':
+    case 'recordPenalty.wrongScope':
+      return "The class doesn't allow this penalty to apply that way. Pick another choice."
+    case 'recordPenalty.zeroEffectRequiresTaskRound':
+      return 'This penalty zeroes a score, so choose the task-round it applies to.'
+    case 'recordPenalty.competitorRequired':
+      return 'Choose the pilot the penalty is against.'
+    case 'recordPenalty.competitorNotFound':
+      return 'That pilot is not in this competition any more. Look again.'
+    case 'recordTieBreakOutcome.placingsMalformed':
+      return 'Places start at 1. Pilots still level may share a place, and the next place then skips: 1, 1, 3.'
+    case 'recordTieBreakOutcome.directiveNotAResolution':
+    case 'recordTieBreakOutcome.directiveNotStated':
+      return "The class doesn't settle this tie that way, so there is nothing to record."
+    case 'recordTieBreakOutcome.competitorNotFound':
+      return 'One of these pilots is not in this competition any more. Look again.'
+    case 'recordTieBreakOutcome.phaseNotFound':
+      return 'That phase is not drawn any more. Look again.'
     case 'finalise.noResults':
       return 'There are no results to declare yet. Enter scores before finalising.'
     case 'finalise.notEnoughRounds':

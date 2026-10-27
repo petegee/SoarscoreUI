@@ -28,6 +28,8 @@ export const queryKeys = {
   competitions: ['competitions'] as const,
   competition: (competitionId: string) => ['competition', competitionId] as const,
   roster: (competitionId: string) => ['competition-roster', competitionId] as const,
+  /** Both shapes of the competition's event log; it prefixes each `eventLog`. */
+  eventLogs: (competitionId: string) => ['competition-event-log', competitionId] as const,
   eventLog: (competitionId: string, includePayload: boolean) =>
     ['competition-event-log', competitionId, includePayload] as const,
   people: ['people'] as const,
@@ -47,11 +49,29 @@ export const queryKeys = {
   originalEntry: (r: TaskRoundRef, competitorId: string) => ['entries', ...at(r), competitorId] as const,
   entry: (entryId: string) => ['entry', entryId] as const,
   taskRoundEntries: (r: TaskRoundRef) => ['task-round-entries', ...at(r)] as const,
+  /** Keys no read of its own: the prefix of every task-round's results in the competition. */
+  taskRoundResults: (competitionId: string) => ['task-round-result', competitionId] as const,
   taskRoundResult: (r: TaskRoundRef) => ['task-round-result', ...at(r)] as const,
   groupResult: (r: TaskRoundRef, groupId: string) => ['task-round-result', ...at(r), groupId] as const,
   standings: (competitionId: string) => ['competition-result', competitionId] as const,
   pendingTieBreaks: (competitionId: string) => ['competition-pending-tie-breaks', competitionId] as const,
   teamResult: (competitionId: string) => ['competition-team-result', competitionId] as const,
+}
+
+/**
+ * Every read a ruling can change the results of (organiser-day-board.md): the
+ * standings, team standings and pending ties, every task-round's results, and
+ * the event log the detailed view reads penalties from. A command that
+ * changes what the engine computes re-reads all of them (law 7).
+ */
+export function resultKeys(competitionId: string) {
+  return [
+    queryKeys.standings(competitionId),
+    queryKeys.teamResult(competitionId),
+    queryKeys.pendingTieBreaks(competitionId),
+    queryKeys.taskRoundResults(competitionId),
+    queryKeys.eventLogs(competitionId),
+  ]
 }
 
 const FIVE_MINUTES = 5 * 60 * 1000

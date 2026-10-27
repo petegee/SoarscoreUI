@@ -14,6 +14,12 @@ export interface ScoreRefusal {
   fix: string
   /** The engine's own words, which name the pilot or task-round, for organisers. */
   detail: string | undefined
+  /**
+   * Where the fix is made (organiser-day-board.md WI-7): the day board, the
+   * Score area (a pilot's entries), or Organise setup. A reflight ruling stays
+   * on setup until reflights.md builds it.
+   */
+  fixAt: 'day' | 'score' | 'setup'
 }
 
 const REFUSALS: Record<string, Omit<ScoreRefusal, 'detail'>> = {
@@ -22,34 +28,40 @@ const REFUSALS: Record<string, Omit<ScoreRefusal, 'detail'>> = {
     waiting:
       "A pilot has a reflight, and the rules leave it to the organiser to say which score counts. Results show again once they've ruled.",
     fix: 'Record a reflight ruling for the task-round: whether the reflight replaces the first score, or the better of the two counts.',
+    fixAt: 'setup',
   },
   'score.reflightShapeUnsupported': {
     title: 'Waiting on the organiser',
     waiting:
       'A pilot has more entries in one task-round than SoarScore can score. Results show again once the organiser has sorted it out.',
-    fix: "Look at the task-round's entries for that pilot and annul the one that shouldn't be there.",
+    fix: "Open that pilot's page in the task-round and annul the entry that shouldn't be there.",
+    fixAt: 'score',
   },
   'score.reflightDestinationUnresolved': {
     title: 'Waiting on the organiser',
     waiting:
       "A make-up flight names a round it can't count for. Results show again once the organiser has corrected it.",
     fix: 'Correct the make-up entry so it counts for an earlier round of the same phase.',
+    fixAt: 'setup',
   },
   'score.reflightDestinationConflict': {
     title: 'Waiting on the organiser',
     waiting: 'Two make-up flights claim the same round. Results show again once the organiser has corrected them.',
     fix: 'Correct the make-up entries so each counts for a different round.',
+    fixAt: 'setup',
   },
   'score.zeroEffectUnanchored': {
     title: 'Waiting on the organiser',
     waiting:
       "A penalty that zeroes a score doesn't say which task-round it applies to. Results show again once the organiser has corrected it.",
-    fix: 'Record the penalty again with its task-round.',
+    fix: 'Record the penalty again with its task-round, on the day board.',
+    fixAt: 'day',
   },
   'scoreTaskRound.parameterUnbound': {
     title: 'Not set up yet',
     waiting: 'The competition is not fully set up yet. Results show once the organiser has finished setting it up.',
     fix: 'Bind a value for the missing parameter in Organise, then results show again.',
+    fixAt: 'setup',
   },
 }
 
@@ -64,6 +76,7 @@ export function scoreRefusal(error: unknown): ScoreRefusal | undefined {
     title: 'Waiting on the organiser',
     waiting: "SoarScore can't work out these results until the organiser has looked at something.",
     fix: `SoarScore refused to score this (${error.code}).`,
+    fixAt: 'setup' as const,
   }
   return { ...known, detail: error.detail }
 }

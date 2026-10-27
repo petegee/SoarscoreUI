@@ -7,6 +7,7 @@
 
 import type { Schema } from '../api/client'
 import { formatScore } from '../shell/formatScore'
+import { penaltyName } from '../common/penalties'
 
 type EventLog = Schema<'CompetitionEventLogView'>
 type PenaltyDefinition = Schema<'PenaltyDefinition'>
@@ -126,9 +127,10 @@ export function effectText(effect: PenaltyEffectSpec): string | null {
   }
 }
 
-/** A penalty as people read it: "Unsafe flying (−30)", or the infraction alone where the class says no more. */
+/** A penalty as people read it: "Unsafe flying (−30)", or its name alone where the class says no more. */
 export function penaltyText(penalty: { infractionType: string }, definitions: Map<string, PenaltyDefinition>): string {
   const effect = definitions.get(penalty.infractionType)?.effects[0]
   const words = effect ? effectText(effect) : null
-  return words ? `${penalty.infractionType} (${words})` : penalty.infractionType
+  const name = penaltyName(penalty.infractionType)
+  return words ? `${name} (${words})` : name
 }

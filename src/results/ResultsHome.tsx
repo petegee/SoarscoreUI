@@ -1,7 +1,8 @@
 // The Results area (results-and-standings.md WI-4 to
 // WI-10): the current standings with pending ties and anything changed since
 // finalisation, team standings where there are any, and how much of each
-// task-round is recorded. Everything is polled while the page is open.
+// task-round is recorded. Organisers settle pending ties here
+// (organiser-day-board.md WI-6). Everything is polled while the page is open.
 
 import { Alert, Badge, Group, Loader, NavLink, Stack, Table, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
@@ -16,6 +17,7 @@ import { usePageTitle } from '../shell/pageTitle'
 import { BIG_SCREEN_POLL_MS, usePendingTieBreaks, usePollInterval, useStandings, useTeamStandings } from './queries'
 import { FinaliseCompetition } from './FinaliseCompetition'
 import { RefusalNotice } from './RefusalNotice'
+import { TieBreakOutcomes } from './TieBreakOutcomes'
 import { scoreRefusal } from './refusals'
 import { declaredText, latestFinalisation, settledBy, standingRows, teamRows, type StandingRow } from './standings'
 import { recordedText, timeOf } from './text'
@@ -102,6 +104,14 @@ function Standings({ competitionId, poll }: { competitionId: string; poll: numbe
       )}
       {!finalisation && isOrganiser(person) && (
         <FinaliseCompetition competitionId={competitionId} personName={person.name ?? null} />
+      )}
+      {isOrganiser(person) && (
+        <TieBreakOutcomes
+          competitionId={competitionId}
+          ties={ties.data?.ties ?? []}
+          roster={roster.data.entries}
+          personName={person.name ?? null}
+        />
       )}
       <Text size="xs" c="dimmed" aria-live="polite">
         {standings.isError

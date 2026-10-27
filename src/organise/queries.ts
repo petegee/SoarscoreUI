@@ -6,7 +6,8 @@
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import type { Outcome, Schema } from '../api/client'
 import { useEngine } from '../api/engine'
-import { queryKeys, reads, type PeopleCriterion } from '../common/queries'
+import { queryKeys, reads, resultKeys, type PeopleCriterion } from '../common/queries'
+import type { TaskRoundRef } from '../common/taskRounds'
 
 /**
  * The competition's immutable event log: the competition stream, then every
@@ -394,5 +395,47 @@ export function useDeletePilotGroup(pilotGroupId: string) {
   return useMutation({
     mutationFn: () => engine.command('/delete-pilot-group', { id: { value: pilotGroupId } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pilotGroups, exact: true }),
+  })
+}
+
+// The day board's rulings (organiser-day-board.md WI-2, WI-4). Each is one
+// command. Each re-reads the competition (task-round states and recorded
+// penalties live there), the task-round's recording, and every read whose
+// results the ruling changes (law 7).
+
+/** Reopening or annulling a task-round, each with its reason. */
+export function useTaskRoundRuling(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: ({
+      command,
+      target,
+      reason,
+    }: {
+      command: '/reopen-task-round' | '/annul-task-round'
+      target: TaskRoundRef
+      reason: string
+    }) =>
+      engine.command(command, {
+        competitionRef: { value: competitionId },
+        phaseOrdinal: target.phaseOrdinal,
+        roundOrdinal: target.roundOrdinal,
+        taskRoundOrdinal: target.taskRoundOrdinal,
+        reason,
+      }),
+    onSuccess: (_data, { target }) =>
+      refetch(queryKeys.competition(competitionId), queryKeys.recording(target), ...resultKeys(competitionId)),
+  })
+}
+
+/** A penalty against a competitor, for the competition or one task-round of it. */
+export function useRecordCompetitionPenalty(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (body: Omit<Schema<'RecordCompetitionPenalty'>, 'competitionRef'>) =>
+      engine.command('/record-competition-penalty', { competitionRef: { value: competitionId }, ...body }),
+    onSuccess: () => refetch(queryKeys.competition(competitionId), ...resultKeys(competitionId)),
   })
 }

@@ -56,6 +56,9 @@ describe('queryKeys', () => {
     prefixes(queryKeys.taskRoundResult(R), queryKeys.groupResult(R, 'g-1'))
     prefixes(queryKeys.entries(R), queryKeys.originalEntry(R, 'k-1'))
     prefixes(queryKeys.people, queryKeys.peopleSearch({ Email: 'a@b.c' }))
+    prefixes(queryKeys.taskRoundResults(C), queryKeys.taskRoundResult(R))
+    prefixes(queryKeys.eventLogs(C), queryKeys.eventLog(C, true))
+    prefixes(queryKeys.eventLogs(C), queryKeys.eventLog(C, false))
   })
 })
 

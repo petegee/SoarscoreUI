@@ -93,6 +93,14 @@ const competitionDrawRoute = createRoute({
   component: lazyRouteComponent(() => import('./organise/DrawPage'), 'DrawPage'),
 })
 
+// The day as it unfolds: who each task-round waits on, and the rulings
+// (organiser-day-board.md WI-1).
+const competitionDayRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'organise/day',
+  component: lazyRouteComponent(() => import('./organise/DayBoardPage'), 'DayBoardPage'),
+})
+
 // The engine's immutable log, for the organiser's audit
 // (competition-event-history.md WI-4).
 const competitionHistoryRoute = createRoute({
@@ -138,6 +146,7 @@ const routeTree = rootRoute.addChildren([
     resultsDetailedRoute,
     competitionOrganiseRoute,
     competitionDrawRoute,
+    competitionDayRoute,
     competitionHistoryRoute,
   ]),
   organiseRoute,

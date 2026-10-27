@@ -183,6 +183,8 @@ export interface FakeCompetition {
   scoreRefusal?: string
   /** The engine's `detail` to send with `scoreRefusal`, naming the pilot, task-round or parameter. */
   scoreRefusalDetail?: string
+  /** Fail /task-round-entries as the engine does on a data defect (`taskRoundEntries.inconsistent`, 500). */
+  entriesDefect?: boolean
   /** What /competition-result gives. The test supplies the engine's numbers; the fake derives nothing. */
   standings?: { competitorId: string; score: number; placing: number | null; disqualified?: boolean }[]
   /** Ties waiting to be settled, for /competition-pending-tie-breaks. */
@@ -549,6 +551,19 @@ export class FakeEngine {
       }
       case 'GET /entry':
         return this.entryView(params<'/entry'>().Id)
+      case 'GET /task-round-entries': {
+        // A filter that matches nothing is an empty list, as the engine gives it.
+        const q = params<'/task-round-entries'>()
+        const c = this.competitions.find((competition) => competition.id === q.CompetitionRef)
+        if (c?.entriesDefect) return refuse('taskRoundEntries.inconsistent', 500)
+        const found = (c?.entries ?? []).filter(
+          (e) =>
+            e.round === Number(q.RoundOrdinal) &&
+            (e.taskRound ?? 1) === Number(q.TaskRoundOrdinal) &&
+            (!q.GroupRef || e.groupId === q.GroupRef),
+        )
+        return ok('GET /task-round-entries', c ? found.map((e) => this.viewOf(c, e)) : [])
+      }
       case 'GET /task-round-recording': {
         const q = params<'/task-round-recording'>()
         return this.withCompetition(q.CompetitionRef, (c) =>
@@ -775,39 +790,41 @@ export class FakeEngine {
   private entryView(id: string): Response {
     for (const c of this.competitions) {
       const entry = c.entries!.find((e) => e.id === id)
-      if (!entry) continue
-      return ok('GET /entry', {
-        id: { value: entry.id },
-        competitionRef: { value: c.id },
-        phaseOrdinal: 0,
-        roundOrdinal: entry.round,
-        taskRoundOrdinal: entry.taskRound ?? 1,
-        groupRef: { value: entry.groupId },
-        competitorRef: { value: entry.competitorId },
-        role: entry.role,
-        countsForRoundOrdinal: null,
-        reason: null,
-        annulment: entry.annulled
-          ? { reason: 'Reflown under protest', by: 'Organiser', at: '2026-10-03T03:00:00Z' }
-          : null,
-        flights: [...entry.flights]
-          .sort((a, b) => a.sequence - b.sequence)
-          .map((flight): Schema<'EntryFlightView'> => ({
-            sequence: flight.sequence,
-            measurements: Object.entries(flight.measurements).map(
-              ([metric, value]): Schema<'EntryMeasurementView'> => ({
-                metric,
-                value,
-                original: flight.originals?.[metric] ?? value,
-                instrument: flight.instruments?.[metric] ?? null,
-                capturedAt: flight.capturedAts?.[metric] ?? '2026-10-03T01:00:00Z',
-                amendments: flight.measurementAmendments?.[metric] ?? [],
-              }),
-            ),
-          })),
-      })
+      if (entry) return ok('GET /entry', this.viewOf(c, entry))
     }
     return refuse('entry.notFound', 404)
+  }
+
+  /** One entry as `/entry` and `/task-round-entries` give it. */
+  private viewOf(c: FakeCompetition, entry: FakeEntry): Schema<'EntryView'> {
+    return {
+      id: { value: entry.id },
+      competitionRef: { value: c.id },
+      phaseOrdinal: 0,
+      roundOrdinal: entry.round,
+      taskRoundOrdinal: entry.taskRound ?? 1,
+      groupRef: { value: entry.groupId },
+      competitorRef: { value: entry.competitorId },
+      role: entry.role,
+      countsForRoundOrdinal: null,
+      reason: null,
+      annulment: entry.annulled
+        ? { reason: 'Reflown under protest', by: 'Organiser', at: '2026-10-03T03:00:00Z' }
+        : null,
+      flights: [...entry.flights]
+        .sort((a, b) => a.sequence - b.sequence)
+        .map((flight): Schema<'EntryFlightView'> => ({
+          sequence: flight.sequence,
+          measurements: Object.entries(flight.measurements).map(([metric, value]): Schema<'EntryMeasurementView'> => ({
+            metric,
+            value,
+            original: flight.originals?.[metric] ?? value,
+            instrument: flight.instruments?.[metric] ?? null,
+            capturedAt: flight.capturedAts?.[metric] ?? '2026-10-03T01:00:00Z',
+            amendments: flight.measurementAmendments?.[metric] ?? [],
+          })),
+        })),
+    }
   }
 
   private recording(c: FakeCompetition, round: number, taskRoundOrdinal = 1): Response {

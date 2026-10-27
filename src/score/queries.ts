@@ -27,10 +27,10 @@ export function useEntryView(entryId: string | undefined, enabled: boolean) {
   return useQuery({ ...reads.entry(engine, entryId ?? ''), enabled: enabled && entryId !== undefined })
 }
 
-/** Every entry opened in one task-round, polled while its page is open. */
+/** Every entry opened in one task-round with its flights and measurements, polled while its page is open. */
 export function useTaskRoundEntries(r: TaskRoundRef, poll?: number) {
   const engine = useEngine()
-  return useQuery({ ...reads.entries(engine, r), refetchInterval: poll })
+  return useQuery({ ...reads.taskRoundEntries(engine, r), refetchInterval: poll })
 }
 
 /** The engine's scores for one group of a task-round. */
@@ -41,7 +41,8 @@ export function useGroupResult(r: TaskRoundRef, groupId: string, enabled: boolea
 
 /**
  * Re-reads everything a capture touches: the task-round's recording, the
- * pilot's entry and its recorded values, and the group's result (law 7). Run
+ * pilot's entry and its recorded values, the task-round's entries, and the
+ * group's result (law 7). Run
  * whether the command succeeded or not: a failure part-way still changed
  * something.
  */
@@ -52,6 +53,7 @@ function useRefetchCapture() {
       queryClient.invalidateQueries({ queryKey: queryKeys.recording(target) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.originalEntry(target, target.competitorId) }),
       ...(target.entryId ? [queryClient.invalidateQueries({ queryKey: queryKeys.entry(target.entryId) })] : []),
+      queryClient.invalidateQueries({ queryKey: queryKeys.taskRoundEntries(target) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.groupResult(target, target.groupId) }),
     ])
 }

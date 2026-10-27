@@ -38,10 +38,12 @@ export const queryKeys = {
   drawMatrix: (competitionId: string) => ['draw-matrix', competitionId] as const,
   drawDiagnostics: (competitionId: string) => ['draw-diagnostics', competitionId] as const,
   recording: (r: TaskRoundRef) => ['task-round-recording', ...at(r)] as const,
+  /** Keys no read of its own: the prefix of each competitor's `originalEntry`. */
   entries: (r: TaskRoundRef) => ['entries', ...at(r)] as const,
   /** The competitor's live `Original` entry, found through `/entries` (score/capture.ts `findOriginalEntry`). */
   originalEntry: (r: TaskRoundRef, competitorId: string) => ['entries', ...at(r), competitorId] as const,
   entry: (entryId: string) => ['entry', entryId] as const,
+  taskRoundEntries: (r: TaskRoundRef) => ['task-round-entries', ...at(r)] as const,
   taskRoundResult: (r: TaskRoundRef) => ['task-round-result', ...at(r)] as const,
   groupResult: (r: TaskRoundRef, groupId: string) => ['task-round-result', ...at(r), groupId] as const,
   standings: (competitionId: string) => ['competition-result', competitionId] as const,
@@ -112,10 +114,14 @@ export const reads = {
       queryKey: queryKeys.recording(r),
       queryFn: () => engine.query('/task-round-recording', taskRoundParams(r)),
     }),
-  entries: (engine: EngineClient, r: TaskRoundRef) =>
-    queryOptions({ queryKey: queryKeys.entries(r), queryFn: () => engine.query('/entries', taskRoundParams(r)) }),
   entry: (engine: EngineClient, entryId: string) =>
     queryOptions({ queryKey: queryKeys.entry(entryId), queryFn: () => engine.query('/entry', { Id: entryId }) }),
+  /** Every entry of a task-round with its flights and measurements, in one read (ss_batched-entry-read.md). */
+  taskRoundEntries: (engine: EngineClient, r: TaskRoundRef) =>
+    queryOptions({
+      queryKey: queryKeys.taskRoundEntries(r),
+      queryFn: () => engine.query('/task-round-entries', taskRoundParams(r)),
+    }),
   taskRoundResult: (engine: EngineClient, r: TaskRoundRef) =>
     queryOptions({
       queryKey: queryKeys.taskRoundResult(r),
@@ -173,12 +179,6 @@ export function useRecording(r: TaskRoundRef, poll?: number) {
 export function useRecordings(refs: TaskRoundRef[], poll?: number) {
   const engine = useEngine()
   return useQueries({ queries: refs.map((r) => ({ ...reads.recording(engine, r), refetchInterval: poll })) })
-}
-
-/** Each entry's flights and measurements, for showing what has been entered. */
-export function useEntryViews(entryIds: string[], poll?: number) {
-  const engine = useEngine()
-  return useQueries({ queries: entryIds.map((id) => ({ ...reads.entry(engine, id), refetchInterval: poll })) })
 }
 
 /** A task-round's label once the competition's record is in, for a page title; `undefined` until then. */

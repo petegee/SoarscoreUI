@@ -169,6 +169,22 @@ describe('choosing the pilot', () => {
     await waitFor(() => expect(arohaLink).toHaveTextContent('Flight 1: flight time 6:40'))
     expect(arohaLink).toHaveTextContent('Flight 2: flight time 5:00, landing distance 5')
     expect(arohaLink).toHaveTextContent('Missing values')
+    // One read for every pilot's values, not one per entry.
+    expect(fake.calls.filter((c) => c.path === '/entry')).toEqual([])
+    expect(fake.calls.find((c) => c.path === '/task-round-entries')?.query).toMatchObject({
+      CompetitionRef: 'c-1',
+      RoundOrdinal: '1',
+      TaskRoundOrdinal: '1',
+    })
+  })
+
+  it('still lists the pilots when the values entered so far fail to load', async () => {
+    const fake = engine({ entriesDefect: true })
+    renderApp({ respond: fake.respond, path: round1 })
+
+    const group1 = within(await screen.findByRole('navigation', { name: 'Group 1' }))
+    expect(group1.getByRole('link', { name: /Aroha/ })).toHaveTextContent('Not recorded')
+    expect(await screen.findByText(/found a problem.*Tell an organiser/)).toHaveAttribute('role', 'status')
   })
 })
 

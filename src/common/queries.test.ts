@@ -42,6 +42,7 @@ describe('queryKeys', () => {
     expect(queryKeys.entries(R)).toEqual(['entries', C, 0, 2, 1])
     expect(queryKeys.originalEntry(R, 'k-1')).toEqual(['entries', C, 0, 2, 1, 'k-1'])
     expect(queryKeys.entry('e-1')).toEqual(['entry', 'e-1'])
+    expect(queryKeys.taskRoundEntries(R)).toEqual(['task-round-entries', C, 0, 2, 1])
     expect(queryKeys.taskRoundResult(R)).toEqual(['task-round-result', C, 0, 2, 1])
     expect(queryKeys.groupResult(R, 'g-1')).toEqual(['task-round-result', C, 0, 2, 1, 'g-1'])
     expect(queryKeys.standings(C)).toEqual(['competition-result', C])
@@ -100,10 +101,11 @@ describe('every command re-reads what it did before', () => {
     ['task-round-recording', C, 0, 2, 1],
     ['entries', C, 0, 2, 1, 'k-1'],
     ['entry', 'e-1'],
+    ['task-round-entries', C, 0, 2, 1],
     ['task-round-result', C, 0, 2, 1, 'g-1'],
   ]
 
-  it('a capture re-reads the recording, the entry, its values and the group result', async () => {
+  it('a capture re-reads the recording, the entry, its values, the task-round entries and the group result', async () => {
     const journal = { entryId: 'e-1', opened: [], captured: {}, sent: {} }
     expect(await invalidatedBy(useSaveFlights, { target, flights: [], journal, record: () => {} })).toEqual(capture)
   })

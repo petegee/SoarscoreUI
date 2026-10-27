@@ -6,7 +6,8 @@
 import { Alert, Badge, NavLink, Stack, Text, Title } from '@mantine/core'
 import { Navigate, useParams } from '@tanstack/react-router'
 import type { Schema } from '../api/client'
-import { useCompetitionRecord, useRoster, useEntryViews, useRecording, useTaskRoundLabel } from '../common/queries'
+import { isApiError } from '../api/errors'
+import { useCompetitionRecord, useRoster, useRecording, useTaskRoundLabel } from '../common/queries'
 import { usePerson } from '../session/person'
 import { competitorEntry, isLiveCompetitor, isOrganiser } from '../shell/access'
 import { AnchorLink, NavLinkLink } from '../shell/links'
@@ -54,10 +55,8 @@ function Pilots({ at }: { at: TaskRoundRef }) {
   const roster = useRoster(at.competitionId)
   const recording = useRecording(at, POLL_MS)
   // The entered values arrive after the list: the pilots show from the
-  // recording view, and each pilot's measurements pop in as its entry reads.
+  // recording view, and their measurements pop in when the entries read.
   const entries = useTaskRoundEntries(at, POLL_MS)
-  const entryIds = (entries.data ?? []).map((entry) => entry.id.value ?? '').filter((id) => id !== '')
-  const views = useEntryViews(entryIds, POLL_MS)
 
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
   if (roster.isError) return <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
@@ -113,9 +112,8 @@ function Pilots({ at }: { at: TaskRoundRef }) {
   // entry (a reflight may have annulled the Original). Annulled entries hold
   // nothing to show.
   const byCompetitor = new Map<string, Schema<'EntryView'>[]>()
-  for (const view of views) {
-    const entry = view.data
-    if (!entry || entry.annulment) continue
+  for (const entry of entries.data ?? []) {
+    if (entry.annulment) continue
     const id = entry.competitorRef.value ?? ''
     byCompetitor.set(id, [...(byCompetitor.get(id) ?? []), entry])
   }
@@ -136,6 +134,13 @@ function Pilots({ at }: { at: TaskRoundRef }) {
         <Text size="sm" c="dimmed">
           {notRecorded === 0 ? `All ${expected} recorded.` : `${notRecorded} of ${expected} not recorded yet.`}
         </Text>
+        {entries.isError && !entries.data && (
+          <Text size="sm" c="dimmed" role="status">
+            {isApiError(entries.error, 'taskRoundEntries.inconsistent')
+              ? 'SoarScore found a problem in the values entered so far and can’t show them. Tell an organiser.'
+              : 'The values entered so far couldn’t be loaded. They’ll show when SoarScore answers.'}
+          </Text>
+        )}
       </Stack>
 
       {isClosed(drawn.taskRound) && (

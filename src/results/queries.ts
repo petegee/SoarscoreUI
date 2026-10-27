@@ -52,11 +52,11 @@ export function useTaskRoundResults(refs: TaskRoundRef[], poll?: number) {
   })
 }
 
-/** The entries opened in several task-rounds at once, for the detailed view's recorded values: read once. */
+/** Every entry of several task-rounds, with its flights and measurements, for the detailed view: read once. */
 export function useRoundEntries(refs: TaskRoundRef[], poll?: number) {
   const engine = useEngine()
   return useQueries({
-    queries: refs.map((r) => ({ ...reads.entries(engine, r), refetchInterval: poll })),
+    queries: refs.map((r) => ({ ...reads.taskRoundEntries(engine, r), refetchInterval: poll })),
   })
 }
 

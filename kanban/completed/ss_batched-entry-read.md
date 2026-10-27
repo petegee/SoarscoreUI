@@ -1,6 +1,6 @@
 # SS Story — One read for a task-round's entries with their flights
 
-**Status:** Blocked (awaiting SoarScore2) · **Raised:** 2026-10-23
+**Status:** Complete 2026-10-27: landed and deployed in SoarScore2, and the UI reads it · **Raised:** 2026-10-23
 (`engineering-rigour.md` WI-4; `kanban/tech-debt.md`, "One `/entry` read
 per pilot on the Score task-round page")
 
@@ -98,3 +98,48 @@ Observed read-only on 2026-10-23 in the SoarScore2 working tree (branch
   measurements `GET /entry` returns for it, field for field.
 - It's in `/openapi/v1.json`, so the UI's `npm run api:generate` picks it up.
 - `/entries` and `/entry` are unchanged for existing clients (NFR-2).
+
+## What shipped
+
+Read in the SoarScore2 working tree on 2026-10-27, from its completed story
+`kanban/completed/ui_task-round-entries-read.md` (red commit `9bab385`).
+The deployed engine (`soarscore2-quiet-shadow-5419`) served it the same day.
+
+- **`GET /task-round-entries`** with `CompetitionRef`, `PhaseOrdinal`,
+  `RoundOrdinal`, `TaskRoundOrdinal` and an optional `GroupRef`, returning
+  `EntryView[]`, each equal to its `GET /entry`. Any signed-in caller may
+  read it. `/entries` and `/entry` are unchanged.
+- **Design questions, as settled:**
+  1. **A new query**, not a flag on `/entries`, so each route keeps one
+     response type.
+  2. **Folded per call**, not served from a read model: at most one
+     task-round's streams, within the engine's stated scale.
+  3. **No competition-wide variant.** The detailed results view calls it per
+     task-round.
+- **Also settled by the engine:**
+  - A filter that matches nothing (an unknown competition, phase, round,
+    task-round or group, or no entries yet) returns `200 []`.
+  - The order is stable between polls: group ordinal, competitor number,
+    role (`Original`, `Entitled`, `Filler`), then entry id.
+  - A missing group, competitor or competition behind an existing entry is a
+    data defect: `taskRoundEntries.inconsistent`, 500.
+- **One reason here didn't hold.** "Consistency" above assumed one read is
+  one snapshot. The engine corrected that (2026-10-27): it is one call, not
+  one snapshot, so a capture committed mid-read can show on some entries and
+  not others. The engine records a true snapshot as its own debt. For the UI
+  the next 15 s poll catches up.
+
+## The UI change
+
+- `src/score/TaskRoundPage.tsx` reads the task-round's entries in one call
+  (`useTaskRoundEntries`, `reads.taskRoundEntries`) in place of `/entries`
+  plus one `/entry` per entry: one read per poll, whatever the field size.
+  If it fails, the pilots still show from the recording view, with a line
+  saying the values couldn't be loaded; `taskRoundEntries.inconsistent` asks
+  the scorer to tell an organiser.
+- `src/results/DetailedResults.tsx` reads each task-round's entries once with
+  the same read, in place of `/entries` per task-round plus `/entry` per
+  entry.
+- A capture or correction re-reads the task-round's entries too.
+- Checked against the local engine at 375 px on 2026-10-27: one
+  `/task-round-entries` read, no `/entry` reads, values shown, no overflow.

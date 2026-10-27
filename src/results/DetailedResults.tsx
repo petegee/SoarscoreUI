@@ -12,7 +12,7 @@
 import { Button, Modal, Stack, Table, Text, Title } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
-import { useCompetitionRecord, useRoster, useEntryViews } from '../common/queries'
+import { useCompetitionRecord, useRoster } from '../common/queries'
 import {
   detailedMetricRefs,
   detailValuesForMetric,
@@ -33,7 +33,6 @@ type GroupScore = Schema<'GroupScoreView'>
 type TaskResult = Schema<'CompetitorTaskResultView'>
 type MetricDefinition = Schema<'MetricDefinition'>
 type EntryView = Schema<'EntryView'>
-type EntrySummary = Schema<'EntrySummary'>
 
 const NUMBERS = { fontVariantNumeric: 'tabular-nums' } as const
 /** Alternating tables' share of the zebra shading, round by round down the page. */
@@ -79,29 +78,12 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
   const roundEntries = useRoundEntries(refs, undefined)
   const eventLog = useEventLog(competitionId)
 
-  const entryIds: string[] = []
-  for (const list of roundEntries) {
-    for (const summary of list.data ?? []) {
-      const id = summary.id.value ?? ''
-      if (id !== '' && !entryIds.includes(id)) entryIds.push(id)
-    }
-  }
-  const entryViews = useEntryViews(entryIds, undefined)
-  const entryById = new Map<string, EntryView>()
-  for (const view of entryViews) {
-    const found = view.data
-    if (found) {
-      const id = found.id.value ?? ''
-      if (id !== '') entryById.set(id, found)
-    }
-  }
-
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
   if (roster.isError) return <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
   if (standings.isError && !standings.data) {
     return <LoadFailed error={standings.error} onRetry={() => void standings.refetch()} />
   }
-  const reads = [...rounds, ...roundEntries, ...entryViews, eventLog]
+  const reads = [...rounds, ...roundEntries, eventLog]
   if (!competition || !roster.data || !standings.data || reads.some((read) => !read.data && read.isPending)) {
     return <PageLoader label="Loading the detailed results…" />
   }
@@ -163,7 +145,7 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
         metricRefs: detailedMetricRefs(task, groups ?? []),
         byName: new Map(metrics.map((metric) => [metric.name, metric] as const)),
         of: resultsByCompetitor(groups),
-        entryOf: entriesByCompetitor(roundEntries[index]?.data, entryById),
+        entryOf: entriesByCompetitor(roundEntries[index]?.data),
         last: false,
       })
       shaded = !shaded
@@ -389,16 +371,11 @@ function metricText(
 }
 
 /** The round's live entries by competitor: the original where there is one, else whatever counts. */
-function entriesByCompetitor(
-  list: readonly EntrySummary[] | undefined,
-  byId: Map<string, EntryView>,
-): Map<string, EntryView> {
+function entriesByCompetitor(list: readonly EntryView[] | undefined): Map<string, EntryView> {
   const of = new Map<string, EntryView>()
-  for (const summary of list ?? []) {
-    const id = summary.id.value ?? ''
-    const view = id === '' ? undefined : byId.get(id)
-    if (!view || view.annulment) continue
-    const competitor = summary.competitorRef.value ?? ''
+  for (const view of list ?? []) {
+    if (view.annulment) continue
+    const competitor = view.competitorRef.value ?? ''
     const prev = of.get(competitor)
     if (!prev || (prev.role !== 'Original' && view.role === 'Original')) of.set(competitor, view)
   }

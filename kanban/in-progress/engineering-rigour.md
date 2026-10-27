@@ -460,3 +460,6 @@ Closed 2026-10-23 (owner).
   - Waits on `ss_batched-entry-read.md`, and on a competition-wide recording
     read (no `ss_` story yet; `tech-debt.md`, "One recording read per
     task-round").
+  - **Per-entry reads done 2026-10-27** (`ss_batched-entry-read.md`): the
+    Score task-round page and the detailed results view read
+    `/task-round-entries`. The recording reads still wait.

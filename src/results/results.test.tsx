@@ -621,7 +621,8 @@ describe('detailed view', () => {
   })
 
   it('shows one table per round in the final placing order, each with its metrics, raw and normalised scores, and the final total', async () => {
-    renderApp({ respond: finalisedWithEntries().respond, path: detailed })
+    const fake = finalisedWithEntries()
+    renderApp({ respond: fake.respond, path: detailed })
 
     const first = await screen.findByRole('table', { name: round1Label })
     expect(
@@ -658,6 +659,13 @@ describe('detailed view', () => {
     const incidents = await screen.findByRole('dialog')
     expect(incidents).toHaveTextContent('Incidents — Tama, Round 1 · Task F5J - Thermal duration')
     expect(incidents).toHaveTextContent('Touched by competitor: yes')
+
+    // The recorded values come from one read per task-round, not one per entry.
+    expect(fake.calls.filter((c) => c.path === '/entry')).toEqual([])
+    expect(fake.calls.filter((c) => c.path === '/task-round-entries').map((c) => c.query.RoundOrdinal)).toEqual([
+      '1',
+      '2',
+    ])
   })
 
   it('names lookup-scored landing metrics and opens flags and penalties from the incidents button', async () => {

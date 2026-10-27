@@ -194,6 +194,9 @@ A story is done, and moves to `completed/`, when:
   green;
 - `npm run api:check` passes, if the engine contract changed;
 - every screen it touched has had its 375 px check;
+- `npm run e2e` passes, if it touched a screen an e2e journey drives, and the
+  story's **End-to-end** line (decided at the start, per the `kanban` skill)
+  is met;
 - the `ui-reviewer` agent has been run over the diff, and each finding is
   fixed or recorded in `tech-debt.md`;
 - the board is reconciled ("Working the board", step 5).

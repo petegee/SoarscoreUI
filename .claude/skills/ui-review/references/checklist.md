@@ -137,6 +137,14 @@ Breaking one is a design error, so it's a `P0`.
 - **Q5** A command is asserted by its name and body. Where it matters, so is
   the re-query that follows it.
 - **Q6** Tests have no sleeps: use `findBy*` and `waitFor`.
+- **Q7 End-to-end is decided.**
+  - The story's plan has an **End-to-end** line (kanban skill, "Start a
+    story"), and the diff meets it.
+  - Behaviour that depends on the real engine (computed values, policy
+    refusals, one person's action showing for another, a new wire shape) is
+    covered in `e2e/`, or the line says why not.
+  - A diff that changes a screen an e2e journey drives records an
+    `npm run e2e` pass. A read-only review reports it as unverified.
 
 ## Usability and accessibility
 

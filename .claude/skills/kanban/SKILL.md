@@ -60,6 +60,22 @@ The plan grows in place later, as `WI-n` work items.
 
 3. Write the plan as `WI-n` work items in the file, and cite them from code
    by filename and number (`<name>.md WI-n`).
+4. Decide on end-to-end coverage, and record it in the plan as one line:
+
+   ```markdown
+   **End-to-end:** extends `e2e/competition-day.spec.ts` / new spec `e2e/<name>.spec.ts` / none, because <reason>
+   ```
+
+   - An e2e test earns its cost when the behaviour depends on what the real
+     engine does, which `src/test/fakeEngine.ts` can only imitate:
+     - engine-computed values on screen;
+     - policy refusals (capture policy, roles);
+     - one person's action showing for another;
+     - a new wire shape.
+   - Rendering, form logic and refusal messages stay in Vitest. "None,
+     because Vitest covers it" is the usual answer.
+   - A story that changes a screen an e2e journey drives runs `npm run e2e`
+     before it's done, even when it adds no test.
 
 ## While working
 
@@ -125,6 +141,8 @@ and Glob tools. Say what you want changed and why; never make the change.
    - lint, build and test are green;
    - `api:check` passes, if the engine contract changed;
    - every screen touched has had its 375 px check;
+   - `npm run e2e` passes, if the story touched a screen an e2e journey
+     drives, and its **End-to-end** line is met;
    - `ui-reviewer` has been run over the diff, and each finding is fixed or
      recorded in `tech-debt.md`.
 2. Reconcile the inventories:

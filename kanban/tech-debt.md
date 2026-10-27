@@ -273,12 +273,17 @@ a story. See `CLAUDE.md`, "House-keeping".
   - `src/test/a11y.test.tsx` checks the open person menu with that one rule
     off. Recheck on a Mantine upgrade, or try `trapFocus={false}` if keyboard
     use stays sound without it.
-- [ ] `scoringTeams.test.tsx` can time out on a busy machine.
+- [ ] `scoringTeams.test.tsx` and `protectionGroups.test.tsx` can time out on a busy machine.
   - On 2026-10-27 the pre-push gate failed once at
     `src/organise/scoringTeams.test.tsx:107`. There,
     `findByRole('textbox', { name: 'Team name' })` gave up at Testing
     Library's default 1 s. It passed three times alone and in the full suite
     straight after.
+  - Later the same day, on a Markdown-only change, two of the 44 files
+    timed out, `src/organise/protectionGroups.test.tsx:48`
+    (`findByRole('textbox', { name: 'Group name' })`) among them. The full
+    suite passed straight after. Both are organiser setup screens, so the slow
+    first render may be shared.
   - Find what makes the first render slow there. Raise the timeout only if
     nothing in the page is at fault. If other files flake the same way,
     consider a suite-wide `asyncUtilTimeout`.

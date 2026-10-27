@@ -1,6 +1,6 @@
 # Story — End-to-end tests against the real engine
 
-**Status:** In progress · **Raised:** 2026-10-02 (LADR-0001) · **Started:** 2026-10-27
+**Status:** Complete 2026-10-27 · **Raised:** 2026-10-02 (LADR-0001) · **Started:** 2026-10-27
 
 ## What
 
@@ -71,3 +71,22 @@ One harness serves local runs and CI the same way:
 - **WI-4** Further journeys, each its own item when picked up: organiser
   sets up and draws a competition; a scorer captures a flight and sees the
   engine's result; standings show it.
+  - **Done 2026-10-27** (`e2e/competition-day.spec.ts`), as one test in steps,
+    at 375 px and on a desktop:
+    - Pete creates an F5J competition, enters Tama and himself, and sets
+      "Only competitors in this competition". The setting is read back after
+      a reload.
+    - He draws one round. The engine draws two pilots despite its advisory
+      group size and records a warning. He accepts it.
+    - On a second phone, Tama records a flight and sees the engine's result:
+      1000, and 482 before normalising.
+    - On a third, FieldRig (not entered) is told he can't enter scores.
+    - Pete's pilot list shows Tama's values, read with `/task-round-entries`.
+    - The standings show Tama first on 1000, and "No result yet" for Pete.
+  - The numbers come from the engine's seeded F5J class. A change there turns
+    the job red, which is the cost of testing against `master` HEAD.
+  - FieldRig's refusal is the UI's access check (`src/shell/access.ts`)
+    reading the engine's real policy and roster. The UI hides capture from
+    people it would refuse, so an engine `auth.*` refusal of a capture can't
+    be reached through the screens. The sign-in slice covers a real engine
+    refusal (an unsigned token).

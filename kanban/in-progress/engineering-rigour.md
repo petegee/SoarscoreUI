@@ -1,6 +1,6 @@
 # Story — Engineering rigour (whole app)
 
-**Status:** In progress (WI-1, WI-2, WI-4, WI-7, WI-8, WI-9 and WI-10 done; WI-5 done but for TypeScript 7; WI-6 done but for the e2e story) · **Raised:** 2026-10-22 (owner-requested review of the
+**Status:** In progress (WI-1, WI-2, WI-4, WI-6, WI-7, WI-8, WI-9 and WI-10 done; WI-5 done but for TypeScript 7) · **Raised:** 2026-10-22 (owner-requested review of the
 repo against usability, security, maintainability, agent guardrails, React,
 TypeScript and testing practice, at `0ca02d2`)
 
@@ -281,12 +281,14 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
   - **Done 2026-10-23** (`b5b9fcd`): every answer, record, query and body is
     schema-typed; the typing exposed fields the fake left out and an
     `open-flight` sequence it wrongly required, all fixed.
-- [ ] P1 Pull `e2e-against-the-real-engine.md`, which has waited since
+- [x] P1 Pull `e2e-against-the-real-engine.md`, which has waited since
   2026-10-02. It has its own plan.
   - Still open (2026-10-23): it is its own story, `e2e-against-the-real-engine.md`.
   - **Started 2026-10-27** against engine `master` HEAD (owner's decision):
     the harness, the sign-in slice and the CI job are in; further journeys
     are that story's WI-4.
+  - **Done 2026-10-27**: the story is complete, with a competition-day
+    journey (setup, draw, capture, refusal, standings) as WI-4.
 - [x] P1 Add unit and property tests (fast-check) for `src/score/capture.ts`
   and `src/score/typed.ts`:
   - the save journal and the adoption of a replayed save;

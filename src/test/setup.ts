@@ -1,6 +1,11 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+
+// findBy* and waitFor give up after 1 s by default. A whole app's first
+// render can take longer when every test file runs at once on a busy machine,
+// which failed the pre-push gate on whichever tests were slowest that run.
+configure({ asyncUtilTimeout: 5000 })
 
 afterEach(() => {
   cleanup()

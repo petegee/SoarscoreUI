@@ -28,7 +28,7 @@ export function DrawReview({
   return (
     <Stack gap="xl">
       <Fairness competitionId={competitionId} competition={competition} phase={phase} label={nameLabel} />
-      <Protection competitionId={competitionId} competition={competition} label={label} />
+      <Protection competitionId={competitionId} competition={competition} phase={phase} label={label} />
       <Groups competition={competition} phase={phase} label={label} />
     </Stack>
   )
@@ -47,6 +47,16 @@ function competitorLabel(roster: Roster): (id: string | undefined) => string {
 function competitorName(roster: Roster): (id: string | undefined) => string {
   const byId = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry]))
   return (id) => byId.get(id)?.name ?? 'Unknown competitor'
+}
+
+/** "Round 1 · Duration", or "Round 1, task 2 · Distance" when the round flies several task-rounds. */
+function taskRoundHeading(
+  competition: Schema<'Competition'>,
+  round: number,
+  taskRound: Schema<'TaskRound'>,
+  multiTask: boolean,
+): string {
+  return `Round ${round}${multiTask ? `, task ${taskRound.ordinal}` : ''} · ${taskName(competition, taskRound.taskRef)}`
 }
 
 function Groups({
@@ -77,10 +87,7 @@ function Groups({
         {taskRounds.map(({ round, taskRound, multiTask }) => {
           return (
             <Accordion.Item key={`${round}-${taskRound.ordinal}`} value={`${round}-${taskRound.ordinal}`}>
-              <Accordion.Control>
-                Round {round}
-                {multiTask && `, task ${taskRound.ordinal}`} · {taskName(competition, taskRound.taskRef)}
-              </Accordion.Control>
+              <Accordion.Control>{taskRoundHeading(competition, round, taskRound, multiTask)}</Accordion.Control>
               <Accordion.Panel>
                 <Stack gap="sm">
                   {taskRound.groups.map((group) => (
@@ -231,13 +238,33 @@ function range(min: number, max: number): string {
   return min === max ? times(max) : `between ${min} and ${max} times`
 }
 
+/**
+ * Where a violation sits: "Round 1", or on a round of this phase that flies several
+ * task-rounds, its task-round in the Groups heading's words
+ * (draw-diagnostics-task-round.md WI-1).
+ */
+function violationPlace(
+  competition: Schema<'Competition'>,
+  phase: Schema<'Phase'>,
+  v: Schema<'DrawProtectionViolationView'>,
+): string {
+  // The engine reports every phase's violations; only the reviewed phase's rounds can name a task.
+  if (v.phaseOrdinal !== phase.ordinal) return `Round ${v.roundOrdinal}`
+  const round = phase.rounds.find((r) => r.ordinal === v.roundOrdinal)
+  const taskRound = round?.taskRounds.find((t) => t.ordinal === v.taskRoundOrdinal)
+  if (!round || !taskRound || round.taskRounds.length <= 1) return `Round ${v.roundOrdinal}`
+  return taskRoundHeading(competition, round.ordinal, taskRound, true)
+}
+
 function Protection({
   competitionId,
   competition,
+  phase,
   label,
 }: {
   competitionId: string
   competition: Schema<'Competition'>
+  phase: Schema<'Phase'>
   label: (id: string | undefined) => string
 }) {
   const protecting = (competition.protectionGroups ?? []).length > 0
@@ -262,9 +289,12 @@ function Protection({
       ) : (
         <Alert color="yellow" title="Protected pairs drawn together">
           <Stack gap={4}>
-            {diagnostics.data.violations.map((v, index) => (
-              <Text key={index} size="sm">
-                Round {v.roundOrdinal}, group {v.groupOrdinal}: {label(v.competitorA.value)} and{' '}
+            {diagnostics.data.violations.map((v) => (
+              <Text
+                key={`${v.phaseOrdinal}-${v.roundOrdinal}-${v.taskRoundOrdinal}-${v.groupOrdinal}-${v.competitorA.value}-${v.competitorB.value}`}
+                size="sm"
+              >
+                {violationPlace(competition, phase, v)}, group {v.groupOrdinal}: {label(v.competitorA.value)} and{' '}
                 {label(v.competitorB.value)}
               </Text>
             ))}

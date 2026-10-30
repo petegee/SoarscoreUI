@@ -1,6 +1,6 @@
 # Story — Draw diagnostics names the task-round (multi-task follow-on)
 
-**Status:** In progress · **Raised:** 2026-10-09 (split from
+**Status:** Complete, built 2026-10-30 · **Raised:** 2026-10-09 (split from
 `ss_multi-task-round-draws.md` WI-5 audit; engine shipped
 SoarScore2 `a148f53`)
 
@@ -52,6 +52,17 @@ proposed this plan.
   - new: the same pair in task-rounds 1 and 2 shows two lines that can be
     told apart.
 
+**As built.** `DrawReview.tsx` gains `taskRoundHeading`, shared by the
+`Groups` accordion and the violation line, so the words can't drift apart.
+`violationPlace` falls back to `Round n` for a single-task round, a
+task-round it can't find, or a violation from another phase (the engine
+reports every phase's violations; ui-reviewer finding). The list is keyed by
+the violation's coordinates, not its index. The multi-task test places the
+repeated pair in task-rounds 1 and 3 (where the fake's groups really put
+Kiri and Mere together), adds a task 2 · Distance line, and an
+other-phase line that falls back; the fake now passes a violation's
+`phaseOrdinal` through.
+
 **End-to-end:** none, because Vitest covers the rendering and no e2e
 journey drives draw review.
 
@@ -61,3 +72,14 @@ journey drives draw review.
   same words as its `Groups` heading.
 - Single-task output is unchanged.
 - The draw review screen has had its 375 px check.
+
+## Verification (2026-10-30)
+
+- `npm run lint`, `format:check`, `build` and `npm test` green.
+- 375 px against the local engine: an F3B competition, eight competitors in
+  one protection group, one round drawn. 84 lines read
+  `Round 1, task n · <task>, group 1: …`, matching the three `Groups`
+  headings, with no sideways scroll.
+- ui-reviewer: no law breaks. Fixed: the other-phase fallback, the
+  task 2 assertion, index keys. Recorded in `tech-debt.md`: whether this
+  screen should show other phases' violations at all.

@@ -348,3 +348,11 @@ a story. See `CLAUDE.md`, "House-keeping".
     WI-3 and WI-9 review). A one-line fix under `docs/`, so it waits for the
     owner's OK.
   - **Discharged 2026-10-23:** the CI/CD row now lists the whole pipeline.
+- [ ] Draw review lists every phase's protection violations.
+  - `GET /draw-diagnostics` reports violations for each live phase, but the
+    review screen shows the live phase's draw. Once a flyoff is drawn, the
+    preliminary's violations appear in its "Kept apart" list, named only by
+    round (`draw-diagnostics-task-round.md` WI-1 falls back to `Round n` for
+    them).
+  - Decide whether to filter to the reviewed phase or label each line's
+    phase.

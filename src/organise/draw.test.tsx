@@ -438,7 +438,18 @@ describe('reviewing the draw', () => {
         phase: multiTaskDrawn,
         protectionGroups: [{ id: { value: 'pg-1' }, name: 'Taupō MAC' }],
         violations: [
-          { roundOrdinal: 1, taskRoundOrdinal: 2, groupOrdinal: 2, competitorA: 'k-kiri', competitorB: 'k-mere' },
+          { roundOrdinal: 1, taskRoundOrdinal: 1, groupOrdinal: 2, competitorA: 'k-kiri', competitorB: 'k-mere' },
+          { roundOrdinal: 1, taskRoundOrdinal: 3, groupOrdinal: 1, competitorA: 'k-kiri', competitorB: 'k-mere' },
+          { roundOrdinal: 1, taskRoundOrdinal: 2, groupOrdinal: 1, competitorA: 'k-aroha', competitorB: 'k-kiri' },
+          // Another phase's violation can't be placed in this phase's task-rounds.
+          {
+            phaseOrdinal: 1,
+            roundOrdinal: 1,
+            taskRoundOrdinal: 2,
+            groupOrdinal: 1,
+            competitorA: 'k-tama',
+            competitorB: 'k-mere',
+          },
         ],
       }).respond,
       path: drawPath,
@@ -453,7 +464,12 @@ describe('reviewing the draw', () => {
         'Across every task, each pair of competitors meets between 1 and 2 times in the same group, 1.7 on average.',
       ),
     ).toBeInTheDocument()
-    expect(await screen.findByText('Round 1, group 2: Kiri and Mere')).toBeInTheDocument()
+    // The same pair in two task-rounds reads as two lines, each named as its Groups heading.
+    expect(await screen.findByText('Round 1, task 1 · Duration, group 2: Kiri and Mere')).toBeInTheDocument()
+    expect(screen.getByText('Round 1, task 3 · Speed, group 1: Kiri and Mere')).toBeInTheDocument()
+    expect(screen.getByText('Round 1, task 2 · Distance, group 1: Aroha and Kiri')).toBeInTheDocument()
+    expect(screen.getByText('Round 1, group 1: Tama and Mere')).toBeInTheDocument()
+    expect(screen.queryByText('Round 1, group 2: Kiri and Mere')).not.toBeInTheDocument()
   })
 
   it('shows one fairness matrix per task on a multi-task draw', async () => {

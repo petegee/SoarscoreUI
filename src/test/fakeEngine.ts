@@ -230,6 +230,7 @@ export interface FakeCompetition {
   teamClassification?: Schema<'TeamClassificationConfiguration'> | null
   protectionGroupMemberships?: Schema<'ProtectionGroupMembership'>[]
   violations?: {
+    phaseOrdinal?: number
     roundOrdinal: number
     taskRoundOrdinal?: number
     groupOrdinal: number
@@ -557,7 +558,7 @@ export class FakeEngine {
         return this.withCompetition(params<'/draw-diagnostics'>().CompetitionRef, (c) =>
           ok('GET /draw-diagnostics', {
             violations: (c.violations ?? []).map((v): Schema<'DrawProtectionViolationView'> => ({
-              phaseOrdinal: 0,
+              phaseOrdinal: v.phaseOrdinal ?? 0,
               roundOrdinal: v.roundOrdinal,
               taskRoundOrdinal: v.taskRoundOrdinal ?? 1,
               groupOrdinal: v.groupOrdinal,

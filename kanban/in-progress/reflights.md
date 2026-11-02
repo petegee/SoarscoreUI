@@ -112,15 +112,14 @@ list. This story was pulled in on the owner's instruction to finish it.
   `npm run lint`, `npm run format:check` and `tsc -b` are green.
 - **Verified in the browser at 375 px:** the day board's Reflights section and
   its add-group form, against the local engine. Nothing was submitted.
-- **Not verified:** the pilot page's reflight section at 375 px (it needs a
-  reflight entry in the data); `npm run build`'s bundle check; `npm run e2e`
-  (none planned, see End-to-end).
+- **Verified in the browser at 375 px, 2026-11-02:** the pilot page's reflight
+  section, after an entry was opened on the local dev data. No sideways scroll.
+- **Not verified:** `npm run build`'s bundle check; `npm run e2e` (none planned,
+  see End-to-end).
+- **Refusal tests** now cover `openEntry.reflightAlreadyOpen`,
+  `openEntry.destinationNotEarlier`, `assignSpots.spotDuplicated` and
+  `recordReflightRuling.classRuleSpeaks`.
 - **Open before completion:**
-  - Refusal tests for the codes the screens handle but tests don't yet cover:
-    `openEntry.reflightAlreadyOpen`, `openEntry.destinationNotEarlier`,
-    `assignSpots.spotDuplicated`, `recordReflightRuling.classRuleSpeaks`.
   - The reflight groups kept in the panel's state are a copy of server state
     (law 7). It stays until `ss_reflight-group-marker.md` lands; recorded in
-    `tech-debt.md`.
-  - Reflight refusals show the engine's words, not next-step copy; recorded in
     `tech-debt.md`.

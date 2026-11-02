@@ -361,7 +361,6 @@ a story. See `CLAUDE.md`, "House-keeping".
   - The engine doesn't mark a group as a reflight group (`ss_reflight-group-marker.md`).
   - `src/organise/ReflightsPanel.tsx` keeps the groups appended in this visit in component state, so a reload hides them. Their spots and entries can't be reached again. Keeping that copy is a law 7 breach; it goes once the engine marks the group.
   - Replace the state with the marked groups from the recording read when `ss_reflight-group-marker.md` lands.
-- [ ] Reflight refusals have no next-step copy.
-  - `src/common/explainCommand.ts` shows the engine's `detail`, or `SoarScore refused this (code)`, for `appendReflightGroup.*`, `assignSpots.*`, `openEntry.reflight*` and `recordReflightRuling.*`.
-  - Each needs words that say what to do next, as the Results refusals do.
+- [x] Reflight refusals have no next-step copy.
+  - **Discharged 2026-11-02:** `src/common/explainCommand.ts` maps each reflight code the screens can hit; the refusal tests in `src/organise/reflights.test.tsx` cover four of them.
 

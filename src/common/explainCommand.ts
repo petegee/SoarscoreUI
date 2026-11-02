@@ -196,6 +196,60 @@ export function explainCommandFailure(error: unknown): string {
     case 'finalise.teamResultsMissing':
     case 'finalise.teamResultsNotPermitted':
       return error.detail ?? `SoarScore refused this (${error.code}).`
+    case 'appendReflightGroup.notPermitted':
+      return "This class doesn't allow a new reflight group. The pilot rejoins the running order instead."
+    case 'appendReflightGroup.newGroupNeverFormed':
+      return 'This class never forms new reflight groups. The pilot rejoins the running order instead.'
+    case 'appendReflightGroup.reasonRequired':
+    case 'openEntry.reasonRequired':
+      return 'Say why. The reason is kept with the reflight.'
+    case 'appendReflightGroup.membersEmpty':
+      return 'Choose the pilots who re-fly.'
+    case 'appendReflightGroup.memberDuplicated':
+      return 'A pilot can re-fly only once in a group. Remove the repeat.'
+    case 'appendReflightGroup.memberNotRegistered':
+      return "One of the pilots isn't entered in this competition. Look again."
+    case 'appendReflightGroup.memberWithdrawn':
+      return "One of the pilots has withdrawn, so they can't re-fly. Take them off the list."
+    case 'appendReflightGroup.groupTooSmall':
+      return 'The reflight group is too small for the class. Add pilots or choose a filler.'
+    case 'appendReflightGroup.taskRoundNotFound':
+    case 'assignSpots.taskRoundNotFound':
+    case 'recordReflightRuling.taskRoundNotFound':
+      return 'That task-round is no longer in the draw. Look again.'
+    case 'appendReflightGroup.taskRoundAnnulled':
+    case 'assignSpots.taskRoundAnnulled':
+    case 'recordReflightRuling.taskRoundAnnulled':
+      return 'This task-round is annulled. Reopen it before changing its reflights.'
+    case 'assignSpots.groupNotFound':
+      return 'That reflight group is no longer in the task-round. Look again.'
+    case 'assignSpots.assignmentsEmpty':
+      return 'Give each pilot in the group a spot.'
+    case 'assignSpots.competitorNotInGroup':
+    case 'assignSpots.memberMissing':
+      return 'A pilot named for a spot isn’t in this group. Look again, then try again.'
+    case 'assignSpots.competitorRepeated':
+      return 'A pilot has two spots. Give each pilot one.'
+    case 'assignSpots.spotDuplicated':
+      return 'Two pilots have the same spot. Each spot can be used once.'
+    case 'assignSpots.spotInvalid':
+      return 'Spots run from 1 to the number of pilots in the group.'
+    case 'openEntry.reflightAlreadyOpen':
+      return 'This pilot already has a reflight entry for that round. Annul it first, on their page, to open another.'
+    case 'openEntry.reflightDestinationTaken':
+      return 'Another reflight already counts for that round. Annul it first, on the pilot’s page.'
+    case 'openEntry.destinationOnOriginalRole':
+      return 'Only a reflight can count for another round. An original flight counts for its own.'
+    case 'openEntry.destinationNotEarlier':
+      return 'A make-up flight can only count for an earlier round of the same task.'
+    case 'openEntry.destinationNotFound':
+      return 'No earlier round flies this task, so the flight has no round to count for.'
+    case 'recordReflightRuling.selectionNotAResolution':
+      return 'Choose which score counts: the reflight replaces the first, or the better of the two counts.'
+    case 'recordReflightRuling.competitorNotFound':
+      return "That pilot isn't entered in this competition. Look again."
+    case 'recordReflightRuling.classRuleSpeaks':
+      return 'The class rules already say which score counts, so no ruling is needed.'
     default:
       if (error.code.startsWith('tapeComposition.')) {
         return `That tape cannot score this class. ${error.detail ?? ''}`.trim()

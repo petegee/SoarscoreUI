@@ -5,7 +5,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { renderApp } from '../test/app'
+import { renderApp, type Respond } from '../test/app'
 import { FakeEngine, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
 import { spotProblem } from './reflights'
 
@@ -294,5 +294,97 @@ describe('reflights on the day board', () => {
 
     await waitFor(() => expect(r1.getByRole('alert')).toBeInTheDocument())
     expect(r1.queryByRole('group', { name: `Reflight group 1 for ${round1}` })).not.toBeInTheDocument()
+  }, 20_000)
+})
+
+/** The fake engine, except that `path` is refused with `code`, as the real engine would. */
+function refusingPath(fake: FakeEngine, path: string, code: string): Respond {
+  return (request) =>
+    new URL(request.url).pathname === path
+      ? new Response(JSON.stringify({ title: code, status: 400 }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/problem+json' },
+        })
+      : fake.respond(request)
+}
+
+describe('the engine refuses a reflight act', () => {
+  it('says a pilot already has a reflight entry for the round', async () => {
+    const user = userEvent.setup()
+    const fake = engine()
+    renderApp({ respond: refusingPath(fake, '/open-entry', 'openEntry.reflightAlreadyOpen'), path: day })
+
+    const r1 = await card(round1)
+    await user.click(r1.getByRole('button', { name: `Add reflight group to ${round1}` }))
+    await user.click(r1.getByRole('checkbox', { name: 'Tama' }))
+    await user.type(r1.getByRole('textbox', { name: /Reason/ }), 'Collided on launch')
+    await user.click(r1.getByRole('button', { name: 'Add group' }))
+    const group = await r1.findByRole('group', { name: `Reflight group 1 for ${round1}` })
+    await user.click(within(group).getByRole('button', { name: `Open reflight entry for Tama in ${round1}` }))
+    await user.type(within(group).getByRole('textbox', { name: /Reason/ }), 'Collided on launch')
+    await user.click(within(group).getByRole('button', { name: 'Open entry' }))
+
+    expect(await within(group).findByRole('alert')).toHaveTextContent(
+      'This pilot already has a reflight entry for that round.',
+    )
+  }, 20_000)
+
+  it('says a make-up flight can only count for an earlier round', async () => {
+    const user = userEvent.setup()
+    const fake = engine()
+    renderApp({ respond: refusingPath(fake, '/open-entry', 'openEntry.destinationNotEarlier'), path: day })
+
+    const r2 = await card(round2)
+    await user.click(r2.getByRole('button', { name: `Add reflight group to ${round2}` }))
+    await user.click(r2.getByRole('checkbox', { name: 'Aroha' }))
+    await user.type(r2.getByRole('textbox', { name: /Reason/ }), 'Launch failure')
+    await user.click(r2.getByRole('button', { name: 'Add group' }))
+    const group = await r2.findByRole('group', { name: `Reflight group 1 for ${round2}` })
+    await user.click(within(group).getByRole('button', { name: `Open reflight entry for Aroha in ${round2}` }))
+    await user.click(within(group).getByRole('checkbox', { name: /Flown with a later round/ }))
+    await user.selectOptions(within(group).getByRole('combobox', { name: 'Counts for round' }), 'Round 1')
+    await user.type(within(group).getByRole('textbox', { name: /Reason/ }), 'Flown with Round 3')
+    await user.click(within(group).getByRole('button', { name: 'Open entry' }))
+
+    expect(await within(group).findByRole('alert')).toHaveTextContent(
+      'A make-up flight can only count for an earlier round of the same task.',
+    )
+  }, 20_000)
+
+  it('says two pilots can’t share a spot, though the form let it through', async () => {
+    const user = userEvent.setup()
+    const fake = engine()
+    renderApp({ respond: refusingPath(fake, '/assign-group-spots', 'assignSpots.spotDuplicated'), path: day })
+
+    const r1 = await card(round1)
+    await user.click(r1.getByRole('button', { name: `Add reflight group to ${round1}` }))
+    await user.click(r1.getByRole('checkbox', { name: 'Tama' }))
+    await user.click(r1.getByRole('checkbox', { name: 'Mere' }))
+    await user.type(r1.getByRole('textbox', { name: /Reason/ }), 'Collided on launch')
+    await user.click(r1.getByRole('button', { name: 'Add group' }))
+    const group = await r1.findByRole('group', { name: `Reflight group 1 for ${round1}` })
+    await user.click(within(group).getByRole('button', { name: `Assign spots in reflight group for ${round1}` }))
+    await user.type(within(group).getByRole('textbox', { name: 'Spot for Tama' }), '1')
+    await user.type(within(group).getByRole('textbox', { name: 'Spot for Mere' }), '2')
+    await user.click(within(group).getByRole('button', { name: 'Assign spots' }))
+
+    expect(await within(group).findByRole('alert')).toHaveTextContent('Two pilots have the same spot.')
+  }, 20_000)
+
+  it('says the class already decides which score counts, when a ruling is refused', async () => {
+    const user = userEvent.setup()
+    const fake = engine()
+    renderApp({
+      respond: refusingPath(fake, '/record-reflight-ruling', 'recordReflightRuling.classRuleSpeaks'),
+      path: day,
+    })
+
+    const r1 = await card(round1)
+    await user.click(r1.getByRole('button', { name: `Record reflight ruling for ${round1}` }))
+    await user.selectOptions(r1.getByRole('combobox', { name: 'Pilot' }), 'k-tama')
+    await user.type(r1.getByRole('textbox', { name: /Reason/ }), 'Both flights were valid')
+    await user.click(r1.getByRole('button', { name: 'Record ruling' }))
+
+    expect(await r1.findByRole('alert')).toHaveTextContent('The class rules already say which score counts')
   }, 20_000)
 })

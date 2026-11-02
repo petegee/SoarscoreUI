@@ -7595,6 +7595,7 @@ export interface components {
             id: components["schemas"]["GroupId"];
             /** Format: int32 */
             ordinal: number;
+            kind?: components["schemas"]["GroupKind"];
             competitorRefs: components["schemas"]["CompetitorId"][];
             spots?: components["schemas"]["GroupSpot"][];
         };
@@ -7608,10 +7609,13 @@ export interface components {
             /** Format: uuid */
             value?: string;
         };
+        /** @enum {unknown} */
+        GroupKind: "Draw" | "Reflight";
         GroupRecordingView: {
             groupRef: components["schemas"]["GroupId"];
             /** Format: int32 */
             ordinal: number;
+            kind: components["schemas"]["GroupKind"];
             expectedCompetitorRefs: components["schemas"]["CompetitorId"][];
             notRecordedCompetitorRefs: components["schemas"]["CompetitorId"][];
             recordedWithoutFlightCompetitorRefs: components["schemas"]["CompetitorId"][];
@@ -7736,6 +7740,8 @@ export interface components {
         Penalty: {
             infractionType: string;
             scope: components["schemas"]["PenaltyScope"];
+            /** Format: int32 */
+            flightSequence?: null | number;
             by?: null | string;
             competitorRef?: null | components["schemas"]["CompetitorId"];
             taskRound?: null | components["schemas"]["TaskRoundCoordinate"];
@@ -7748,6 +7754,8 @@ export interface components {
             accrual?: components["schemas"]["PenaltyAccrual"];
             effects: components["schemas"]["PenaltyEffectSpec"][];
             permittedScopes?: null | components["schemas"]["PenaltyScope"][];
+            /** Format: double */
+            maxDeduction?: null | number;
         };
         /** @enum {unknown} */
         PenaltyEffect: "DeductPoints" | "ZeroFlight" | "ZeroRound" | "ZeroTask" | "Disqualify";
@@ -7937,6 +7945,8 @@ export interface components {
             entryRef: components["schemas"]["EntryId"];
             infractionType: string;
             scope: components["schemas"]["PenaltyScope"];
+            /** Format: int32 */
+            flightSequence: null | number;
             by: null | string;
         };
         RecordReflightRuling: {

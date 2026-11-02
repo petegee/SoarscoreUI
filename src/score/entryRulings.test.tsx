@@ -178,7 +178,13 @@ describe('a penalty on an entry', () => {
     expect(commands(fake)).toEqual([
       [
         '/record-entry-penalty',
-        { entryRef: { value: 'e-tama' }, infractionType: 'Unsafe flying', scope: 'Entry', by: 'Pete' },
+        {
+          entryRef: { value: 'e-tama' },
+          infractionType: 'Unsafe flying',
+          scope: 'Entry',
+          flightSequence: null,
+          by: 'Pete',
+        },
       ],
     ])
     expect(at(fake.firstCompetition.entries!, 0).penalties).toEqual([

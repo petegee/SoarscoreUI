@@ -40,6 +40,25 @@ export function taskRoundPilots(drawn: DrawnTaskRound): string[] {
   return [...new Set(ids.filter((id) => id !== ''))]
 }
 
+/** A reflight group as the engine reads it back: its id and the pilots it was appended with. */
+export interface ReflightGroup {
+  groupId: string
+  members: string[]
+}
+
+/**
+ * The reflight groups appended to a task-round, in the engine's order. The engine
+ * marks them with `kind: 'Reflight'` on the group, so a reload finds them again.
+ */
+export function reflightGroups(drawn: DrawnTaskRound): ReflightGroup[] {
+  return drawn.taskRound.groups
+    .filter((group) => group.kind === 'Reflight')
+    .map((group) => ({
+      groupId: group.id.value ?? '',
+      members: group.competitorRefs.map((ref) => ref.value ?? ''),
+    }))
+}
+
 /**
  * Spots must be whole numbers from 1 to the group's size, each used once: the
  * engine's `assignSpots.spotInvalid` and `assignSpots.spotDuplicated`. A

@@ -23,6 +23,23 @@ const field = () =>
     withdrawnAt: null as string | null,
   }))
 
+/** Round 1 with a reflight group the engine has marked, as a reload reads it back. */
+const withMarkedReflight = (): FakePhase => ({
+  status: 'accepted',
+  rounds: [
+    {
+      taskRef: 'F5J',
+      groups: [
+        ['k-tama', 'k-aroha'],
+        ['k-kiri', 'k-mere'],
+        ['k-tama', 'k-mere'],
+      ],
+      reflightGroups: [3],
+    },
+    ...accepted().rounds.slice(1),
+  ],
+})
+
 /** Two rounds of the same task: round 1 drawn, round 2 complete. */
 const accepted = (): FakePhase => ({
   status: 'accepted',
@@ -117,6 +134,17 @@ describe('reflights on the day board', () => {
         },
       ],
     ])
+  }, 20_000)
+
+  it('finds a reflight group the engine marked after a reload, and lists only the marked ones', async () => {
+    const fake = engine({ phase: withMarkedReflight() })
+    renderApp({ respond: fake.respond, path: day })
+
+    const r1 = await card(round1)
+    const group = await r1.findByRole('group', { name: `Reflight group 1 for ${round1}` })
+    expect(within(group).getByText('Reflight group 1: Tama, Mere')).toBeInTheDocument()
+    expect(r1.queryByRole('group', { name: `Reflight group 2 for ${round1}` })).not.toBeInTheDocument()
+    expect(commands(fake)).toEqual([])
   }, 20_000)
 
   it('asks for the pilots and a reason before sending anything', async () => {

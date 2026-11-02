@@ -1,6 +1,19 @@
 # Story — Mark reflight groups in the recording read (engine)
 
-**Status:** Blocked · **Raised:** 2026-11-02 (found building `reflights.md`)
+**Status:** Done (landed in the engine 2026-11-03; local build only, not yet on the deployed engine) · **Raised:** 2026-11-02 (found building `reflights.md`)
+
+## What shipped
+
+- `Group` carries `Kind` (`GroupKind { Draw, Reflight }`, defaulting to `Draw`),
+  stamped `Reflight` by `Apply(ReflightGroupAppended)`
+  (`src/Soarscore.Domain/Competitions/Competition.cs`).
+- `GroupRecordingView` carries `kind`, required, on `/task-round-recording`.
+  `/competition`'s `Group` carries `kind`, optional.
+- The UI regenerated `src/api/schema.d.ts` from a local engine build and reads the
+  marked groups in `src/organise/reflights.ts` (`reflightGroups`).
+
+The design questions are settled by what shipped: the flag is a kind, not a
+boolean, and the reason stays with the append event, not the group.
 
 ## What
 

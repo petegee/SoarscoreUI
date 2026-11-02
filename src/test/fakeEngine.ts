@@ -72,6 +72,8 @@ interface FakeCompetitor {
 export interface FakeTaskRound {
   taskRef: string
   groups: string[][]
+  /** The 1-based ordinals of the groups appended as reflight groups, which the engine marks with `kind`. */
+  reflightGroups?: number[]
   /** Each group's spots as /assign-group-spots stored them, keyed by the group's id. */
   spots?: Record<string, { competitorId: string; spot: number }[]>
 }
@@ -82,6 +84,8 @@ export interface FakeRound {
   taskRef: string
   /** The first task-round's groups, kept so single-task fixtures read as before. */
   groups: string[][]
+  /** The first task-round's reflight groups, as {@link FakeTaskRound.reflightGroups}. */
+  reflightGroups?: number[]
   /** Every task-round's draw; absent means the single task-round above. */
   taskRounds?: FakeTaskRound[]
   state?: 'Drawn' | 'Complete' | 'Annulled'
@@ -981,6 +985,7 @@ export class FakeEngine {
         return {
           groupRef: { value: id },
           ordinal: g + 1,
+          kind: drawn.reflightGroups?.includes(g + 1) ? 'Reflight' : 'Draw',
           expectedCompetitorRefs: ids(expected),
           notRecordedCompetitorRefs: ids(expected.filter((id) => !entries.some((e) => e.competitorId === id))),
           recordedWithoutFlightCompetitorRefs: ids(
@@ -1287,6 +1292,7 @@ export class FakeEngine {
           groups: taskRound.groups.map((members, g): Schema<'Group'> => ({
             id: { value: drawnGroupId(round, r + 1, t + 1, g + 1) },
             ordinal: g + 1,
+            kind: taskRound.reflightGroups?.includes(g + 1) ? 'Reflight' : 'Draw',
             competitorRefs: members.map((value) => ({ value })),
           })),
         })),
@@ -2101,6 +2107,7 @@ export class FakeEngine {
       if (competitor.withdrawnAt) return refuse('appendReflightGroup.memberWithdrawn')
     }
     taskRound.groups.push(members)
+    taskRound.reflightGroups = [...(taskRound.reflightGroups ?? []), taskRound.groups.length]
     const id = drawnGroupId(stored, body.roundOrdinal, body.taskRoundOrdinal, taskRound.groups.length)
     return ok('POST /append-reflight-group', { value: id })
   }
@@ -2287,7 +2294,7 @@ function refuse(code: string, status = 400, detail?: string): Response {
 
 /** Every task-round's draw: the stored list, or the single task-round a single-task fixture carries. */
 function taskRoundsOf(round: FakeRound): FakeTaskRound[] {
-  return round.taskRounds ?? [{ taskRef: round.taskRef, groups: round.groups }]
+  return round.taskRounds ?? [round]
 }
 
 /**

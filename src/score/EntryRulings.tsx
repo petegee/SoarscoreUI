@@ -217,6 +217,7 @@ function EntryPenalty({
           entryRef: { value: target.entryId },
           infractionType: choice.infractionType,
           scope: chosenScope,
+          flightSequence: null,
           by: recordedBy.by,
         },
       },

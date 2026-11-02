@@ -3,9 +3,8 @@
 // (law 5): append a group, assign its spots, open each member's entry, and
 // record a ruling. The engine's refusal is shown against the form that caused it.
 //
-// The engine doesn't mark a reflight group as one, so this panel knows the
-// groups its CD appended in this visit. A reload shows them as the
-// task-round's ordinary groups; see the tech-debt entry for the gap.
+// The groups come from the engine's read of the task-round, where each reflight
+// group is marked, so a reload finds them again (law 7).
 
 import { Button, Checkbox, Group, NativeSelect, NumberInput, Stack, Text, Textarea } from '@mantine/core'
 import { useState } from 'react'
@@ -17,6 +16,8 @@ import { InlineConfirm } from '../shell/InlineConfirm'
 import { useRecordedBy } from '../shell/RecordedBy'
 import {
   countsForRounds,
+  reflightGroups,
+  type ReflightGroup,
   rulingText,
   RULING_SELECTIONS,
   spotProblem,
@@ -27,12 +28,6 @@ import { useAppendReflightGroup, useAssignGroupSpots, useOpenReflightEntry, useR
 
 type Competition = Schema<'Competition'>
 type Roster = Schema<'CompetitionRosterView'>
-
-/** A reflight group this CD appended in this visit, with its members in the order they were named. */
-interface AppendedGroup {
-  groupId: string
-  members: string[]
-}
 
 /** The reflights section of a task-round card: append, spots and entries for each group, then the ruling. */
 export function ReflightSection({
@@ -46,7 +41,7 @@ export function ReflightSection({
   drawn: DrawnTaskRound
   label: string
 }) {
-  const [groups, setGroups] = useState<AppendedGroup[]>([])
+  const groups = reflightGroups(drawn)
   const names = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry.name]))
   const nameOf = (id: string) => names.get(id) ?? 'Unknown competitor'
 
@@ -55,12 +50,7 @@ export function ReflightSection({
       <Text size="sm" fw={600}>
         Reflights
       </Text>
-      <AddReflightGroup
-        drawn={drawn}
-        label={label}
-        nameOf={nameOf}
-        onAdded={(group) => setGroups((current) => [...current, group])}
-      />
+      <AddReflightGroup drawn={drawn} label={label} nameOf={nameOf} />
       {groups.map((group, index) => (
         <ReflightGroupCard
           key={group.groupId}
@@ -82,12 +72,10 @@ function AddReflightGroup({
   drawn,
   label,
   nameOf,
-  onAdded,
 }: {
   drawn: DrawnTaskRound
   label: string
   nameOf: (id: string) => string
-  onAdded: (group: AppendedGroup) => void
 }) {
   const [open, setOpen] = useState(false)
   const [members, setMembers] = useState<string[]>([])
@@ -122,9 +110,7 @@ function AddReflightGroup({
     append.mutate(
       { target: drawn.ref, members, reason: reason.trim() },
       {
-        onSuccess: (outcome) => {
-          const groupId = outcome.value.value ?? ''
-          onAdded({ groupId, members })
+        onSuccess: () => {
           setOpen(false)
           setMembers([])
           setReason('')
@@ -180,7 +166,7 @@ function ReflightGroupCard({
   competition: Competition
   drawn: DrawnTaskRound
   label: string
-  group: AppendedGroup
+  group: ReflightGroup
   ordinal: number
   nameOf: (id: string) => string
 }) {
@@ -214,7 +200,7 @@ function AssignSpots({
 }: {
   drawn: DrawnTaskRound
   label: string
-  group: AppendedGroup
+  group: ReflightGroup
   nameOf: (id: string) => string
 }) {
   const [open, setOpen] = useState(false)
@@ -300,7 +286,7 @@ function OpenMemberEntry({
   competition: Competition
   drawn: DrawnTaskRound
   label: string
-  group: AppendedGroup
+  group: ReflightGroup
   competitorId: string
   name: string
 }) {

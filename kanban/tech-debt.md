@@ -116,11 +116,13 @@ a story. See `CLAUDE.md`, "House-keeping".
     refusal names where it's fixed (`ScoreRefusal.fixAt`). An unanchored
     penalty links to the day board, and an entry the engine can't score
     links to Score. The reflight refusals stay below.
-- [ ] Results' reflight refusals still send organisers to Organise.
+- [x] Results' reflight refusals still send organisers to Organise.
   - `score.reflightRequiresRuling` and the two `reflightDestination*`
     refusals link to Organise setup (`src/results/refusals.ts`), because
     nothing records a reflight ruling or corrects a make-up entry yet.
   - Point them at the screens `reflights.md` builds.
+  - **Discharged 2026-11-03** (`reflights.md` WI-6): the ruling refusal
+    names the day board, and the two make-up refusals name the pilot's page.
 - [ ] The day board's rulings drop focus and don't announce what changed.
   - After annulling or reopening a task-round, recording a competition
     penalty, annulling an entry or settling a tie, the confirm panel
@@ -357,10 +359,11 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Decide whether to filter to the reviewed phase or label each line's
     phase.
 
-- [ ] The day board can't list a reflight group after a reload.
-  - The engine doesn't mark a group as a reflight group (`ss_reflight-group-marker.md`).
-  - `src/organise/ReflightsPanel.tsx` keeps the groups appended in this visit in component state, so a reload hides them. Their spots and entries can't be reached again. Keeping that copy is a law 7 breach; it goes once the engine marks the group.
-  - Replace the state with the marked groups from the recording read when `ss_reflight-group-marker.md` lands.
+- [x] The day board can't list a reflight group after a reload.
+  - **Discharged 2026-11-03** (`ss_reflight-group-marker.md`, landed in the engine): each group carries `kind` (`Draw` or `Reflight`) on `/competition` and `/task-round-recording`. `src/organise/reflights.ts` `reflightGroups` reads them from the server, and `ReflightsPanel.tsx` no longer keeps its own copy.
+- [ ] A flight-scope penalty on an entry is sent without a flight.
+  - The engine's `/record-entry-penalty` now takes `flightSequence`, which must name the flight for a flight-scope penalty. `src/score/EntryRulings.tsx` sends `null` for every scope, and the form offers every scope the class allows, so a flight-scope pick is refused.
+  - Ask for the flight when the scope is `Flight`, or leave flight scope off the entry form.
 - [x] Reflight refusals have no next-step copy.
   - **Discharged 2026-11-02:** `src/common/explainCommand.ts` maps each reflight code the screens can hit; the refusal tests in `src/organise/reflights.test.tsx` cover four of them.
 

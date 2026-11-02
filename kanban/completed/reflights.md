@@ -1,6 +1,6 @@
 # Story — Reflights (Organise)
 
-**Status:** In progress · **Raised:** 2026-10-27 (split from
+**Status:** Done (2026-11-03) · **Raised:** 2026-10-27 (split from
 `organiser-day-board.md` WI-5, owner decision 2) · **Planned:** 2026-11-02
 
 **End-to-end:** none, because the new screens are forms over engine commands
@@ -119,7 +119,12 @@ list. This story was pulled in on the owner's instruction to finish it.
 - **Refusal tests** now cover `openEntry.reflightAlreadyOpen`,
   `openEntry.destinationNotEarlier`, `assignSpots.spotDuplicated` and
   `recordReflightRuling.classRuleSpeaks`.
-- **Open before completion:**
-  - The reflight groups kept in the panel's state are a copy of server state
-    (law 7). It stays until `ss_reflight-group-marker.md` lands; recorded in
-    `tech-debt.md`.
+- **Completed 2026-11-03.** The reflight groups now come from the engine's
+  marked groups (`kind`, from `ss_reflight-group-marker.md`), so a reload finds
+  them again. The panel keeps no copy of server state. A reload test covers it.
+  - `npm run lint`, `format:check`, `npm run build` (bundle check included) and
+    `npm test` (782 tests) are green.
+  - The schema was regenerated from a local engine build, not the deployed one:
+    `npm run api:check` against the deployed engine will differ until the engine
+    ships. Those extra fields are the penalty changes (`flightSequence`,
+    `maxDeduction`) that landed with the same build.

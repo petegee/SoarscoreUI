@@ -84,5 +84,13 @@ setup page (`ParametersPanel.tsx`), not the draw's rounds.
   against a local engine with a drawn PerRound class, and the e2e journey
   if the story's End-to-end line asks for one.
 
-Open: confirm `/competition` returns round-scoped bindings against a running
-engine before WI-1 is merged.
+Verified 2026-11-03 against a local engine rebuilt from SoarScore2 (cache
+build, no SoarScore2 writes): `/competition` returns `phaseOrdinal` and
+`roundOrdinal` on each binding, and the engine refused round-scoped binds
+with `roundInProgress` (round with flights opened), `notConsumedByTask`
+(task does not use the value) and `valueNotAllowed` (value outside the
+class's allowed values). Two local test competitions now carry a round-scoped
+or unscoped test bind.
+
+Still open: the 375 px browser check of the round inputs, which needs a
+persona sign-in in the dev app.

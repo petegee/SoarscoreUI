@@ -139,3 +139,95 @@ export function parameterDescription(param: ClassParameter): string | null {
   const description = param.description?.trim()
   return description ? description : null
 }
+
+/** Where a per-round value comes from: its round's binding, the competition's, the class default, or nowhere. */
+export type RoundValueSource = 'Round' | 'Competition' | 'Default' | 'Unset'
+
+/** One PerRound parameter's value in one round, with the binding that gives it. */
+export interface RoundParameterValue {
+  parameter: ClassParameter
+  phaseOrdinal: number
+  roundOrdinal: number
+  value: MeasuredValue | null
+  source: RoundValueSource
+}
+
+/**
+ * The latest binding made for one round (bindings are append-only), if any.
+ * Competition-wide bindings carry no round, so they never match here.
+ */
+export function roundBindingFor(
+  competition: Competition,
+  name: string,
+  phaseOrdinal: number,
+  roundOrdinal: number,
+): Schema<'ParameterBinding'> | undefined {
+  return [...(competition.parameterBindings ?? [])]
+    .reverse()
+    .find((b) => b.parameterName === name && b.phaseOrdinal === phaseOrdinal && b.roundOrdinal === roundOrdinal)
+}
+
+/**
+ * Each PerRound parameter in each round of each drawn phase, with the value
+ * the engine will use there: the round's binding, else the competition's
+ * unscoped binding, else the class default, else nothing.
+ */
+export function roundParameterValues(competition: Competition): RoundParameterValue[] {
+  const params = perRoundParameters(competition)
+  return competition.phases.flatMap((phase) =>
+    phase.rounds.flatMap((round) =>
+      params.map((parameter): RoundParameterValue => {
+        const phaseOrdinal = phase.ordinal
+        const roundOrdinal = round.ordinal
+        const scoped = roundBindingFor(competition, parameter.name, phaseOrdinal, roundOrdinal)
+        if (scoped) return { parameter, phaseOrdinal, roundOrdinal, value: scoped.boundValue, source: 'Round' }
+        const unscoped = bindingFor(competition, parameter.name)
+        if (unscoped)
+          return { parameter, phaseOrdinal, roundOrdinal, value: unscoped.boundValue, source: 'Competition' }
+        const fallback = defaultFor(parameter)
+        if (fallback) return { parameter, phaseOrdinal, roundOrdinal, value: fallback, source: 'Default' }
+        return { parameter, phaseOrdinal, roundOrdinal, value: null, source: 'Unset' }
+      }),
+    ),
+  )
+}
+
+/** The draft key for one PerRound value: the parameter in one round. */
+export function roundDraftKey(parameterName: string, phaseOrdinal: number, roundOrdinal: number): string {
+  return `${phaseOrdinal}.${roundOrdinal}.${parameterName}`
+}
+
+/** A typed per-round draft that differs from the value the round uses now. */
+export interface RoundChange {
+  key: string
+  param: ClassParameter
+  phaseOrdinal: number
+  roundOrdinal: number
+  typed: string
+}
+
+/**
+ * The per-round values the organiser has typed a different value for, keyed
+ * by `roundDraftKey`. A round that shows no typed draft sends nothing.
+ */
+export function changedRoundValues(competition: Competition, drafts: Record<string, string>): RoundChange[] {
+  return roundParameterValues(competition).flatMap((row): RoundChange[] => {
+    const key = roundDraftKey(row.parameter.name, row.phaseOrdinal, row.roundOrdinal)
+    const current = row.value ? toTypedInput(row.value) : ''
+    const typed = drafts[key] ?? current
+    if (typed.trim() === '' || typed === current) return []
+    return [{ key, param: row.parameter, phaseOrdinal: row.phaseOrdinal, roundOrdinal: row.roundOrdinal, typed }]
+  })
+}
+
+/**
+ * A round is frozen once any of its task-rounds has left `Drawn`: its
+ * parameters are settled for every task that flies in it (the engine's
+ * `roundFrozen` refusal). The page disables that round's inputs.
+ */
+export function isRoundFrozen(competition: Competition, phaseOrdinal: number, roundOrdinal: number): boolean {
+  const round = competition.phases
+    .find((phase) => phase.ordinal === phaseOrdinal)
+    ?.rounds.find((round) => round.ordinal === roundOrdinal)
+  return round ? round.taskRounds.some((taskRound) => taskRound.state !== 'Drawn') : false
+}

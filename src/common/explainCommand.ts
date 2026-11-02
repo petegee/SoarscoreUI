@@ -73,6 +73,18 @@ export function explainCommandFailure(error: unknown): string {
       return 'The class only allows certain values here. Pick one of the offered choices.'
     case 'competition.parameter.frozen':
       return 'The draw has been accepted, so setup values can no longer be changed.'
+    case 'competition.parameter.roundScopeIncomplete':
+      return 'A value for one round needs both its phase and its round. Look again, then try again.'
+    case 'competition.parameter.roundScopeNotPermitted':
+      return 'This value is not chosen per round, so it cannot be set for one round.'
+    case 'competition.parameter.roundNotFound':
+      return 'That round has not been drawn. Look again.'
+    case 'competition.parameter.notConsumedByTask':
+      return error.detail ?? "This round's task does not use that value."
+    case 'competition.parameter.roundFrozen':
+      return 'This round is complete or annulled, so its values can no longer be changed.'
+    case 'competition.parameter.roundInProgress':
+      return 'Flights have already been opened in this round, so its values can no longer be changed.'
     case 'competition.parameter.byRequired':
     case 'configureBackToBackPolicy.byBlank':
     case 'configureTeamClassification.byBlank':

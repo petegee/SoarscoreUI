@@ -24,6 +24,7 @@ import { FieldPanel } from './FieldPanel'
 import { ProtectionGroupsPanel } from './ProtectionGroupsPanel'
 import { ScoringTeamsPanel } from './ScoringTeamsPanel'
 import {
+  changedRoundValues,
   initialInput,
   inputProblem,
   isParameterFrozen,
@@ -132,8 +133,12 @@ function CompetitionSetupLoaded({
 }
 
 interface ParamOp {
+  /** The draft's key: the parameter's name, or its `roundDraftKey` for a round. */
+  key: string
   param: ClassParameter
   value: MeasuredValue
+  phaseOrdinal?: number
+  roundOrdinal?: number
 }
 
 function SetupForm({
@@ -202,8 +207,17 @@ function SetupForm({
   const initialOf = (param: ClassParameter) => initialInput(competition, param)
   const changedParams = params
     .filter((param) => !isParameterFrozen(competition, param))
-    .map((param) => ({ param, typed: paramDrafts[param.name] ?? initialOf(param) }))
+    .map((param) => ({
+      key: param.name,
+      param,
+      typed: paramDrafts[param.name] ?? initialOf(param),
+      phaseOrdinal: undefined,
+      roundOrdinal: undefined,
+    }))
     .filter(({ param, typed }) => typed.trim() !== '' && typed !== initialOf(param))
+  // Per-round values bind with the round's ordinals (law 5): one command each.
+  const changedRounds = changedRoundValues(competition, paramDrafts)
+  const paramSaves = [...changedParams, ...changedRounds]
 
   const effectiveMetric = metrics.length === 1 ? metrics[0] : tapeMetric || metrics[0]
   // Tapes have no draw gate (the engine has none; owner, 2026-10-23).
@@ -220,8 +234,8 @@ function SetupForm({
   // next generated draw.
   const backToBackDirty = !backToBackFrozen && savedBackToBack === preventBackToBack
 
-  const dirty = changedParams.length > 0 || tapeDirty || policyDirty || backToBackDirty
-  const needsAttribution = changedParams.length > 0 || tapeDirty || backToBackDirty
+  const dirty = paramSaves.length > 0 || tapeDirty || policyDirty || backToBackDirty
+  const needsAttribution = paramSaves.length > 0 || tapeDirty || backToBackDirty
 
   // Save & Draw is blocked like the draw form is: every setup value must
   // have a value — already bound, or a valid draft this save will bind.
@@ -235,9 +249,9 @@ function SetupForm({
 
   const runSave = async (): Promise<boolean> => {
     const paramProblems: Record<string, string> = {}
-    for (const { param, typed } of changedParams) {
+    for (const { key, param, typed } of paramSaves) {
       const problem = inputProblem(param, typed)
-      if (problem) paramProblems[param.name] = problem
+      if (problem) paramProblems[key] = problem
     }
     const tapeProblem =
       tapeDirty && declared !== null && !tapeReason.trim() ? 'Say why you are changing the tapes.' : null
@@ -247,9 +261,9 @@ function SetupForm({
     if (Object.keys(paramProblems).length > 0 || tapeProblem || byProblem) return false
 
     const binds: ParamOp[] = []
-    for (const { param, typed } of changedParams) {
+    for (const { key, param, typed, phaseOrdinal, roundOrdinal } of paramSaves) {
       const value = toMeasuredInput(param, typed)
-      if (value !== undefined && value !== 'invalid') binds.push({ param, value })
+      if (value !== undefined && value !== 'invalid') binds.push({ key, param, value, phaseOrdinal, roundOrdinal })
     }
     let tapeOp: { kind: 'declare' | 'correct'; instruments: DeclaredInstrument[] } | null = null
     if (tapeDirty) {
@@ -271,17 +285,19 @@ function SetupForm({
     const paramErrors: Record<string, unknown> = {}
     const boundNames: string[] = []
     let ok = true
-    for (const { param, value } of binds) {
+    for (const { key, param, value, phaseOrdinal, roundOrdinal } of binds) {
       try {
         await engine.command('/bind-parameter', {
           competitionRef: { value: competitionId },
           parameterName: param.name,
           value,
           by: effectiveBy,
+          phaseOrdinal,
+          roundOrdinal,
         })
-        boundNames.push(param.name)
+        boundNames.push(key)
       } catch (error) {
-        paramErrors[param.name] = error
+        paramErrors[key] = error
         ok = false
       }
     }

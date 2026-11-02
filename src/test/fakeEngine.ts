@@ -2017,9 +2017,21 @@ export class FakeEngine {
     if ((param.boundAt ?? 'CompetitionSetup') === 'CompetitionSetup' && c.phase?.status === 'accepted') {
       return refuse('competition.parameter.frozen')
     }
+    // A round-scoped bind: the round must exist, be a PerRound parameter, and still be Drawn.
+    if (body.roundOrdinal != null) {
+      if (param.boundAt !== 'PerRound') return refuse('competition.parameter.roundScopeNotPermitted')
+      const round = c.phase?.rounds[body.roundOrdinal - 1]
+      if (!round) return refuse('competition.parameter.roundNotFound')
+      if ((round.state ?? 'Drawn') !== 'Drawn') return refuse('competition.parameter.roundFrozen')
+    }
     c.parameterBindings = [
       ...(c.parameterBindings ?? []),
-      { parameterName: body.parameterName, boundValue: body.value, by: body.by },
+      {
+        parameterName: body.parameterName,
+        boundValue: body.value,
+        by: body.by,
+        ...(body.roundOrdinal != null ? { phaseOrdinal: body.phaseOrdinal, roundOrdinal: body.roundOrdinal } : {}),
+      },
     ]
     return ok('POST /bind-parameter', { value: c.id })
   }

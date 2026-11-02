@@ -1,6 +1,7 @@
 // The class's setup parameters as inputs, saved by the page's one Save
 // (class-parameters-and-instruments.md WI-2). Each row
 // shows the saved binding or default; edits are drafts until saved.
+// PerRound values get an input for each drawn round (per-round-parameters.md WI-4).
 
 import { Alert, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
@@ -11,9 +12,13 @@ import {
   formatMeasured,
   initialInput,
   isParameterFrozen,
+  isRoundFrozen,
   parameterDescription,
-  perRoundParameters,
+  roundDraftKey,
+  roundParameterValues,
   setupParameters,
+  type RoundParameterValue,
+  type RoundValueSource,
   toTypedInput,
   unboundBeforeFlyingParameters,
   unboundSetupParameters,
@@ -38,7 +43,7 @@ export function ParametersPanel({
   onChange: (name: string, value: string) => void
 }) {
   const params = setupParameters(competition)
-  const perRound = perRoundParameters(competition)
+  const rounds = roundParameterValues(competition)
   // Draft-aware: a row with a valid value typed hides until Save binds it;
   // clearing the input reshows it.
   const setupMissing = withoutValidDrafts(competition, unboundSetupParameters(competition), drafts)
@@ -67,7 +72,7 @@ export function ParametersPanel({
           </Stack>
         </Alert>
       )}
-      {params.length === 0 && perRound.length === 0 && (
+      {params.length === 0 && rounds.length === 0 && (
         <Text size="sm" c="dimmed">
           This class needs no values chosen.
         </Text>
@@ -83,11 +88,29 @@ export function ParametersPanel({
           onChange={(value) => onChange(param.name, value)}
         />
       ))}
-      {perRound.length > 0 && (
-        <Text size="sm" c="dimmed">
-          {perRound.length} {perRound.length === 1 ? 'value is' : 'values are'} chosen during the day (
-          {perRound.map((p) => parameterLabel(p)).join(', ')}).
-        </Text>
+      {rounds.length > 0 && (
+        <>
+          <Title order={3} size="h4">
+            Chosen for each round
+          </Title>
+          <Text size="sm" c="dimmed">
+            Set these for a round as the day goes on. Blank keeps the value shown.
+          </Text>
+          {rounds.map((row) => {
+            const key = roundDraftKey(row.parameter.name, row.phaseOrdinal, row.roundOrdinal)
+            return (
+              <RoundValueRow
+                key={key}
+                competition={competition}
+                row={row}
+                value={drafts[key] ?? (row.value ? toTypedInput(row.value) : '')}
+                problem={problems[key] ?? null}
+                saveError={saveErrors[key]}
+                onChange={(value) => onChange(key, value)}
+              />
+            )
+          })}
+        </>
       )}
     </Stack>
   )
@@ -229,5 +252,69 @@ function ParameterInput({
         </Text>
       )}
     </Group>
+  )
+}
+
+const SOURCE_NOTE: Record<RoundValueSource, string> = {
+  Round: 'Set for this round.',
+  Competition: 'Set for the whole competition, unless changed for this round.',
+  Default: 'Using the class default, unless changed for this round.',
+  Unset: 'No value yet.',
+}
+
+function RoundValueRow({
+  competition,
+  row,
+  value,
+  problem,
+  saveError,
+  onChange,
+}: {
+  competition: Schema<'Competition'>
+  row: RoundParameterValue
+  value: string
+  problem: string | null
+  saveError: unknown
+  onChange: (value: string) => void
+}) {
+  const { parameter: param, phaseOrdinal, roundOrdinal } = row
+  const label = parameterLabel(param)
+  const where = competition.phases.length > 1 ? `phase ${phaseOrdinal}, round ${roundOrdinal}` : `round ${roundOrdinal}`
+  const frozen = isRoundFrozen(competition, phaseOrdinal, roundOrdinal)
+  const help = parameterDescription(param)
+
+  return (
+    <Stack gap="xs" role="group" aria-label={`Value ${label}, ${where}`}>
+      <Text size="sm" fw={600}>
+        {label} · Round {roundOrdinal}
+      </Text>
+      {help && <Text size="sm">{help}</Text>}
+      <Text size="sm" c="dimmed">
+        {SOURCE_NOTE[row.source]}
+      </Text>
+      <ParameterInput
+        param={param}
+        name={`${label}, ${where}`}
+        value={value}
+        kept={row.value}
+        onChange={onChange}
+        disabled={frozen}
+      />
+      {frozen && (
+        <Text size="sm" c="dimmed">
+          This round has started, so its value can no longer be changed.
+        </Text>
+      )}
+      {problem && (
+        <Text size="sm" c="red" role="alert">
+          {problem}
+        </Text>
+      )}
+      {saveError !== undefined && (
+        <Alert color="red" role="alert" title="Couldn't save">
+          {withParameterLabels(explainCommandFailure(saveError), competition.adoptedRules.definition.parameters)}
+        </Alert>
+      )}
+    </Stack>
   )
 }

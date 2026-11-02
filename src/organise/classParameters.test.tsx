@@ -46,6 +46,28 @@ function engine(competition: Partial<FakeCompetition> = {}) {
   })
 }
 
+/** A drawn two-round phase, with workingTime.B bound to round 1 and round 2 left to its default. */
+function enginePerRound({ round2State }: { round2State?: 'Complete' } = {}) {
+  return engine({
+    phase: {
+      status: 'drawn',
+      rounds: [
+        { taskRef: 'F5J', groups: [] },
+        { taskRef: 'F5J', groups: [], state: round2State },
+      ],
+    },
+    parameterBindings: [
+      {
+        parameterName: 'workingTime.B',
+        boundValue: { kind: 'Number', number: 420 },
+        by: 'Pete',
+        phaseOrdinal: 0,
+        roundOrdinal: 1,
+      },
+    ],
+  })
+}
+
 const LANDING_PHASE: FakeClassPhase = {
   tasks: [
     {
@@ -110,11 +132,50 @@ describe('class parameters', () => {
     expect(await screen.findByText('Saved.')).toBeInTheDocument()
   })
 
-  it('notes PerRound values as the day’s running without inputs', async () => {
-    const fake = engine()
+  it('shows a PerRound value for each drawn round, with the value each round uses', async () => {
+    const fake = enginePerRound()
     renderApp({ respond: fake.respond, path: setupPath })
-    expect(await screen.findByText(/chosen during the day/)).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Value workingTime.B' })).toBeNull()
+
+    const round1 = await screen.findByRole('group', { name: 'Value workingTime.B, round 1' })
+    expect(within(round1).getByRole('textbox', { name: 'workingTime.B, round 1' })).toHaveValue('420')
+    expect(within(round1).getByText('Set for this round.')).toBeInTheDocument()
+
+    const round2 = screen.getByRole('group', { name: 'Value workingTime.B, round 2' })
+    expect(within(round2).getByRole('textbox', { name: 'workingTime.B, round 2' })).toHaveValue('600')
+    expect(within(round2).getByText('Using the class default, unless changed for this round.')).toBeInTheDocument()
+  })
+
+  it('binds a changed PerRound value to its round, and sends nothing for an unchanged one', async () => {
+    const fake = enginePerRound()
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const round1 = await screen.findByRole('group', { name: 'Value workingTime.B, round 1' })
+    const input = within(round1).getByRole('textbox', { name: 'workingTime.B, round 1' })
+    await userEvent.clear(input)
+    await userEvent.type(input, '450')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(fake.commands).toContain('POST /bind-parameter'))
+    const binds = fake.calls.filter((c) => c.path === '/bind-parameter')
+    expect(binds.map((c) => c.body)).toEqual([
+      {
+        competitionRef: { value: 'c-1' },
+        parameterName: 'workingTime.B',
+        value: { kind: 'Number', number: 450 },
+        by: 'Pete',
+        phaseOrdinal: 0,
+        roundOrdinal: 1,
+      },
+    ])
+  })
+
+  it('disables the input for a round that has left Drawn', async () => {
+    const fake = enginePerRound({ round2State: 'Complete' })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    const round2 = await screen.findByRole('group', { name: 'Value workingTime.B, round 2' })
+    expect(within(round2).getByRole('textbox', { name: 'workingTime.B, round 2' })).toBeDisabled()
+    expect(within(round2).getByText(/can no longer be changed/)).toBeInTheDocument()
   })
 
   it('locks setup values after the draw is accepted', async () => {

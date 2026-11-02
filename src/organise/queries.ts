@@ -439,3 +439,129 @@ export function useRecordCompetitionPenalty(competitionId: string) {
     onSuccess: () => refetch(queryKeys.competition(competitionId), ...resultKeys(competitionId)),
   })
 }
+
+// The Contest Director's reflights (reflights.md WI-1 to WI-5). Each act is one
+// command with its own mutation. A group, its spots and its entries change the
+// task-round's recording and draw; a ruling changes the results (law 7).
+
+/** The task-round's coordinate, as every reflight command names it. */
+function coordinate(target: TaskRoundRef) {
+  return {
+    competitionRef: { value: target.competitionId },
+    phaseOrdinal: target.phaseOrdinal,
+    roundOrdinal: target.roundOrdinal,
+    taskRoundOrdinal: target.taskRoundOrdinal,
+  }
+}
+
+/** Appends a reflight group to a task-round, with its members and reason. Resolves to the new group's id. */
+export function useAppendReflightGroup() {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: ({ target, members, reason }: { target: TaskRoundRef; members: string[]; reason: string }) =>
+      engine.command('/append-reflight-group', {
+        ...coordinate(target),
+        members: members.map((value) => ({ value })),
+        reason,
+      }),
+    onSettled: (_data, _error, { target }) =>
+      refetch(
+        queryKeys.competition(target.competitionId),
+        queryKeys.recording(target),
+        ...resultKeys(target.competitionId),
+      ),
+  })
+}
+
+/** Assigns the spots of one group, replacing whatever it had: one `/assign-group-spots`. */
+export function useAssignGroupSpots() {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: ({
+      target,
+      groupId,
+      spots,
+    }: {
+      target: TaskRoundRef
+      groupId: string
+      spots: { competitorId: string; spot: number }[]
+    }) =>
+      engine.command('/assign-group-spots', {
+        ...coordinate(target),
+        groupRef: { value: groupId },
+        spots: spots.map((s) => ({ competitorRef: { value: s.competitorId }, spot: s.spot })),
+      }),
+    onSettled: (_data, _error, { target }) =>
+      refetch(queryKeys.competition(target.competitionId), queryKeys.recording(target)),
+  })
+}
+
+/** Opens one pilot's reflight entry in a group: `Entitled` or `Filler`, with a counts-for round for a make-up. */
+export function useOpenReflightEntry() {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: ({
+      target,
+      groupId,
+      competitorId,
+      role,
+      countsForRoundOrdinal,
+      reason,
+    }: {
+      target: TaskRoundRef
+      groupId: string
+      competitorId: string
+      role: 'Entitled' | 'Filler'
+      countsForRoundOrdinal: number | null
+      reason: string | null
+    }) =>
+      engine.command('/open-entry', {
+        ...coordinate(target),
+        groupRef: { value: groupId },
+        competitorRef: { value: competitorId },
+        role,
+        countsForRoundOrdinal,
+        reason,
+      }),
+    onSettled: (_data, _error, { target }) =>
+      refetch(
+        queryKeys.competition(target.competitionId),
+        queryKeys.recording(target),
+        queryKeys.taskRoundEntries(target),
+        ...resultKeys(target.competitionId),
+      ),
+  })
+}
+
+/** Records the CD's ruling on which score counts for one pilot: `Replacement` or `BetterOf`. */
+export function useRecordReflightRuling() {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: ({
+      target,
+      competitorId,
+      selection,
+      reason,
+      by,
+    }: {
+      target: TaskRoundRef
+      competitorId: string
+      selection: 'Replacement' | 'BetterOf'
+      reason: string
+      by: string
+    }) =>
+      engine.command('/record-reflight-ruling', {
+        ...coordinate(target),
+        competitorRef: { value: competitorId },
+        selection,
+        reason,
+        by,
+      }),
+    onSettled: (_data, _error, { target }) =>
+      refetch(queryKeys.competition(target.competitionId), ...resultKeys(target.competitionId)),
+  })
+}

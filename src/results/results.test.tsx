@@ -181,11 +181,11 @@ describe('a score read refused by design', () => {
     renderApp({ respond: engine({ scoreRefusal: 'score.reflightRequiresRuling' }).respond, path: results })
 
     const notice = await screen.findByRole('group', { name: 'Waiting on a ruling' })
-    expect(notice).toHaveTextContent('To fix it: Record a reflight ruling')
+    expect(notice).toHaveTextContent('To fix it: Record a reflight ruling for the pilot named, on the day board')
     expect(notice).toHaveTextContent('SoarScore says: Task-round 0.1.1 needs a reflight ruling.')
-    expect(within(notice).getByRole('link', { name: 'Open Organise' })).toHaveAttribute(
+    expect(within(notice).getByRole('link', { name: 'Open the day board' })).toHaveAttribute(
       'href',
-      '/competitions/c-1/organise',
+      '/competitions/c-1/organise/day',
     )
   })
 

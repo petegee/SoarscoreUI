@@ -72,6 +72,8 @@ interface FakeCompetitor {
 export interface FakeTaskRound {
   taskRef: string
   groups: string[][]
+  /** Each group's spots as /assign-group-spots stored them, keyed by the group's id. */
+  spots?: Record<string, { competitorId: string; spot: number }[]>
 }
 
 /** A drawn round: one entry per task the round flies, in definition order. */
@@ -104,6 +106,10 @@ export interface FakeEntry {
   competitorId: string
   role: Schema<'ReflightRole'>
   annulled?: boolean
+  /** A reflight's counts-for round, as /open-entry stored it (null or absent: its own round). */
+  countsForRoundOrdinal?: number | null
+  /** The reason /open-entry stored with a reflight entry. */
+  reason?: string | null
   /** The annulment's reason and who ruled, as /annul-entry stored it (absent: the fixture's default). */
   annulment?: { reason: string; by: string }
   /** Penalties recorded against the entry, as the event log lists them. */
@@ -206,6 +212,8 @@ export interface FakeCompetition {
   finalisations?: Schema<'Finalisation'>[]
   /** Penalties the organiser recorded, as /competition lists them. */
   penalties?: Schema<'Penalty'>[]
+  /** Reflight rulings as /record-reflight-ruling stored them. */
+  reflightRulings?: { taskRound: string; competitorId: string; selection: string; reason: string; by: string | null }[]
   /** Tie-break outcomes, as POST /record-tie-break-outcome stored them; recording one settles its pending tie. */
   tieBreakOutcomes?: Omit<Schema<'RecordTieBreakOutcome'>, 'competitionRef'>[]
   /** Refuse the next /finalise-competition with this code (test knob). */
@@ -707,6 +715,18 @@ export class FakeEngine {
         const command = body<'/record-tie-break-outcome'>()
         return this.withCompetition(idOf(command.competitionRef), (c) => this.recordTieBreakOutcome(c, command))
       }
+      case 'POST /append-reflight-group': {
+        const command = body<'/append-reflight-group'>()
+        return this.withCompetition(idOf(command.competitionRef), (c) => this.appendReflightGroup(c, command))
+      }
+      case 'POST /assign-group-spots': {
+        const command = body<'/assign-group-spots'>()
+        return this.withCompetition(idOf(command.competitionRef), (c) => this.assignGroupSpots(c, command))
+      }
+      case 'POST /record-reflight-ruling': {
+        const command = body<'/record-reflight-ruling'>()
+        return this.withCompetition(idOf(command.competitionRef), (c) => this.recordReflightRuling(c, command))
+      }
       default:
         return refuse('test.unexpectedCall', 500)
     }
@@ -789,22 +809,45 @@ export class FakeEngine {
     if (c.competitors!.find((k) => k.id === competitorId)?.withdrawnAt) {
       return refuse('openEntry.competitorWithdrawn')
     }
-    const live = c.entries!.find(
+    const role = body.role ?? 'Original'
+    const countsFor = body.countsForRoundOrdinal ?? null
+    if (role === 'Original' && countsFor !== null) return refuse('openEntry.destinationOnOriginalRole')
+    if (countsFor !== null) {
+      if (countsFor >= body.roundOrdinal) return refuse('openEntry.destinationNotEarlier')
+      const destination = c.phase.rounds[countsFor - 1]
+      if (!destination || !taskRoundsOf(destination).some((t) => t.taskRef === drawn?.taskRef)) {
+        return refuse('openEntry.destinationNotFound')
+      }
+      if (!body.reason?.trim()) return refuse('openEntry.reasonRequired')
+    }
+    const live = c.entries!.filter(
       (e) =>
         e.round === body.roundOrdinal &&
         (e.taskRound ?? 1) === taskRoundOrdinal &&
         e.competitorId === competitorId &&
         !e.annulled,
     )
-    if (live)
+    // An Original blocks on any live entry; a reflight blocks only on one for the same destination.
+    if (role === 'Original' && live.length > 0) {
       return refuse('openEntry.alreadyOpen', 400, 'An entry is already open for this competitor in this task-round.')
+    }
+    if (
+      role !== 'Original' &&
+      live.some(
+        (e) => e.role !== 'Original' && (e.countsForRoundOrdinal ?? e.round) === (countsFor ?? body.roundOrdinal),
+      )
+    ) {
+      return refuse('openEntry.reflightAlreadyOpen')
+    }
     const entry: FakeEntry = {
       id: this.id('e'),
       round: body.roundOrdinal,
       taskRound: taskRoundOrdinal,
       groupId: idOf(body.groupRef),
       competitorId,
-      role: 'Original',
+      role,
+      countsForRoundOrdinal: countsFor,
+      reason: body.reason ?? null,
       flights: [],
     }
     c.entries!.push(entry)
@@ -893,8 +936,8 @@ export class FakeEngine {
       groupRef: { value: entry.groupId },
       competitorRef: { value: entry.competitorId },
       role: entry.role,
-      countsForRoundOrdinal: null,
-      reason: null,
+      countsForRoundOrdinal: entry.countsForRoundOrdinal ?? null,
+      reason: entry.reason ?? null,
       annulment: entry.annulled
         ? { ...(entry.annulment ?? { reason: 'Reflown under protest', by: 'Organiser' }), at: '2026-10-03T03:00:00Z' }
         : null,
@@ -960,7 +1003,10 @@ export class FakeEngine {
                 .filter((f) => f.missingMetrics.length > 0),
             }))
             .filter((e) => e.flights.length > 0),
-          spots: [],
+          spots: (drawn.spots?.[id] ?? []).map((s): Schema<'GroupSpotView'> => ({
+            spot: s.spot,
+            competitorRef: { value: s.competitorId },
+          })),
         }
       }),
     })
@@ -2031,6 +2077,81 @@ export class FakeEngine {
     if (round.state === 'Annulled') return refuse('completeTaskRound.annulled')
     round.state = 'Complete'
     return ok('POST /complete-task-round', { value: c.id })
+  }
+
+  // ---- Reflights (reflights.md) -------------------------------------------------
+  // The engine's checks in its order (Competition.cs AppendReflightGroup,
+  // AssignGroupSpots, RecordReflightRuling). Whether a reflight is permitted at
+  // all is the class's rule; the fake takes any group the test drew.
+
+  private appendReflightGroup(c: FakeCompetition, body: CommandBody<'/append-reflight-group'>): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    const stored = c.phase?.rounds[body.roundOrdinal - 1]
+    const taskRound = stored && taskRoundsOf(stored)[body.taskRoundOrdinal - 1]
+    if (!stored || !taskRound) return refuse('appendReflightGroup.taskRoundNotFound')
+    if (stored.state === 'Annulled') return refuse('appendReflightGroup.taskRoundAnnulled')
+    if (!body.reason?.trim()) return refuse('appendReflightGroup.reasonRequired')
+    const members = body.members.map(idOf)
+    if (members.length === 0) return refuse('appendReflightGroup.membersEmpty')
+    if (new Set(members).size !== members.length) return refuse('appendReflightGroup.memberDuplicated')
+    for (const id of members) {
+      const competitor = c.competitors!.find((k) => k.id === id)
+      if (!competitor) return refuse('appendReflightGroup.memberNotRegistered')
+      if (competitor.withdrawnAt) return refuse('appendReflightGroup.memberWithdrawn')
+    }
+    taskRound.groups.push(members)
+    const id = drawnGroupId(stored, body.roundOrdinal, body.taskRoundOrdinal, taskRound.groups.length)
+    return ok('POST /append-reflight-group', { value: id })
+  }
+
+  private assignGroupSpots(c: FakeCompetition, body: CommandBody<'/assign-group-spots'>): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    const stored = c.phase?.rounds[body.roundOrdinal - 1]
+    const taskRound = stored && taskRoundsOf(stored)[body.taskRoundOrdinal - 1]
+    if (!stored || !taskRound) return refuse('assignSpots.taskRoundNotFound')
+    if (stored.state === 'Annulled') return refuse('assignSpots.taskRoundAnnulled')
+    const id = idOf(body.groupRef)
+    const index = taskRound.groups.findIndex(
+      (_, g) => drawnGroupId(stored, body.roundOrdinal, body.taskRoundOrdinal, g + 1) === id,
+    )
+    if (index < 0) return refuse('assignSpots.groupNotFound')
+    if (body.spots.length === 0) return refuse('assignSpots.assignmentsEmpty')
+    const members = taskRound.groups[index]!
+    const spots = body.spots.map((s) => ({ competitorId: idOf(s.competitorRef), spot: s.spot }))
+    const competitors = new Set<string>()
+    const numbers = new Set<number>()
+    for (const { competitorId, spot } of spots) {
+      if (!members.includes(competitorId)) return refuse('assignSpots.competitorNotInGroup')
+      if (competitors.has(competitorId)) return refuse('assignSpots.competitorRepeated')
+      if (numbers.has(spot)) return refuse('assignSpots.spotDuplicated')
+      if (!Number.isInteger(spot) || spot < 1 || spot > members.length) return refuse('assignSpots.spotInvalid')
+      competitors.add(competitorId)
+      numbers.add(spot)
+    }
+    taskRound.spots = { ...taskRound.spots, [id]: spots }
+    return ok('POST /assign-group-spots', { value: id })
+  }
+
+  private recordReflightRuling(c: FakeCompetition, body: CommandBody<'/record-reflight-ruling'>): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    const stored = c.phase?.rounds[body.roundOrdinal - 1]
+    const taskRound = stored && taskRoundsOf(stored)[body.taskRoundOrdinal - 1]
+    if (!stored || !taskRound) return refuse('recordReflightRuling.taskRoundNotFound')
+    if (stored.state === 'Annulled') return refuse('recordReflightRuling.taskRoundAnnulled')
+    const competitorId = idOf(body.competitorRef)
+    if (!c.competitors!.some((k) => k.id === competitorId)) return refuse('recordReflightRuling.competitorNotFound')
+    if (body.selection !== 'Replacement' && body.selection !== 'BetterOf') {
+      return refuse('recordReflightRuling.selectionNotAResolution')
+    }
+    const taskRoundRef = `${body.roundOrdinal}.${body.taskRoundOrdinal}`
+    c.reflightRulings = [
+      ...(c.reflightRulings ?? []),
+      { taskRound: taskRoundRef, competitorId, selection: body.selection, reason: body.reason, by: body.by },
+    ]
+    return ok('POST /record-reflight-ruling', { value: c.id })
   }
 
   // ---- Rulings (organiser-day-board.md) ----------------------------------------

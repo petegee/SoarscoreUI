@@ -36,10 +36,21 @@ export interface Draft {
   amend?: AmendDraft
 }
 
-export function draftKey(ref: TaskRoundRef, competitorId: string): string {
-  return [DRAFT_PREFIX, ref.competitionId, ref.phaseOrdinal, ref.roundOrdinal, ref.taskRoundOrdinal, competitorId].join(
-    ':',
-  )
+/**
+ * The draft for a pilot's form in a task-round. A reflight entry has its own,
+ * named by its entry id, so the pilot's Original form and a reflight form on
+ * the same page never share one (reflights.md WI-4).
+ */
+export function draftKey(ref: TaskRoundRef, competitorId: string, entryId?: string): string {
+  return [
+    DRAFT_PREFIX,
+    ref.competitionId,
+    ref.phaseOrdinal,
+    ref.roundOrdinal,
+    ref.taskRoundOrdinal,
+    competitorId,
+    ...(entryId ? [entryId] : []),
+  ].join(':')
 }
 
 /** The person's draft under `key`, if it is theirs and fresh. */

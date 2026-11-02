@@ -40,7 +40,7 @@ import { draftOwner } from '../drafts/store'
 import { clearDraft, draftKey, type Draft } from './draft'
 import { EntryResult } from './EntryResult'
 import { EntryRulings } from './EntryRulings'
-import { useEntryView, useGroupResult, useOriginalEntry } from './queries'
+import { useEntryView, useGroupResult, useOriginalEntry, useTaskRoundEntries } from './queries'
 import { RecordedValues } from './RecordedValues'
 import { ScoreGate } from './ScoreGate'
 import { captureRefusal, gapsOf, nextNotRecorded, pilotStatus, statusLabel } from './status'
@@ -148,6 +148,11 @@ function PilotLoaded({
   const entryId = entryFromGaps ?? (mayHaveEntry ? (entry.data ?? undefined) : undefined)
   const entryView = useEntryView(entryId, entryId !== undefined)
   const result = useGroupResult(at, group.id.value ?? '', entryId !== undefined)
+  // Every live reflight entry the pilot has here, each with its own form (reflights.md WI-4).
+  const entries = useTaskRoundEntries(at)
+  const reflights = (entries.data ?? []).filter(
+    (e) => e.competitorRef.value === competitorId && e.role !== 'Original' && !e.annulment,
+  )
   const [generation, setGeneration] = useState(0)
   const [saved, setSaved] = useState(false)
 
@@ -327,7 +332,69 @@ function PilotLoaded({
           penalties={competition.adoptedRules.definition.penalties ?? []}
         />
       )}
+      {!refusal &&
+        isOwn &&
+        reflights.map((reflight) => (
+          <ReflightEntry
+            key={reflight.id.value}
+            at={at}
+            competitorId={competitorId}
+            entry={reflight}
+            task={task}
+            instruments={instruments}
+            recording={recording}
+          />
+        ))}
       {ownNav}
+    </Stack>
+  )
+}
+
+/** A reflight entry the pilot holds in this task-round, with its own capture and amend (reflights.md WI-4). */
+function ReflightEntry({
+  at,
+  competitorId,
+  entry,
+  task,
+  instruments,
+  recording,
+}: {
+  at: TaskRoundRef
+  competitorId: string
+  entry: Schema<'EntryView'>
+  task: TaskDefinition
+  instruments: Schema<'DeclaredInstrument'>[]
+  recording: Recording
+}) {
+  const [generation, setGeneration] = useState(0)
+  const entryId = entry.id.value ?? ''
+  const target: SaveTarget = { ...at, groupId: entry.groupRef.value ?? '', competitorId, entryId }
+  const gaps = recording.groups.flatMap((g) => g.metricGaps).filter((g) => g.entryRef.value === entryId)
+  const role = entry.role === 'Entitled' ? 'Entitled to re-fly' : 'Filler'
+  return (
+    <Stack gap="lg" component="section" aria-label={`Reflight entry: ${role}`}>
+      <Stack gap={2}>
+        <Title order={3} size="h4">
+          {`Reflight: ${role}`}
+        </Title>
+        {entry.countsForRoundOrdinal !== null && (
+          <Text size="sm" c="dimmed">
+            {`Counts for round ${entry.countsForRoundOrdinal}`}
+          </Text>
+        )}
+      </Stack>
+      <PilotWork
+        key={generation}
+        target={target}
+        task={task}
+        instruments={instruments}
+        entered
+        draftEntryId={entryId}
+        gaps={gaps}
+        knownSequences={entry.flights.map((f) => f.sequence)}
+        entryView={entry}
+        onSaved={() => setGeneration((g) => g + 1)}
+      />
     </Stack>
   )
 }
@@ -398,6 +465,7 @@ function PilotWork({
   task,
   instruments,
   entered,
+  draftEntryId,
   gaps,
   knownSequences,
   entryView,
@@ -408,6 +476,8 @@ function PilotWork({
   instruments: Schema<'DeclaredInstrument'>[]
   /** Whether the engine already holds an entry for the pilot. */
   entered: boolean
+  /** The entry this form is for, when it isn't the pilot's Original (its draft is its own). */
+  draftEntryId?: string
   gaps: Schema<'EntryGapsView'>[]
   knownSequences: number[]
   entryView: Schema<'EntryView'> | undefined
@@ -419,11 +489,8 @@ function PilotWork({
     (): Draft => ({ rows: initialRows(task, entered, gaps), journal: emptyJournal() }),
     [task, entered, gaps],
   )
-  const { draft, restored, update, discard } = useDraft(
-    draftKey(target, target.competitorId),
-    draftOwner(person),
-    initial,
-  )
+  const key = draftKey(target, target.competitorId, draftEntryId)
+  const { draft, restored, update, discard } = useDraft(key, draftOwner(person), initial)
 
   const correctRecorded = (sequence: number, metric: string, current: MeasuredValue) =>
     update((d) => ({
@@ -446,7 +513,7 @@ function PilotWork({
         knownSequences={knownSequences}
         instruments={instruments}
         onSaved={() => {
-          clearDraft(draftKey(target, target.competitorId))
+          clearDraft(key)
           onSaved()
         }}
         onCorrect={(already, typed) =>

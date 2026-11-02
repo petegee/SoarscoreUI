@@ -356,3 +356,12 @@ a story. See `CLAUDE.md`, "House-keeping".
     them).
   - Decide whether to filter to the reviewed phase or label each line's
     phase.
+
+- [ ] The day board can't list a reflight group after a reload.
+  - The engine doesn't mark a group as a reflight group (`ss_reflight-group-marker.md`).
+  - `src/organise/ReflightsPanel.tsx` keeps the groups appended in this visit in component state, so a reload hides them. Their spots and entries can't be reached again. Keeping that copy is a law 7 breach; it goes once the engine marks the group.
+  - Replace the state with the marked groups from the recording read when `ss_reflight-group-marker.md` lands.
+- [ ] Reflight refusals have no next-step copy.
+  - `src/common/explainCommand.ts` shows the engine's `detail`, or `SoarScore refused this (code)`, for `appendReflightGroup.*`, `assignSpots.*`, `openEntry.reflight*` and `recordReflightRuling.*`.
+  - Each needs words that say what to do next, as the Results refusals do.
+

@@ -16,8 +16,7 @@ export interface ScoreRefusal {
   detail: string | undefined
   /**
    * Where the fix is made (organiser-day-board.md WI-7): the day board, the
-   * Score area (a pilot's entries), or Organise setup. A reflight ruling stays
-   * on setup until reflights.md builds it.
+   * Score area (a pilot's entries), or Organise setup.
    */
   fixAt: 'day' | 'score' | 'setup'
 }
@@ -27,8 +26,8 @@ const REFUSALS: Record<string, Omit<ScoreRefusal, 'detail'>> = {
     title: 'Waiting on a ruling',
     waiting:
       "A pilot has a reflight, and the rules leave it to the organiser to say which score counts. Results show again once they've ruled.",
-    fix: 'Record a reflight ruling for the task-round: whether the reflight replaces the first score, or the better of the two counts.',
-    fixAt: 'setup',
+    fix: 'Record a reflight ruling for the pilot named, on the day board: whether the reflight replaces the first score, or the better of the two counts.',
+    fixAt: 'day',
   },
   'score.reflightShapeUnsupported': {
     title: 'Waiting on the organiser',
@@ -41,14 +40,14 @@ const REFUSALS: Record<string, Omit<ScoreRefusal, 'detail'>> = {
     title: 'Waiting on the organiser',
     waiting:
       "A make-up flight names a round it can't count for. Results show again once the organiser has corrected it.",
-    fix: 'Correct the make-up entry so it counts for an earlier round of the same phase.',
-    fixAt: 'setup',
+    fix: "Annul the make-up entry on the pilot's page in the task-round, then open it again to count for an earlier round of the same phase.",
+    fixAt: 'score',
   },
   'score.reflightDestinationConflict': {
     title: 'Waiting on the organiser',
     waiting: 'Two make-up flights claim the same round. Results show again once the organiser has corrected them.',
-    fix: 'Correct the make-up entries so each counts for a different round.',
-    fixAt: 'setup',
+    fix: "Annul one of the make-up entries on the pilot's page in the task-round, then open it again to count for a different round.",
+    fixAt: 'score',
   },
   'score.zeroEffectUnanchored': {
     title: 'Waiting on the organiser',

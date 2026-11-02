@@ -31,6 +31,7 @@ import { useRecordedBy } from '../shell/RecordedBy'
 import { penaltyChoices, penaltyName, scopeText } from '../common/penalties'
 import { mayAnnul, mayReopen, outstanding, stateText, type Outstanding } from './day'
 import { OrganiseNav } from './OrganiseNav'
+import { ReflightSection } from './ReflightsPanel'
 import { useRecordCompetitionPenalty, useTaskRoundRuling } from './queries'
 
 type Competition = Schema<'Competition'>
@@ -144,6 +145,9 @@ function TaskRoundCard({
           </Text>
         ) : (
           <Loader size={16} aria-label="Loading who's recorded" />
+        )}
+        {recording !== undefined && (
+          <ReflightSection competition={competition} roster={roster} drawn={drawn} label={label} />
         )}
         <TaskRoundRulings drawn={drawn} label={label} />
       </Stack>

@@ -46,7 +46,7 @@ however helpful it looks.
 
 | Persona | Engine role | Device | Frequency | Primary area |
 |---|---|---|---|---|
-| **Competitor** | `Competitor`, or none; capture policy admits them | Phone, outdoors, one hand | Every flight, all day | Entering their own scores; their standing and draw |
+| **Competitor** | `Competitor`, or none; capture policy admits them | Phone, outdoors | Every flight, all day | Entering their own scores; their standing and draw |
 | **Scorer for others** | Any person the capture policy admits | Phone, outdoors | Some flights, in bursts | Entering scores for pilots they timed |
 | **Organiser** | `Organiser` | Laptop, at home or the club, days before | A few sessions per competition | Setting a competition up and making the draw |
 | **Contest Director** | `Organiser` (v1 holds the CD's authority) | Laptop at the field; a phone when also flying | All day, between other duties | Running the day: outstanding scores, rulings, completing, finalising |
@@ -65,7 +65,7 @@ The pilot. The reason the contest exists, and by far the most frequent user.
 
 **Situation.** Standing on the field with a transmitter, a stopwatch or a
 scorecard, in sun and wind, between flying their own groups and timing
-others. Uses their own phone, with one hand and short attention. Connectivity
+others. Uses their own phone, between other things, with short attention. Connectivity
 may be patchy. Enters their score whenever they can: straight after flying,
 between rounds or at lunch.
 

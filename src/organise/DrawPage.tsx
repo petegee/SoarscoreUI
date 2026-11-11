@@ -14,7 +14,6 @@ import { DrawDecision } from './DrawDecision'
 import { DrawReview } from './DrawReview'
 import { isAccepted, isOperationalNote, livePhase } from './draw'
 import { MakeDrawForm } from './MakeDrawForm'
-import { OrganiseNav } from './OrganiseNav'
 import { useCompetitionRecord, useRoster } from '../common/queries'
 
 export function DrawPage() {
@@ -24,7 +23,6 @@ export function DrawPage() {
   if (!isOrganiser(person)) return <OrganisersOnly />
   return (
     <Stack gap="lg">
-      <OrganiseNav competitionId={competitionId} />
       <Draw competitionId={competitionId} />
     </Stack>
   )

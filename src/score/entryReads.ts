@@ -20,7 +20,8 @@ import {
   type TaskRoundRef,
 } from '../common/taskRounds'
 import type { SaveTarget } from './capture'
-import { useEntryView, useGroupResult, useOriginalEntry, useTaskRoundEntries } from './queries'
+import { useTaskRoundEntries } from '../common/queries'
+import { useEntryView, useGroupResult, useOriginalEntry } from './queries'
 import { captureRefusal, gapsOf, pilotStatus, type PilotStatus } from './status'
 
 type Recording = Schema<'TaskRoundRecordingView'>

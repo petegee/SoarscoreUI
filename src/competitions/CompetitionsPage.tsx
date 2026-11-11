@@ -78,18 +78,21 @@ export function CompetitionsPage() {
 
   return (
     <Stack gap="md">
-      <Title order={1} size="h2">
-        Competitions
-      </Title>
+      <Group justify="space-between" align="center">
+        <Title order={1} size="h2">
+          Competitions
+        </Title>
+        {isOrganiser(person) && <ButtonLink to="/organise/new-competition">New competition</ButtonLink>}
+      </Group>
       {competitions.isPending ? (
         <PageLoader label="Loading competitions…" />
       ) : competitions.isError ? (
         <LoadFailed error={competitions.error} onRetry={() => void competitions.refetch()} />
       ) : competitions.data.length === 0 ? (
-        <Text c="dimmed">
-          No competitions yet.
-          {isOrganiser(person) && ' Creating one from Organise is on its way.'}
-        </Text>
+        <Stack gap="sm" align="flex-start">
+          <Text c="dimmed">No competitions yet.</Text>
+          {isOrganiser(person) && <ButtonLink to="/organise/new-competition">New competition</ButtonLink>}
+        </Stack>
       ) : (
         <>
           {foldFilters && (

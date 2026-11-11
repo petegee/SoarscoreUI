@@ -130,7 +130,7 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
   })
 
   await test.step('the standings show her result, and no result is not zero', async () => {
-    await page.getByRole('link', { name: 'Results' }).click()
+    await page.getByRole('link', { name: 'Results' }).last().click()
     const rows = page.getByRole('table', { name: 'Standings' }).getByRole('row')
     const tama = rows.filter({ hasText: 'Tama' })
     await expect(tama.getByRole('cell').first()).toHaveText('1')

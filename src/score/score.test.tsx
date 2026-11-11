@@ -1348,3 +1348,54 @@ describe('recorded values', () => {
     expect(fake.measurement('e-1', 1, 'flightTime')).toBeUndefined()
   })
 })
+
+describe('an annulled entry (director-shell-run-the-day.md WI-8)', () => {
+  it('shows a read-only note with its reason, who and when, and a link to the task-round', async () => {
+    const fake = engine()
+    fake.firstCompetition.entries!.push({
+      id: 'e-1',
+      round: 1,
+      groupId: 'g-1-1',
+      competitorId: 'k-tama',
+      role: 'Original',
+      annulled: true,
+      annulment: { reason: 'Flew over the pits', by: 'Pete' },
+      flights: [],
+    })
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const note = await screen.findByRole('group', { name: 'Entry annulled' })
+    expect(note).toHaveTextContent('Flew over the pits')
+    expect(note).toHaveTextContent(
+      `By Pete, ${new Date('2026-10-03T03:00:00Z').toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })}`,
+    )
+    expect(within(note).getByRole('link', { name: 'Open the task-round' })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/organise/day/0/1/1',
+    )
+  })
+
+  it('shows no note when only a reflight is annulled, not the live Original', async () => {
+    const fake = engine()
+    fake.firstCompetition.entries!.push(
+      { id: 'e-1', round: 1, groupId: 'g-1-1', competitorId: 'k-tama', role: 'Original', flights: [] },
+      {
+        id: 'e-2',
+        round: 1,
+        groupId: 'g-1-1',
+        competitorId: 'k-tama',
+        role: 'Entitled',
+        annulled: true,
+        annulment: { reason: 'Reflown under protest', by: 'Pete' },
+        flights: [],
+      },
+    )
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Entry annulled' })).not.toBeInTheDocument()
+  })
+})

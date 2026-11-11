@@ -1,6 +1,8 @@
-// The Contest Director's reflights on the day board (reflights.md WI-1 to
-// WI-5), driven through the screen over the fake engine: each act's one command
-// and its body, the form's own checks, the make-up rule, and the engine's refusal.
+// The Contest Director's reflights in the task-round detail
+// (reflights.md WI-1 to WI-5; moved off the day board by
+// director-shell-run-the-day.md WI-8), driven through the screen over the fake
+// engine: each act's one command and its body, the form's own checks, the
+// make-up rule, and the engine's refusal.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -87,15 +89,16 @@ function engine(competition: Partial<FakeCompetition> = {}) {
   })
 }
 
-const day = '/competitions/c-1/organise/day'
+const detail = (round: number) => `/competitions/c-1/organise/day/0/${round}/1`
 const round1 = 'Round 1 · Task F5J - Thermal duration'
 const round2 = 'Round 2 · Task F5J - Thermal duration'
 
 const commands = (fake: FakeEngine) =>
   fake.calls.filter((c) => c.method === 'POST' && c.path !== '/link-sign-in').map((c) => [c.path, c.body])
 
+/** The reflights section of the selected task-round's detail. */
 async function card(name: string) {
-  return within(await screen.findByRole('group', { name }))
+  return within(await screen.findByRole('region', { name: `Reflights for ${name}` }))
 }
 
 describe('the reflight facts', () => {
@@ -111,7 +114,7 @@ describe('reflights on the day board', () => {
   it('adds a reflight group with its members and reason in one command, then re-reads the task-round', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: detail(1) })
 
     const r1 = await card(round1)
     await user.click(r1.getByRole('button', { name: `Add reflight group to ${round1}` }))
@@ -138,7 +141,7 @@ describe('reflights on the day board', () => {
 
   it('finds a reflight group the engine marked after a reload, and lists only the marked ones', async () => {
     const fake = engine({ phase: withMarkedReflight() })
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: detail(1) })
 
     const r1 = await card(round1)
     const group = await r1.findByRole('group', { name: `Reflight group 1 for ${round1}` })
@@ -150,7 +153,7 @@ describe('reflights on the day board', () => {
   it('asks for the pilots and a reason before sending anything', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: detail(1) })
 
     const r1 = await card(round1)
     await user.click(r1.getByRole('button', { name: `Add reflight group to ${round1}` }))
@@ -166,7 +169,7 @@ describe('reflights on the day board', () => {
   it('assigns the group’s spots in one command, then opens a member’s entry with its role and reason', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: detail(1) })
 
     const r1 = await card(round1)
     await user.click(r1.getByRole('button', { name: `Add reflight group to ${round1}` }))
@@ -219,12 +222,11 @@ describe('reflights on the day board', () => {
     ])
   }, 20_000)
 
-  it('counts a make-up flight for an earlier round only, and explains when there is none', async () => {
+  it('says round 1 has no earlier round to count for', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: detail(1) })
 
-    // Round 1 has no earlier round to count for.
     const r1 = await card(round1)
     await user.click(r1.getByRole('button', { name: `Add reflight group to ${round1}` }))
     await user.click(r1.getByRole('checkbox', { name: 'Tama' }))
@@ -236,7 +238,12 @@ describe('reflights on the day board', () => {
     expect(
       within(group1).getByText('No earlier round flies this task, so there is no round to count for.'),
     ).toBeInTheDocument()
-    await user.click(within(group1).getByRole('button', { name: 'No' }))
+  }, 20_000)
+
+  it('counts a make-up flight for an earlier round of the same task', async () => {
+    const user = userEvent.setup()
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: detail(2) })
 
     // Round 2 is flown with Round 1's task, so Round 1 is the one it may count for.
     const r2 = await card(round2)
@@ -258,8 +265,8 @@ describe('reflights on the day board', () => {
     await user.type(within(group2).getByRole('textbox', { name: /Reason/ }), 'Flown with Round 3')
     await user.click(within(group2).getByRole('button', { name: 'Open entry' }))
 
-    await waitFor(() => expect(commands(fake)).toHaveLength(3))
-    expect(commands(fake)[2]?.[1]).toMatchObject({
+    await waitFor(() => expect(commands(fake)).toHaveLength(2))
+    expect(commands(fake)[1]?.[1]).toMatchObject({
       roundOrdinal: 2,
       groupRef: { value: 'g-2-3' },
       competitorRef: { value: 'k-aroha' },
@@ -272,7 +279,7 @@ describe('reflights on the day board', () => {
   it('records a reflight ruling for the pilot named, with its reason and who ruled', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: detail(1) })
 
     const r1 = await card(round1)
     await user.click(r1.getByRole('button', { name: `Record reflight ruling for ${round1}` }))
@@ -312,7 +319,7 @@ describe('reflights on the day board', () => {
             headers: { 'Content-Type': 'application/problem+json' },
           })
         : fake.respond(request)
-    renderApp({ respond: refuse, path: day })
+    renderApp({ respond: refuse, path: detail(1) })
 
     const r1 = await card(round1)
     await user.click(r1.getByRole('button', { name: `Add reflight group to ${round1}` }))
@@ -340,7 +347,7 @@ describe('the engine refuses a reflight act', () => {
   it('says a pilot already has a reflight entry for the round', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: refusingPath(fake, '/open-entry', 'openEntry.reflightAlreadyOpen'), path: day })
+    renderApp({ respond: refusingPath(fake, '/open-entry', 'openEntry.reflightAlreadyOpen'), path: detail(1) })
 
     const r1 = await card(round1)
     await user.click(r1.getByRole('button', { name: `Add reflight group to ${round1}` }))
@@ -360,7 +367,7 @@ describe('the engine refuses a reflight act', () => {
   it('says a make-up flight can only count for an earlier round', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: refusingPath(fake, '/open-entry', 'openEntry.destinationNotEarlier'), path: day })
+    renderApp({ respond: refusingPath(fake, '/open-entry', 'openEntry.destinationNotEarlier'), path: detail(2) })
 
     const r2 = await card(round2)
     await user.click(r2.getByRole('button', { name: `Add reflight group to ${round2}` }))
@@ -382,7 +389,7 @@ describe('the engine refuses a reflight act', () => {
   it('says two pilots can’t share a spot, though the form let it through', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: refusingPath(fake, '/assign-group-spots', 'assignSpots.spotDuplicated'), path: day })
+    renderApp({ respond: refusingPath(fake, '/assign-group-spots', 'assignSpots.spotDuplicated'), path: detail(1) })
 
     const r1 = await card(round1)
     await user.click(r1.getByRole('button', { name: `Add reflight group to ${round1}` }))
@@ -404,7 +411,7 @@ describe('the engine refuses a reflight act', () => {
     const fake = engine()
     renderApp({
       respond: refusingPath(fake, '/record-reflight-ruling', 'recordReflightRuling.classRuleSpeaks'),
-      path: day,
+      path: detail(1),
     })
 
     const r1 = await card(round1)

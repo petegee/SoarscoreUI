@@ -3,7 +3,7 @@
 // the screen where it's done (organiser-day-board.md WI-7).
 
 import { Alert, Stack, Text } from '@mantine/core'
-import { withParameterLabels, type ClassParameter } from '../common/parameterLabels'
+import { withParameterLabels, type ClassParameter } from './parameterLabels'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { ButtonLink } from '../shell/links'
@@ -47,19 +47,13 @@ function FixLink({ fixAt, competitionId }: { fixAt: ScoreRefusal['fixAt']; compe
     case 'day':
       return (
         <ButtonLink to="/competitions/$competitionId/organise/day" params={{ competitionId }} size="xs" variant="light">
-          Open the day board
-        </ButtonLink>
-      )
-    case 'score':
-      return (
-        <ButtonLink to="/competitions/$competitionId/score" params={{ competitionId }} size="xs" variant="light">
-          Open Score
+          Open Run the day
         </ButtonLink>
       )
     case 'setup':
       return (
         <ButtonLink to="/competitions/$competitionId/organise" params={{ competitionId }} size="xs" variant="light">
-          Open Organise
+          Open Prepare
         </ButtonLink>
       )
   }

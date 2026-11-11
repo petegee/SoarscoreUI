@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../api/errors'
-import { scoreRefusal } from './refusals'
+import { scoreRefusal } from '../common/refusals'
 
 describe('scoreRefusal', () => {
   it('knows a listed score refusal by its code', () => {

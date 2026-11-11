@@ -103,7 +103,7 @@ function NewCompetitionForm() {
           <Button type="submit" loading={create.isPending} disabled={!complete || endsBeforeStart}>
             Create
           </Button>
-          <ButtonLink to="/organise" variant="default">
+          <ButtonLink to="/" variant="default">
             Cancel
           </ButtonLink>
         </Group>

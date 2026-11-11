@@ -46,7 +46,6 @@ import {
   NO_PERSON,
   streamTitle,
 } from './eventHistory'
-import { OrganiseNav } from './OrganiseNav'
 import { useCompetitionEventLog, usePersonNames } from './queries'
 
 type EventLogEvent = Schema<'EventLogEventView'>
@@ -60,7 +59,6 @@ export function EventHistoryPage() {
   if (!isOrganiser(person)) return <OrganisersOnly />
   return (
     <Stack gap="lg">
-      <OrganiseNav competitionId={competitionId} />
       <EventHistory competitionId={competitionId} />
     </Stack>
   )

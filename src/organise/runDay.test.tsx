@@ -1,7 +1,8 @@
-// The organiser's day board (organiser-day-board.md WI-1, WI-2, WI-4),
-// driven through the screen over the fake engine: what it lists, each ruling's
-// one command and body, the re-reads after it (law 7), and the refusals it
-// explains.
+// Run the day (director-shell-run-the-day.md WI-6, WI-7, WI-8): the master
+// list, the selected task-round's detail, the lifecycle and the rulings, driven
+// through the screens over the fake engine. Each ruling is one command with one
+// body, and each re-reads what it changed (law 7); each refusal the screen
+// explains is covered. The old day-board test is retired here.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -83,7 +84,8 @@ function engine(competition: Partial<FakeCompetition> = {}, me: FakePerson = pet
   })
 }
 
-const day = '/competitions/c-1/organise/day'
+const master = '/competitions/c-1/organise/day'
+const detail = (round: number, taskRound = 1) => `/competitions/c-1/organise/day/0/${round}/${taskRound}`
 
 /** The fake engine, except that `path` is refused with `code`, as the real engine would. */
 function refusing(fake: FakeEngine, path: string, code: string, status = 400): Respond {
@@ -101,15 +103,42 @@ const commands = (fake: FakeEngine) =>
 
 const reads = (fake: FakeEngine, path: string) => fake.calls.filter((c) => c.method === 'GET' && c.path === path).length
 
-async function card(name: RegExp) {
-  return within(await screen.findByRole('group', { name }))
+async function waitingOn() {
+  return within(await screen.findByRole('list', { name: 'Waiting on' }))
 }
 
-describe('the chase list', () => {
-  it('names who each task-round waits on, and what for, linking each pilot to their Score page', async () => {
+describe('the master list', () => {
+  it('lists every drawn task-round with its outstanding count and links each to its detail', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: master })
+
+    const nav = within(await screen.findByRole('navigation', { name: 'Task-rounds' }))
+    const r1 = nav.getByRole('link', { name: /^Round 1 · Task F5J - Thermal duration/ })
+    await waitFor(() => expect(r1).toHaveTextContent('4 of 4 still to record'))
+    expect(r1).toHaveAttribute('href', detail(1))
+    expect(nav.getByRole('link', { name: /^Round 2 · / })).toHaveAttribute('href', detail(2))
+  })
+
+  it('says a task-round whose draw is not accepted, and reads no recording for it', async () => {
+    const fake = engine({ phase: { ...accepted(), status: 'drawn' } })
+    renderApp({ respond: fake.respond, path: master })
+
+    const nav = within(await screen.findByRole('navigation', { name: 'Task-rounds' }))
+    await waitFor(() => expect(nav.getAllByText('Draw waiting to be accepted')).toHaveLength(2))
+    expect(reads(fake, '/task-round-recording')).toBe(0)
+  })
+
+  it('is for organisers only', async () => {
+    renderApp({ respond: engine({}, tama).respond, path: master })
+    expect(await screen.findByText('Organising is for organisers')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Task-rounds' })).not.toBeInTheDocument()
+  })
+})
+
+describe('the task-round detail', () => {
+  it('names who it waits on, and what for, linking each pilot to their Score page', async () => {
     const fake = engine()
     fake.firstCompetition.entries!.push(
-      // Tama: recorded but the landing is awaited; the overfly seconds the class assumes are not.
       {
         id: 'e-tama',
         round: 1,
@@ -118,9 +147,7 @@ describe('the chase list', () => {
         role: 'Original',
         flights: [{ sequence: 1, measurements: { flightTime: { kind: 'Number', number: 400 } } }],
       },
-      // Aroha: an entry with no flight.
       { id: 'e-aroha', round: 1, groupId: 'g-1-1', competitorId: 'k-aroha', role: 'Original', flights: [] },
-      // Kiri: everything the score needs.
       {
         id: 'e-kiri',
         round: 1,
@@ -138,11 +165,11 @@ describe('the chase list', () => {
         ],
       },
     )
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: detail(1) })
 
-    const r1 = await card(/^Round 1 · Task F5J - Thermal duration$/)
-    expect(r1.getByText('Drawn')).toBeInTheDocument()
-    const waiting = within(await r1.findByRole('list', { name: 'Waiting on' }))
+    expect(await screen.findByRole('heading', { name: 'Round 1 · Task F5J - Thermal duration' })).toBeInTheDocument()
+    expect(screen.getByText('Drawn')).toBeInTheDocument()
+    const waiting = await waitingOn()
     const rows = waiting.getAllByRole('listitem').map((row) => row.textContent)
     expect(rows).toEqual([
       'TamaGroup 1 · Flight 1 awaits Landing distance (m)',
@@ -152,7 +179,7 @@ describe('the chase list', () => {
     expect(waiting.getByRole('link', { name: 'Mere' })).toHaveAttribute('href', '/competitions/c-1/score/0/1/1/k-mere')
   })
 
-  it('says in facts when a task-round is waiting on no one, and shows the engine’s state', async () => {
+  it('says in facts when it waits on no one, and shows the engine’s state', async () => {
     const fake = engine()
     for (const [id, competitorId, groupId] of [
       ['e-1', 'k-aroha', 'g-2-1'],
@@ -177,81 +204,121 @@ describe('the chase list', () => {
         ],
       })
     }
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: detail(2) })
 
-    const r2 = await card(/^Round 2 · /)
-    expect(r2.getByText('Complete')).toBeInTheDocument()
+    expect(await screen.findByText('Complete')).toBeInTheDocument()
     expect(
-      await r2.findByText('Every pilot drawn here has an entry, and no flight is waiting for a value.'),
+      await screen.findByText('Every pilot drawn here has an entry, and no flight is waiting for a value.'),
     ).toBeInTheDocument()
-    expect(r2.queryByText(/done|finished/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/done|finished/i)).not.toBeInTheDocument()
   })
 
-  it('waits for the draw to be accepted before reading who is recorded', async () => {
-    const fake = engine({ phase: { ...accepted(), status: 'drawn' } })
-    renderApp({ respond: fake.respond, path: day })
+  it('renders the results group by group, the engine’s values only', async () => {
+    const fake = engine()
+    fake.firstCompetition.entries!.push({
+      id: 'e-kiri',
+      round: 2,
+      groupId: 'g-2-1',
+      competitorId: 'k-kiri',
+      role: 'Original',
+      flights: [
+        {
+          sequence: 1,
+          measurements: {
+            flightTime: { kind: 'Number', number: 500 },
+            landingDistance: { kind: 'Number', number: 2 },
+          },
+        },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: detail(2) })
 
-    expect(await screen.findAllByText('Draw waiting to be accepted.')).toHaveLength(2)
+    const group1 = await screen.findByRole('table', { name: 'Group 1' })
+    expect(within(group1).getByRole('row', { name: /Kiri/ })).toHaveTextContent('1000')
+  })
+
+  it('polls its recording and result reads at 30 s, so a lone phone stays live', async () => {
+    const fake = engine()
+    const { queryClient } = renderApp({ respond: fake.respond, path: detail(1) })
+    await screen.findByRole('heading', { name: 'Round 1 · Task F5J - Thermal duration' })
+
+    const interval = (key: unknown[]) =>
+      (queryClient.getQueryCache().find({ queryKey: key })?.options as { refetchInterval?: number })?.refetchInterval
+    await waitFor(() => expect(interval(['task-round-recording', 'c-1', 0, 1, 1])).toBe(30_000))
+    expect(interval(['task-round-result', 'c-1', 0, 1, 1])).toBe(30_000)
+  })
+
+  it('says the draw is not accepted, and reads no recording', async () => {
+    const fake = engine({ phase: { ...accepted(), status: 'drawn' } })
+    renderApp({ respond: fake.respond, path: detail(1) })
+
+    expect(
+      await screen.findByText('Draw waiting to be accepted, so nothing can be entered or scored yet.'),
+    ).toBeInTheDocument()
     expect(reads(fake, '/task-round-recording')).toBe(0)
   })
 
-  it('is for organisers only', async () => {
-    renderApp({ respond: engine({}, tama).respond, path: day })
-    expect(await screen.findByText('Organising is for organisers')).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: /^Round 1/ })).not.toBeInTheDocument()
+  it('is not found for a task-round the draw doesn’t have', async () => {
+    renderApp({ respond: engine().respond, path: detail(9, 1) })
+    expect(await screen.findByRole('heading', { name: 'Task-round not found' })).toBeInTheDocument()
   })
 
-  it('lists the competition’s Organise pages under it in the side menu, for organisers', async () => {
-    renderApp({ respond: engine().respond, path: day })
-    const main = within(await screen.findByRole('navigation', { name: 'Main' }))
-    expect(await main.findByText('Club day')).toBeInTheDocument()
-    expect(main.getByRole('link', { name: 'Draw' })).toHaveAttribute('href', '/competitions/c-1/organise/draw')
-    expect(main.getByRole('link', { name: 'Day board' })).toHaveAttribute('aria-current', 'page')
-    // Setup's path prefixes the others, but only the page itself is current.
-    expect(main.getByRole('link', { name: 'Setup' })).not.toHaveAttribute('aria-current')
+  it('links to the competition’s History', async () => {
+    renderApp({ respond: engine().respond, path: detail(1) })
+    expect(await screen.findByRole('link', { name: 'History' })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/organise/history',
+    )
   })
 
-  it('leaves the competition’s Organise pages out of the side menu for anyone else', async () => {
-    renderApp({ respond: engine({}, tama).respond, path: '/competitions/c-1/results' })
-    await screen.findByRole('heading', { name: 'Club day' })
-    const main = within(screen.getByRole('navigation', { name: 'Main' }))
-    expect(main.queryByRole('link', { name: 'Day board' })).not.toBeInTheDocument()
-  })
+  it('on a phone shows the detail alone, with a way back to the master', async () => {
+    renderApp({ respond: engine().respond, path: detail(1) })
 
-  it('is one of the Organise pages, each a tab on every one of them', async () => {
-    renderApp({ respond: engine().respond, path: day })
-    const nav = within(await screen.findByRole('navigation', { name: 'Organise' }))
-    expect(nav.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Setup', '/competitions/c-1/organise'],
-      ['Draw', '/competitions/c-1/organise/draw'],
-      ['Day board', '/competitions/c-1/organise/day'],
-      ['History', '/competitions/c-1/organise/history'],
-    ])
-    expect(nav.getByRole('link', { name: 'Day board' })).toHaveAttribute('aria-current', 'page')
-    expect(nav.getByRole('link', { name: 'Setup' })).not.toHaveAttribute('aria-current')
+    await screen.findByRole('heading', { name: 'Round 1 · Task F5J - Thermal duration' })
+    // jsdom reports a narrow viewport, so the master list is not beside it.
+    expect(screen.queryByRole('navigation', { name: 'Task-rounds' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '← Run the day' })).toHaveAttribute('href', master)
   })
 })
 
-describe('task-round rulings', () => {
-  it('annuls a task-round with its reason in one command, then re-reads it', async () => {
-    const user = userEvent.setup()
+describe('the task-round lifecycle', () => {
+  it('completes an open task-round after confirming, one command', async () => {
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: detail(1) })
 
-    const r1 = await card(/^Round 1 · /)
-    // A drawn task-round can be annulled, but there is nothing to reopen.
-    expect(r1.queryByRole('button', { name: /Reopen/ })).not.toBeInTheDocument()
-    await user.click(r1.getByRole('button', { name: 'Annul Round 1 · Task F5J - Thermal duration' }))
-    await user.click(r1.getByRole('button', { name: 'Yes, annul' }))
-    expect(r1.getByRole('alert')).toHaveTextContent('Say why. The reason is kept as the ruling.')
-    expect(commands(fake)).toEqual([])
+    await userEvent.click(await screen.findByRole('button', { name: 'Complete…' }))
+    expect(
+      await screen.findByRole('group', { name: 'Complete Round 1 · Task F5J - Thermal duration?' }),
+    ).toBeInTheDocument()
+    expect(fake.commands).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, complete' }))
+
+    expect(commands(fake)).toEqual([
+      [
+        '/complete-task-round',
+        { competitionRef: { value: 'c-1' }, phaseOrdinal: 0, roundOrdinal: 1, taskRoundOrdinal: 1 },
+      ],
+    ])
+    await waitFor(() => expect(screen.getByText('Complete')).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Complete…' })).not.toBeInTheDocument()
+  })
+
+  it('annuls a drawn task-round with its reason, then re-reads it', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: detail(1) })
+
+    expect(screen.queryByRole('button', { name: /Reopen/ })).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Annul Round 1 · Task F5J - Thermal duration' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, annul' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Say why. The reason is kept as the ruling.')
+    expect(fake.commands).toEqual([])
 
     const competitionReads = reads(fake, '/competition')
     const recordingReads = reads(fake, '/task-round-recording')
-    await user.type(r1.getByRole('textbox', { name: /Reason/ }), 'Wind over the limit')
-    await user.click(r1.getByRole('button', { name: 'Yes, annul' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /Reason/ }), 'Wind over the limit')
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, annul' }))
 
-    await waitFor(() => expect(r1.getByText('Annulled')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Annulled')).toBeInTheDocument())
     expect(commands(fake)).toEqual([
       [
         '/annul-task-round',
@@ -267,21 +334,19 @@ describe('task-round rulings', () => {
     expect(reads(fake, '/competition')).toBeGreaterThan(competitionReads)
     expect(reads(fake, '/task-round-recording')).toBeGreaterThan(recordingReads)
     // Annulled, it can be reopened and not annulled again.
-    expect(r1.getByRole('button', { name: /^Reopen Round 1/ })).toBeInTheDocument()
-    expect(r1.queryByRole('button', { name: /^Annul Round 1/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Reopen Round 1/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Annul Round 1/ })).not.toBeInTheDocument()
   })
 
   it('reopens a complete task-round with its reason', async () => {
-    const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: detail(2) })
 
-    const r2 = await card(/^Round 2 · /)
-    await user.click(r2.getByRole('button', { name: /^Reopen Round 2/ }))
-    await user.type(r2.getByRole('textbox', { name: /Reason/ }), 'A protest came in')
-    await user.click(r2.getByRole('button', { name: 'Yes, reopen' }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Reopen Round 2/ }))
+    await userEvent.type(screen.getByRole('textbox', { name: /Reason/ }), 'A protest came in')
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, reopen' }))
 
-    await waitFor(() => expect(r2.getByText('Drawn')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Drawn')).toBeInTheDocument())
     expect(commands(fake)).toEqual([
       [
         '/reopen-task-round',
@@ -298,51 +363,44 @@ describe('task-round rulings', () => {
   })
 
   it('explains the engine’s refusal when someone else reopened it first', async () => {
-    const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: detail(2) })
 
-    const r2 = await card(/^Round 2 · /)
-    await user.click(r2.getByRole('button', { name: /^Reopen Round 2/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Reopen Round 2/ }))
     at(fake.firstCompetition.phase!.rounds, 1).state = 'Drawn'
-    await user.type(r2.getByRole('textbox', { name: /Reason/ }), 'A protest came in')
-    await user.click(r2.getByRole('button', { name: 'Yes, reopen' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /Reason/ }), 'A protest came in')
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, reopen' }))
 
-    expect(await r2.findByRole('alert')).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'This task-round is not complete or annulled, so there is nothing to reopen. Look again.',
     )
   })
 
   it('says only organisers can when the engine refuses the role', async () => {
-    const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: refusing(fake, '/annul-task-round', 'auth.forbidden', 403), path: day })
+    renderApp({ respond: refusing(fake, '/annul-task-round', 'auth.forbidden', 403), path: detail(1) })
 
-    const r1 = await card(/^Round 1 · /)
-    await user.click(r1.getByRole('button', { name: /^Annul Round 1/ }))
-    await user.type(r1.getByRole('textbox', { name: /Reason/ }), 'Wind')
-    await user.click(r1.getByRole('button', { name: 'Yes, annul' }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Annul Round 1/ }))
+    await userEvent.type(screen.getByRole('textbox', { name: /Reason/ }), 'Wind')
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, annul' }))
 
-    expect(await r1.findByRole('alert')).toHaveTextContent('Only organisers can do this.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Only organisers can do this.')
   })
 })
 
 describe('penalties against a pilot', () => {
-  it('offers the class’s penalties that a competitor can take, and records one with its scope and task-round', async () => {
+  it('are on the master page, not the selected detail', async () => {
+    renderApp({ respond: engine().respond, path: master })
+    expect(await screen.findByRole('region', { name: 'Penalties against a pilot' })).toBeInTheDocument()
+  })
+
+  it('records a class penalty with its scope and task-round, one command', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: master })
 
     const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
     await user.click(section.getByRole('button', { name: 'Record a penalty…' }))
-    const penalty = section.getByRole('combobox', { name: 'Penalty' })
-    // "Early launch" may only be scoped to a flight, which an entry takes.
-    expect(
-      within(penalty)
-        .getAllByRole('option')
-        .map((o) => o.textContent),
-    ).toEqual(['Unsafe flying', 'Flying outside the window'])
-
     await user.selectOptions(section.getByRole('combobox', { name: 'Pilot' }), 'Kiri')
     await user.selectOptions(section.getByRole('combobox', { name: 'Applies to' }), 'Competition')
     await user.click(section.getByRole('button', { name: 'Record penalty' }))
@@ -367,10 +425,36 @@ describe('penalties against a pilot', () => {
     ])
   })
 
+  it('asks for the pilot before sending anything', async () => {
+    const user = userEvent.setup()
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: master })
+
+    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
+    await user.click(section.getByRole('button', { name: 'Record a penalty…' }))
+    await user.click(section.getByRole('button', { name: 'Record penalty' }))
+    expect(section.getByRole('alert')).toHaveTextContent('Choose the pilot the penalty is against.')
+    expect(commands(fake)).toEqual([])
+  })
+
+  it('offers the class’s penalties a competitor can take, excluding a Flight-only one', async () => {
+    const user = userEvent.setup()
+    renderApp({ respond: engine().respond, path: master })
+
+    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
+    await user.click(section.getByRole('button', { name: 'Record a penalty…' }))
+    const penalty = section.getByRole('combobox', { name: 'Penalty' })
+    expect(
+      within(penalty)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Unsafe flying', 'Flying outside the window'])
+  })
+
   it('explains that a zeroing penalty needs its task-round, then records it with one', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: master })
 
     const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
     await user.click(section.getByRole('button', { name: 'Record a penalty…' }))
@@ -382,17 +466,15 @@ describe('penalties against a pilot', () => {
       'This penalty zeroes a score, so choose the task-round it applies to.',
     )
 
-    await user.selectOptions(
-      section.getByRole('combobox', { name: /Task-round/ }),
-      'Round 2 · Task F5J - Thermal duration',
-    )
+    const taskRound = section.getByRole('combobox', { name: /Task-round/ })
+    await user.selectOptions(taskRound, within(taskRound).getByRole('option', { name: /Round 2/ }))
     await user.click(section.getByRole('button', { name: 'Record penalty' }))
     await waitFor(() =>
       expect(section.getByRole('list', { name: 'Recorded penalties' })).toHaveTextContent(
         /Tama \(#\d\): Flying outside the window, Task-round \(by Pete\)/,
       ),
     )
-    expect(at(commands(fake), 1)).toEqual([
+    expect(commands(fake)).toContainEqual([
       '/record-competition-penalty',
       expect.objectContaining({ taskRound: { phaseOrdinal: 0, roundOrdinal: 2, taskRoundOrdinal: 1 } }),
     ])
@@ -401,10 +483,10 @@ describe('penalties against a pilot', () => {
   it.each([
     ['auth.forbidden', 403, 'Only organisers can do this.'],
     ['recordPenalty.scopeNotAllowed', 400, "The class doesn't allow this penalty to apply that way."],
-  ])('explains the engine’s %s refusal', async (code, status, words) => {
+  ])('explains the engine’s %s refusal on a class penalty', async (code, status, words) => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: refusing(fake, '/record-competition-penalty', code, status), path: day })
+    renderApp({ respond: refusing(fake, '/record-competition-penalty', code, status), path: master })
 
     const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
     await user.click(section.getByRole('button', { name: 'Record a penalty…' }))
@@ -415,7 +497,7 @@ describe('penalties against a pilot', () => {
   })
 
   it('says so when no penalty has been recorded', async () => {
-    renderApp({ respond: engine().respond, path: day })
+    renderApp({ respond: engine().respond, path: master })
     const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
     expect(await section.findByText('No penalties recorded yet.')).toBeInTheDocument()
   })
@@ -423,7 +505,7 @@ describe('penalties against a pilot', () => {
   it('records a conduct ruling with its effect, amount and reason, and lists it', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: master })
 
     const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
     await user.click(section.getByRole('button', { name: 'Record a conduct ruling…' }))
@@ -461,7 +543,7 @@ describe('penalties against a pilot', () => {
   it('sends no amount for an effect that takes none, and asks for a task-round to zero one', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: master })
 
     const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
     await user.click(section.getByRole('button', { name: 'Record a conduct ruling…' }))
@@ -492,7 +574,7 @@ describe('penalties against a pilot', () => {
   it('asks for the pilot, the amount and the reason before sending anything', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
+    renderApp({ respond: fake.respond, path: master })
 
     const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
     await user.click(section.getByRole('button', { name: 'Record a conduct ruling…' }))
@@ -519,7 +601,7 @@ describe('penalties against a pilot', () => {
   ])('explains the engine’s %s refusal of a conduct ruling', async (code, status, words) => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: refusing(fake, '/record-discretionary-penalty', code, status), path: day })
+    renderApp({ respond: refusing(fake, '/record-discretionary-penalty', code, status), path: master })
 
     const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
     await user.click(section.getByRole('button', { name: 'Record a conduct ruling…' }))
@@ -531,18 +613,6 @@ describe('penalties against a pilot', () => {
     expect(await section.findByRole('alert')).toHaveTextContent(words)
   })
 
-  it('asks for the pilot before sending anything', async () => {
-    const user = userEvent.setup()
-    const fake = engine()
-    renderApp({ respond: fake.respond, path: day })
-
-    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
-    await user.click(section.getByRole('button', { name: 'Record a penalty…' }))
-    await user.click(section.getByRole('button', { name: 'Record penalty' }))
-    expect(section.getByRole('alert')).toHaveTextContent('Choose the pilot the penalty is against.')
-    expect(commands(fake)).toEqual([])
-  })
-
   it('offers only the conduct ruling when the class has no penalty a competitor can take', async () => {
     const fake = engine({
       classPhase: {
@@ -550,9 +620,8 @@ describe('penalties against a pilot', () => {
         penalties: [at(PENALTIES, 2)],
       },
     })
-    renderApp({ respond: fake.respond, path: day })
-    await card(/^Round 1 · /)
-    const section = within(screen.getByRole('region', { name: 'Penalties against a pilot' }))
+    renderApp({ respond: fake.respond, path: master })
+    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
     expect(section.queryByRole('button', { name: 'Record a penalty…' })).not.toBeInTheDocument()
     expect(section.getByRole('button', { name: 'Record a conduct ruling…' })).toBeInTheDocument()
   })

@@ -2,8 +2,9 @@
 // corrections (score-capture.md WI-5 to WI-9). Capture is
 // offered whenever it is structurally possible (law 6): a closed task-round
 // or a withdrawn pilot refuses only a new entry, so a pilot already entered
-// can still have values added and corrected. Organisers also get the rulings
-// on the pilot's entries here (organiser-day-board.md WI-3).
+// can still have values added and corrected. Entry rulings live only in the
+// task-round detail (director-shell-run-the-day.md WI-8); this page shows a
+// read-only note when the pilot's entry is annulled.
 //
 // The reads and the form live in EntryCapture.tsx, shared with the
 // competitor's own-entry route (competitor-shell.md WI-7). This page keeps the
@@ -32,7 +33,6 @@ import type { Schema } from '../api/client'
 import { EntryCaptureForm, EntryHeader } from './EntryCapture'
 import { EntryResult } from './EntryResult'
 import { useEntryReads, type EntryData } from './entryReads'
-import { EntryRulings } from './EntryRulings'
 import { ScoreGate } from './ScoreGate'
 import { nextNotRecorded } from './status'
 
@@ -122,6 +122,20 @@ function PilotLoaded({ at, competitorId, data }: { at: TaskRoundRef; competitorI
   const reflights = (entries.data ?? []).filter(
     (e) => e.competitorRef.value === competitorId && e.role !== 'Original' && !e.annulment,
   )
+  // The entry the capture form is about, when an organiser annulled it: the
+  // live entry if it is the annulled one, else the pilot's annulled `Original`
+  // when there is no live one. An annulled reflight is a different entry, so a
+  // live Original with an annulled reflight shows no note here. The capture
+  // form's refusal is explained, and organisers get a link back to the
+  // task-round detail where the ruling is changed
+  // (director-shell-run-the-day.md WI-8).
+  const annulled = (entries.data ?? []).find(
+    (e) =>
+      e.competitorRef.value === competitorId &&
+      e.role === 'Original' &&
+      e.annulment &&
+      (entryId === undefined || e.id.value === entryId),
+  )
 
   const header = (
     <EntryHeader
@@ -192,6 +206,27 @@ function PilotLoaded({ at, competitorId, data }: { at: TaskRoundRef; competitorI
       {entry.isError && <LoadFailed error={entry.error} onRetry={() => void entry.refetch()} />}
       {entryId && <EntryResult at={at} groupId={target.groupId} competitorId={competitorId} />}
 
+      {annulled?.annulment && (
+        <Alert color="gray" role="group" title="Entry annulled">
+          <Stack gap="xs" align="flex-start">
+            <Text size="sm">{annulled.annulment.reason}</Text>
+            <Text size="xs" c="dimmed">
+              {`By ${annulled.annulment.by}, ${new Date(annulled.annulment.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`}
+            </Text>
+            {isOrganiser(person) && (
+              <ButtonLink
+                size="xs"
+                variant="light"
+                to="/competitions/$competitionId/organise/day/$phase/$round/$taskRound"
+                params={taskRoundParams}
+              >
+                Open the task-round
+              </ButtonLink>
+            )}
+          </Stack>
+        </Alert>
+      )}
+
       {refusal ? (
         <Alert color="gray" role="group" title="Scores can't be entered here">
           {refusal}
@@ -225,14 +260,6 @@ function PilotLoaded({ at, competitorId, data }: { at: TaskRoundRef; competitorI
             setSaved(true)
             setGeneration((g) => g + 1)
           }}
-        />
-      )}
-      {isOrganiser(person) && (
-        <EntryRulings
-          at={at}
-          competitorId={competitorId}
-          groupId={target.groupId}
-          penalties={competition.adoptedRules.definition.penalties ?? []}
         />
       )}
       {!refusal &&

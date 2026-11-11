@@ -1,7 +1,7 @@
-// Completing one task-round (the organiser's act on that task-round's
-// results page). Sent only after confirming: afterwards no new pilots can
-// be entered until an organiser reopens it. The competition re-read
-// settles the badge (law 7).
+// Completing one task-round (the organiser's act, moved to Run the day by
+// director-shell-run-the-day.md WI-9). Sent only after confirming: afterwards
+// no new pilots can be entered until an organiser reopens it. The competition
+// re-read settles the badge (law 7).
 
 import { Button, Text } from '@mantine/core'
 import { useState } from 'react'

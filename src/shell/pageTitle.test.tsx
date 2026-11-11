@@ -38,11 +38,13 @@ describe('page titles (engineering-rigour.md WI-8)', () => {
 
   it.each([
     ['/', 'Competitions · SoarScore'],
-    ['/organise', 'Organise · SoarScore'],
+    ['/organise', 'Competitions · SoarScore'],
     ['/organise/pilot-groups', 'Pilot groups · SoarScore'],
     ['/organise/pilot-groups/pg-1', 'Regulars · Pilot groups · SoarScore'],
     ['/competitions/c-1/results', 'Results · Winter series · SoarScore'],
     ['/competitions/c-1/organise/draw', 'Draw · Winter series · SoarScore'],
+    ['/competitions/c-1/organise/day', 'Run the day · Winter series · SoarScore'],
+    ['/competitions/c-1/organise/close', 'Close · Winter series · SoarScore'],
     ['/competitions/c-1/score/0/1/1', 'Round 1 · Task F5J - Thermal duration · Score · Winter series · SoarScore'],
     [
       '/competitions/c-1/score/0/1/1/k-tama',
@@ -79,9 +81,9 @@ describe('route announcer (engineering-rigour.md WI-8)', () => {
     observer.observe(document.body, { subtree: true, childList: true, characterData: true })
 
     await userEvent.click(
-      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Organise' }),
+      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Pilot groups' }),
     )
-    await waitFor(() => expect(announced('Organise · SoarScore')).toBe(true))
+    await waitFor(() => expect(announced('Pilot groups · SoarScore')).toBe(true))
     expect(said).not.toContain('Competitions · SoarScore')
     observer.disconnect()
 

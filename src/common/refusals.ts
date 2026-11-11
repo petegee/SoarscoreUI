@@ -15,10 +15,12 @@ export interface ScoreRefusal {
   /** The engine's own words, which name the pilot or task-round, for organisers. */
   detail: string | undefined
   /**
-   * Where the fix is made (organiser-day-board.md WI-7): the day board, the
-   * Score area (a pilot's entries), or Organise setup.
+   * Where the fix is made (organiser-day-board.md WI-7;
+   * director-shell-run-the-day.md WI-11): Run the day (its task-round detail
+   * holds the entry rulings) or Prepare. Nothing is fixed on a pilot's Score
+   * page any more.
    */
-  fixAt: 'day' | 'score' | 'setup'
+  fixAt: 'day' | 'setup'
 }
 
 const REFUSALS: Record<string, Omit<ScoreRefusal, 'detail'>> = {
@@ -26,40 +28,40 @@ const REFUSALS: Record<string, Omit<ScoreRefusal, 'detail'>> = {
     title: 'Waiting on a ruling',
     waiting:
       "A pilot has a reflight, and the rules leave it to the organiser to say which score counts. Results show again once they've ruled.",
-    fix: 'Record a reflight ruling for the pilot named, on the day board: whether the reflight replaces the first score, or the better of the two counts.',
+    fix: 'Record a reflight ruling for the pilot named, on Run the day: whether the reflight replaces the first score, or the better of the two counts.',
     fixAt: 'day',
   },
   'score.reflightShapeUnsupported': {
     title: 'Waiting on the organiser',
     waiting:
       'A pilot has more entries in one task-round than SoarScore can score. Results show again once the organiser has sorted it out.',
-    fix: "Open that pilot's page in the task-round and annul the entry that shouldn't be there.",
-    fixAt: 'score',
+    fix: "Open the task-round detail on Run the day and annul the entry that shouldn't be there.",
+    fixAt: 'day',
   },
   'score.reflightDestinationUnresolved': {
     title: 'Waiting on the organiser',
     waiting:
       "A make-up flight names a round it can't count for. Results show again once the organiser has corrected it.",
-    fix: "Annul the make-up entry on the pilot's page in the task-round, then open it again to count for an earlier round of the same phase.",
-    fixAt: 'score',
+    fix: 'Annul the make-up entry in the task-round detail on Run the day, then open it again to count for an earlier round of the same phase.',
+    fixAt: 'day',
   },
   'score.reflightDestinationConflict': {
     title: 'Waiting on the organiser',
     waiting: 'Two make-up flights claim the same round. Results show again once the organiser has corrected them.',
-    fix: "Annul one of the make-up entries on the pilot's page in the task-round, then open it again to count for a different round.",
-    fixAt: 'score',
+    fix: 'Annul one of the make-up entries in the task-round detail on Run the day, then open it again to count for a different round.',
+    fixAt: 'day',
   },
   'score.zeroEffectUnanchored': {
     title: 'Waiting on the organiser',
     waiting:
       "A penalty that zeroes a score doesn't say which task-round it applies to. Results show again once the organiser has corrected it.",
-    fix: 'Record the penalty again with its task-round, on the day board.',
+    fix: 'Record the penalty again with its task-round, on Run the day.',
     fixAt: 'day',
   },
   'scoreTaskRound.parameterUnbound': {
     title: 'Not set up yet',
     waiting: 'The competition is not fully set up yet. Results show once the organiser has finished setting it up.',
-    fix: 'Bind a value for the missing parameter in Organise, then results show again.',
+    fix: 'Bind a value for the missing parameter in Prepare, then results show again.',
     fixAt: 'setup',
   },
 }

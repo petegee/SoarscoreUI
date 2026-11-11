@@ -5,12 +5,12 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { signIn, signInWith, tokenFor } from './personas'
 
-test('an organiser signs in, sees Organise and their role, and signs out', async ({ page }, testInfo) => {
+test('an organiser signs in, sees the globals and their role, and signs out', async ({ page }, testInfo) => {
   await signIn(page, 'Pete')
 
   await expect(page.getByRole('heading', { name: 'Competitions', level: 1 })).toBeVisible()
   const nav = await openNavigation(page, testInfo)
-  await expect(nav.getByRole('link', { name: 'Organise' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Pilot groups' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Pete' }).click()
   await expect(page.getByRole('menu')).toContainText('Organiser')
@@ -26,7 +26,7 @@ test('a competitor signs in without the organiser’s area', async ({ page }, te
   await page.goto('/competitions')
   await expect(page.getByRole('heading', { name: 'Competitions', level: 1 })).toBeVisible()
   const nav = await openNavigation(page, testInfo)
-  await expect(nav.getByRole('link', { name: 'Organise' })).toHaveCount(0)
+  await expect(nav.getByRole('link', { name: 'Pilot groups' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Tama' }).click()
   await expect(page.getByRole('menu')).toContainText('Competitor')
 })
@@ -36,7 +36,7 @@ test('a person with no role yet signs in and is told so', async ({ page }, testI
 
   await expect(page.getByRole('heading', { name: 'Competitions', level: 1 })).toBeVisible()
   const nav = await openNavigation(page, testInfo)
-  await expect(nav.getByRole('link', { name: 'Organise' })).toHaveCount(0)
+  await expect(nav.getByRole('link', { name: 'Pilot groups' })).toHaveCount(0)
   await page.getByRole('button', { name: 'FieldRig' }).click()
   await expect(page.getByRole('menu')).toContainText('No role yet')
 })

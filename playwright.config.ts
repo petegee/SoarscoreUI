@@ -23,7 +23,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    // A phone at the house width (CLAUDE.md: every screen checked at 375 px).
+    // A phone at 375 px: the floor every screen must still work at (the
+    // persona-viewport rule, CLAUDE.md; persona-viewports.md).
     { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 375, height: 812 } } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
   ],

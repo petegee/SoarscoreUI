@@ -31,9 +31,10 @@ export function CompetitionLayout() {
 
   const full = record.data?.competition
   const competitor = full !== undefined && ownFirst(person, full)
+  const organiser = isOrganiser(person)
   // A live competitor the policy admits who is also an organiser keeps the
   // organiser frame (so not own-first) and reaches their own entries here.
-  const enterOwn = full !== undefined && isOrganiser(person) && canEnterOwnScores(person, full)
+  const enterOwn = full !== undefined && organiser && canEnterOwnScores(person, full)
 
   return (
     <Stack gap="md">
@@ -46,20 +47,21 @@ export function CompetitionLayout() {
           {formatDates(competition.startDate, competition.endDate)}
         </Text>
       </Stack>
-      {!competitor && (
+      {!competitor && (!organiser || enterOwn) && (
         <Group component="nav" aria-label="Competition areas" gap="xs">
-          {areasFor(person, competition).map((area) => (
-            <ButtonLink
-              key={area}
-              to={AREA_PATH[area]}
-              params={{ competitionId }}
-              size="xs"
-              variant="default"
-              activeProps={{ variant: 'filled' }}
-            >
-              {AREA_LABEL[area]}
-            </ButtonLink>
-          ))}
+          {!organiser &&
+            areasFor(person, competition).map((area) => (
+              <ButtonLink
+                key={area}
+                to={AREA_PATH[area]}
+                params={{ competitionId }}
+                size="xs"
+                variant="default"
+                activeProps={{ variant: 'filled' }}
+              >
+                {AREA_LABEL[area]}
+              </ButtonLink>
+            ))}
           {enterOwn && (
             <ButtonLink
               to="/competitions/$competitionId/enter"

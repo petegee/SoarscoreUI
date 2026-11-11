@@ -2,7 +2,7 @@
 // shared (and so React's fast refresh sees component-only files).
 
 import type { Schema } from '../api/client'
-import { notRecordedCount } from '../common/recording'
+import { notRecordedCount } from './recording'
 
 /** "14:32:05", when the engine last answered. */
 export function timeOf(at: number): string {

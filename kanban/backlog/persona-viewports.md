@@ -41,7 +41,8 @@ use a laptop's width for D1–D8 and O2–O6.
 A conventions story: it changes the rule and every place that states it, and
 no screen. `docs/jobs-to-be-done.md` already grounds the rule (competitor,
 scorer and results viewers on phones; organiser and Contest Director on
-laptops) and needs no edit; the engine (`users.md`, NFR-3) makes no device
+laptops) and needs no edit; the engine (`SoarScore2`'s `docs/users.md`,
+NFR-3) makes no device
 assumption, so nothing there conflicts. The owner approved the wording below
 (2026-11-11), which clears the `docs/` and `CLAUDE.md` edits
 (`.claude/settings.json` asks the owner first).

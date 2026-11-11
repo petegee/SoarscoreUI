@@ -96,7 +96,8 @@ a story. See `CLAUDE.md`, "House-keeping".
     (`results-and-standings.md`).
   - Waits on `ss_competition-recording-read.md` (raised 2026-10-27). The
     organiser's day board (`organiser-day-board.md` WI-1) polls the same
-    way, every 30 s (`src/organise/DayBoardPage.tsx`).
+    way, every 30 s (`src/organise/DayBoardPage.tsx`), and so will the
+    competitor's queue (`competitor-shell.md` WI-6, planned 2026-11-11).
 - [x] One `/entry` read per pilot on the Score task-round page.
   - `src/score/TaskRoundPage.tsx` (`useEntryViews`) reads `/entries`, then
     `/entry` for every entry, all polled every 15 s: about 80 reads a minute
@@ -388,3 +389,16 @@ a story. See `CLAUDE.md`, "House-keeping".
     that `persona-viewports.md` replaces with the persona-viewport rule.
   - Reword each when its file is next touched, or in the story that reworks
     the shell (`competitor-shell.md`, `director-shell-run-the-day.md`).
+  - `competitor-shell.md` reworks `Shell.tsx`, so it rewords that comment
+    (planned 2026-11-11); `playwright.config.ts`'s stays for
+    `director-shell-run-the-day.md`.
+- [ ] The landing folds `/competition` to find today's competitions the
+  person is entered in.
+  - `competitor-shell.md` WI-2 (planned 2026-11-11): the landing reads
+    `/competitions`, keeps today's, then folds each one's `/competition`
+    (about 50 KB each) to learn whether the person is a live competitor.
+    Usually one or two reads, and the competition's own pages read the same
+    key, but it is a fold where a read would do.
+  - A "my competitions" (or "my entries") engine read would make it one
+    call; the UI answers it today, so no `ss_` story is raised (see
+    `deferred-decisions.md`).

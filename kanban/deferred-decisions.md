@@ -80,6 +80,16 @@ and delete it from here, carrying the reasoning across.
   (`pilot-groups.md`): a group is its owner's alone, the engine's v1
   ownership model. Reopen with the engine's
   `SoarScore2/kanban/backlog/shared-pilot-groups.md`.
+- **No per-pilot scoresheet (dropped-score marking or per-round totals).**
+  **Decided 2026-11-11** (`competitor-draw-and-standings.md`).
+  - A pilot's round-by-round breakdown shows the engine's per-round raw and
+    normalised scores and the engine's final total, and nothing more: the engine
+    exposes no marking of which task-round scores were dropped, and no per-round
+    running total, so the UI can't show either without adding scores together,
+    which is law 3. No gap figures either.
+  - Reopen via an engine read (drop marking, or per-round totals) through an
+    `ss_` story. Same stance as `results-and-standings.md`'s out-of-scope
+    scoresheet.
 
 ## Delivery
 

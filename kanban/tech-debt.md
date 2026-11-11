@@ -402,3 +402,20 @@ a story. See `CLAUDE.md`, "House-keeping".
   - A "my competitions" (or "my entries") engine read would make it one
     call; the UI answers it today, so no `ss_` story is raised (see
     `deferred-decisions.md`).
+- [ ] The competitor's My draw and a pilot's breakdown read one task-round
+  result per round.
+  - `competitor-draw-and-standings.md` (planned 2026-11-11): My draw reads
+    `/task-round-result` once for each of the person's closed task-rounds, and
+    the pilot breakdown once for each task-round the pilot is drawn in (8 rounds:
+    8 reads of about 9.9 kB per poll). Fine at club scale; a pilot-results read
+    in the engine would make each one call.
+  - The engine answers it today (the N reads), so no `ss_` story is raised. The
+    same shape as "One recording read per task-round on the Score list".
+- [ ] The competitor's Standings and My draw read task-round state once.
+  - `competitor-draw-and-standings.md` (planned 2026-11-11): both read
+    `/competition` once and never poll it (`docs/architecture.md` §7), so a
+    task-round completing mid-session needs a refetch to move under My draw's
+    "hide completed" filter or to show its result. The same as
+    `ResultsHome`'s Rounds list.
+  - A narrow, pollable task-round-state read in the engine would fix it; not
+    needed at club scale today.

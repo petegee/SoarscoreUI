@@ -144,7 +144,8 @@ and Glob tools. Say what you want changed and why; never make the change.
 1. Meet CLAUDE.md "Definition of done":
    - lint, build and test are green;
    - `api:check` passes, if the engine contract changed;
-   - every screen touched has had its 375 px check;
+   - every screen touched has had its persona's viewport check (CLAUDE.md
+     "Definition of done");
    - `npm run e2e` passes, if the story touched a screen an e2e journey
      drives, and its **End-to-end** line is met;
    - `ui-reviewer` has been run over the diff, and each finding is fixed or

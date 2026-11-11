@@ -42,8 +42,8 @@ setup.
 
 ## Before starting
 
-- **Depends on** `persona-viewports.md` for the 375 px rule this story is
-  checked against.
+- **Depends on** `persona-viewports.md` for the viewport-by-persona rule
+  this story is checked against.
 - **Law 5.** Each ruling and lifecycle action stays one command. Moving a
   control doesn't change what it sends.
 - **Results viewers.** With Finalise and tie-breaks gone from Results, it is
@@ -229,7 +229,7 @@ sidebar (WI-3) is the navigation now.
 - For everyone else, the current frame (Competitions and the person menu);
   `competitor-shell.md` reworks the competitor frame separately.
 - Reword the file's opening "Phone first" comment to the persona-viewport rule
-  (`tech-debt.md`, "Source comments still say 'Phone first'").
+  (`tech-debt.md`, `Source comments still state the old "Phone first" / 375 px rule`).
 - The navbar still closes on a phone when a link is chosen.
 - Extend `src/shell/navigation.test.tsx`: an organiser inside a competition
   sees the sections, the areas, the globals and the phone bar; a non-organiser
@@ -395,7 +395,7 @@ sidebar (WI-3) is the navigation now.
 - **tech-debt.md:** update the entries whose files move (the rulings' focus and
   announcements, the field-tied input messages, the penalty list naming a
   task-round, the entry penalties not shown on the Score page, the ties'
-  viewport check → Close); reword `playwright.config.ts`'s "Phone first"
+  viewport check → Close); reword `playwright.config.ts`'s "375 px"
   comment (this story's share; `Shell.tsx`'s is `competitor-shell.md`'s); add
   the finalise dialog's "Complete all rounds" batch (law 5, pre-existing).
 - **deferred-decisions.md:** none. The stage marker and the master–detail

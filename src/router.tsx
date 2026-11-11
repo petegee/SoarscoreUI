@@ -104,10 +104,32 @@ const resultsDetailedRoute = createRoute({
 
 // The organiser's screens load on first use: most people never need them
 // (kanban/tech-debt.md, bundle size).
-const competitionOrganiseRoute = createRoute({
+//
+// Prepare is a pathless layout route with its sub-pages under it
+// (director-prepare-and-draw.md WI-1): the sub-menu wraps Details & settings,
+// Field and Teams, and does not sit beside Draw, Run the day, Close or History.
+const prepareRoute = createRoute({
   getParentRoute: () => competitionRoute,
+  id: 'prepare',
+  component: lazyRouteComponent(() => import('./organise/PrepareLayout'), 'PrepareLayout'),
+})
+
+const competitionOrganiseRoute = createRoute({
+  getParentRoute: () => prepareRoute,
   path: 'organise',
-  component: lazyRouteComponent(() => import('./organise/CompetitionSetupPage'), 'CompetitionSetupPage'),
+  component: lazyRouteComponent(() => import('./organise/PrepareDetailsPage'), 'PrepareDetailsPage'),
+})
+
+const competitionFieldRoute = createRoute({
+  getParentRoute: () => prepareRoute,
+  path: 'organise/field',
+  component: lazyRouteComponent(() => import('./organise/PrepareFieldPage'), 'PrepareFieldPage'),
+})
+
+const competitionTeamsRoute = createRoute({
+  getParentRoute: () => prepareRoute,
+  path: 'organise/teams',
+  component: lazyRouteComponent(() => import('./organise/PrepareTeamsPage'), 'PrepareTeamsPage'),
 })
 
 const competitionDrawRoute = createRoute({
@@ -190,7 +212,7 @@ const routeTree = rootRoute.addChildren([
     resultsRoute,
     resultsTaskRoundRoute,
     resultsDetailedRoute,
-    competitionOrganiseRoute,
+    prepareRoute.addChildren([competitionOrganiseRoute, competitionFieldRoute, competitionTeamsRoute]),
     competitionDrawRoute,
     competitionDayRoute,
     competitionDayTaskRoundRoute,

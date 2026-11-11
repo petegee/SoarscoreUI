@@ -366,7 +366,7 @@ function BackToBackNote({ competitionId, allowBackToBacks }: { competitionId: st
         ? 'Back-to-back flights are allowed: a pilot may fly the last group of one round and the first group of the next.'
         : 'Back-to-back flights are prevented: the draw keeps pilots out of the last group of one round and the first group of the next, where it can.'}{' '}
       <AnchorLink to="/competitions/$competitionId/organise" params={{ competitionId }} underline="always">
-        Change this under Setup
+        Change this under Details &amp; settings
       </AnchorLink>
       .
     </Text>

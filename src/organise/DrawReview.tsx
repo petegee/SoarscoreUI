@@ -3,7 +3,7 @@
 // figures are the engine's; per-task matrices partition the engine's
 // per-task-round groups, so they sum back to the aggregate.
 
-import { Accordion, Alert, Loader, Stack, Text, Title } from '@mantine/core'
+import { Accordion, Alert, Loader, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { explainLoadFailure } from '../shell/explainLoad'
 import { matrixForTaskRound, matrixTaskRounds, taskName } from './draw'
@@ -27,8 +27,10 @@ export function DrawReview({
   const nameLabel = competitorName(roster)
   return (
     <Stack gap="xl">
-      <Fairness competitionId={competitionId} competition={competition} phase={phase} label={nameLabel} />
-      <Protection competitionId={competitionId} competition={competition} phase={phase} label={label} />
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
+        <Fairness competitionId={competitionId} competition={competition} phase={phase} label={nameLabel} />
+        <Protection competitionId={competitionId} competition={competition} phase={phase} label={label} />
+      </SimpleGrid>
       <Groups competition={competition} phase={phase} label={label} />
     </Stack>
   )

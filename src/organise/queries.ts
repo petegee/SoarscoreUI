@@ -331,8 +331,8 @@ export function useProtectScoringTeam(competitionId: string) {
 
 // Landing tapes (class-parameters-and-instruments.md
 // WI-3). The catalogue is frozen reference data, so it is kept for a while.
-// The setup page's Save declares or corrects the picked scale and re-reads
-// the competition (CompetitionSetupPage.tsx).
+// The Details & settings page's Save declares or corrects the picked scale and
+// re-reads the competition (PrepareDetailsPage.tsx).
 export function useTapes() {
   const engine = useEngine()
   return useQuery(reads.tapes(engine))

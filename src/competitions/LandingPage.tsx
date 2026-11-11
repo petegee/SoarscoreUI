@@ -99,6 +99,7 @@ function ChooseToday({ own, remembered }: { own: CompetitionSummary[]; remembere
                   to="/competitions/$competitionId/enter"
                   params={{ competitionId: competitionId(competition) }}
                   onClick={() => rememberCompetition(competitionId(competition))}
+                  aria-label={`Enter my scores for ${competition.name}`}
                 >
                   Enter my scores
                 </ButtonLink>

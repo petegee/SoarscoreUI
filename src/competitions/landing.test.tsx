@@ -135,8 +135,9 @@ describe('the landing (competitor-shell.md WI-2)', () => {
     })
 
     expect(await screen.findByText('Which competition today?')).toBeInTheDocument()
-    const choose = screen.getAllByRole('link', { name: 'Enter my scores' })
+    const choose = screen.getAllByRole('link', { name: /^Enter my scores for/ })
     expect(choose).toHaveLength(2)
+    expect(choose[0]).toHaveAccessibleName('Enter my scores for Cup A')
     expect(screen.getByRole('link', { name: 'See all competitions' })).toHaveAttribute('href', '/competitions')
 
     await userEvent.click(choose[0]!)

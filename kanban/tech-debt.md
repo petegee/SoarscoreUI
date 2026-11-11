@@ -419,3 +419,13 @@ a story. See `CLAUDE.md`, "House-keeping".
     `ResultsHome`'s Rounds list.
   - A narrow, pollable task-round-state read in the engine would fix it; not
     needed at club scale today.
+- [ ] The finalise dialog completes every open round behind one button (law 5).
+  - "Complete all rounds" (`src/results/FinaliseCompetition.tsx`, moving to
+    `src/organise/FinaliseCompetition.tsx` in
+    `director-shell-run-the-day.md`) sends one `/complete-task-round` per open
+    round after the finalise refusal
+    `finalise.notEnoughRounds`/`notEnoughTasks`. Law 5 forbids hiding a batch of
+    commands behind one button; this is the only such control left.
+  - Preserved unchanged by `director-shell-run-the-day.md`, which only moves it,
+    and raised for the owner: amend law 5 for this case, or complete round by
+    round.

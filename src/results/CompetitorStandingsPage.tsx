@@ -178,7 +178,13 @@ function PersonBar({ text, onTap }: { text: string; onTap: () => void }) {
       variant="light"
       fullWidth
       onClick={onTap}
-      style={{ position: 'sticky', top: 0, zIndex: 1, fontVariantNumeric: 'tabular-nums' }}
+      style={{
+        position: 'sticky',
+        // Stick below the app header, not under it (Mantine sets this on the shell).
+        top: 'var(--app-shell-header-offset, 0rem)',
+        zIndex: 1,
+        fontVariantNumeric: 'tabular-nums',
+      }}
       aria-label={`${text}. Return to your row.`}
     >
       {text}

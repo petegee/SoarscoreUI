@@ -63,10 +63,11 @@ export function EntryRulings({
       {ids.map((competitorId) => {
         const mine = byCompetitor.get(competitorId) ?? []
         const several = mine.length > 1
+        const name = names.get(competitorId) ?? 'Unknown competitor'
         return (
-          <Stack key={competitorId} gap="xs">
+          <Stack key={competitorId} gap="xs" component="div" role="group" aria-label={name}>
             <Text size="sm" fw={600}>
-              {names.get(competitorId) ?? 'Unknown competitor'}
+              {name}
             </Text>
             {mine.map((entry) => (
               <Stack key={entry.id.value} gap="xs">

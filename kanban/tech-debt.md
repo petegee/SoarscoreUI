@@ -95,8 +95,10 @@ a story. See `CLAUDE.md`, "House-keeping".
     20 s, and every 5 s on a big screen: 8 reads every 5 s for one screen
     (`results-and-standings.md`).
   - Waits on `ss_competition-recording-read.md` (raised 2026-10-27). The
-    organiser's day board (`organiser-day-board.md` WI-1) polls the same
-    way, every 30 s (`src/organise/DayBoardPage.tsx`), and so does the
+    organiser's Run the day board (`director-shell-run-the-day.md` WI-6, the
+    former day board) polls the master list every 30 s
+    (`src/organise/RunDayPage.tsx`) and the selected task-round's detail every
+    30 s too (`src/organise/TaskRoundDetail.tsx`), and so does the
     competitor's own entries list (`competitor-shell.md` WI-6, built
     2026-11-11: `src/score/EnterPage.tsx`).
 - [x] One `/entry` read per pilot on the Score task-round page.
@@ -125,13 +127,14 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Point them at the screens `reflights.md` builds.
   - **Discharged 2026-11-03** (`reflights.md` WI-6): the ruling refusal
     names the day board, and the two make-up refusals name the pilot's page.
-- [ ] The day board's rulings drop focus and don't announce what changed.
+- [ ] The rulings drop focus and don't announce what changed.
   - After annulling or reopening a task-round, recording a competition
     penalty, annulling an entry or settling a tie, the confirm panel
     unmounts with focus inside it, so focus falls to the page. The new
     state (badge, list item, annulled alert, the tie gone) shows but isn't
-    announced (`src/organise/DayBoardPage.tsx`, `src/score/EntryRulings.tsx`,
-    `src/results/TieBreakOutcomes.tsx`; ui-review U4,
+    announced (`src/organise/TaskRoundDetail.tsx` /
+    `src/organise/TaskRoundRulings.tsx`, `src/organise/EntryRulings.tsx`,
+    `src/organise/TieBreakOutcomes.tsx`; ui-review U4,
     `organiser-day-board.md` review). Only an entry penalty says what it
     recorded, in a status line.
   - Return focus to the button that asked, and announce each outcome in a
@@ -139,7 +142,9 @@ a story. See `CLAUDE.md`, "House-keeping".
 - [ ] The rulings' missing-input messages sit apart from their fields.
   - "Say why…", "Choose the pilot…" and "Give each pilot a place" show as
     an alert under the panel, not as the Reason, Pilot or place field's
-    `error` (ui-review U3, `organiser-day-board.md` review).
+    `error` (ui-review U3, `organiser-day-board.md` review). The panels moved
+    with `director-shell-run-the-day.md` WI-8/WI-9: the task-round and entry
+    rulings are in `src/organise/`, the ties' in `src/organise/TieBreakOutcomes.tsx`.
 - [ ] Results' "Open Score" link for an entry it can't score stops at the
   Score list.
   - `score.reflightShapeUnsupported` says to open the pilot's page in the
@@ -149,11 +154,13 @@ a story. See `CLAUDE.md`, "House-keeping".
     straight there (`organiser-day-board.md` WI-7).
 - [ ] Results' "Ties to settle" hasn't had its 375 px check against an engine.
   - Neither the local engine's data nor the e2e journey has a pending tie,
-    so it's checked only in Vitest (`organiser-day-board.md` WI-8). Check
-    it the first time a competition has one.
+    so it's checked only in Vitest (`organiser-day-board.md` WI-8). It moved
+    to Close (`src/organise/TieBreakOutcomes.tsx`,
+    `director-shell-run-the-day.md` WI-9); check it the first time a
+    competition has one.
 - [ ] Entry penalties aren't shown on the pilot's Score page.
-  - The Rulings section records a penalty against an entry
-    (`src/score/EntryRulings.tsx`), but `/entry` and `/task-round-entries`
+  - The Entry rulings section records a penalty against an entry
+    (`src/organise/EntryRulings.tsx`), but `/entry` and `/task-round-entries`
     carry no penalties. Only the event log does, which the detailed results
     read (`src/results/penalties.ts` `logPenalties`). An organiser can't see
     there what's already been recorded, so could record it twice.
@@ -364,7 +371,7 @@ a story. See `CLAUDE.md`, "House-keeping".
 - [x] The day board can't list a reflight group after a reload.
   - **Discharged 2026-11-03** (`ss_reflight-group-marker.md`, landed in the engine): each group carries `kind` (`Draw` or `Reflight`) on `/competition` and `/task-round-recording`. `src/organise/reflights.ts` `reflightGroups` reads them from the server, and `ReflightsPanel.tsx` no longer keeps its own copy.
 - [ ] A flight-scope penalty on an entry is sent without a flight.
-  - The engine's `/record-entry-penalty` now takes `flightSequence`, which must name the flight for a flight-scope penalty. `src/score/EntryRulings.tsx` sends `null` for every scope, and the form offers every scope the class allows, so a flight-scope pick is refused.
+  - The engine's `/record-entry-penalty` now takes `flightSequence`, which must name the flight for a flight-scope penalty. `src/organise/EntryRulings.tsx` sends `null` for every scope, and the form offers every scope the class allows, so a flight-scope pick is refused.
   - Ask for the flight when the scope is `Flight`, or leave flight scope off the entry form.
 - [x] Reflight refusals have no next-step copy.
   - **Discharged 2026-11-02:** `src/common/explainCommand.ts` maps each reflight code the screens can hit; the refusal tests in `src/organise/reflights.test.tsx` cover four of them.
@@ -373,30 +380,28 @@ a story. See `CLAUDE.md`, "House-keeping".
     confirm panel. Focus doesn't move to the field at fault and no field shows
     `error`. It adds to "The rulings' missing-input messages sit apart from
     their fields" (`discretionary-penalties.md` WI-2); fix them together.
-- [ ] The day board's penalty list can't name a task-round.
+- [ ] The penalty list can't name a task-round.
   - It reads `/competition-penalties`, whose `CompetitionPenaltyView` carries
     no task-round or competitor id, so a task-round penalty shows its scope
     only (it used to name the round). Results still shows the round, from the
-    event log.
+    event log. The list moved with `director-shell-run-the-day.md` WI-6
+    (`src/organise/CompetitionPenalties.tsx`).
   - If the organiser needs it, raise an `ss_` story for the coordinate on the
     view (`discretionary-penalties.md` WI-3).
 - [ ] "Zero the task" and "Zero the round" don't prompt for a task-round.
   - The task-round is optional in the form; the engine's
     `zeroEffectRequiresTaskRound` refusal is explained after the fact
     (`discretionary-penalties.md` WI-2).
-- [ ] Source comments still state the old "Phone first" / 375 px rule.
+- [x] Source comments still state the old "Phone first" / 375 px rule.
   - `src/shell/Shell.tsx` (its opening comment, "Phone first") and
     `playwright.config.ts` (the `phone` project's comment, "every screen
-    checked at 375 px") restate the old phone-first rule that
+    checked at 375 px") restated the old phone-first rule that
     `persona-viewports.md` replaces with the persona-viewport rule.
-  - Reword each when its file is next touched, or in the story that reworks
-    the shell (`competitor-shell.md`, `director-shell-run-the-day.md`).
-  - `competitor-shell.md` reworks `Shell.tsx`, so it rewords that comment
-    (planned 2026-11-11); `playwright.config.ts`'s stays for
-    `director-shell-run-the-day.md`.
-  - **`src/shell/Shell.tsx` reworded 2026-11-11** (`competitor-shell.md`
-    WI-4): its comment now names the persona-viewport frame choice. The
-    `playwright.config.ts` half stays open.
+  - **Shell.tsx reworded 2026-11-11** (`competitor-shell.md`
+    WI-4): its comment now names the persona-viewport frame choice.
+  - **playwright.config.ts reworded 2026-11-11**
+    (`director-shell-run-the-day.md` WI-14): its comment now names the
+    375 px floor of the persona-viewport rule. Discharged.
 - [ ] The landing folds `/competition` to find today's competitions the
   person is entered in.
   - `competitor-shell.md` WI-2 (built 2026-11-11): the landing reads
@@ -440,12 +445,11 @@ a story. See `CLAUDE.md`, "House-keeping".
   - A narrow, pollable task-round-state read in the engine would fix it; not
     needed at club scale today.
 - [ ] The finalise dialog completes every open round behind one button (law 5).
-  - "Complete all rounds" (`src/results/FinaliseCompetition.tsx`, moving to
-    `src/organise/FinaliseCompetition.tsx` in
-    `director-shell-run-the-day.md`) sends one `/complete-task-round` per open
-    round after the finalise refusal
+  - "Complete all rounds" (`src/organise/FinaliseCompetition.tsx`, moved there
+    from Results by `director-shell-run-the-day.md` WI-9) sends one
+    `/complete-task-round` per open round after the finalise refusal
     `finalise.notEnoughRounds`/`notEnoughTasks`. Law 5 forbids hiding a batch of
     commands behind one button; this is the only such control left.
   - Preserved unchanged by `director-shell-run-the-day.md`, which only moves it,
     and raised for the owner: amend law 5 for this case, or complete round by
-    round.
+    round. See `deferred-decisions.md`.

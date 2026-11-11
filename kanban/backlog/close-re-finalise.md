@@ -28,5 +28,9 @@ declaration, but the UI offers no way to make it.
   than the last competition-scope finalisation
   (`SoarScore2/src/Soarscore.Domain/Competitions/Competition.cs:2743-2757`,
   read 2026-11-11).
-- **End-to-end:** none, because Vitest covers the control and the engine's own
-  tests cover the re-declaration.
+- **End-to-end:** extends `e2e/organiser-day.spec.ts`, because the control's
+  visibility depends on engine state the fake can only imitate: the engine
+  accepts a second declaration only after a tie-break outcome newer than the
+  last finalisation, so the journey must record a tie-break outcome, finalise,
+  then see the re-finalise control appear. Vitest covers the button's own logic;
+  the real engine settles whether it shows.

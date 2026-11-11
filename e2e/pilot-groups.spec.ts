@@ -17,8 +17,7 @@ test('an organiser keeps a pilot group, enters a competitor from it, and no othe
 
   await test.step('the organiser creates a group and adds a competitor to it', async () => {
     await signIn(page, 'Pete')
-    await page.goto('/organise')
-    await page.getByRole('link', { name: 'Pilot groups' }).click()
+    await page.goto('/organise/pilot-groups')
     await page.getByRole('textbox', { name: 'New pilot group name' }).fill(groupName)
     await page.getByRole('button', { name: 'Create pilot group' }).click()
     await expect(page.getByRole('heading', { name: groupName })).toBeVisible()

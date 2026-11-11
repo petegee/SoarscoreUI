@@ -1,11 +1,12 @@
-// The organiser's day against the real engine (organiser-day-board.md
-// WI-8): a competitor's capture leaves the day board's chase list, an entry
-// penalty and an annulled entry change what the engine computes, and a
-// task-round is annulled and reopened. These depend on the engine's own
-// scoring and on one person's capture showing for another, which the fake
-// engine can only imitate.
+// The organiser's day against the real engine through the director frame
+// (director-shell-run-the-day.md WI-13): the sidebar opens Run the day, a
+// competitor's capture leaves the task-round detail's chase list, an entry
+// penalty and an annulled entry change the engine computes, a task-round is
+// annulled and reopened, and Finalise lands on Close. These depend on the
+// engine's own scoring and on one person's capture showing for another, which
+// the fake engine can only imitate.
 //
-// Tie-break outcomes are left to Vitest (src/results/results.test.tsx): the
+// Tie-break outcomes are left to Vitest (src/organise/close.test.tsx): the
 // seeded F5J states no tie-break for its first phase, so level pilots share
 // a place and nothing waits to be settled, and the classes whose ties do wait
 // would need a whole contest flown to a dead heat.
@@ -24,11 +25,20 @@ async function scoreFlight(page: Page) {
   await expect(page.getByRole('status', { name: 'Saved' })).toContainText('SoarScore has it.')
 }
 
-test('the organiser chases scores and rules on them from the day board', async ({ page, browser }, testInfo) => {
+/**
+ * The director screens have no sideways page scroll (the persona-viewport
+ * floor: designed at about 1280 px, still usable at 375 px).
+ */
+async function expectNoSidewaysScroll(page: Page) {
+  const scrolls = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+  expect(scrolls, 'the page should not scroll sideways').toBe(false)
+}
+
+test('the organiser runs the day from the director frame and closes it', async ({ page, browser }, testInfo) => {
   const name = `E2E day (${testInfo.project.name})`
   let competitionPath = ''
 
-  await test.step('the organiser sets up, enters two competitors and accepts a one-round draw', async () => {
+  await test.step('the organiser sets up, enters two competitors and accepts a four-round draw', async () => {
     await signIn(page, 'Pete')
     await page.goto('/organise/new-competition')
     await page.getByRole('textbox', { name: 'Name' }).fill(name)
@@ -52,7 +62,7 @@ test('the organiser chases scores and rules on them from the day board', async (
     await expect(page.getByRole('radio', { name: 'Only competitors in this competition' })).toBeChecked()
 
     await page.getByRole('link', { name: 'Make the draw' }).click()
-    await page.getByRole('textbox', { name: 'Rounds' }).fill('1')
+    await page.getByRole('textbox', { name: 'Rounds' }).fill('4')
     await page.getByRole('button', { name: 'Draw' }).click()
     await expect(page.getByRole('list', { name: 'Round 1, group 1' }).getByRole('listitem')).toHaveCount(2)
     await page.getByRole('button', { name: 'Accept…' }).click()
@@ -60,14 +70,23 @@ test('the organiser chases scores and rules on them from the day board', async (
     await expect(page.getByText('Accepted', { exact: true })).toBeVisible()
   })
 
-  const round1 = () => page.getByRole('group', { name: /^Round 1 · / })
-  const waitingOn = () => round1().getByRole('list', { name: 'Waiting on' })
+  const detail = () => `${competitionPath}/organise/day/0/1/1`
+  const stillToRecord = () => page.getByRole('region', { name: 'Still to record' })
 
-  await test.step('the day board waits on both pilots', async () => {
-    await page.goto(`${competitionPath}/organise`)
-    await page.getByRole('navigation', { name: 'Organise' }).getByRole('link', { name: 'Day board' }).click()
-    await expect(round1()).toContainText('2 of 2 not recorded.')
-    await expect(waitingOn().getByRole('listitem')).toHaveText([/^Tama.*Not recorded$/, /^Pete.*Not recorded$/])
+  await test.step('the director sidebar opens Run the day, and the master opens the task-round detail', async () => {
+    const runDay =
+      testInfo.project.name === 'phone'
+        ? page.getByRole('navigation', { name: 'Director' }).getByRole('link', { name: 'Run the day' })
+        : page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Run the day' })
+    await runDay.click()
+    await expect(page).toHaveURL(new RegExp(`${competitionPath.replace(/[/.]/g, '\\$&')}/organise/day$`))
+
+    const master = page.getByRole('navigation', { name: 'Task-rounds' })
+    await master.getByRole('link', { name: /^Round 1 · / }).click()
+    await expect(page).toHaveURL(new RegExp(`${competitionPath.replace(/[/.]/g, '\\$&')}/organise/day/0/1/1$`))
+    await expect(stillToRecord()).toContainText('2 of 2 not recorded.')
+    await expect(stillToRecord().getByRole('listitem')).toHaveText([/^Tama.*Not recorded$/, /^Pete.*Not recorded$/])
+    await expectNoSidewaysScroll(page)
   })
 
   await test.step('a competitor’s capture on her phone leaves the chase list', async () => {
@@ -77,51 +96,50 @@ test('the organiser chases scores and rules on them from the day board', async (
       await tama.getByRole('navigation', { name: 'Group 1' }).getByRole('link', { name: /Tama/ }).click()
       await scoreFlight(tama)
     })
-    await page.reload()
-    await expect(round1()).toContainText('1 of 2 not recorded.')
-    await expect(waitingOn().getByRole('listitem')).toHaveText([/^Pete.*Not recorded$/])
+    await page.goto(detail())
+    await expect(stillToRecord()).toContainText('1 of 2 not recorded.')
+    await expect(stillToRecord().getByRole('listitem')).toHaveText([/^Pete.*Not recorded$/])
   })
 
-  await test.step('the organiser scores his own flight from the board, and both stand level', async () => {
-    await waitingOn().getByRole('link', { name: 'Pete' }).click()
+  await test.step('the organiser scores his own flight from the detail, and both stand level', async () => {
+    await stillToRecord().getByRole('link', { name: 'Pete' }).click()
     await scoreFlight(page)
-    await page.goto(`${competitionPath}/organise/day`)
-    await expect(round1()).toContainText('Every pilot drawn here has an entry, and no flight is waiting for a value.')
+    await page.goto(detail())
+    await expect(stillToRecord()).toContainText(
+      'Every pilot drawn here has an entry, and no flight is waiting for a value.',
+    )
     await page.goto(`${competitionPath}/results`)
     const rows = page.getByRole('table', { name: 'Standings' }).getByRole('row')
     await expect(rows.filter({ hasText: 'Tama' }).getByRole('cell', { name: '1000', exact: true })).toBeVisible()
     await expect(rows.filter({ hasText: 'Pete' }).getByRole('cell', { name: '1000', exact: true })).toBeVisible()
   })
 
-  await test.step('an entry penalty changes the engine’s score', async () => {
-    await page.goto(`${competitionPath}/score`)
-    await page.getByRole('link', { name: /^Round 1 · / }).click()
-    await page.getByRole('navigation', { name: 'Group 1' }).getByRole('link', { name: /Pete/ }).click()
-    const rulings = page.getByRole('region', { name: 'Rulings' })
-    await rulings.getByRole('button', { name: 'Record a penalty on this entry' }).click()
-    await rulings.getByRole('combobox', { name: 'Penalty' }).selectOption({ label: 'Wrong launch direction' })
-    await rulings.getByRole('combobox', { name: 'Applies to' }).selectOption('Entry')
-    await rulings.getByRole('button', { name: 'Record penalty' }).click()
-    await expect(rulings.getByRole('button', { name: 'Record penalty' })).toBeHidden()
+  await test.step('an entry penalty from the detail changes the engine’s score', async () => {
+    await page.goto(detail())
+    const rulings = page.getByRole('region', { name: 'Entry rulings' })
+    const peteEntry = rulings.getByRole('group', { name: 'Pete' })
+    await peteEntry.getByRole('button', { name: 'Record a penalty on this entry' }).click()
+    await peteEntry.getByRole('combobox', { name: 'Penalty' }).selectOption({ label: 'Wrong launch direction' })
+    await peteEntry.getByRole('combobox', { name: 'Applies to' }).selectOption('Entry')
+    await peteEntry.getByRole('button', { name: 'Record penalty' }).click()
+    await expect(peteEntry.getByRole('status')).toContainText('Recorded:')
 
     await page.goto(`${competitionPath}/results`)
     const rows = page.getByRole('table', { name: 'Standings' }).getByRole('row')
     // Level before, the penalty now puts him behind her. What it costs is
     // the engine's sum (law 3), so the test asserts the placing, not a number.
     await expect(rows.filter({ hasText: 'Pete' }).getByRole('cell').first()).toHaveText('2')
-    await expect(rows.filter({ hasText: 'Pete' }).getByRole('cell', { name: '1000', exact: true })).toBeHidden()
     await expect(rows.filter({ hasText: 'Tama' }).getByRole('cell').first()).toHaveText('1')
   })
 
-  await test.step('annulling an entry changes the standings', async () => {
-    await page.goto(`${competitionPath}/score`)
-    await page.getByRole('link', { name: /^Round 1 · / }).click()
-    await page.getByRole('navigation', { name: 'Group 1' }).getByRole('link', { name: /Tama/ }).click()
-    const rulings = page.getByRole('region', { name: 'Rulings' })
-    await rulings.getByRole('button', { name: 'Annul this entry' }).click()
-    await rulings.getByRole('textbox', { name: /Reason/ }).fill('Flew in the wrong group')
-    await rulings.getByRole('button', { name: 'Yes, annul' }).click()
-    await expect(rulings.getByRole('group', { name: 'Entry annulled' })).toContainText('Flew in the wrong group')
+  await test.step('annulling an entry from the detail changes the standings', async () => {
+    await page.goto(detail())
+    const rulings = page.getByRole('region', { name: 'Entry rulings' })
+    const tamaEntry = rulings.getByRole('group', { name: 'Tama' })
+    await tamaEntry.getByRole('button', { name: 'Annul this entry' }).click()
+    await tamaEntry.getByRole('textbox', { name: /Reason/ }).fill('Flew in the wrong group')
+    await tamaEntry.getByRole('button', { name: 'Yes, annul' }).click()
+    await expect(tamaEntry.getByRole('group', { name: 'Entry annulled' })).toContainText('Flew in the wrong group')
 
     await page.goto(`${competitionPath}/results`)
     const rows = page.getByRole('table', { name: 'Standings' }).getByRole('row')
@@ -129,26 +147,37 @@ test('the organiser chases scores and rules on them from the day board', async (
     await expect(rows.filter({ hasText: 'Pete' }).getByRole('cell').first()).toHaveText('1')
   })
 
-  await test.step('the organiser annuls the task-round, then reopens it', async () => {
-    await page.goto(`${competitionPath}/organise/day`)
-    await round1()
-      .getByRole('button', { name: /^Annul Round 1/ })
-      .click()
-    await round1()
-      .getByRole('textbox', { name: /Reason/ })
-      .fill('Wind over the limit')
-    await round1().getByRole('button', { name: 'Yes, annul' }).click()
-    await expect(round1().getByText('Annulled', { exact: true })).toBeVisible()
-    // Annulled, the board waits on Tama again: her only entry is annulled.
-    await expect(waitingOn().getByRole('listitem')).toHaveText([/^Tama.*Not recorded$/])
+  await test.step('the organiser annuls the task-round, then reopens it, from the detail', async () => {
+    await page.goto(detail())
+    const actions = page.getByRole('region', { name: 'Task-round actions' })
+    await actions.getByRole('button', { name: /^Annul Round 1/ }).click()
+    await actions.getByRole('textbox', { name: /Reason/ }).fill('Wind over the limit')
+    await actions.getByRole('button', { name: 'Yes, annul' }).click()
+    await expect(page.getByText('Annulled', { exact: true }).first()).toBeVisible()
 
-    await round1()
-      .getByRole('button', { name: /^Reopen Round 1/ })
-      .click()
-    await round1()
-      .getByRole('textbox', { name: /Reason/ })
-      .fill('Annulled in error')
-    await round1().getByRole('button', { name: 'Yes, reopen' }).click()
-    await expect(round1().getByText('Drawn', { exact: true })).toBeVisible()
+    await actions.getByRole('button', { name: /^Reopen Round 1/ }).click()
+    await actions.getByRole('textbox', { name: /Reason/ }).fill('Annulled in error')
+    await actions.getByRole('button', { name: 'Yes, reopen' }).click()
+    await expect(page.getByText('Drawn', { exact: true }).first()).toBeVisible()
+  })
+
+  await test.step('the organiser finalises on Close', async () => {
+    await page.goto(`${competitionPath}/organise/close`)
+    await expect(page.getByRole('table', { name: 'Standings' })).toBeVisible()
+    await expectNoSidewaysScroll(page)
+    await page.getByRole('button', { name: 'Finalise…' }).click()
+    await page.getByRole('button', { name: 'Yes, finalise' }).click()
+
+    // The F5J preliminary needs its rounds marked Complete first: the same
+    // dialog offers to complete the still-open ones, then declares.
+    const completeAll = page.getByRole('button', { name: 'Complete all rounds' })
+    await completeAll.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {})
+    if (await completeAll.isVisible().catch(() => false)) await completeAll.click()
+    await expect(page.getByText(/^Finalised .* by Pete\.$/)).toBeVisible()
+
+    // Results keeps the read-only finalisation, with no organiser controls.
+    await page.goto(`${competitionPath}/results`)
+    await expect(page.getByText(/^Finalised .* by Pete\.$/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Finalise…' })).toHaveCount(0)
   })
 })

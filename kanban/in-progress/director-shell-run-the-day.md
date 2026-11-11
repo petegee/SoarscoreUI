@@ -32,7 +32,10 @@ board rebuilt as the Contest Director's one page for the day.
 
 ## Why it matters
 
-Serves **D1–D8** (Contest Director) and **O1, O7** (Organiser). The CD runs
+Serves **D1–D6 and D8 fully, and D7 partly** (Contest Director) and **O1, O7**
+(Organiser): D7's "reopen and re-finalise if I must" is not built here — the
+"Finalise while not finalised" control moves unchanged, and
+`close-re-finalise.md` raises the rest. The CD runs
 the day from a laptop at the field table, between other duties. Today the
 day is split across three areas: completing a task-round is in Results,
 entry rulings on the scorer's pilot page, tie-breaks and Finalise in
@@ -120,7 +123,7 @@ The route shape this story settles (`…` = `/competitions/$competitionId`):
   (`src/results/RefusalNotice.tsx:27`). The first three move to Run the
   day/Close; the `RefusalNotice` link stays and is re-pointed at the new homes.
   The "Provisional" badge, the "Changed since finalisation" alert and the
-  declared-beside-derived rows stay (read-only, D4).
+  declared-beside-derived rows stay (read-only, D6/D7).
 
 - **Entry rulings on the scorer's page** — settled: they live **only** in the
   task-round detail; `src/score/PilotPage.tsx` drops the `EntryRulings`
@@ -261,7 +264,7 @@ sidebar (WI-3) is the navigation now.
   and the pilot-group routes.
 - The day-detail route renders the same `RunDayPage` as `organise/day`; the page
   reads the optional task-round params (`useParams({ strict: false })` +
-  `ordinal`, as `PilotPage` does).
+  `ordinal`, as `Shell.tsx` does, not `PilotPage`'s typed `useParams({ from })`).
 
 ### WI-6 — Run the day: the master list, and competition penalties
 
@@ -276,6 +279,9 @@ sidebar (WI-3) is the navigation now.
     `CompetitionPenalties` section and `DiscretionaryPenaltyForm`, moved out of
     `DayBoardPage` into `src/organise/CompetitionPenalties.tsx` unchanged (one
     command each; the recorded list reads `/competition-penalties`).
+    (`DiscretionaryPenaltyForm` is already its own file,
+    `src/organise/DiscretionaryPenaltyForm.tsx`; only `CompetitionPenalties` and
+    `CompetitionPenaltyForm` lived in `DayBoardPage.tsx`.)
 - `src/organise/day.ts` is unchanged (`outstanding`, `stateText`, `mayAnnul`,
   `mayReopen`).
 
@@ -311,6 +317,14 @@ sidebar (WI-3) is the navigation now.
   renders each entry's annul/penalty controls (the existing `AnnulEntry` and
   `EntryPenalty`, one command each). Each entry's `groupId` comes from its own
   `groupRef`, not the page's group.
+  - **As built:** each competitor's entries sit in a labelled group
+    (`role="group"`, the roster name), so the e2e can rule on one pilot's entry
+    among several. The three hooks the component reads moved with it:
+    `useAnnulEntry` and `useRecordEntryPenalty` to `src/organise/queries.ts`
+    (nothing else used them); `useTaskRoundEntries` to
+    `src/common/queries.ts` (Score reads it too). `src/score/queries.ts` keeps a
+    shared `useRefetchRuling` (moved to `src/common/queries.ts`) for the
+    capture and ruling re-reads.
 - `src/score/PilotPage.tsx`: drop the `EntryRulings` section; add a read-only
   note when the pilot's entry is annulled (reason, who, when) with a link to
   the task-round detail. Capture and amend are unchanged (D4).
@@ -319,31 +333,41 @@ sidebar (WI-3) is the navigation now.
 
 - `src/organise/ClosePage.tsx` at `organise/close`:
   - the final standings, read-only, from the extracted
-    `src/results/Standings.tsx` (WI-10);
+    `src/common/Standings.tsx` (WI-10);
   - `TieBreakOutcomes` (moved to `src/organise/TieBreakOutcomes.tsx`);
   - `FinaliseCompetition` (moved to `src/organise/FinaliseCompetition.tsx`),
     shown while the competition isn't finalised, exactly as today.
 - Move the mutations out of `src/results/queries.ts` into
   `src/organise/queries.ts`: `useCompleteTaskRound`, `useFinaliseCompetition`
-  and `useRecordTieBreakOutcome` (each re-reads the competition and
-  `resultKeys` as now).
+  and `useRecordTieBreakOutcome`. Each re-reads exactly what it changes, as it
+  did before (law 7): completing a task-round re-reads the competition, the
+  standings and the team standings; finalising re-reads those plus the
+  competitions list; a tie-break outcome re-reads the competition and every
+  `resultKeys` read. (Only the tie-break hook touches `resultKeys`.)
 - Move `CompleteTaskRound.tsx`, `FinaliseCompetition.tsx` and
   `TieBreakOutcomes.tsx` from `src/results/` to `src/organise/`; update their
-  imports (`pilotName` and `settledBy` stay in `src/results/standings.ts` and
-  are imported).
+  imports (`pilotName` and `settledBy` moved to `src/common/standings.ts` with
+  the rest of the standings, and are imported).
 
 ### WI-10 — Extract the shared rendering
 
-- `src/results/Standings.tsx`: the standings section lifted from
+- `src/common/Standings.tsx`: the standings section lifted from
   `ResultsHome.tsx` — heading, the "Detailed view" link, the finalisation
   banner / provisional badge, the changed-since-finalisation alert, the table
   and the tie annotations. Read-only, no organiser controls. `ResultsHome` and
-  `ClosePage` both render it. It stays under `src/results/` so the law-3 lint
-  rule still covers it.
-- `src/results/GroupResults.tsx`: `groupsInDrawOrder`, `GroupResults` and
-  `ResultRow` lifted from `TaskRoundResultsPage.tsx`, used by the Results
-  task-round page and the Run the day detail.
-- `src/results/results.test.tsx` keeps its coverage; the new consumers' is in
+  `ClosePage` both render it.
+  - **As built:** it moved to `src/common/`, not `src/results/`, because
+    Organise may not import Results' modules (the `no-restricted-imports`
+    convention, eslint.config.js). The same goes for `standings.ts`,
+    `GroupResults.tsx`, `refusals.ts`, `RefusalNotice.tsx` and the Results text.
+    The law-3 lint rule's `files` list now names them explicitly, so the rule
+    still covers them (eslint.config.js).
+- `src/common/GroupResults.tsx` (with `src/common/groupResults.ts` for the pure
+  `groupsInDrawOrder`): `GroupResults` and `ResultRow` lifted from
+  `TaskRoundResultsPage.tsx`, used by the Results task-round page and the Run
+  the day detail.
+- `src/results/results.test.tsx` keeps its coverage; the ties and Finalise tests
+  move to `src/organise/close.test.tsx`, and the new consumers' tests are in
   `src/organise/`.
 
 ### WI-11 — Results becomes read-only
@@ -353,7 +377,7 @@ sidebar (WI-3) is the navigation now.
 - `src/results/TaskRoundResultsPage.tsx`: drop `CompleteTaskRound` and the
   "Finalise…" link; keep the results, the annulled alert and the refusal
   notice.
-- `src/results/refusals.ts` / `RefusalNotice.tsx`: re-point each `fixAt` at its
+- `src/common/refusals.ts` / `RefusalNotice.tsx`: re-point each `fixAt` at its
   new home — an unanchored penalty and a reflight ruling → Run the day
   (`…/organise/day`), an unscorable entry → Score, setup → Prepare
   (`…/organise`) — and update the link labels ("Open Run the day", "Open
@@ -370,14 +394,15 @@ sidebar (WI-3) is the navigation now.
   with the re-reads (law 7) and each refusal the screen explains; the phone
   behaviour (the detail route alone).
 - `src/organise/close.test.tsx`: the standings, the ties and Finalise on Close.
-- `src/organise/dayBoard.test.tsx` is retired into the above; the reopen/annul,
-  penalty and reflight coverage moves with the components.
-- `src/score/entryRulings.test.tsx` → `src/organise/entryRulings.test.tsx`.
+- `src/organise/dayBoard.test.tsx` retired into `src/organise/runDay.test.tsx`;
+  the reopen/annul, penalty and reflight coverage moved with the components.
+- `src/score/entryRulings.test.tsx` → `src/organise/entryRulings.test.tsx`
+  (driven through the task-round detail).
 - `src/shell/navigation.test.tsx`: the director sidebar, the globals, the phone
   bar and the stage marker; no global Organise link.
 - `src/shell/stage.test.ts`: the four stages.
-- `src/test/fakeEngine.ts`: the shapes the new screens read (already present for
-  the day board); add only what the detail's all-entries rulings need.
+- `src/test/fakeEngine.ts`: unchanged — the day-board shapes already covered
+  the detail's all-entries rulings.
 
 ### WI-13 — End-to-end
 
@@ -398,19 +423,22 @@ sidebar (WI-3) is the navigation now.
   viewport check → Close); reword `playwright.config.ts`'s "375 px"
   comment (this story's share; `Shell.tsx`'s is `competitor-shell.md`'s); add
   the finalise dialog's "Complete all rounds" batch (law 5, pre-existing).
-- **deferred-decisions.md:** none. The stage marker and the master–detail
-  invent no "where the contest is at" state (`deferred-decisions.md` "No
-  run-control" still holds).
+- **deferred-decisions.md:** add the finalise dialog's "Complete all rounds"
+  batch as a settled-not-now entry (law 5, pre-existing; preserved, raised for
+  the owner). The stage marker and the master–detail invent no "where the
+  contest is at" state (`deferred-decisions.md` "No run-control" still holds).
 - **New `backlog/` stub:** `close-re-finalise.md` — re-finalising after new
   tie-break outcomes (D7), which today's UI doesn't offer.
 - **`ss_` story:** none. Every read and command this story uses already exists;
   the master list's per-task-round recording reads are the existing
   `ss_competition-recording-read.md` debt.
 - **Owner:** approve the `docs/architecture.md` §4 update (the director shell's
-  routes, Results read-only, Close); confirm the stage-marker derivation and
-  that it shows for organisers only; confirm entry rulings leave the scorer's
-  page; confirm hiding the area tabs for organisers; settle "Complete all
-  rounds" (law 5).
+  routes, Results read-only, Close); **confirm the four stage names**
+  (Prepare/Draw/Fly/Close) — new UI vocabulary, not only the derivation;
+  confirm the stage-marker derivation and that it shows for organisers only;
+  confirm entry rulings leave the scorer's page; confirm hiding the area tabs
+  for organisers; settle "Complete all rounds"
+  (`deferred-decisions.md`).
 
 ### WI-15 — Verify and ship
 
@@ -423,3 +451,114 @@ sidebar (WI-3) is the navigation now.
 - `npm run e2e` (the rewritten `organiser-day.spec.ts`).
 - `ui-reviewer` over the diff; fix or record each finding.
 - Move to `in-progress/` with the status header when code starts.
+
+## As built — resolution, verification and open items
+
+Built 2026-11-11, left in `in-progress/` for the orchestrator to review and
+complete (the `ui-reviewer` agent has not been run; the diff is the whole
+branch).
+
+### Reconciliations and decisions taken while building
+
+- **The competitor-shell route change (the prior review's top P2).** `main`
+  already lands at `/` and lists competitions at `/competitions`, with
+  `CompetitorTabs` and the `ownFirst` frame from `competitor-shell.md`. The
+  director work builds on that: `/` stays the landing (an organiser sees the
+  list there), the director frame is a **separate branch** of the same Shell
+  decision (`director = isOrganiser && competitionId`), and the two never
+  overlap (`ownFirst` excludes organisers). The global `/organise` redirects to
+  `/`. Nothing restores `/` as the list.
+- **Pilot groups stay reachable.** With the global "Organise" link gone, the
+  sidebar's `GLOBAL_PAGES` (Competitions, Pilot groups) render for any
+  organiser, inside or outside a competition, so O7 is not stranded. The plan's
+  "everyone else, the current frame" wording was read as the competitor frame
+  for non-organisers.
+- **An organiser-competitor keeps an "Enter my scores" link.** WI-4 says hide
+  the area-tab row for organisers; the row is hidden, but its "Enter my scores"
+  link stays when `enterOwn`, so `deferred-decisions.md` ("An organiser who also
+  competes keeps the organiser frame") still holds on a laptop.
+- **Shared rendering moved to `src/common/`.** Organise may not import Results'
+  modules (the `no-restricted-imports` convention, eslint.config.js), so WI-10's
+  `Standings.tsx`, `GroupResults.tsx` (with `groupResults.ts`), `standings.ts`,
+  `refusals.ts`, `RefusalNotice.tsx` and the Results text moved to
+  `src/common/`, and the shared reads (`useStandings`, `usePendingTieBreaks`,
+  `useTaskRoundResult`, `useTaskRoundEntries`, the poll interval) into
+  `src/common/queries.ts`. The law-3 arithmetic rule's `files` list now names the
+  moved files, so it still covers them. This is the plan's one structural
+  deviation.
+- **The shell chunk stays clean.** WI-2's `stage.ts` reads `livePhase`/
+  `isAccepted` from a new `src/common/drawState.ts` (re-exported by
+  `src/organise/draw.ts`), and checks `finalisation.scope` inline, so the
+  first-load shell pulls no Organise code. The build's first-load budget holds
+  (260.0 kB gzipped of 285).
+- **The phone bottom bar's `aria-label` is "Director"**, not "Competition", so
+  it does not collide with `CompetitorTabs`' "Competition" nav.
+- **`DirectorTabs` shows Score / Results / Run the day**; Prepare, Draw and
+  Close are reached on a phone through the burger menu (every action reachable,
+  the 375 px floor). The e2e drives Close by URL on the phone project, where the
+  side menu is folded.
+- **The detail polls its own reads.** WI-7's detail gives
+  `/task-round-recording` and `/task-round-result` their own 30 s poll (the prior
+  review's D1 finding: a lone phone), and gates both on the draw being accepted
+  (as the old day board did).
+
+### Review findings, resolved
+
+- Route reconciliation with competitor-shell — above.
+- "Complete all rounds" (law 5) — preserved unchanged; raised for the owner;
+  recorded in `deferred-decisions.md` and `tech-debt.md`.
+- The task-round detail's live reads had no poll — given 30 s (above).
+- WI-9's "each re-reads the competition and resultKeys" — corrected to what each
+  hook invalidates.
+- The "Phone first" comment — only `playwright.config.ts`'s was this story's
+  share; reworded. `Shell.tsx`'s was `competitor-shell.md`'s; the file's new
+  comment names all three frames.
+- `DiscretionaryPenaltyForm` already its own file — noted; only
+  `CompetitionPenalties`/`CompetitionPenaltyForm` lived in `DayBoardPage.tsx`.
+- Tech-debt sweep — the entries naming `DayBoardPage.tsx`, `EntryRulings.tsx`,
+  `TieBreakOutcomes.tsx`, `FinaliseCompetition.tsx`, the penalties list and the
+  ties' viewport check were updated to their new homes.
+- `EntryRulings`/`stage.ts` module placement — decided above; shell chunk clean,
+  hooks moved to common/organise.
+- D1–D8 — said D7 is partly served (above).
+- The four stage names (Prepare/Draw/Fly/Close) — new UI vocabulary; an owner
+  item to confirm the names, not just the derivation.
+- `close-re-finalise.md`'s "End-to-end: none" — replaced with an e2e step and
+  the reason the engine state matters.
+- Citations — "declared-beside-derived rows (D4)" corrected to D6/D7;
+  `useParams({ strict: false })` attributed to `Shell.tsx`, not `PilotPage`;
+  the refusals prose now says "Run the day".
+
+### Verification
+
+- `npm run lint`, `npm run format:check`, `npm run build` (bundle check: 260.0
+  kB gzipped, budget 285) and `npm test` (57 files, 847 tests) are green.
+- `npm run e2e`: 14 tests (7 journeys × phone + desktop), all pass, including
+  the rewritten `e2e/organiser-day.spec.ts`, and the sibling specs whose
+  navigation this story changed (`competition-day`, `pilot-groups`, `sign-in`).
+- **Viewport checks.** Run the day (master and detail), Close and the director
+  shell were exercised at the two e2e widths — the **desktop** project (1280 px,
+  the persona's design width) and the **phone** project (375 px, the floor) — and
+  `expectNoSidewaysScroll` asserts no horizontal page scroll on the master/detail
+  and on Close at both. The phone bar and the full-screen detail are driven by
+  the phone project. Organiser/Contest-Director screens are designed at ~1280 px
+  and remain usable at 375 px (the persona-viewport rule).
+- `npm run api:check` was not run: no engine/`schema.d.ts` change.
+
+### WI not done
+
+- None skipped. WI-15's `ui-reviewer` step is left to the orchestrator (this
+  session is the implementer, not the reviewer).
+
+### Owner items
+
+- Confirm the four stage names (Prepare/Draw/Fly/Close).
+- Approve the `docs/architecture.md` §4 update (director routes, Results
+  read-only, Close) — `docs/` is owner-only.
+- Confirm the stage-marker derivation and that it shows for organisers only.
+- Confirm entry rulings leave the scorer's page (`src/score/PilotPage.tsx` keeps
+  a read-only annulled note and capture/amend; D4 unaffected).
+- Confirm hiding the area tabs for organisers (with the "Enter my scores"
+  exception above).
+- Settle "Complete all rounds" (amend law 5, or complete round by round);
+  completion condition for this story's owner review.

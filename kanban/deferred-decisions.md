@@ -102,6 +102,20 @@ and delete it from here, carrying the reasoning across.
     screens don't blur".
   - Reopen if a flying organiser-competitor reports the extra taps, which the
     CD's own phone frame (`director-shell-run-the-day.md`) may then solve.
+- **The finalise dialog keeps "Complete all rounds".** **Decided 2026-11-11**
+  (`director-shell-run-the-day.md`, raised not created).
+  - The dialog (`src/organise/FinaliseCompetition.tsx`) offers one button that
+    sends one `/complete-task-round` per still-open round after the engine
+    refuses `finalise.notEnoughRounds`/`notEnoughTasks`. Law 5 forbids hiding a
+    batch of commands behind one button; this is the only such control left.
+  - Preserved (not created) by this story, which moves it unchanged from Results
+    to Close; the behaviour is what the owner has used since
+    `organiser-day-board.md`. The batch is what makes "finalise a four-round
+    draw without opening four rounds" one press.
+  - **Owner to settle:** amend law 5 for this refusal-recovery case, or go back
+    to completing round by round and make Finalise a plain retry. Left as an
+    owner item on `director-shell-run-the-day.md` rather than guessed.
+  - Reopen when the owner rules; either outcome is a small change.
 
 ## Delivery
 

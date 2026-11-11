@@ -28,7 +28,7 @@ export function taskSummary(task: TaskDefinition, competition: Competition, ref:
     parts.push('Working time ends when the last flight lands')
   }
   const launches = resolveNumberOrParam(competition, ref, timing.maxLaunches)
-  if (launches) parts.push(launches.number === 1 ? 'one launch' : `up to ${number(launches.number)} launches`)
+  if (launches) parts.push(launches.number === 1 ? 'one launch' : `up to ${String(launches.number)} launches`)
   if (task.metrics.length > 0) parts.push(task.metrics.map((metric) => metricName(metric.name)).join(', '))
   return parts.join(' · ')
 }
@@ -40,12 +40,8 @@ function label(resolved: ResolvedNumber, plain: string): string {
 
 /** Seconds as the engine stores working time, in words: "10 min", "7 min 30 s". */
 function duration(seconds: number): string {
-  if (seconds < 60) return `${number(seconds)} s`
+  if (seconds < 60) return `${String(seconds)} s`
   const minutes = Math.floor(seconds / 60)
   const rest = seconds % 60
-  return rest === 0 ? `${number(minutes)} min` : `${number(minutes)} min ${number(rest)} s`
-}
-
-function number(value: number): string {
-  return String(value)
+  return rest === 0 ? `${String(minutes)} min` : `${String(minutes)} min ${String(rest)} s`
 }

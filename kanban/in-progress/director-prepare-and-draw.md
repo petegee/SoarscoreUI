@@ -192,10 +192,12 @@ screens change.
 ### WI-3 — Field (`src/organise/PrepareFieldPage.tsx`)
 
 - Rework `FieldPanel.tsx` into this page: the competitors as a Mantine `Table`
-  — columns **Number**, **Name**, **Status** (entered / withdrawn) — sortable
-  by number (default) and name through a small local `sort` state with
-  `aria-sort` on the headers (no new dependency; Mantine has no sortable
-  table).
+  — columns **Number**, **Name**, **Status** (entered / withdrawn) and a
+  **Withdraw** action column — sortable by number (default) and name through a
+  small local `sort` state with `aria-sort` on the headers (no new dependency;
+  Mantine has no sortable table). The table scrolls inside a
+  `Table.ScrollContainer` (min 480 px) so the page itself never scrolls
+  sideways at 375 px.
 - Inline **Withdraw** keeps the `InlineConfirmRow` pattern and its one
   `/withdraw-competitor` (unchanged). Keep the "N entered, M withdrawn"
   summary and the "Entries are closed" notice when `isFieldFrozen`;

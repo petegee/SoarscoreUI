@@ -1,6 +1,6 @@
 # Story — Prepare as settings pages, and a wide Draw (Organise)
 
-**Status:** Backlog · **Raised:** 2026-11-11 (UX review against
+**Status:** In progress · **Raised:** 2026-11-11 (UX review against
 `docs/jobs-to-be-done.md`)
 
 ## What

@@ -422,7 +422,8 @@ journey's screens change.
 verification.
 
 - **Gates (all green):** `npm run lint`, `npm run format:check`, `npm run build`
-  (bundle 260.4 kB gzipped, budget 285 kB), `npm test` (63 files, 906 tests).
+  (bundle 260.4 kB gzipped, budget 285 kB), `npm test` (63 files, 909 tests,
+  including axe checks on the three new screens).
 - **`npm run api:check`:** no engine contract change, so it passes unchanged.
 - **End-to-end:** `npm run e2e` passes (14 tests, phone and desktop). The
   extended `e2e/competition-day.spec.ts` adds a competitor step: Tama opens

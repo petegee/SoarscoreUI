@@ -149,16 +149,18 @@ function DrawRow({
           {row.spot !== undefined && ` · spot ${row.spot}`}
         </Text>
         {row.mates.length > 0 && (
-          <Stack gap={2} role="list" aria-label="Group-mates">
+          <>
             <Text size="sm" fw={500}>
               With
             </Text>
-            {row.mates.map((mate) => (
-              <Text key={mate.competitorId} size="sm" role="listitem">
-                {mate.name} ({meetsText(mate.meetings)})
-              </Text>
-            ))}
-          </Stack>
+            <Stack gap={2} role="list" aria-label="Group-mates">
+              {row.mates.map((mate) => (
+                <Text key={mate.competitorId} size="sm" role="listitem">
+                  {mate.name} ({meetsText(mate.meetings)})
+                </Text>
+              ))}
+            </Stack>
+          </>
         )}
         {row.closed ? (
           <ClosedRowResult

@@ -81,6 +81,14 @@ The engine changes v1 needed landed on 2026-10-02
 
 ## Users (v1)
 
+**`docs/jobs-to-be-done.md` is the grounding for every design decision.**
+It gives each persona (Competitor, Scorer for others, Organiser, Contest
+Director, Results viewer) their device, situation and jobs, with ids (`C1`,
+`D2`). It also lists what the app does not know (where the contest is at, among
+others). Read it before designing a screen. Name the job ids a story serves in its
+"Why it matters", and judge a change by whether it serves that job on that
+persona's device: competitors on phones, organisers and CDs mostly on laptops.
+
 - **Organiser** sets up and runs the competition. In v1 this role also holds
   the Contest Director's authority: penalties, reflights, rulings, tie-breaks,
   completing task-rounds, finalising. Engine role: `Organiser`.

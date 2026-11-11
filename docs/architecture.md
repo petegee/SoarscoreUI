@@ -19,6 +19,9 @@ The UI sits **beside** the proceedings, not in charge of them:
   ends, so interim results and standings can be announced.
 - Nothing in the UI models what is flying now.
 
+Who uses it, on what device, and for which jobs is in
+[`jobs-to-be-done.md`](jobs-to-be-done.md).
+
 ## 2. System context
 
 ```mermaid

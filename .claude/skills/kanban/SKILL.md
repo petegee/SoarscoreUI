@@ -39,6 +39,10 @@ The lane a file sits in is its status. Prose never is.
    ## Before starting
    ```
 
+   "Why it matters" names the persona and the job ids it serves from
+   `docs/jobs-to-be-done.md` (`Serves: C1, C2`). If no job fits, raise that
+   with the owner before going further.
+
 3. Cross-check the requirement before it lands: against
    `docs/architecture.md`, the LADRs, and the engine's `docs/users.md` and NFRs. If
    you find an inconsistency, flag it, propose a fix, and ask before applying

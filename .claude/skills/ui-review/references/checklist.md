@@ -169,6 +169,12 @@ Breaking one is a design error, so it's a `P0`.
 - **U5 Copy** uses the domain's words and says what to do next. The
   engine's `detail` is shown raw only where that is the designed fallback.
 - **U6 Colour** is never the only signal.
+- **U7 Persona and job** (`docs/jobs-to-be-done.md`).
+  - The change serves a named job, on that persona's device and in their
+    situation.
+  - It doesn't add steps to a frequent job (`C1`).
+  - It doesn't slow a screen's primary persona down for a secondary one.
+  - It doesn't rely on anything listed under "What the app does not know".
 
 ## Security
 

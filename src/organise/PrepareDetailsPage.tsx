@@ -118,7 +118,10 @@ function DetailsForm({
   const [tapeSelection, setTapeSelection] = useState('')
   const [tapeMetric, setTapeMetric] = useState(metrics[0] ?? '')
   const [tapeReason, setTapeReason] = useState('')
-  const [policyMode, setPolicyMode] = useState<Mode>(savedPolicy?.mode ?? 'AnyRegisteredPerson')
+  // The engine reads an unset policy as Organisers-only (the safe default,
+  // Competition.cs "Null … evaluates as OrganisersOnly"; CLAUDE.md glossary),
+  // so the panel starts on that reading, not a wider one.
+  const [policyMode, setPolicyMode] = useState<Mode>(savedPolicy?.mode ?? 'OrganisersOnly')
   const [listed, setListed] = useState<Listed[]>(() => (savedPolicy?.capturers ?? []).map((id) => ({ id })))
   const [preventBackToBack, setPreventBackToBack] = useState(!savedBackToBack)
   const [byName, setByName] = useState('')
@@ -166,12 +169,11 @@ function DetailsForm({
     tapesApply && tapeSelection !== '' && !(declared !== null && tapeSelection === 'none' && declared.length === 0)
 
   const capturers = policyMode === 'AllowList' ? listed.map((person) => person.id) : []
-  // An unset policy (savedPolicy null) counts as changed: the panel shows the
-  // engine's "anyone registered" reading, and Save records that choice. See
-  // kanban/tech-debt.md, "An unset capture policy counts as changed".
-  const policyDirty =
-    !drawAccepted &&
-    (!savedPolicy || savedPolicy.mode !== policyMode || ids(savedPolicy.capturers).join() !== ids(capturers).join())
+  // An unset policy reads as Organisers-only above, so it is unchanged until
+  // the organiser picks something else: an untouched policy sends nothing.
+  const savedMode: Mode = savedPolicy ? savedPolicy.mode : 'OrganisersOnly'
+  const savedCapturers = savedPolicy ? ids(savedPolicy.capturers) : []
+  const policyDirty = !drawAccepted && (savedMode !== policyMode || savedCapturers.join() !== ids(capturers).join())
 
   // Prevented until changed (the engine default): the draft disagrees with
   // what is saved. Frozen once a draw exists — the policy shapes only the

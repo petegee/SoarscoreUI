@@ -80,13 +80,17 @@ describe('creating a competition', () => {
 })
 
 describe('who can enter scores', () => {
-  it('starts on "anyone registered" when nothing is set, and saves it in one command', async () => {
+  it('starts on the engine default "Organisers only", and sends nothing while untouched', async () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: setupPath })
 
-    expect(screen.queryByText('Not chosen yet')).not.toBeInTheDocument()
-    expect(await screen.findByRole('radio', { name: /Anyone registered/ })).toBeChecked()
+    expect(await screen.findByRole('radio', { name: 'Organisers only' })).toBeChecked()
+    // An unset policy is the engine's safe default, not a change: Save sends
+    // nothing for it.
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(fake.calls.find((c) => c.path === '/configure-capture-policy')).toBeUndefined()
 
+    await userEvent.click(screen.getByRole('radio', { name: 'Anyone registered' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Saved.')).toBeInTheDocument()

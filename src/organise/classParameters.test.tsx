@@ -120,14 +120,14 @@ describe('class parameters', () => {
 
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
     await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
-    await userEvent.click(screen.getByRole('radio', { name: 'Organisers only' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Anyone registered' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(fake.commands).toContain('POST /bind-parameter'))
     expect(fake.commands).toContain('POST /configure-capture-policy')
     expect(fake.calls.find((c) => c.path === '/configure-capture-policy')?.body).toEqual({
       competitionRef: { value: 'c-1' },
-      policy: { mode: 'OrganisersOnly', capturers: [] },
+      policy: { mode: 'AnyRegisteredPerson', capturers: [] },
     })
     expect(await screen.findByText('Saved.')).toBeInTheDocument()
   })
@@ -531,7 +531,9 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
       ...(fake.firstCompetition.parameterBindings ?? []),
       { parameterName: 'groupSize', boundValue: { kind: 'Number', number: 8 }, by: 'Tama' },
     ]
-    await userEvent.click(screen.getByRole('radio', { name: 'Organisers only' }))
+    // A change enables Save (the unset policy is no longer a change): pick a
+    // different policy so the re-read is triggered.
+    await userEvent.click(screen.getByRole('radio', { name: 'Anyone registered' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(within(group).getByRole('textbox', { name: 'groupSize' })).toHaveValue('8'))
@@ -552,7 +554,9 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
       ...(fake.firstCompetition.parameterBindings ?? []),
       { parameterName: 'groupSize', boundValue: { kind: 'Number', number: 8 }, by: 'Tama' },
     ]
-    await userEvent.click(screen.getByRole('radio', { name: 'Organisers only' }))
+    // A change enables Save (the unset policy is no longer a change): pick a
+    // different policy so the re-read is triggered.
+    await userEvent.click(screen.getByRole('radio', { name: 'Anyone registered' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(within(group).getByRole('textbox', { name: 'groupSize' })).toHaveValue('8'))
@@ -568,7 +572,8 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
     await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '   ')
     expect(screen.getByRole('group', { name: 'Values still needed' })).toBeInTheDocument()
-    // Save still sends the unsaved capture policy, but binds nothing.
+    // A changed policy enables Save; the whitespace-only value binds nothing.
+    await userEvent.click(screen.getByRole('radio', { name: 'Anyone registered' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(fake.commands).toContain('POST /configure-capture-policy'))
     expect(fake.commands).not.toContain('POST /bind-parameter')

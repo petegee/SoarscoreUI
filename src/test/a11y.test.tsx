@@ -149,6 +149,22 @@ describe('accessibility of the key screens (axe, contrast excepted)', () => {
     expect(await violations()).toEqual([])
   })
 
+  it('the Details & settings page', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/organise' })
+    await screen.findByRole('heading', { name: 'Details & settings' })
+
+    expect(await violations()).toEqual([])
+  })
+
+  it('the Teams & protection groups page', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/organise/teams' })
+    await screen.findByRole('heading', { name: 'Teams & protection groups' })
+
+    expect(await violations()).toEqual([])
+  })
+
   it('draw review', async () => {
     const fake = engine({ phase: { status: 'drawn', rounds } })
     renderApp({ respond: fake.respond, path: '/competitions/c-1/organise/draw' })

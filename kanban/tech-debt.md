@@ -284,13 +284,16 @@ a story. See `CLAUDE.md`, "House-keeping".
     leaving the field page and returning starts by number again. The
     competitions page's filter entry is the same shape
     (`director-prepare-and-draw.md` WI-3, WI-8).
-- [ ] An unset capture policy counts as changed on the first Save.
-  - On a competition whose capture policy was never set, the Details &
-    settings panel shows the engine's default reading ("anyone registered")
-    and `policyDirty` is true (`!savedPolicy`), so a Save with nothing else
-    changed still sends `/configure-capture-policy`. The story's "an unchanged
-    setting sends nothing" holds once a policy is saved; the unset case is a
-    deliberate record-the-default choice, not the organiser changing a setting
+- [x] An unset capture policy counted as changed on the first Save.
+  - Fixed 2026-11-12 (`director-prepare-and-draw.md` WI-2 review): the Details
+    & settings panel now starts on the engine's real unset reading,
+    "Organisers only" (`Competition.cs`), and `policyDirty` no longer includes
+    `!savedPolicy`, so an untouched policy sends nothing.
+- [ ] Re-picking the tape already in force counts as changed.
+  - On Details & settings, `tapeDirty` is true whenever a tape is selected
+    (`src/organise/PrepareDetailsPage.tsx`), so re-selecting the declared tape
+    makes Save send `/correct-instrument-declaration` (with a reason) though
+    nothing changed. Pre-existing, moved from `CompetitionSetupPage`
     (`director-prepare-and-draw.md` WI-2 review).
 - [ ] Splitting Setup into sub-pages discards unsaved drafts.
   - Leaving Details & settings for Field or Teams unmounts the page, so

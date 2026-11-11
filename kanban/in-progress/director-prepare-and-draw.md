@@ -83,12 +83,10 @@ does not carry the Prepare sub-menu.
   `/declare-instruments` or `/correct-instrument-declaration`,
   `/configure-capture-policy`, `/configure-back-to-back-policy` — each refusal
   shown against its own setting, and an unchanged setting sends nothing.
-  **One exception:** a competition whose capture policy was never set reads as
-  "anyone registered" on the panel and counts as changed (`!savedPolicy`), so
-  the first Save records that reading even if the organiser touched nothing
-  else. Recorded in `tech-debt.md` ("An unset capture policy counts as
-  changed on the first Save"); the "unchanged sends nothing" claim holds once
-  a policy is saved. **Field** and **Teams & protection groups** are not settings pages: every
+  A competition whose capture policy was never set reads as the engine's
+  default, "Organisers only" (`Competition.cs`), and counts as unchanged, so
+  an untouched policy sends nothing.
+  **Field** and **Teams & protection groups** are not settings pages: every
   action there is already one immediate command (`/register-competitor`,
   `/withdraw-competitor`; `/define-scoring-team`,
   `/assign-scoring-team-membership`, `/clear-scoring-team-membership`,

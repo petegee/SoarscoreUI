@@ -96,8 +96,9 @@ a story. See `CLAUDE.md`, "House-keeping".
     (`results-and-standings.md`).
   - Waits on `ss_competition-recording-read.md` (raised 2026-10-27). The
     organiser's day board (`organiser-day-board.md` WI-1) polls the same
-    way, every 30 s (`src/organise/DayBoardPage.tsx`), and so will the
-    competitor's queue (`competitor-shell.md` WI-6, planned 2026-11-11).
+    way, every 30 s (`src/organise/DayBoardPage.tsx`), and so does the
+    competitor's own entries list (`competitor-shell.md` WI-6, built
+    2026-11-11: `src/score/EnterPage.tsx`).
 - [x] One `/entry` read per pilot on the Score task-round page.
   - `src/score/TaskRoundPage.tsx` (`useEntryViews`) reads `/entries`, then
     `/entry` for every entry, all polled every 15 s: about 80 reads a minute
@@ -393,9 +394,12 @@ a story. See `CLAUDE.md`, "House-keeping".
   - `competitor-shell.md` reworks `Shell.tsx`, so it rewords that comment
     (planned 2026-11-11); `playwright.config.ts`'s stays for
     `director-shell-run-the-day.md`.
+  - **`src/shell/Shell.tsx` reworded 2026-11-11** (`competitor-shell.md`
+    WI-4): its comment now names the persona-viewport frame choice. The
+    `playwright.config.ts` half stays open.
 - [ ] The landing folds `/competition` to find today's competitions the
   person is entered in.
-  - `competitor-shell.md` WI-2 (planned 2026-11-11): the landing reads
+  - `competitor-shell.md` WI-2 (built 2026-11-11): the landing reads
     `/competitions`, keeps today's, then folds each one's `/competition`
     (about 50 KB each) to learn whether the person is a live competitor.
     Usually one or two reads, and the competition's own pages read the same
@@ -403,6 +407,21 @@ a story. See `CLAUDE.md`, "House-keeping".
   - A "my competitions" (or "my entries") engine read would make it one
     call; the UI answers it today, so no `ss_` story is raised (see
     `deferred-decisions.md`).
+- [ ] The landing silently skips a today's competition whose record read failed.
+  - `competitor-shell.md` WI-2 (built 2026-11-11): a failed `/competition` fold
+    reads as "not one of mine", so the person falls back to the list rather
+    than the app blocking on one record. Acceptable (the list is reachable and
+    every competition's page retries the read), but a real entry could be
+    skipped for that session. Revisit with the "my competitions" read above.
+- [ ] The competitor frame reads a full `/competition` on every competition page.
+  - `competitor-shell.md` WI-4/WI-5 (built 2026-11-11): to decide `ownFirst`,
+    `src/shell/Shell.tsx` and `src/competitions/CompetitionLayout.tsx` each
+    read the full record with `useCompetitionRecord` — the same cached
+    `/competition` key the competition's pages already read, so one network
+    read, but a ~50 KB record the shell did not read before for every
+    competition page (all users, not only competitors).
+  - The same "my competitions"/summary-carries-my-entry engine read that would
+    fix the landing fold would make this one small summary per page.
 - [ ] The competitor's My draw and a pilot's breakdown read one task-round
   result per round.
   - `competitor-draw-and-standings.md` (planned 2026-11-11): My draw reads

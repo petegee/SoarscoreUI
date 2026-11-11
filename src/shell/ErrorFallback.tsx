@@ -28,7 +28,7 @@ function ErrorFallback({ error, home, onRetry }: { error: unknown; home: boolean
           Reload
         </Button>
         {home && (
-          <ButtonLink to="/" variant="default">
+          <ButtonLink to="/competitions" variant="default">
             See all competitions
           </ButtonLink>
         )}

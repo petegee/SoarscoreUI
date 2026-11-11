@@ -39,6 +39,11 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
     // Read back from the engine, not from the radio just clicked.
     await page.reload()
     await expect(page.getByRole('radio', { name: 'Only competitors in this competition' })).toBeChecked()
+    // Pete is an organiser who also competes, so the competition page offers
+    // him his own entries (competitor-shell.md WI-5).
+    await expect(
+      page.getByRole('navigation', { name: 'Competition areas' }).getByRole('link', { name: 'Enter my scores' }),
+    ).toHaveAttribute('href', `${competitionPath}/enter`)
   })
 
   await test.step('the organiser draws one round and accepts it', async () => {
@@ -55,6 +60,33 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
     await page.getByRole('button', { name: 'Accept…' }).click()
     await page.getByRole('group', { name: 'Accept this draw?' }).getByRole('button', { name: 'Yes, accept' }).click()
     await expect(page.getByText('Accepted', { exact: true })).toBeVisible()
+  })
+
+  await test.step('a competitor’s landing opens her own entries, from the engine’s statuses', async () => {
+    await onAnotherPhone(browser, testInfo, 'Tama', async (tama) => {
+      // The landing goes to today's own-first competition: her entries, or a
+      // chooser when she is entered in more than one (the run has several
+      // specs, each with a competition today).
+      await expect(tama.getByRole('heading', { name: /Which competition today\?|Your entries/ })).toBeVisible({
+        timeout: 15_000,
+      })
+      const choose = tama.getByRole('link', { name: `Enter my scores for ${name}` })
+      if (await choose.count()) await choose.click()
+
+      // Pin the status assertion to this project's competition, then read the
+      // engine's verdict for Tama's round 1 there.
+      await tama.goto(`${competitionPath}/enter`)
+      await expect(tama.getByRole('heading', { name: 'Your entries' })).toBeVisible()
+      // The competitor's bottom tabs replace the side menu on a phone (WI-4);
+      // Standings opens today's Results until competitor-draw-and-standings.md.
+      const tabs = tama.getByRole('navigation', { name: 'Competition' })
+      await expect(tabs.getByRole('link', { name: 'Enter' })).toBeVisible()
+      await expect(tabs.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', `${competitionPath}/results`)
+      const pending = tama.getByRole('navigation', { name: 'Not recorded yet' })
+      const round1 = pending.getByRole('link', { name: /Round 1/ })
+      await expect(round1).toContainText('Not recorded')
+      await expect(round1).toHaveAttribute('href', `${competitionPath}/enter/0/1/1`)
+    })
   })
 
   await test.step('a competitor scores her own flight on her phone and sees the engine’s result', async () => {

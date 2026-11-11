@@ -32,13 +32,14 @@ describe('error boundaries (engineering-rigour.md WI-4)', () => {
       respond: engineAnswering({
         'POST /link-sign-in': () => json({ personId: pete.personId }),
         'GET /who-am-i': () => json(pete),
+        'GET /competitions': () => json([]),
       }),
     })
 
     expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'See all competitions' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'See all competitions' })).toHaveAttribute('href', '/competitions')
     // The shell still stands around it.
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
     // Development builds show the error itself.

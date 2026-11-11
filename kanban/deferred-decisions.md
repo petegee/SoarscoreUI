@@ -90,6 +90,18 @@ and delete it from here, carrying the reasoning across.
   - Reopen via an engine read (drop marking, or per-round totals) through an
     `ss_` story. Same stance as `results-and-standings.md`'s out-of-scope
     scoresheet.
+- **An organiser who also competes keeps the organiser frame.** **Decided
+  2026-11-11** (`competitor-shell.md`).
+  - `ownFirst` excludes organisers, so an organiser-competitor does not get
+    the competitor bottom-tab frame; they land on the competition list and
+    reach their own entries through an "Enter my scores" link on the
+    competition page (about two taps from the landing).
+  - The alternative — admitting them to `ownFirst` — would hide Organise
+    behind a URL on the phone of a flying Contest Director, worse for their
+    primary job. `docs/jobs-to-be-done.md` "One person, several hats … the
+    screens don't blur".
+  - Reopen if a flying organiser-competitor reports the extra taps, which the
+    CD's own phone frame (`director-shell-run-the-day.md`) may then solve.
 
 ## Delivery
 

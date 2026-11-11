@@ -1,0 +1,180 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { renderApp } from '../test/app'
+import { FakeEngine, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
+
+const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
+const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
+const aroha: FakePerson = { id: 'p-aroha', name: 'Aroha', email: 'aroha@example.org', roles: [] }
+const wiremu: FakePerson = { id: 'p-wiremu', name: 'Wiremu', email: 'wiremu@example.org', roles: [] }
+
+const field = () =>
+  [tama, aroha].map((person, i) => ({
+    id: `k-${person.name.toLowerCase()}`,
+    personId: person.id,
+    number: i + 1,
+    withdrawnAt: null as string | null,
+  }))
+
+/** Two rounds: round 1 Tama unrecorded, round 2 Tama recorded. */
+const accepted = (): FakePhase => ({
+  status: 'accepted',
+  rounds: [
+    {
+      taskRef: 'F5J',
+      groups: [['k-tama', 'k-aroha']],
+      taskRounds: [
+        {
+          taskRef: 'F5J',
+          groups: [['k-tama', 'k-aroha']],
+          spots: {
+            'g-1-1': [
+              { competitorId: 'k-tama', spot: 1 },
+              { competitorId: 'k-aroha', spot: 2 },
+            ],
+          },
+        },
+      ],
+    },
+    {
+      taskRef: 'F5J',
+      groups: [['k-aroha', 'k-tama']],
+      taskRounds: [
+        {
+          taskRef: 'F5J',
+          groups: [['k-aroha', 'k-tama']],
+          spots: {
+            'g-2-1': [
+              { competitorId: 'k-aroha', spot: 1 },
+              { competitorId: 'k-tama', spot: 2 },
+            ],
+          },
+        },
+      ],
+    },
+  ],
+})
+
+function engine(competition: Partial<FakeCompetition> = {}, me: FakePerson = tama) {
+  return new FakeEngine(me, {
+    people: [pete, tama, aroha, wiremu].filter((p) => p.id !== me.id),
+    competitions: [
+      {
+        id: 'c-1',
+        name: 'Club day',
+        capturePolicy: { mode: 'CompetitorsOnly', capturers: [] },
+        competitors: field(),
+        phase: accepted(),
+        entries: [
+          {
+            id: 'e-tama-r2',
+            round: 2,
+            groupId: 'g-2-1',
+            competitorId: 'k-tama',
+            role: 'Original',
+            flights: [
+              {
+                sequence: 1,
+                measurements: {
+                  flightTime: { kind: 'Number', number: 400 },
+                  landingDistance: { kind: 'Number', number: 5 },
+                },
+              },
+            ],
+          },
+        ],
+        ...competition,
+      },
+    ],
+  })
+}
+
+const own = '/competitions/c-1/enter'
+const ownRound1 = '/competitions/c-1/enter/0/1/1'
+
+describe("the competitor's own entries (competitor-shell.md WI-6)", () => {
+  it('lists the unrecorded entries first, each with round, group, spot, summary and its link', async () => {
+    renderApp({ respond: engine().respond, path: own })
+
+    const pending = await screen.findByRole('navigation', { name: 'Not recorded yet' })
+    const row1 = within(pending).getByRole('link', { name: /Round 1/ })
+    expect(row1).toHaveAttribute('href', ownRound1)
+    expect(row1).toHaveTextContent('Group 1')
+    expect(row1).toHaveTextContent('Spot 1')
+    expect(row1).toHaveTextContent('Working time 10 min')
+    expect(row1).toHaveTextContent('Not recorded')
+
+    const recorded = screen.getByRole('navigation', { name: 'Recorded' })
+    expect(within(recorded).getByRole('link', { name: /Round 2/ })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/enter/0/2/1',
+    )
+    // The unrecorded list comes before the recorded one.
+    expect(pending.compareDocumentPosition(recorded) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('offers the round → pilot path as a secondary link where the policy allows scoring others', async () => {
+    renderApp({ respond: engine().respond, path: own })
+
+    expect(await screen.findByRole('link', { name: 'Score another pilot' })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/score',
+    )
+  })
+
+  it('hides the secondary link under OwnEntryOnly', async () => {
+    renderApp({
+      respond: engine({ capturePolicy: { mode: 'OwnEntryOnly', capturers: [] } }).respond,
+      path: own,
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Your entries' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Score another pilot' })).not.toBeInTheDocument()
+  })
+
+  it("does not call an entry 'not recorded' when its recording read fails (R5)", async () => {
+    renderApp({ respond: engine({ recordingDefect: true }).respond, path: own })
+
+    expect(await screen.findByText("Couldn't load your entries")).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Not recorded yet' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Recorded' })).not.toBeInTheDocument()
+  })
+
+  it('refuses someone outside the field, naming the gate', async () => {
+    renderApp({ respond: engine({}, wiremu).respond, path: own })
+
+    expect(await screen.findByText('Your own entries are for competitors')).toBeInTheDocument()
+    expect(screen.getByText(/Only a live competitor the capture policy admits/)).toBeInTheDocument()
+  })
+})
+
+describe('the own-entry form (competitor-shell.md WI-7)', () => {
+  it('shows round, group, spot and the task summary, and returns to the entries after a save', async () => {
+    renderApp({ respond: engine().respond, path: ownRound1 })
+
+    expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
+    expect(screen.getByText(/Working time 10 min/)).toBeInTheDocument()
+    expect(screen.getByText(/Round 1, Group 1, Task F5J/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '← Your entries' })).toHaveAttribute('href', own)
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '3')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const saved = await screen.findByRole('status', { name: 'Saved' })
+    expect(within(saved).getByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to your entries' })).toHaveAttribute('href', own)
+    expect(await screen.findByRole('region', { name: "SoarScore's result" })).toBeInTheDocument()
+  })
+
+  it('shows a recorded entry and offers a correction', async () => {
+    renderApp({ respond: engine().respond, path: '/competitions/c-1/enter/0/2/1' })
+
+    expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Correct a recorded value…' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: "SoarScore's result" })).toBeInTheDocument()
+  })
+})

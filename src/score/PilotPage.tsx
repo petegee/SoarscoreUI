@@ -122,10 +122,20 @@ function PilotLoaded({ at, competitorId, data }: { at: TaskRoundRef; competitorI
   const reflights = (entries.data ?? []).filter(
     (e) => e.competitorRef.value === competitorId && e.role !== 'Original' && !e.annulment,
   )
-  // An entry of the pilot's that an organiser annulled: the capture form's
-  // refusal is explained, and organisers get a link back to the task-round
-  // detail where the ruling is changed (director-shell-run-the-day.md WI-8).
-  const annulled = (entries.data ?? []).find((e) => e.competitorRef.value === competitorId && e.annulment)
+  // The entry the capture form is about, when an organiser annulled it: the
+  // live entry if it is the annulled one, else the pilot's annulled `Original`
+  // when there is no live one. An annulled reflight is a different entry, so a
+  // live Original with an annulled reflight shows no note here. The capture
+  // form's refusal is explained, and organisers get a link back to the
+  // task-round detail where the ruling is changed
+  // (director-shell-run-the-day.md WI-8).
+  const annulled = (entries.data ?? []).find(
+    (e) =>
+      e.competitorRef.value === competitorId &&
+      e.role === 'Original' &&
+      e.annulment &&
+      (entryId === undefined || e.id.value === entryId),
+  )
 
   const header = (
     <EntryHeader

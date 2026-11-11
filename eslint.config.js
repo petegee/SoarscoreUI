@@ -213,6 +213,7 @@ export default tseslint.config([
       'src/common/standings.ts',
       'src/common/Standings.tsx',
       'src/common/GroupResults.tsx',
+      'src/common/groupResults.ts',
       'src/common/refusals.ts',
       'src/common/RefusalNotice.tsx',
       'src/common/resultsText.ts',

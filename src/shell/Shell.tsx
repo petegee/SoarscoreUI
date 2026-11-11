@@ -48,7 +48,10 @@ export function Shell() {
     <AppShell
       header={{ height: 56 }}
       navbar={competitor ? undefined : { width: 220, breakpoint: 'sm', collapsed: { mobile: !navOpen } }}
-      footer={competitor || director ? { height: 64 } : undefined}
+      // The competitor bar shows at every width; the director bar is a phone
+      // bar only, so above `sm` its reserved height collapses to zero — else
+      // `hiddenFrom="sm"` leaves a dead band the height still reserves.
+      footer={competitor ? { height: 64 } : director ? { height: { base: 64, sm: 0 } } : undefined}
       padding="md"
     >
       <AppShell.Header key="header">
@@ -86,8 +89,8 @@ export function Shell() {
               key={page.to}
               to={page.to}
               label={page.label}
-              active={globalPageActive(pathname, page.path)}
-              activeOptions={{ exact: page.path === '' }}
+              active={page.exact ? pathname === page.to : globalPageActive(pathname, page.path)}
+              activeOptions={{ exact: page.exact }}
               onClick={nav.close}
             />
           ))}
@@ -123,9 +126,8 @@ export function Shell() {
   )
 }
 
-/** Whether a global page's link reads as current: `/` only on the list itself, the rest by prefix. */
+/** Whether a global page's link reads as current: its own URL, or one beneath it. */
 function globalPageActive(pathname: string, path: string): boolean {
-  if (path === '') return pathname === '/'
   return pathname === `/${path}` || pathname.startsWith(`/${path}/`)
 }
 

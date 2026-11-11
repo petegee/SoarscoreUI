@@ -50,12 +50,6 @@ function FixLink({ fixAt, competitionId }: { fixAt: ScoreRefusal['fixAt']; compe
           Open Run the day
         </ButtonLink>
       )
-    case 'score':
-      return (
-        <ButtonLink to="/competitions/$competitionId/score" params={{ competitionId }} size="xs" variant="light">
-          Open Score
-        </ButtonLink>
-      )
     case 'setup':
       return (
         <ButtonLink to="/competitions/$competitionId/organise" params={{ competitionId }} size="xs" variant="light">

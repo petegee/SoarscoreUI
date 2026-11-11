@@ -244,11 +244,14 @@ describe('a score read refused by design', () => {
     )
   })
 
-  it('sends an organiser to Score to annul an entry that shouldn’t be there', async () => {
+  it('sends an organiser to the task-round detail on Run the day to annul an entry that shouldn’t be there', async () => {
     renderApp({ respond: engine({ scoreRefusal: 'score.reflightShapeUnsupported' }).respond, path: results })
     const notice = await screen.findByRole('group', { name: 'Waiting on the organiser' })
-    expect(notice).toHaveTextContent("To fix it: Open that pilot's page in the task-round and annul the entry")
-    expect(within(notice).getByRole('link', { name: 'Open Score' })).toHaveAttribute('href', '/competitions/c-1/score')
+    expect(notice).toHaveTextContent('To fix it: Open the task-round detail on Run the day and annul the entry')
+    expect(within(notice).getByRole('link', { name: 'Open Run the day' })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/organise/day',
+    )
   })
 
   it('tells an organiser which parameter is missing by label', async () => {

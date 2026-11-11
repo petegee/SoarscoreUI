@@ -529,10 +529,39 @@ branch).
   `useParams({ strict: false })` attributed to `Shell.tsx`, not `PilotPage`;
   the refusals prose now says "Run the day".
 
+### Second review findings, resolved (2026-11-11)
+
+- **P1 — refusals stranded the organiser.** All three reflight shape/destination
+  refusals (`score.reflightShapeUnsupported`, `score.reflightDestinationUnresolved`,
+  `score.reflightDestinationConflict`) now point at `fixAt: 'day'` ("Open Run the
+  day") and name the task-round detail, where the entry rulings live; the
+  `fixAt: 'score'` variant and its `RefusalNotice` link are gone. The other two
+  `score.*` codes (`reflightRequiresRuling`, `zeroEffectUnanchored`) were
+  re-checked and already point at Run the day.
+- **P2 — lost `DiscretionaryPenaltyForm` coverage.** The deleted
+  `dayBoard.test.tsx` conduct-ruling cases (effect/amount/reason; no amount for
+  an effect that takes none, and the task-round needed to zero one; pilot, amount
+  and reason asked before sending; the engine's refusal codes; "no penalty
+  recorded"; only the conduct ruling offered when the class has no
+  competitor-takeable penalty) are re-homed into `src/organise/runDay.test.tsx`,
+  driven through Run the day. The old annul/reopen path stays covered there.
+- **P2 — untested `PilotPage` annulled note.** `src/score/score.test.tsx` covers
+  the read-only "Entry annulled" alert (reason, who, when, the organiser's
+  "Open the task-round" link) and that a live Original with an annulled reflight
+  shows no note.
+- **P3.** `Standings.tsx`'s stale `src/results/` comment reworded to the law-3
+  `files` entry; `src/common/groupResults.ts` added to that rule's `files`;
+  the director footer's height is `{ base: 64, sm: 0 }` so no dead band above
+  `sm`; the sidebar "Competitions" item and the header logo both point at
+  `/competitions` (exact), so one is always current; the `PilotPage` annulled
+  note is scoped to the entry the capture form is about (a live Original with an
+  annulled reflight shows none); `organise.test.tsx`'s "organiser home" test now
+  asserts the `/organise` → `/` redirect itself.
+
 ### Verification
 
 - `npm run lint`, `npm run format:check`, `npm run build` (bundle check: 260.0
-  kB gzipped, budget 285) and `npm test` (57 files, 847 tests) are green.
+  kB gzipped, budget 285) and `npm test` (58 files, 869 tests) are green.
 - `npm run e2e`: 14 tests (7 journeys × phone + desktop), all pass, including
   the rewritten `e2e/organiser-day.spec.ts`, and the sibling specs whose
   navigation this story changed (`competition-day`, `pilot-groups`, `sign-in`).

@@ -87,7 +87,7 @@ describe('navigation', () => {
       { name: 'Taupō Cup', areas: ['Score', 'Results', 'Organise'] },
       { name: 'Canterbury Classic', areas: ['Score', 'Results', 'Organise'] },
     ])
-    expect(mainNavigation().getByRole('link', { name: 'Competitions' })).toBeInTheDocument()
+    expect(mainNavigation().getByRole('link', { name: 'Competitions' })).toHaveAttribute('aria-current', 'page')
     expect(mainNavigation().getByRole('link', { name: 'Pilot groups' })).toBeInTheDocument()
     expect(mainNavigation().queryByRole('link', { name: 'Organise' })).not.toBeInTheDocument()
   })
@@ -524,6 +524,8 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
 
     const main = within(await screen.findByRole('navigation', { name: 'Main' }))
     expect(main.getByRole('link', { name: 'Competitions' })).toBeInTheDocument()
+    // The competitions list isn't current while inside one.
+    expect(main.getByRole('link', { name: 'Competitions' })).not.toHaveAttribute('aria-current')
     expect(main.getByRole('link', { name: 'Pilot groups' })).toBeInTheDocument()
     expect(main.getByRole('link', { name: 'Prepare' })).toBeInTheDocument()
     expect(main.getByRole('link', { name: 'Run the day' })).toHaveAttribute(

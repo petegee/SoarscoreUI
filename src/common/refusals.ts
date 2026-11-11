@@ -16,10 +16,11 @@ export interface ScoreRefusal {
   detail: string | undefined
   /**
    * Where the fix is made (organiser-day-board.md WI-7;
-   * director-shell-run-the-day.md WI-11): Run the day, the Score area (a
-   * pilot's entries), or Prepare.
+   * director-shell-run-the-day.md WI-11): Run the day (its task-round detail
+   * holds the entry rulings) or Prepare. Nothing is fixed on a pilot's Score
+   * page any more.
    */
-  fixAt: 'day' | 'score' | 'setup'
+  fixAt: 'day' | 'setup'
 }
 
 const REFUSALS: Record<string, Omit<ScoreRefusal, 'detail'>> = {
@@ -34,21 +35,21 @@ const REFUSALS: Record<string, Omit<ScoreRefusal, 'detail'>> = {
     title: 'Waiting on the organiser',
     waiting:
       'A pilot has more entries in one task-round than SoarScore can score. Results show again once the organiser has sorted it out.',
-    fix: "Open that pilot's page in the task-round and annul the entry that shouldn't be there.",
-    fixAt: 'score',
+    fix: "Open the task-round detail on Run the day and annul the entry that shouldn't be there.",
+    fixAt: 'day',
   },
   'score.reflightDestinationUnresolved': {
     title: 'Waiting on the organiser',
     waiting:
       "A make-up flight names a round it can't count for. Results show again once the organiser has corrected it.",
-    fix: "Annul the make-up entry on the pilot's page in the task-round, then open it again to count for an earlier round of the same phase.",
-    fixAt: 'score',
+    fix: 'Annul the make-up entry in the task-round detail on Run the day, then open it again to count for an earlier round of the same phase.',
+    fixAt: 'day',
   },
   'score.reflightDestinationConflict': {
     title: 'Waiting on the organiser',
     waiting: 'Two make-up flights claim the same round. Results show again once the organiser has corrected them.',
-    fix: "Annul one of the make-up entries on the pilot's page in the task-round, then open it again to count for a different round.",
-    fixAt: 'score',
+    fix: 'Annul one of the make-up entries in the task-round detail on Run the day, then open it again to count for a different round.',
+    fixAt: 'day',
   },
   'score.zeroEffectUnanchored': {
     title: 'Waiting on the organiser',

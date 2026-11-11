@@ -4,8 +4,10 @@
 // alert, the table and the tie annotations. Read-only, no organiser controls:
 // Results and Close both render it, and the controls live on Close.
 //
-// It stays under src/results/ so the law-3 lint rule (eslint.config.js) still
-// covers it. Everything is the engine's: nothing here computes a score.
+// It lives in src/common/ so Organise and Results can share it, and the law-3
+// lint rule (eslint.config.js) still covers it through its explicit entry in
+// the rule's `files`. Everything is the engine's: nothing here computes a
+// score.
 
 import { Alert, Badge, Group, Stack, Table, Text, Title } from '@mantine/core'
 import { useCompetitionRecord, useRoster } from './queries'

@@ -395,14 +395,14 @@ describe('back-to-back flights', () => {
   })
 })
 
-describe('the organiser home', () => {
-  it('offers a new competition', async () => {
-    renderApp({ respond: engine().respond, path: '/organise' })
+describe('the retired global Organise area', () => {
+  it('redirects to the competitions list, where an organiser can start one', async () => {
+    const { router } = renderApp({ respond: engine().respond, path: '/organise' })
 
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     expect(await screen.findByRole('link', { name: 'New competition' })).toHaveAttribute(
       'href',
       '/organise/new-competition',
     )
-    expect(screen.queryByRole('textbox', { name: 'Find a person' })).not.toBeInTheDocument()
   })
 })

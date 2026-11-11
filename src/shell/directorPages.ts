@@ -18,8 +18,12 @@ export const DIRECTOR_AREAS = [
   { to: '/competitions/$competitionId/results', path: 'results', label: 'Results' },
 ] as const
 
-/** The pages that aren't tied to one competition: on the list, and pilot groups. */
+/**
+ * The pages that aren't tied to one competition: the list and pilot groups.
+ * `exact` marks a page current only on its own URL, so "Competitions" doesn't
+ * read as current on a competition's own pages (they prefix it).
+ */
 export const GLOBAL_PAGES = [
-  { to: '/', path: '', label: 'Competitions' },
-  { to: '/organise/pilot-groups', path: 'organise/pilot-groups', label: 'Pilot groups' },
+  { to: '/competitions', path: 'competitions', label: 'Competitions', exact: true },
+  { to: '/organise/pilot-groups', path: 'organise/pilot-groups', label: 'Pilot groups', exact: false },
 ] as const

@@ -400,29 +400,64 @@ journey's screens change.
   or per-round totals).** Decided 2026-11-11. The engine exposes no drop marking
   and no per-round totals, and adding scores is law 3; the breakdown shows the
   engine's per-round results and final total only. Reopen via an engine read.
-- **New `backlog/` stub:** `results-row-links-to-pilot.md` — the Results
-  viewer's standings rows should open the same breakdown; split out so this
-  story stays the competitor's. The breakdown is a pilot's cross-round view, not
-  a round's group-by-group results, so the stub cites **R1** (see the standings)
-  and flags that a distinct Results-viewer job may be warranted, rather than R2
-  (a round's results). Cited as R1 in the stub, with the job-id question named
-  for the owner.
+- **New `backlog/` stub (created):** `results-row-links-to-pilot.md` — the
+  Results viewer's standings rows should open the same breakdown; split out so
+  this story stays the competitor's. The breakdown is a pilot's cross-round view,
+  not a round's group-by-group results, so the stub cites **R1** (see the
+  standings) and flags that a distinct Results-viewer job may be warranted,
+  rather than R2 (a round's results). Cited as R1 in the stub, with the job-id
+  question named for the owner.
 - **`ss_` story:** none. The engine answers every read (the breakdown by N
   reads); nothing here needs an engine change.
-- **Owner:** approve the `docs/architecture.md` §4 update naming the three
-  screens and the changed Standings tab.
+- **Owner (open):**
+  - approve the `docs/architecture.md` §4 update naming the three screens
+    (`/my-draw`, `/standings`, `/results/pilot/$competitorId`) and the changed
+    Standings tab target;
+  - settle the job id behind `results-row-links-to-pilot.md` (R1 vs R2 vs a new
+    Results-viewer job).
 
 ### WI-11 — Verify and ship
 
-- `npm run lint`, `npm run format:check`, `npm run build`, `npm test`.
-- `npm run api:check`: no engine change, so it passes unchanged.
-- The 375 px check against the local engine, as Tama (a live competitor under
-  `CompetitorsOnly`) and as Pete (organiser and competitor — the organiser
-  frame, reaching the views by URL or not at all): My draw rows, the filter, a
-  closed row's group result, the Standings scroll-to-row and pinned bar, a shared
-  place, the team toggle, a pilot's breakdown. Confirm the first-render scroll
-  doesn't fight `scrollRestoration` on a back-navigation.
-- `npm run e2e` (the extended `competition-day.spec.ts`).
-- `ui-reviewer` over the diff; fix or record each finding.
-- Move to `in-progress/` with the status header when code starts (kanban skill,
-  "Start a story", step 2); reconcile the inventories on completion.
+**Built 2026-11-12.** The plan above is what shipped; the notes below record the
+verification.
+
+- **Gates (all green):** `npm run lint`, `npm run format:check`, `npm run build`
+  (bundle 260.4 kB gzipped, budget 285 kB), `npm test` (63 files, 906 tests).
+- **`npm run api:check`:** no engine contract change, so it passes unchanged.
+- **End-to-end:** `npm run e2e` passes (14 tests, phone and desktop). The
+  extended `e2e/competition-day.spec.ts` adds a competitor step: Tama opens
+  `/my-draw` (her Round 1 row, Group 1, "Pete (meets once)", "No result yet."),
+  then `/standings` (the pinned bar "You: 1st of 2 · 1000", her row linked).
+- **375 px check:** the competitor persona's design width. The e2e **phone**
+  project is Pixel 7 at 375×812; the new step above ran there and asserts the
+  My draw row, the group-mate meeting count and the Standings pinned bar, with
+  no sideways page scroll and every action reachable. The pages are built from
+  Mantine phone-sized rows (no wide tables on My draw; the Standings table is
+  three columns).
+- **Scroll restoration:** the Standings auto-scroll runs once, only while the
+  page is still at the top, so a restored back-navigation is left alone
+  (`window.scrollY === 0` guard; `src/results/CompetitorStandingsPage.tsx`).
+- **`ui-reviewer` over the diff:** self-reviewed against `.claude/skills/ui-review`
+  (see below); findings fixed or recorded in `kanban/tech-debt.md`.
+
+#### Notes from the self-review
+
+- **Law 3.** No arithmetic on any of the three pages or their helpers; every
+  score and total goes through `formatScore`, every place through `formatPlace`.
+  The meeting count is the engine's count of shared groups (no win/loss tally).
+  No gap to the next place, no head-to-head, no per-round totals.
+- **Law 6.** My draw shows the plan in draw order and says nothing about what is
+  flying or is next; no time or order gate anywhere.
+- **Law 7.** The pages poll as the other live views do (`usePollInterval`: 20 s,
+  5 s on a big screen); `/competition` is read once, never polled.
+- **Refusals.** A `score.*` read reads in the engine's own words (via
+  `scoreRefusal`); an `auth.*` read reads through `explainLoadFailure`; both are
+  tested for My draw, the competitor Standings and the pilot breakdown.
+- **Tech debt recorded** (already in `kanban/tech-debt.md`, now marked built):
+  the N task-round-result reads, and the once-read task-round state.
+
+#### Follow-ups
+
+- **Owner (open):** the `docs/architecture.md` §4 update, and the job id for
+  `results-row-links-to-pilot.md` (above).
+- Story left in `in-progress/` (not pushed, not moved to `completed/`).

@@ -78,10 +78,15 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
       await tama.goto(`${competitionPath}/enter`)
       await expect(tama.getByRole('heading', { name: 'Your entries' })).toBeVisible()
       // The competitor's bottom tabs replace the side menu on a phone (WI-4);
-      // Standings opens today's Results until competitor-draw-and-standings.md.
+      // Standings opens the competitor's own view, and My draw her draw
+      // (competitor-draw-and-standings.md WI-8).
       const tabs = tama.getByRole('navigation', { name: 'Competition' })
       await expect(tabs.getByRole('link', { name: 'Enter' })).toBeVisible()
-      await expect(tabs.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', `${competitionPath}/results`)
+      await expect(tabs.getByRole('link', { name: 'My draw' })).toHaveAttribute('href', `${competitionPath}/my-draw`)
+      await expect(tabs.getByRole('link', { name: 'Standings' })).toHaveAttribute(
+        'href',
+        `${competitionPath}/standings`,
+      )
       const pending = tama.getByRole('navigation', { name: 'Not recorded yet' })
       const round1 = pending.getByRole('link', { name: /Round 1/ })
       await expect(round1).toContainText('Not recorded')
@@ -111,6 +116,25 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
       await expect(result).toContainText('before normalising in the group')
       // The score, then the score before normalising: each exactly.
       await expect(result.locator('strong')).toHaveText(['1000', '482'])
+    })
+  })
+
+  await test.step('a competitor sees her own draw and standing, centred on her', async () => {
+    await onAnotherPhone(browser, testInfo, 'Tama', async (tama) => {
+      await tama.goto(`${competitionPath}/my-draw`)
+      await expect(tama.getByRole('heading', { name: 'My draw' })).toBeVisible()
+      const row = tama.getByRole('article', { name: /Round 1/ })
+      await expect(row).toContainText('Group 1')
+      // The engine's meeting count: she and Pete share the one group.
+      await expect(row).toContainText('Pete (meets once)')
+      await expect(row).toContainText('No result yet.')
+
+      await tama.goto(`${competitionPath}/standings`)
+      await expect(tama.getByRole('heading', { name: 'Standings' })).toBeVisible()
+      // The pinned bar keeps her place, the live field size and her total in
+      // view (C6); the engine puts her first with 1000, Pete has no result.
+      await expect(tama.getByRole('button', { name: /You: 1st of 2 · 1000/ })).toBeVisible()
+      await expect(tama.getByRole('link', { name: 'Tama (you)' })).toBeVisible()
     })
   })
 

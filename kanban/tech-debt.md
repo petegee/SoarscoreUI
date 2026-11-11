@@ -382,3 +382,9 @@ a story. See `CLAUDE.md`, "House-keeping".
   - The task-round is optional in the form; the engine's
     `zeroEffectRequiresTaskRound` refusal is explained after the fact
     (`discretionary-penalties.md` WI-2).
+- [ ] Source comments still say "Phone first".
+  - `src/shell/Shell.tsx` (its opening comment) and `playwright.config.ts`
+    (the `phone` project's comment) restate the old phone-first convention
+    that `persona-viewports.md` replaces with the persona-viewport rule.
+  - Reword each when its file is next touched, or in the story that reworks
+    the shell (`competitor-shell.md`, `director-shell-run-the-day.md`).

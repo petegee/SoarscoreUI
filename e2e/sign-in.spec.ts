@@ -21,6 +21,9 @@ test('an organiser signs in, sees Organise and their role, and signs out', async
 test('a competitor signs in without the organiser’s area', async ({ page }, testInfo) => {
   await signIn(page, 'Tama')
 
+  // A competitor's landing goes to their own entries; the full list is at
+  // /competitions (competitor-shell.md WI-2).
+  await page.goto('/competitions')
   await expect(page.getByRole('heading', { name: 'Competitions', level: 1 })).toBeVisible()
   const nav = await openNavigation(page, testInfo)
   await expect(nav.getByRole('link', { name: 'Organise' })).toHaveCount(0)

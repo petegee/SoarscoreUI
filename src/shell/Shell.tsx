@@ -1,8 +1,13 @@
-// The frame around every signed-in page
-// (app-shell-and-navigation.md WI-3). Phone first: on a
-// small screen the navigation folds behind the menu button and closes once a
-// link is chosen. Inside a competition, an organiser also finds its Organise
-// pages under it.
+// The frame around every signed-in page (app-shell-and-navigation.md WI-3).
+// Which navigation depends on the person's hat (competitor-shell.md WI-4,
+// persona-viewports.md): a person who is own-first for the competition in the
+// URL gets a phone-first competitor frame — a bottom tab bar and no burger; an
+// organiser (and anyone else) gets the side-navigation frame. Inside a
+// competition, an organiser also finds its Organise pages under it.
+//
+// One AppShell serves both, with a stable key on `<AppShell.Main>`: switching
+// hats must not remount the page (and lose a half-typed form) while the
+// competition's record loads.
 
 import { AppShell, Burger, Button, Group, Menu, NavLink, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
@@ -12,8 +17,9 @@ import { useCompetitionRecord } from '../common/queries'
 import { countDrafts } from '../drafts/store'
 import { usePerson, useSignOut } from '../session/person'
 import type { Person } from '../session/useSession'
-import { isOrganiser } from './access'
+import { isOrganiser, ownFirst } from './access'
 import { BUILD, buildLabel } from './buildId'
+import { CompetitorTabs } from './CompetitorTabs'
 import { AnchorLink, NavLinkLink } from './links'
 import { Logo } from './Logo'
 import { ORGANISE_PAGES } from './organisePages'
@@ -25,24 +31,33 @@ export function Shell() {
   const [navOpen, nav] = useDisclosure(false)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const { competitionId } = useParams({ strict: false })
+  // The `/competitions` summary carries no competitor list, so deciding which
+  // frame needs the full record (the same cached key the competition's pages
+  // read; the payload cost is in kanban/tech-debt.md).
+  const record = useCompetitionRecord(competitionId ?? '', { enabled: competitionId !== undefined })
+  const competition = record.data?.competition
+  const competitor = competitionId !== undefined && competition !== undefined && ownFirst(person, competition)
 
   return (
     <AppShell
       header={{ height: 56 }}
-      navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: !navOpen } }}
+      navbar={competitor ? undefined : { width: 220, breakpoint: 'sm', collapsed: { mobile: !navOpen } }}
+      footer={competitor ? { height: 64 } : undefined}
       padding="md"
     >
-      <AppShell.Header>
+      <AppShell.Header key="header">
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group gap="sm" wrap="nowrap">
-            <Burger
-              opened={navOpen}
-              onClick={nav.toggle}
-              hiddenFrom="sm"
-              size="sm"
-              aria-label={navOpen ? 'Close navigation' : 'Open navigation'}
-            />
-            <AnchorLink to="/" fw={700} c="inherit" underline="never" onClick={nav.close}>
+            {!competitor && (
+              <Burger
+                opened={navOpen}
+                onClick={nav.toggle}
+                hiddenFrom="sm"
+                size="sm"
+                aria-label={navOpen ? 'Close navigation' : 'Open navigation'}
+              />
+            )}
+            <AnchorLink to="/competitions" fw={700} c="inherit" underline="never" onClick={nav.close}>
               <Group gap="xs" wrap="nowrap">
                 <Logo size={28} />
                 SoarScore
@@ -53,24 +68,38 @@ export function Shell() {
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="xs" aria-label="Main">
-        <NavLinkLink
-          to="/"
-          label="Competitions"
-          active={pathname === '/' || pathname.startsWith('/competitions/')}
-          onClick={nav.close}
-        />
-        {competitionId && isOrganiser(person) && (
-          <CompetitionOrganiseNav competitionId={competitionId} pathname={pathname} onChoose={nav.close} />
-        )}
-        {isOrganiser(person) && (
-          <NavLinkLink to="/organise" label="Organise" active={pathname.startsWith('/organise')} onClick={nav.close} />
-        )}
-      </AppShell.Navbar>
+      {!competitor && (
+        <AppShell.Navbar key="navbar" p="xs" aria-label="Main">
+          <NavLinkLink
+            to="/competitions"
+            label="Competitions"
+            active={pathname.startsWith('/competitions')}
+            onClick={nav.close}
+          />
+          {competitionId && isOrganiser(person) && (
+            <CompetitionOrganiseNav competitionId={competitionId} pathname={pathname} onChoose={nav.close} />
+          )}
+          {isOrganiser(person) && (
+            <NavLinkLink
+              to="/organise"
+              label="Organise"
+              active={pathname.startsWith('/organise')}
+              onClick={nav.close}
+            />
+          )}
+        </AppShell.Navbar>
+      )}
 
-      <AppShell.Main>
+      <AppShell.Main key="main">
         <Outlet />
       </AppShell.Main>
+
+      {competitor && (
+        <AppShell.Footer key="footer">
+          <CompetitorTabs competitionId={competitionId} />
+        </AppShell.Footer>
+      )}
+
       <RouteAnnouncer pathname={pathname} />
     </AppShell>
   )

@@ -123,7 +123,7 @@ landed, and the deployed engine's OpenAPI now carries it. The UI regenerated
   with `discretionary` (`PenaltyEffectSpec`) and `reason` alongside, so a
   penalty is either a class infraction or a discretionary one.
 - **List read:** SoarScore2's `kanban/completed/penalty-list-read.md` adds
-  `GET /competition-penalties` (competitor, scope, effect, amount, reason,
-  recorder, flight number; any authenticated person). It is in the engine
-  source but **not yet in the deployed OpenAPI** (checked 2026-11-11), so the
-  UI can't use it until the engine is redeployed.
+  `GET /competition-penalties` (`CompetitionPenaltyView`: competitor, scope,
+  flight sequence, infraction type, effect, amount, reason, recorder; any
+  authenticated person). It reached the deployed OpenAPI later on 2026-11-11
+  and the UI regenerated its schema again.

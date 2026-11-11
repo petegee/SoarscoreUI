@@ -1,6 +1,6 @@
 # Story — The CD's discretionary penalties (Organise)
 
-**Status:** Backlog (unblocked 2026-11-11 by `ss_discretionary-penalties.md`; the recorded-penalties list can use `/competition-penalties` once it is deployed) ·
+**Status:** Backlog (unblocked 2026-11-11 by `ss_discretionary-penalties.md`; the recorded-penalties list can use `/competition-penalties`, now deployed) ·
 **Raised:** 2026-10-27 (owner request)
 
 ## What

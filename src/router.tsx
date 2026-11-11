@@ -12,15 +12,24 @@ import {
 } from '@tanstack/react-router'
 import { CompetitionLayout } from './competitions/CompetitionLayout'
 import { CompetitionsPage } from './competitions/CompetitionsPage'
+import { LandingPage } from './competitions/LandingPage'
 import { RouteError } from './shell/ErrorFallback'
 import { NotFound } from './shell/NotFound'
 import { Shell } from './shell/Shell'
 
 const rootRoute = createRootRoute({ component: Shell, notFoundComponent: () => <NotFound /> })
 
-const competitionsRoute = createRoute({
+// Opening the app lands on today's own-first competition, else the list
+// (competitor-shell.md WI-2).
+const landingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
+  component: LandingPage,
+})
+
+const competitionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'competitions',
   component: CompetitionsPage,
 })
 
@@ -57,6 +66,20 @@ const scorePilotRoute = createRoute({
   getParentRoute: () => competitionRoute,
   path: 'score/$phase/$round/$taskRound/$competitorId',
   component: lazyRouteComponent(() => import('./score/PilotPage'), 'PilotPage'),
+})
+
+// The competitor's own entries and own-entry form (competitor-shell.md WI-6,
+// WI-7): the phone-first path straight to the person's own, unrecorded entries.
+const enterRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'enter',
+  component: lazyRouteComponent(() => import('./score/EnterPage'), 'EnterPage'),
+})
+
+const ownEntryRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'enter/$phase/$round/$taskRound',
+  component: lazyRouteComponent(() => import('./score/OwnEntryPage'), 'OwnEntryPage'),
 })
 
 // Results load on first use as well (results-and-standings.md
@@ -135,12 +158,15 @@ const pilotGroupRoute = createRoute({
 })
 
 const routeTree = rootRoute.addChildren([
+  landingRoute,
   competitionsRoute,
   competitionRoute.addChildren([
     competitionIndexRoute,
     scoreRoute,
     scoreTaskRoundRoute,
     scorePilotRoute,
+    enterRoute,
+    ownEntryRoute,
     resultsRoute,
     resultsTaskRoundRoute,
     resultsDetailedRoute,

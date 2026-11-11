@@ -77,6 +77,10 @@ export function resultKeys(competitionId: string) {
 }
 
 const FIVE_MINUTES = 5 * 60 * 1000
+// The competitions list changes rarely, and the landing reads it then shows the
+// list at the same URL: a short stale time stops that second mount refetching
+// the same list (competitor-shell.md WI-2).
+const THIRTY_SECONDS = 30 * 1000
 
 const taskRoundParams = (r: TaskRoundRef) => ({
   CompetitionRef: r.competitionId,
@@ -90,7 +94,11 @@ export const reads = {
   whoAmI: (engine: EngineClient) =>
     queryOptions({ queryKey: queryKeys.whoAmI, queryFn: () => engine.query('/who-am-i') }),
   competitions: (engine: EngineClient) =>
-    queryOptions({ queryKey: queryKeys.competitions, queryFn: () => engine.query('/competitions') }),
+    queryOptions({
+      queryKey: queryKeys.competitions,
+      queryFn: () => engine.query('/competitions'),
+      staleTime: THIRTY_SECONDS,
+    }),
   competition: (engine: EngineClient, competitionId: string) =>
     queryOptions({
       queryKey: queryKeys.competition(competitionId),
@@ -192,9 +200,9 @@ export const reads = {
 // ---- Reads more than one area uses -------------------------------------------
 
 /** The competition's full record: competitors, phases, capture policy and the rest. */
-export function useCompetitionRecord(competitionId: string) {
+export function useCompetitionRecord(competitionId: string, options?: { enabled?: boolean }) {
   const engine = useEngine()
-  return useQuery(reads.competition(engine, competitionId))
+  return useQuery({ ...reads.competition(engine, competitionId), enabled: options?.enabled ?? true })
 }
 
 /** Competitor numbers and names, for anyone signed in. */

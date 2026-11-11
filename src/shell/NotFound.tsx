@@ -11,7 +11,7 @@ export function NotFound({ what = 'page' }: { what?: string }) {
         {heading}
       </Title>
       <Text c="dimmed">The link may be old, or mistyped.</Text>
-      <ButtonLink to="/" variant="light">
+      <ButtonLink to="/competitions" variant="light">
         See all competitions
       </ButtonLink>
     </Stack>

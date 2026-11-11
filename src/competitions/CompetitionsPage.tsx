@@ -7,6 +7,7 @@ import {
   Badge,
   Button,
   Card,
+  Collapse,
   Fieldset,
   Group,
   Pagination,
@@ -48,6 +49,14 @@ export function CompetitionsPage() {
 
   const [filters, setFilters] = useState<CompetitionFilters>(NO_FILTERS)
   const [page, setPage] = useState(1)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filtersId = useId()
+  // The list cannot know its provenance (the competitor frame links to the
+  // same `/competitions` URL), so the condition is the person: a competitor
+  // (or any phone user) gets the filter bar folded, an organiser keeps it open
+  // (competitor-shell.md WI-10). It stays open while any filter is active.
+  const foldFilters = !isOrganiser(person)
+  const showFilters = !foldFilters || filtersOpen || filtersActive(filters)
 
   const organiserId = person.personId?.value
   const ordered = useMemo(() => {
@@ -83,12 +92,25 @@ export function CompetitionsPage() {
         </Text>
       ) : (
         <>
-          <FilterBar
-            filters={filters}
-            classes={classOptions(competitions.data)}
-            classDefinitions={classes.data}
-            onChange={changeFilters}
-          />
+          {foldFilters && (
+            <Button
+              variant="default"
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={showFilters}
+              aria-controls={filtersId}
+              style={{ alignSelf: 'flex-start' }}
+            >
+              Filter
+            </Button>
+          )}
+          <Collapse expanded={showFilters} keepMounted={false} id={filtersId}>
+            <FilterBar
+              filters={filters}
+              classes={classOptions(competitions.data)}
+              classDefinitions={classes.data}
+              onChange={changeFilters}
+            />
+          </Collapse>
           {shown.length === 0 ? (
             <Text c="dimmed">
               No competitions match those filters.{' '}

@@ -1,6 +1,6 @@
 # Story — Viewport rule by persona (Shell)
 
-**Status:** Backlog · **Raised:** 2026-11-11 (UX review against
+**Status:** In progress · **Raised:** 2026-11-11 (UX review against
 `docs/jobs-to-be-done.md`)
 
 ## What
@@ -32,9 +32,6 @@ use a laptop's width for D1–D8 and O2–O6.
   `director-prepare-and-draw.md`, which are checked against it.
 - **Related:** `installable-app.md` (home-screen install for C1), worth
   taking with `competitor-shell.md`.
-- **End-to-end:** none, because it changes conventions, not screens. Check
-  whether the e2e phone project needs a desktop counterpart for director
-  journeys.
 
 ## Plan
 
@@ -42,10 +39,14 @@ A conventions story: it changes the rule and every place that states it, and
 no screen. `docs/jobs-to-be-done.md` already grounds the rule (competitor,
 scorer and results viewers on phones; organiser and Contest Director on
 laptops) and needs no edit; the engine (`SoarScore2`'s `docs/users.md`,
-NFR-3) makes no device
-assumption, so nothing there conflicts. The owner approved the wording below
-(2026-11-11), which clears the `docs/` and `CLAUDE.md` edits
-(`.claude/settings.json` asks the owner first).
+NFR-3) makes no device assumption, so nothing there conflicts. The owner
+approved the wording below (2026-11-11), which covers the `CLAUDE.md` edit and clears the `docs/` edit
+(`.claude/settings.json` asks the owner first, but only under `docs/**` and
+`kanban/completed/**`, not `CLAUDE.md`). The Organiser and Contest Director
+design width, "about 1280 px", is a laptop width; `docs/architecture.md` §7's
+"big screen" (a viewport at least 1200 px wide) is a results-polling
+breakpoint, not a design width, so the two are different things and don't
+conflict.
 
 ### Before starting, settled
 
@@ -236,10 +237,11 @@ folds behind a menu button.
 
 ### WI-8 — inventories and follow-ups
 
-- **tech-debt.md:** one `[ ]` entry for the source comments that still say
-  "Phone first" — `src/shell/Shell.tsx` (its opening comment) and
-  `playwright.config.ts` (the `phone` project's comment) — to be reworded
-  when those files are next touched, or by `competitor-shell.md` /
+- **tech-debt.md:** one `[ ]` entry for the source comments that still state
+  the old phone-first / 375 px rule — `src/shell/Shell.tsx` (its opening
+  comment, "Phone first") and `playwright.config.ts` (the `phone` project's
+  comment, "every screen checked at 375 px") — to be reworded when those
+  files are next touched, or by `competitor-shell.md` /
   `director-shell-run-the-day.md` when they rework the shell. This story
   changes no source. Raised now, in WI-8, so it is not lost.
 - **deferred-decisions.md:** none. Nothing is settled as "not now".
@@ -259,4 +261,6 @@ folds behind a menu button.
 - Run `ui-reviewer` over the diff; fix or record each finding.
 - Confirm the `docs/` and `CLAUDE.md` edits carry the owner's approval
   (2026-11-11).
-- Move to `completed/` with the status header, per the kanban skill.
+- The story moves `backlog/` → `in-progress/` (status header) when work
+  starts, and `in-progress/` → `completed/` (status header) on completion,
+  per the kanban skill ("Start a story"; "Complete a story").

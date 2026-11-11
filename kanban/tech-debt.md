@@ -402,6 +402,15 @@ a story. See `CLAUDE.md`, "House-keeping".
   - A "my competitions" (or "my entries") engine read would make it one
     call; the UI answers it today, so no `ss_` story is raised (see
     `deferred-decisions.md`).
+- [ ] The competitor frame reads a full `/competition` on every competition page.
+  - `competitor-shell.md` WI-4/WI-5 (planned 2026-11-11): to decide `ownFirst`,
+    `src/shell/Shell.tsx` and `src/competitions/CompetitionLayout.tsx` each
+    read the full record with `useCompetitionRecord` — the same cached
+    `/competition` key the competition's pages already read, so one network
+    read, but a ~50 KB record the shell did not read before for every
+    competition page (all users, not only competitors).
+  - The same "my competitions"/summary-carries-my-entry engine read that would
+    fix the landing fold would make this one small summary per page.
 - [ ] The competitor's My draw and a pilot's breakdown read one task-round
   result per round.
   - `competitor-draw-and-standings.md` (planned 2026-11-11): My draw reads

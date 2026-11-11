@@ -57,6 +57,11 @@ const PENALTIES = [
     effects: [{ effect: 'ZeroRound' as const }],
     permittedScopes: ['TaskRound' as const],
   },
+  {
+    infractionType: 'Early launch',
+    effects: [{ effect: 'ZeroFlight' as const }],
+    permittedScopes: ['Flight' as const],
+  },
 ]
 
 function engine(competition: Partial<FakeCompetition> = {}, me: FakePerson = pete) {
@@ -430,5 +435,135 @@ describe('penalties against a pilot', () => {
     await user.click(section.getByRole('button', { name: 'Record penalty' }))
     expect(section.getByRole('alert')).toHaveTextContent('Choose the pilot the penalty is against.')
     expect(commands(fake)).toEqual([])
+  })
+
+  it('says so when no penalty has been recorded', async () => {
+    renderApp({ respond: engine().respond, path: master })
+    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
+    expect(await section.findByText('No penalties recorded yet.')).toBeInTheDocument()
+  })
+
+  it('records a conduct ruling with its effect, amount and reason, and lists it', async () => {
+    const user = userEvent.setup()
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: master })
+
+    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
+    await user.click(section.getByRole('button', { name: 'Record a conduct ruling…' }))
+    // The engine always refuses to zero one flight for a ruling, so it isn't offered.
+    expect(
+      within(section.getByRole('combobox', { name: 'What it costs' }))
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Deduct points', 'Zero the task', 'Zero the round', 'Disqualify'])
+    await user.selectOptions(section.getByRole('combobox', { name: 'Pilot' }), 'Kiri')
+    await user.type(section.getByRole('textbox', { name: 'Points to deduct' }), '25')
+    await user.type(section.getByRole('textbox', { name: /Reason/ }), 'Flew over the pits')
+    await user.click(section.getByRole('button', { name: 'Record ruling' }))
+
+    await waitFor(() =>
+      expect(section.getByRole('list', { name: 'Recorded penalties' })).toHaveTextContent(
+        /Kiri \(#\d\): Conduct ruling \(−25\), Competition \(by Pete\)Reason: Flew over the pits/,
+      ),
+    )
+    expect(commands(fake)).toEqual([
+      [
+        '/record-discretionary-penalty',
+        {
+          competitionRef: { value: 'c-1' },
+          competitorRef: { value: 'k-kiri' },
+          taskRound: null,
+          effect: { effect: 'DeductPoints', points: 25 },
+          reason: 'Flew over the pits',
+          by: 'Pete',
+        },
+      ],
+    ])
+  })
+
+  it('sends no amount for an effect that takes none, and asks for a task-round to zero one', async () => {
+    const user = userEvent.setup()
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: master })
+
+    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
+    await user.click(section.getByRole('button', { name: 'Record a conduct ruling…' }))
+    await user.selectOptions(section.getByRole('combobox', { name: 'Pilot' }), 'Tama')
+    await user.selectOptions(section.getByRole('combobox', { name: 'What it costs' }), 'Zero the round')
+    expect(section.queryByRole('textbox', { name: 'Points to deduct' })).not.toBeInTheDocument()
+    await user.type(section.getByRole('textbox', { name: /Reason/ }), 'Dangerous flying')
+    await user.click(section.getByRole('button', { name: 'Record ruling' }))
+    expect(await section.findByRole('alert')).toHaveTextContent(
+      'This penalty zeroes a score, so choose the task-round it applies to.',
+    )
+
+    await user.selectOptions(
+      section.getByRole('combobox', { name: /Task-round/ }),
+      'Round 2 · Task F5J - Thermal duration',
+    )
+    await user.click(section.getByRole('button', { name: 'Record ruling' }))
+    await waitFor(() => expect(commands(fake)).toHaveLength(2))
+    expect(at(commands(fake), 1)).toEqual([
+      '/record-discretionary-penalty',
+      expect.objectContaining({
+        effect: { effect: 'ZeroRound' },
+        taskRound: { phaseOrdinal: 0, roundOrdinal: 2, taskRoundOrdinal: 1 },
+      }),
+    ])
+  })
+
+  it('asks for the pilot, the amount and the reason before sending anything', async () => {
+    const user = userEvent.setup()
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: master })
+
+    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
+    await user.click(section.getByRole('button', { name: 'Record a conduct ruling…' }))
+    await user.click(section.getByRole('button', { name: 'Record ruling' }))
+    expect(section.getByRole('alert')).toHaveTextContent('Choose the pilot the ruling is against.')
+    await user.selectOptions(section.getByRole('combobox', { name: 'Pilot' }), 'Kiri')
+    await user.click(section.getByRole('button', { name: 'Record ruling' }))
+    expect(section.getByRole('alert')).toHaveTextContent('Say how many points to deduct.')
+    await user.type(section.getByRole('textbox', { name: 'Points to deduct' }), '10')
+    await user.click(section.getByRole('button', { name: 'Record ruling' }))
+    expect(section.getByRole('alert')).toHaveTextContent('Say why. The reason is kept with the ruling.')
+    expect(commands(fake)).toEqual([])
+  })
+
+  it.each([
+    ['auth.forbidden', 403, 'Only organisers can do this.'],
+    ['recordDiscretionaryPenalty.amountNotPositive', 400, 'Points to deduct must be more than zero.'],
+    ['recordDiscretionaryPenalty.reasonRequired', 400, 'Say why. The reason is kept as the ruling.'],
+    ['recordDiscretionaryPenalty.amountRequired', 400, 'Say how many points to deduct.'],
+    ['recordDiscretionaryPenalty.amountForbidden', 400, 'Only a points deduction takes an amount.'],
+    ['recordDiscretionaryPenalty.effectNotDefined', 400, 'SoarScore does not know that effect.'],
+    ['recordDiscretionaryPenalty.zeroFlightRefused', 400, "can't zero a single flight"],
+    ['recordDiscretionaryPenalty.zeroEffectRequiresTaskRound', 400, 'choose the task-round it applies to'],
+  ])('explains the engine’s %s refusal of a conduct ruling', async (code, status, words) => {
+    const user = userEvent.setup()
+    const fake = engine()
+    renderApp({ respond: refusing(fake, '/record-discretionary-penalty', code, status), path: master })
+
+    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
+    await user.click(section.getByRole('button', { name: 'Record a conduct ruling…' }))
+    await user.selectOptions(section.getByRole('combobox', { name: 'Pilot' }), 'Kiri')
+    await user.type(section.getByRole('textbox', { name: 'Points to deduct' }), '5')
+    await user.type(section.getByRole('textbox', { name: /Reason/ }), 'Because')
+    await user.click(section.getByRole('button', { name: 'Record ruling' }))
+
+    expect(await section.findByRole('alert')).toHaveTextContent(words)
+  })
+
+  it('offers only the conduct ruling when the class has no penalty a competitor can take', async () => {
+    const fake = engine({
+      classPhase: {
+        tasks: [{ code: 'F5J', name: 'Thermal duration', metrics: DURATION_METRICS }],
+        penalties: [at(PENALTIES, 2)],
+      },
+    })
+    renderApp({ respond: fake.respond, path: master })
+    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
+    expect(section.queryByRole('button', { name: 'Record a penalty…' })).not.toBeInTheDocument()
+    expect(section.getByRole('button', { name: 'Record a conduct ruling…' })).toBeInTheDocument()
   })
 })

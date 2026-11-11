@@ -78,45 +78,47 @@ function FieldTable({
       {competitors.length === 0 ? (
         <Text c="dimmed">No one is entered yet.</Text>
       ) : (
-        <Table aria-label="Competitors">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th aria-sort={sort === 'number' ? 'ascending' : 'none'}>
-                <UnstyledButton onClick={() => setSort('number')}>Number</UnstyledButton>
-              </Table.Th>
-              <Table.Th aria-sort={sort === 'name' ? 'ascending' : 'none'}>
-                <UnstyledButton onClick={() => setSort('name')}>Name</UnstyledButton>
-              </Table.Th>
-              <Table.Th>Status</Table.Th>
-              <Table.Th>Withdraw</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {competitors.map((competitor) => {
-              const name = nameFor(competitor)
-              return (
-                <Table.Tr key={competitor.id.value}>
-                  <Table.Td>{competitor.competitorNumber}</Table.Td>
-                  <Table.Td>{name}</Table.Td>
-                  <Table.Td>
-                    {competitor.withdrawnAt ? (
-                      <Badge color="gray" variant="light">
-                        Withdrawn
-                      </Badge>
-                    ) : (
-                      <Text size="sm">Entered</Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    {!competitor.withdrawnAt && (
-                      <WithdrawCell competitionId={competitionId} competitor={competitor} name={name} />
-                    )}
-                  </Table.Td>
-                </Table.Tr>
-              )
-            })}
-          </Table.Tbody>
-        </Table>
+        <Table.ScrollContainer minWidth={480}>
+          <Table aria-label="Competitors">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th aria-sort={sort === 'number' ? 'ascending' : 'none'}>
+                  <UnstyledButton onClick={() => setSort('number')}>Number</UnstyledButton>
+                </Table.Th>
+                <Table.Th aria-sort={sort === 'name' ? 'ascending' : 'none'}>
+                  <UnstyledButton onClick={() => setSort('name')}>Name</UnstyledButton>
+                </Table.Th>
+                <Table.Th>Status</Table.Th>
+                <Table.Th>Withdraw</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {competitors.map((competitor) => {
+                const name = nameFor(competitor)
+                return (
+                  <Table.Tr key={competitor.id.value}>
+                    <Table.Td>{competitor.competitorNumber}</Table.Td>
+                    <Table.Td>{name}</Table.Td>
+                    <Table.Td>
+                      {competitor.withdrawnAt ? (
+                        <Badge color="gray" variant="light">
+                          Withdrawn
+                        </Badge>
+                      ) : (
+                        <Text size="sm">Entered</Text>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      {!competitor.withdrawnAt && (
+                        <WithdrawCell competitionId={competitionId} competitor={competitor} name={name} />
+                      )}
+                    </Table.Td>
+                  </Table.Tr>
+                )
+              })}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       )}
 
       {isFieldFrozen(competition) ? (

@@ -27,15 +27,21 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
   })
 
   await test.step('the organiser enters two competitors and lets only competitors score', async () => {
-    const competitors = page.getByRole('list', { name: 'Competitors' })
+    // Entering the field lives on Prepare · Field.
+    await page.getByRole('link', { name: 'Field' }).click()
+    await expect(page).toHaveURL(/\/organise\/field$/)
+    const competitors = page.getByRole('table', { name: 'Competitors' })
     for (const person of ['Tama', 'Pete']) {
       await page.getByRole('textbox', { name: 'Enter someone' }).fill(person)
       await page.getByRole('button', { name: 'Search' }).click()
       await page.getByRole('button', { name: `Enter ${person}` }).click()
-      await expect(competitors.getByRole('listitem', { name: person })).toBeVisible()
+      await expect(competitors.getByRole('cell', { name: person, exact: true })).toBeVisible()
     }
+    // The capture policy is a setting, on Prepare · Details & settings.
+    await page.getByRole('link', { name: 'Details & settings' }).click()
     await page.getByRole('radio', { name: 'Only competitors in this competition' }).check()
     await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByText('Saved.')).toBeVisible()
     // Read back from the engine, not from the radio just clicked.
     await page.reload()
     await expect(page.getByRole('radio', { name: 'Only competitors in this competition' })).toBeChecked()
@@ -47,7 +53,12 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
   })
 
   await test.step('the organiser draws one round and accepts it', async () => {
-    await page.getByRole('link', { name: 'Make the draw' }).click()
+    // Draw is a sidebar section now, not a link off the settings page. On a
+    // phone the sidebar is behind the burger; the Director bar has no Draw.
+    if (testInfo.project.name === 'phone') {
+      await page.getByRole('button', { name: 'Open navigation' }).click()
+    }
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Draw' }).click()
     await page.getByRole('textbox', { name: 'Rounds' }).fill('1')
     await page.getByRole('button', { name: 'Draw' }).click()
     // Two pilots are fewer than the class's advisory group size: the engine

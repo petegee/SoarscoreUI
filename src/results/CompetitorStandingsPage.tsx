@@ -55,6 +55,7 @@ export function CompetitorStandingsPage() {
   // The person's row, scrolled to once when the rows first appear and the page
   // is still at the top, so a restored back-navigation is left alone (WI-5).
   const personRowRef = useRef<HTMLTableRowElement>(null)
+  const myTeamRowRef = useRef<HTMLTableRowElement>(null)
   const scrolledRef = useRef(false)
 
   const rows =
@@ -73,6 +74,7 @@ export function CompetitorStandingsPage() {
   }, [personRow])
 
   const scrollToPerson = () => personRowRef.current?.scrollIntoView({ block: 'center' })
+  const scrollToMyTeam = () => myTeamRowRef.current?.scrollIntoView({ block: 'center' })
 
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
   if (roster.isError) return <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
@@ -125,6 +127,11 @@ export function CompetitorStandingsPage() {
   return (
     <Stack gap="sm">
       {heading}
+      {membership && teams.isError && (
+        <Text size="xs" c="dimmed">
+          Couldn't load the team standings just now.
+        </Text>
+      )}
       {hasTeams && (
         <SegmentedControl
           value={view}
@@ -158,12 +165,13 @@ export function CompetitorStandingsPage() {
         <>
           <PersonBar
             text={myTeam ? teamBarText(myTeam, teamRowsShown.length) : 'Your team: no result yet'}
-            onTap={scrollToPerson}
+            onTap={scrollToMyTeam}
+            returnTo="your team"
           />
           {teamRowsShown.length === 0 ? (
             <Text c="dimmed">No team standings yet.</Text>
           ) : (
-            <TeamsTable rows={teamRowsShown} myTeamId={membership?.teamRef.value} />
+            <TeamsTable rows={teamRowsShown} myTeamId={membership?.teamRef.value} myTeamRowRef={myTeamRowRef} />
           )}
         </>
       )}
@@ -172,7 +180,7 @@ export function CompetitorStandingsPage() {
 }
 
 /** The pinned bar: keeps the person's place and total in view; tapping returns to their row. */
-function PersonBar({ text, onTap }: { text: string; onTap: () => void }) {
+function PersonBar({ text, onTap, returnTo = 'your row' }: { text: string; onTap: () => void; returnTo?: string }) {
   return (
     <Button
       variant="light"
@@ -185,7 +193,7 @@ function PersonBar({ text, onTap }: { text: string; onTap: () => void }) {
         zIndex: 1,
         fontVariantNumeric: 'tabular-nums',
       }}
-      aria-label={`${text}. Return to your row.`}
+      aria-label={`${text}. Return to ${returnTo}.`}
     >
       {text}
     </Button>
@@ -302,7 +310,15 @@ function StandingsTable({
   )
 }
 
-function TeamsTable({ rows, myTeamId }: { rows: TeamRow[]; myTeamId: string | undefined }) {
+function TeamsTable({
+  rows,
+  myTeamId,
+  myTeamRowRef,
+}: {
+  rows: TeamRow[]
+  myTeamId: string | undefined
+  myTeamRowRef: RefObject<HTMLTableRowElement | null>
+}) {
   return (
     <Table fz="sm" verticalSpacing={6} aria-label="Team standings" style={NUMBERS}>
       <Table.Thead>
@@ -316,7 +332,11 @@ function TeamsTable({ rows, myTeamId }: { rows: TeamRow[]; myTeamId: string | un
         {rows.map((row) => {
           const mine = row.teamId === myTeamId
           return (
-            <Table.Tr key={row.teamId} bg={mine ? 'var(--mantine-color-blue-light)' : undefined}>
+            <Table.Tr
+              key={row.teamId}
+              ref={mine ? myTeamRowRef : undefined}
+              bg={mine ? 'var(--mantine-color-blue-light)' : undefined}
+            >
               <Table.Td fw={600}>{row.place}</Table.Td>
               <Table.Td>
                 <Text inherit fw={mine ? 700 : undefined}>

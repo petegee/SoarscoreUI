@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Schema } from '../api/client'
@@ -124,6 +124,7 @@ describe('the competitor Standings (competitor-draw-and-standings.md WI-4, WI-5)
     renderApp({ respond: engine().respond, path: standingsPath })
     expect(await screen.findByText('Provisional')).toBeInTheDocument()
 
+    cleanup()
     renderApp({ respond: engine({ finalisations: [finalisation] }).respond, path: standingsPath })
     expect(await screen.findByText(/Finalised .* by Pete\./)).toBeInTheDocument()
   })
@@ -169,6 +170,7 @@ describe('the competitor Standings (competitor-draw-and-standings.md WI-4, WI-5)
     renderApp({ respond: engine({ scoreRefusal: 'score.reflightRequiresRuling' }).respond, path: standingsPath })
     expect(await screen.findByText('Waiting on a ruling')).toBeInTheDocument()
 
+    cleanup()
     renderApp({ respond: engine({ scoreRefusal: 'auth.notAuthenticated' }).respond, path: standingsPath })
     expect(await screen.findByText(/Your sign-in has expired/)).toBeInTheDocument()
   })

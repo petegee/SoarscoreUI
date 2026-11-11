@@ -6,12 +6,10 @@
 // and a count, so one lookup serves either. Nothing here computes a count:
 // the engine's numbers are shown as they arrive (law 3).
 
-/** An engine count of how often two competitors share a group. */
-export interface PairCoOccurrence {
-  competitorA: { value?: string }
-  competitorB: { value?: string }
-  count: number
-}
+import type { Schema } from '../api/client'
+
+/** An engine count of how often two competitors share a group (a generated wire type). */
+export type PairCoOccurrence = Schema<'PairwiseCoOccurrenceEntry'>
 
 /** An unordered pair's key: the same whichever order its two ids arrive in. */
 export function pairKey(a: string, b: string): string {

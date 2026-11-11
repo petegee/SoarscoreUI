@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
 import { FakeEngine, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
@@ -102,6 +102,7 @@ describe('the pilot’s breakdown (competitor-draw-and-standings.md WI-6)', () =
 
     const withdrawn = engine()
     withdrawn.firstCompetition.competitors!.find((c) => c.id === 'k-tama')!.withdrawnAt = '2026-10-03T01:00:00Z'
+    cleanup()
     renderApp({ respond: withdrawn.respond, path: pilot })
     expect(await screen.findByText(/· Withdrawn/)).toBeInTheDocument()
   })
@@ -110,6 +111,7 @@ describe('the pilot’s breakdown (competitor-draw-and-standings.md WI-6)', () =
     renderApp({ respond: engine({ scoreRefusal: 'score.reflightRequiresRuling' }).respond, path: pilot })
     expect(await screen.findByText('Waiting on a ruling')).toBeInTheDocument()
 
+    cleanup()
     renderApp({ respond: engine({ scoreRefusal: 'auth.notAuthenticated' }).respond, path: pilot })
     expect(await screen.findByText(/Your sign-in has expired/)).toBeInTheDocument()
   })

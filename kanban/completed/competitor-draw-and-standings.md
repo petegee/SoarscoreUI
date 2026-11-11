@@ -1,6 +1,6 @@
 # Story — Competitor's draw and standings (Results)
 
-**Status:** In progress · **Raised:** 2026-11-11 (UX review against
+**Status:** Complete, built 2026-11-12 · **Raised:** 2026-11-11 (UX review against
 `docs/jobs-to-be-done.md`)
 
 ## What
@@ -464,4 +464,4 @@ verification.
 
 - **Owner (open):** the `docs/architecture.md` §4 update, and the job id for
   `results-row-links-to-pilot.md` (above).
-- Story left in `in-progress/` (not pushed, not moved to `completed/`).
+- Built and merged 2026-11-12 (branch `story/competitor-draw-and-standings`).

@@ -1,6 +1,6 @@
 # Story — Viewport rule by persona (Shell)
 
-**Status:** In progress · **Raised:** 2026-11-11 (UX review against
+**Status:** Complete, built 2026-11-12 · **Raised:** 2026-11-11 (UX review against
 `docs/jobs-to-be-done.md`)
 
 ## What

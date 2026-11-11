@@ -304,9 +304,10 @@ runs because the score screens change.
     learn whether the person is entered;
   - the existing "One recording read per task-round on the Score list" entry
     now also names the queue (WI-6), which polls the same way;
-  - the existing "Source comments still say 'Phone first'" entry: reword
-    `src/shell/Shell.tsx`'s comment here (this story reworks the file); leave
-    `playwright.config.ts`'s to `director-shell-run-the-day.md`.
+  - the existing "Source comments still state the old 'Phone first' / 375 px
+    rule" entry: reword `src/shell/Shell.tsx`'s comment here (this story
+    reworks the file); leave `playwright.config.ts`'s to
+    `director-shell-run-the-day.md`.
 - **deferred-decisions.md:** raised now — the UI answers "my competitions" by
   folding today's `/competition` reads rather than asking the engine for a
   "my competitions" read; reopen if the fold count grows or a client-side

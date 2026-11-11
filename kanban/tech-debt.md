@@ -145,11 +145,12 @@ a story. See `CLAUDE.md`, "House-keeping".
     `error` (ui-review U3, `organiser-day-board.md` review). The panels moved
     with `director-shell-run-the-day.md` WI-8/WI-9: the task-round and entry
     rulings are in `src/organise/`, the ties' in `src/organise/TieBreakOutcomes.tsx`.
-- [ ] Results' "Open Score" link for an entry it can't score stops at the
-  Score list.
+- [ ] Run the day's "Open Run the day" link for an entry it can't score stops
+  at the Run-the-day task-round list.
   - `score.reflightShapeUnsupported` says to open the pilot's page in the
     task-round, but the engine's refusal names them only in `detail`, so
-    the link goes to the round list (`src/results/RefusalNotice.tsx`).
+    the link goes to the task-round list, not the specific detail
+    (`src/common/RefusalNotice.tsx`).
     A structured pilot and task-round on the refusal would let it link
     straight there (`organiser-day-board.md` WI-7).
 - [ ] Results' "Ties to settle" hasn't had its 375 px check against an engine.

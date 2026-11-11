@@ -89,7 +89,9 @@ export function Shell() {
               key={page.to}
               to={page.to}
               label={page.label}
-              active={page.exact ? pathname === page.to : globalPageActive(pathname, page.path)}
+              // The landing route '/' renders the same list as '/competitions',
+              // so the one exact global page reads as current on both.
+              active={page.exact ? pathname === page.to || pathname === '/' : globalPageActive(pathname, page.path)}
               activeOptions={{ exact: page.exact }}
               onClick={nav.close}
             />

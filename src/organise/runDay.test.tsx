@@ -437,6 +437,65 @@ describe('penalties against a pilot', () => {
     expect(commands(fake)).toEqual([])
   })
 
+  it('offers the class’s penalties a competitor can take, excluding a Flight-only one', async () => {
+    const user = userEvent.setup()
+    renderApp({ respond: engine().respond, path: master })
+
+    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
+    await user.click(section.getByRole('button', { name: 'Record a penalty…' }))
+    const penalty = section.getByRole('combobox', { name: 'Penalty' })
+    expect(
+      within(penalty)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Unsafe flying', 'Flying outside the window'])
+  })
+
+  it('explains that a zeroing penalty needs its task-round, then records it with one', async () => {
+    const user = userEvent.setup()
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: master })
+
+    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
+    await user.click(section.getByRole('button', { name: 'Record a penalty…' }))
+    await user.selectOptions(section.getByRole('combobox', { name: 'Pilot' }), 'Tama')
+    await user.selectOptions(section.getByRole('combobox', { name: 'Penalty' }), 'Flying outside the window')
+    expect(section.getByText('Applies to: Task-round')).toBeInTheDocument()
+    await user.click(section.getByRole('button', { name: 'Record penalty' }))
+    expect(await section.findByRole('alert')).toHaveTextContent(
+      'This penalty zeroes a score, so choose the task-round it applies to.',
+    )
+
+    const taskRound = section.getByRole('combobox', { name: /Task-round/ })
+    await user.selectOptions(taskRound, within(taskRound).getByRole('option', { name: /Round 2/ }))
+    await user.click(section.getByRole('button', { name: 'Record penalty' }))
+    await waitFor(() =>
+      expect(section.getByRole('list', { name: 'Recorded penalties' })).toHaveTextContent(
+        /Tama \(#\d\): Flying outside the window, Task-round \(by Pete\)/,
+      ),
+    )
+    expect(commands(fake)).toContainEqual([
+      '/record-competition-penalty',
+      expect.objectContaining({ taskRound: { phaseOrdinal: 0, roundOrdinal: 2, taskRoundOrdinal: 1 } }),
+    ])
+  })
+
+  it.each([
+    ['auth.forbidden', 403, 'Only organisers can do this.'],
+    ['recordPenalty.scopeNotAllowed', 400, "The class doesn't allow this penalty to apply that way."],
+  ])('explains the engine’s %s refusal on a class penalty', async (code, status, words) => {
+    const user = userEvent.setup()
+    const fake = engine()
+    renderApp({ respond: refusing(fake, '/record-competition-penalty', code, status), path: master })
+
+    const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))
+    await user.click(section.getByRole('button', { name: 'Record a penalty…' }))
+    await user.selectOptions(section.getByRole('combobox', { name: 'Pilot' }), 'Kiri')
+    await user.click(section.getByRole('button', { name: 'Record penalty' }))
+
+    expect(await section.findByRole('alert')).toHaveTextContent(words)
+  })
+
   it('says so when no penalty has been recorded', async () => {
     renderApp({ respond: engine().respond, path: master })
     const section = within(await screen.findByRole('region', { name: 'Penalties against a pilot' }))

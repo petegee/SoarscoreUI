@@ -133,6 +133,14 @@ describe("the competitor's own entries (competitor-shell.md WI-6)", () => {
     expect(screen.queryByRole('link', { name: 'Score another pilot' })).not.toBeInTheDocument()
   })
 
+  it("does not call an entry 'not recorded' when its recording read fails (R5)", async () => {
+    renderApp({ respond: engine({ recordingDefect: true }).respond, path: own })
+
+    expect(await screen.findByText("Couldn't load your entries")).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Not recorded yet' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Recorded' })).not.toBeInTheDocument()
+  })
+
   it('refuses someone outside the field, naming the gate', async () => {
     renderApp({ respond: engine({}, wiremu).respond, path: own })
 

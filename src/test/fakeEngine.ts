@@ -206,6 +206,8 @@ export interface FakeCompetition {
   scoreRefusalDetail?: string
   /** Fail /task-round-entries as the engine does on a data defect (`taskRoundEntries.inconsistent`, 500). */
   entriesDefect?: boolean
+  /** Fail /task-round-recording as the engine does on a data defect (`taskRoundRecording.inconsistent`, 500). */
+  recordingDefect?: boolean
   /** What /competition-result gives. The test supplies the engine's numbers; the fake derives nothing. */
   standings?: { competitorId: string; score: number; placing: number | null; disqualified?: boolean }[]
   /** Ties waiting to be settled, for /competition-pending-tie-breaks. */
@@ -653,8 +655,10 @@ export class FakeEngine {
       }
       case 'GET /task-round-recording': {
         const q = params<'/task-round-recording'>()
-        return this.withCompetition(q.CompetitionRef, (c) =>
-          this.recording(c, Number(q.RoundOrdinal), Number(q.TaskRoundOrdinal) || 1),
+        const c = this.competitions.find((competition) => competition.id === q.CompetitionRef)
+        if (c?.recordingDefect) return refuse('taskRoundRecording.inconsistent', 500)
+        return this.withCompetition(q.CompetitionRef, (comp) =>
+          this.recording(comp, Number(q.RoundOrdinal), Number(q.TaskRoundOrdinal) || 1),
         )
       }
       case 'GET /competition-result':

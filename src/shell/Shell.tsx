@@ -73,7 +73,7 @@ export function Shell() {
           <NavLinkLink
             to="/competitions"
             label="Competitions"
-            active={pathname.startsWith('/competitions')}
+            active={pathname === '/' || pathname.startsWith('/competitions')}
             onClick={nav.close}
           />
           {competitionId && isOrganiser(person) && (

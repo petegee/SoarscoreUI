@@ -303,8 +303,9 @@ runs because the score screens change.
 
 - The round's pilot list gains a name-or-number search and lists unrecorded
   pilots first (grouped as now). "Next pilot not recorded" after Save is
-  already there on the pilot page (`nextNotRecorded`,
-  `src/score/PilotPage.tsx`). This is the path the entries list's secondary
+  already there on the pilot page (`nextNotRecorded`, defined in
+  `src/score/status.ts` and rendered by `src/score/PilotPage.tsx`). This is
+  the path the entries list's secondary
   link opens, and the organiser's main one.
 - Tests in `src/score/score.test.tsx`.
 

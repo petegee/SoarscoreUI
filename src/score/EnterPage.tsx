@@ -43,17 +43,25 @@ function Entries({ competitionId }: { competitionId: string }) {
     drawn.map((d) => d.drawn.ref),
     POLL_MS,
   )
-  const rows =
-    competition && competitorId
-      ? enterRows(
-          competition,
-          competitorId,
-          recordings.map((r) => r.data),
-        )
-      : { pending: [], recorded: [] }
-  const { pending, recorded } = rows
-
   if (!competition || competitorId === undefined) return <PageLoader label="Loading your entries…" />
+
+  // A recording read still in flight, or failed, must not read as "not
+  // recorded" (R5): asserting a status the engine hasn't given would be wrong,
+  // and a competitor could act on it.
+  if (recordings.some((r) => r.isPending)) return <PageLoader label="Loading your entries…" />
+  if (recordings.some((r) => r.isError)) {
+    return (
+      <Alert color="red" role="alert" title="Couldn't load your entries">
+        Your recorded entries didn't load. Check your connection and try again.
+      </Alert>
+    )
+  }
+
+  const { pending, recorded } = enterRows(
+    competition,
+    competitorId,
+    recordings.map((r) => r.data),
+  )
   const others = canScoreOthers(person, competition)
 
   return (

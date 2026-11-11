@@ -203,7 +203,6 @@ describe('who can enter scores', () => {
     expect(allowList).toBeChecked()
     expect(allowList).toBeDisabled()
     expect(screen.getByRole('radio', { name: 'Anyone registered' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Save & Draw' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 })

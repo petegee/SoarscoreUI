@@ -57,7 +57,7 @@ setup page (`ParametersPanel.tsx`), not the draw's rounds.
   value: round-scoped binding, else unscoped binding, else class default
   (`parameters.ts`). `ParameterBinding` already carries `phaseOrdinal` and
   `roundOrdinal`, so `/competition` supplies them. Unit-test the fallback order.
-- **WI-2 — Bind (save path done 2026-11-03: `changedRoundValues` in `parameters.ts`, sent by `runSave` in `CompetitionSetupPage.tsx`; inputs come with WI-4, so the save is not yet exercised in the UI).** One `/bind-parameter` per round value the organiser
+- **WI-2 — Bind (save path done 2026-11-03: `changedRoundValues` in `parameters.ts`, sent by `runSave` in `PrepareDetailsPage.tsx`; inputs come with WI-4, so the save is not yet exercised in the UI).** One `/bind-parameter` per round value the organiser
   changes, with `phaseOrdinal` and `roundOrdinal`, through the page's Save as
   the settings exception (law 5). Unchanged values send nothing.
 - **WI-3 — Refusals (done 2026-11-03 for the wording and the frozen check).**

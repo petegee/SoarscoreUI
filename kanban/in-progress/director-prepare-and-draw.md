@@ -24,7 +24,8 @@ The director shell's Prepare and Draw sections, designed for a laptop.
 Serves **O2, O3, O4, O5, O6, O7** (Organiser). The organiser works at a
 desk, days before, with time to think. Today Setup is about nine panels on
 one scroll, separated by dividers, mixing registering the field with
-configuring the rules, and its draw panel duplicates the Draw page.
+configuring the rules; its draw panel is only a state line and a link to the
+Draw page (`DrawPanel.tsx`), not a duplicate of it.
 
 ## Before starting
 
@@ -82,7 +83,12 @@ does not carry the Prepare sub-menu.
   `/declare-instruments` or `/correct-instrument-declaration`,
   `/configure-capture-policy`, `/configure-back-to-back-policy` — each refusal
   shown against its own setting, and an unchanged setting sends nothing.
-  **Field** and **Teams & protection groups** are not settings pages: every
+  **One exception:** a competition whose capture policy was never set reads as
+  "anyone registered" on the panel and counts as changed (`!savedPolicy`), so
+  the first Save records that reading even if the organiser touched nothing
+  else. Recorded in `tech-debt.md` ("An unset capture policy counts as
+  changed on the first Save"); the "unchanged sends nothing" claim holds once
+  a policy is saved. **Field** and **Teams & protection groups** are not settings pages: every
   action there is already one immediate command (`/register-competitor`,
   `/withdraw-competitor`; `/define-scoring-team`,
   `/assign-scoring-team-membership`, `/clear-scoring-team-membership`,
@@ -118,7 +124,12 @@ does not carry the Prepare sub-menu.
   Details & settings is correctly invisible to Draw until saved. The
   PerRound round values stay with the class-values panel
   (`per-round-parameters.md`, in-progress, settled their placement there),
-  which is now on Details & settings.
+  which is now on Details & settings. **Accepted:** because the drafts live in
+  the page, opening Field or Teams unmounts Details & settings and discards
+  any unsaved parameter, tape, policy or back-to-back draft. That is the cost
+  of separate pages; it is recorded in `tech-debt.md` ("Splitting Setup into
+  sub-pages discards unsaved drafts") rather than lifted into the layout,
+  which would keep a client copy of unsaved state across pages.
 
 - **End-to-end** — settled (line below): both named specs drive setup against
   the real engine, so both are updated to the new Prepare sub-pages and
@@ -152,8 +163,9 @@ screens change.
   stacks above it. Links use the router-aware Mantine links
   (`src/shell/links.tsx`) with an active state.
 - `src/organise/preparePages.ts`: `PREPARE_PAGES` — `{ to, path, label }` for
-  the three, mirroring `src/shell/organisePages.ts` (plain data, inside the
-  lazy Prepare chunk so it never reaches the first load).
+  the three, as plain data in the same pattern as
+  `src/shell/directorPages.ts` (imported only by the lazy Prepare chunk, so it
+  never reaches the first load).
 - Tests in `src/organise/prepare.test.tsx`: the three links and the active
   state; a non-organiser sees `OrganisersOnly`.
 
@@ -170,7 +182,8 @@ screens change.
   `Save & Draw`, `drawBlocked` and the `drafts` prop threaded to the draw.
 - `by` attribution unchanged (`personName` else the "Your name" field).
   Refusals stay per setting (`saveErrors.params[name]`, `.tapes`, `.policy`,
-  `.backToBack`). Title "Details & settings".
+  `.backToBack`). Sets its own `usePageTitle('Details & settings')`, with a
+  matching heading.
 - Delete `src/organise/CompetitionSetupPage.tsx`.
 - Tests: move the Save coverage from `organise.test.tsx`/
   `classParameters.test.tsx` to the page; new cases for "an unchanged setting
@@ -191,18 +204,24 @@ screens change.
   someone", already-entered hidden) and `EnterFromPilotGroup` — one
   `/register-competitor` per person, `/register-person` for someone new (its
   own action, law 5). No page Save.
-- Delete `src/organise/FieldPanel.tsx`; `src/organise/field.ts` stays.
+- Delete `src/organise/FieldPanel.tsx`; `src/organise/field.ts` stays. Sets its
+  own `usePageTitle('Field')`, with a matching heading.
 - Tests in `src/organise/field.test.tsx`: the table renders by number and
   sorts by name; withdraw sends one `/withdraw-competitor` after confirming;
   entering by search and by pilot group each send one `/register-competitor`;
   frozen closes adding but not withdrawing; a non-organiser is refused.
+  `organise.test.tsx`'s "the competition's field" suite **moves here** (it
+  rendered at `…/organise` and queried the old list; at `…/organise/field` it
+  queries the table). The pilot-group picker's own coverage stays in
+  `pilotGroups.test.tsx`, which now drives this page.
 
 ### WI-4 — Teams & protection groups (`src/organise/PrepareTeamsPage.tsx`)
 
 - Render `ScoringTeamsPanel` and `ProtectionGroupsPanel` unchanged (each action
   one command; the classification switch keeps its own one-command save). No
   page Save.
-- Title "Teams & protection groups".
+- Sets its own `usePageTitle('Teams & protection groups')`, with a matching
+  heading.
 - Tests: keep `scoringTeams.test.tsx` and `protectionGroups.test.tsx`; add the
   page composition to `prepare.test.tsx`.
 
@@ -218,6 +237,9 @@ screens change.
 - `src/organise/DrawReview.tsx`: put **Fairness** (the meeting matrix) and
   **Kept apart** (the diagnostics) side by side in a
   `SimpleGrid cols={{ base: 1, md: 2 }}`, with **Groups** full width below.
+- `src/organise/MakeDrawForm.tsx`: reword the back-to-back note's link from
+  "Change this under Setup" to "Change this under Details & settings", the
+  page's new title (the link target `…/organise` is unchanged).
 - No command changes: `DrawDecision` keeps one `/accept-draw` and one
   `/reject-draw` (law 5).
 - Tests in `src/organise/draw.test.tsx`: the decision sits beside the evidence
@@ -228,13 +250,22 @@ screens change.
 
 - New `src/organise/prepare.test.tsx`: the sub-menu and the three pages'
   composition; the Details & settings Save (one command per changed setting,
-  refusals against their setting, unchanged sends nothing).
-- New `src/organise/field.test.tsx` (WI-3).
+  refusals against their setting, unchanged sends nothing); the Prepare
+  sub-menu's active state and the non-organiser refusal (so
+  `navigation.test.tsx`'s sidebar tests are left unchanged).
+- New `src/organise/field.test.tsx` (WI-3); the `organise.test.tsx` "the
+  competition's field" suite moves into it, retargeted at the table.
 - Adjust `organise.test.tsx` (creating a competition lands on Prepare ·
-  Details & settings), `classParameters.test.tsx` and the per-round coverage
-  (the panel now on Details & settings), `pilotGroups.test.tsx` (the field
-  picker now on `…/organise/field`), `draw.test.tsx` (the layout), and
-  `navigation.test.tsx` (the Prepare sub-menu).
+  Details & settings; the field suite removed), `classParameters.test.tsx` and
+  the per-round coverage (the panel now on Details & settings; the `DrawPanel`
+  warning-text assertions drop with the panel, the `Save & Draw` test drops),
+  `pilotGroups.test.tsx` (the field picker now on `…/organise/field`),
+  `scoringTeams.test.tsx` and `protectionGroups.test.tsx` (their pages now at
+  `…/organise/teams`), `src/test/a11y.test.tsx` (the pilot-group picker's page),
+  and `draw.test.tsx` (the layout; **remove** the "the draw on the setup page"
+  suite — it tested `DrawPanel`'s links and `Save & Draw`, both deleted by
+  WI-5 — don't adjust it; keep its organisers-only check under a renamed
+  describe).
 - `src/test/fakeEngine.ts`: no new wire shapes; reuse what the setup, field,
   teams and draw tests already set up.
 
@@ -257,7 +288,16 @@ screens change.
   refusal" to the Details & settings page (`PrepareDetailsPage.tsx`); add
   `[ ] The field table forgets its sort.` — the sort is component state, so
   leaving and returning starts by number again (the competitions page's filter
-  entry is the same shape).
+  entry is the same shape); add `[ ] An unset capture policy counts as changed
+  on the first Save.` and `[ ] Splitting Setup into sub-pages discards unsaved
+  drafts.` (both accepted from this story's review); re-point the file
+  references to the deleted `CompetitionSetupPage.tsx` in the two discharged
+  entries.
+- **Reference sweep:** the deleted `CompetitionSetupPage.tsx`, `FieldPanel.tsx`
+  and `DrawPanel.tsx` leave no live reference: `src/organise/queries.ts` (the
+  tapes comment), `tech-debt.md` and
+  `per-round-parameters.md` (the `runSave` path) are all re-pointed at
+  `PrepareDetailsPage.tsx`.
 - **deferred-decisions.md:** none new. "No 'enter the whole pilot group'
   button" still holds and is not disturbed.
 - **New `backlog/` stub:** none. The sub-pages are this story;
@@ -283,3 +323,29 @@ screens change.
 - `npm run e2e` (the two updated specs).
 - `ui-reviewer` over the diff; fix or record each finding.
 - Move to `in-progress/` with the status header when code starts.
+
+## Verification (as built)
+
+- **Green 2026-11-12:** `npm run lint`, `npm run format:check`,
+  `npm run build` (first-load JavaScript 260.6 kB gzipped, budget 285 kB) and
+  `npm test` (60 files, 881 tests). `npm run api:check` unchanged (no engine
+  change).
+- **End-to-end:** `npm run e2e` — 14 tests passed (the `phone` and `desktop`
+  projects). `e2e/competition-day.spec.ts` was updated too, though the plan
+  named only `organiser-day` and `pilot-groups`: it also drives setup.
+- **Viewport checks:** the organiser-day journey now asserts no sideways page
+  scroll on Prepare · Field, Prepare · Teams & protection groups, Prepare ·
+  Details & settings and the Draw page, under both the 375 px `phone` project
+  and the ~1280 px `desktop` project, against the local engine as Pete. The
+  field table scrolls inside its own `Table.ScrollContainer` (min 480 px) at
+  375 px, so the page itself never scrolls sideways; the Draw decision rail and
+  the evidence are both reachable at 375 px (the phone project asserts the
+  Accept control and the group list). The sub-menu stacks above the page below
+  `md` and sits beside it at `md`+.
+- **Review findings:** all resolved — the field suite moved to
+  `field.test.tsx`; the draw setup-page suite removed; the back-to-back note
+  reworded; the `organisePages.ts` reference replaced with the
+  `directorPages.ts` pattern; each Prepare page sets its own title; the
+  `policyDirty`/unset-policy and draft-discard cases recorded in
+  `tech-debt.md`; the deleted files' references swept. The `docs/architecture.md`
+  §4 update is left for the owner.

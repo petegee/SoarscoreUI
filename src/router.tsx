@@ -102,6 +102,29 @@ const resultsDetailedRoute = createRoute({
   component: lazyRouteComponent(() => import('./results/DetailedResultsPage'), 'DetailedResultsPage'),
 })
 
+// A pilot's round-by-round breakdown, from a standings row
+// (competitor-draw-and-standings.md WI-1, WI-6): any signed-in person may read
+// it, as with the rest of Results.
+const resultsPilotRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'results/pilot/$competitorId',
+  component: lazyRouteComponent(() => import('./results/PilotResultsPage'), 'PilotResultsPage'),
+})
+
+// The competitor's own draw and standing, centred on the person
+// (competitor-draw-and-standings.md WI-1).
+const competitionMyDrawRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'my-draw',
+  component: lazyRouteComponent(() => import('./results/MyDrawPage'), 'MyDrawPage'),
+})
+
+const competitionStandingsRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'standings',
+  component: lazyRouteComponent(() => import('./results/CompetitorStandingsPage'), 'CompetitorStandingsPage'),
+})
+
 // The organiser's screens load on first use: most people never need them
 // (kanban/tech-debt.md, bundle size).
 const competitionOrganiseRoute = createRoute({
@@ -190,6 +213,9 @@ const routeTree = rootRoute.addChildren([
     resultsRoute,
     resultsTaskRoundRoute,
     resultsDetailedRoute,
+    resultsPilotRoute,
+    competitionMyDrawRoute,
+    competitionStandingsRoute,
     competitionOrganiseRoute,
     competitionDrawRoute,
     competitionDayRoute,

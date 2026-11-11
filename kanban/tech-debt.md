@@ -216,12 +216,12 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Found by the `ui-reviewer` pass on
     `competitions-paging-and-filtering.md` (2026-10-23).
 - [x] The setup page's one Save sends several commands (law 5).
-  - Since `e15ae67` (2026-10-07), Save on the setup page
-    (`src/organise/CompetitionSetupPage.tsx`, `runSave`) sends one command
-    per changed setting: `/bind-parameter` for each value, then
+  - Since `e15ae67` (2026-10-07), Save on the settings page
+    (`src/organise/PrepareDetailsPage.tsx`, `runSave`; the page moved from
+    `CompetitionSetupPage.tsx` by `director-prepare-and-draw.md` WI-2) sends
+    one command per changed setting: `/bind-parameter` for each value, then
     `/declare-instruments` or `/correct-instrument-declaration`,
-    `/configure-capture-policy` and `/configure-back-to-back-policy`. Save &
-    Draw does the same, then opens the draw.
+    `/configure-capture-policy` and `/configure-back-to-back-policy`.
   - Stories since have called this "one command per changed setting (law
     5)", but law 5 and LADR-0001 say a batch of commands never hides behind
     one button, and no LADR or `deferred-decisions.md` entry records an
@@ -236,7 +236,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     One Save may send each changed setting as its own command; the page
     already conforms.
 - [x] Landing tapes lock at draw acceptance; the engine doesn't.
-  - `TapesPanel.tsx` and `CompetitionSetupPage.tsx` (`tapeDirty`) stop tape
+  - `TapesPanel.tsx` and `PrepareDetailsPage.tsx` (`tapeDirty`) stop tape
     changes once the latest phase's draw is accepted (added in `4a38228`).
     SoarScore2's `DeclareInstruments` and `CorrectInstrumentDeclaration`
     (`src/Soarscore.Domain/Competitions/Competition.cs`, read 2026-10-23)
@@ -272,11 +272,36 @@ a story. See `CLAUDE.md`, "House-keeping".
     field; it was built outside that story.
   - Add tests (readings offered, `instrument` in the bodies, the refusal in
     plain words) and a phone check with a tape declared.
-- [ ] Setup Save leaves focus on the button after a refusal.
+- [ ] Details & settings Save leaves focus on the button after a refusal.
   - When a Save is refused, the alerts appear by their fields but focus
-    stays on Save (`CompetitionSetupPage.tsx`); on a phone the refusal can
-    be off screen. Move focus to the first alert. Found by the `ui-reviewer`
-    pass on `class-parameters-and-instruments.md` (2026-10-23).
+    stays on Save (`src/organise/PrepareDetailsPage.tsx`; the page moved from
+    `CompetitionSetupPage.tsx` by `director-prepare-and-draw.md` WI-2); on a
+    phone the refusal can be off screen. Move focus to the first alert. Found
+    by the `ui-reviewer` pass on `class-parameters-and-instruments.md`
+    (2026-10-23).
+- [ ] The field table forgets its sort.
+  - The sort is component state (`src/organise/PrepareFieldPage.tsx`), so
+    leaving the field page and returning starts by number again. The
+    competitions page's filter entry is the same shape
+    (`director-prepare-and-draw.md` WI-3, WI-8).
+- [x] An unset capture policy counted as changed on the first Save.
+  - Fixed 2026-11-12 (`director-prepare-and-draw.md` WI-2 review): the Details
+    & settings panel now starts on the engine's real unset reading,
+    "Organisers only" (`Competition.cs`), and `policyDirty` no longer includes
+    `!savedPolicy`, so an untouched policy sends nothing.
+- [ ] Re-picking the tape already in force counts as changed.
+  - On Details & settings, `tapeDirty` is true whenever a tape is selected
+    (`src/organise/PrepareDetailsPage.tsx`), so re-selecting the declared tape
+    makes Save send `/correct-instrument-declaration` (with a reason) though
+    nothing changed. Pre-existing, moved from `CompetitionSetupPage`
+    (`director-prepare-and-draw.md` WI-2 review).
+- [ ] Splitting Setup into sub-pages discards unsaved drafts.
+  - Leaving Details & settings for Field or Teams unmounts the page, so
+    unsaved parameter, tape, capture-policy and back-to-back drafts are lost.
+    Accepted by `director-prepare-and-draw.md` WI-2 (the panels are separate
+    pages now); the alternative is lifting the drafts into the Prepare layout,
+    which would keep a client copy of unsaved state across pages. Revisit if
+    organisers lose work in practice.
 - [x] Class-parameter test fixtures cast with `as never`.
   - `src/organise/classParameters.test.tsx` and the fake's
     `bindParameter`, `declareInstruments` and `correctInstruments`

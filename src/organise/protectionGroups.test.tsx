@@ -30,7 +30,7 @@ function engine(competition: Partial<FakeCompetition> = {}) {
   })
 }
 
-const setupPath = '/competitions/c-1/organise'
+const setupPath = '/competitions/c-1/organise/teams'
 
 async function groupBlock(name: string) {
   return within(await screen.findByRole('listitem', { name }))
@@ -307,7 +307,7 @@ describe('the freeze while a draw exists', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reject the draw' }))
     await screen.findByRole('textbox', { name: 'Rounds' })
 
-    await router.navigate({ to: '/competitions/$competitionId/organise', params: { competitionId: 'c-1' } })
+    await router.navigate({ to: '/competitions/$competitionId/organise/teams', params: { competitionId: 'c-1' } })
     expect(await screen.findByRole('button', { name: 'Remove Tama from Clubbies' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Competitor' })).toBeInTheDocument()
     expect(screen.queryByRole('alert', { name: 'Membership is frozen' })).toBeNull()

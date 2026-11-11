@@ -155,6 +155,7 @@ export function InlineConfirmRow({
   error,
   otherErrors = [],
   onConfirm,
+  role = 'listitem',
 }: {
   label: string
   /** The row's own content, on the left. */
@@ -172,6 +173,11 @@ export function InlineConfirmRow({
   /** Failures of the row's other commands, in words. */
   otherErrors?: ReactNode[]
   onConfirm: (close: () => void) => void
+  /**
+   * The wrapper's role. `listitem` (the default) inside a `role="list"`; a
+   * field table's cell (which has no list parent) passes `group` instead.
+   */
+  role?: 'listitem' | 'group'
 }) {
   const [confirming, setConfirming] = useState(false)
   const close = () => setConfirming(false)
@@ -192,7 +198,7 @@ export function InlineConfirmRow({
   )
 
   return (
-    <Stack gap={2} role="listitem" aria-label={label}>
+    <Stack gap={2} role={role} aria-label={label}>
       <Group justify="space-between" wrap={wrap} gap="xs">
         {children}
         {open ? (

@@ -33,7 +33,7 @@ function engine({
 
 const listPath = '/organise/pilot-groups'
 const groupPath = '/organise/pilot-groups/pg-1'
-const setupPath = '/competitions/c-1/organise'
+const setupPath = '/competitions/c-1/organise/field'
 
 describe('my pilot groups', () => {
   it('lists only my own groups, by name, with how many are in each', async () => {
@@ -213,7 +213,7 @@ describe('entering from a pilot group', () => {
     expect(fake.calls.filter((c) => c.path === '/register-competitor').map((c) => c.body)).toEqual([
       { competitionId: { value: 'c-1' }, personId: { value: 'p-aroha' } },
     ])
-    expect(within(screen.getByRole('list', { name: 'Competitors' })).getByText('Aroha')).toBeInTheDocument()
+    expect(within(screen.getByRole('table', { name: 'Competitors' })).getByText('Aroha')).toBeInTheDocument()
   })
 
   it('offers only my own groups', async () => {

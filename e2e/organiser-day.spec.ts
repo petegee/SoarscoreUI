@@ -49,22 +49,46 @@ test('the organiser runs the day from the director frame and closes it', async (
     await expect(page).toHaveURL(/\/competitions\/[^/]+\/organise$/)
     competitionPath = new URL(page.url()).pathname.replace(/\/organise$/, '')
 
-    const competitors = page.getByRole('list', { name: 'Competitors' })
+    // Entering the field lives on Prepare · Field.
+    await page.getByRole('link', { name: 'Field' }).click()
+    await expect(page).toHaveURL(/\/organise\/field$/)
+    const competitors = page.getByRole('table', { name: 'Competitors' })
     for (const person of ['Tama', 'Pete']) {
       await page.getByRole('textbox', { name: 'Enter someone' }).fill(person)
       await page.getByRole('button', { name: 'Search' }).click()
       await page.getByRole('button', { name: `Enter ${person}` }).click()
-      await expect(competitors.getByRole('listitem', { name: person })).toBeVisible()
+      await expect(competitors.getByRole('cell', { name: person, exact: true })).toBeVisible()
     }
+    // The persona-viewport rule: the field table never scrolls the page sideways.
+    await expectNoSidewaysScroll(page)
+
+    // Teams & protection groups is its own Prepare page.
+    await page.getByRole('link', { name: 'Teams & protection groups' }).click()
+    await expect(page).toHaveURL(/\/organise\/teams$/)
+    await expect(page.getByRole('heading', { name: 'Scoring teams' })).toBeVisible()
+    await expectNoSidewaysScroll(page)
+
+    // The capture policy is a setting, on Prepare · Details & settings.
+    await page.getByRole('link', { name: 'Details & settings' }).click()
+    await expectNoSidewaysScroll(page)
     await page.getByRole('radio', { name: 'Only competitors in this competition' }).check()
     await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByText('Saved.')).toBeVisible()
     await page.reload()
     await expect(page.getByRole('radio', { name: 'Only competitors in this competition' })).toBeChecked()
 
-    await page.getByRole('link', { name: 'Make the draw' }).click()
+    // Draw is a sidebar section now, not a link off the settings page. On a
+    // phone the sidebar is behind the burger; the Director bar has no Draw.
+    if (testInfo.project.name === 'phone') {
+      await page.getByRole('button', { name: 'Open navigation' }).click()
+    }
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Draw' }).click()
+    await expect(page).toHaveURL(new RegExp(`${competitionPath.replace(/[/.]/g, '\\$&')}/organise/draw$`))
     await page.getByRole('textbox', { name: 'Rounds' }).fill('4')
     await page.getByRole('button', { name: 'Draw' }).click()
     await expect(page.getByRole('list', { name: 'Round 1, group 1' }).getByRole('listitem')).toHaveCount(2)
+    // The wide Draw: the decision rail and the evidence, both reachable.
+    await expectNoSidewaysScroll(page)
     await page.getByRole('button', { name: 'Accept…' }).click()
     await page.getByRole('group', { name: 'Accept this draw?' }).getByRole('button', { name: 'Yes, accept' }).click()
     await expect(page.getByText('Accepted', { exact: true })).toBeVisible()

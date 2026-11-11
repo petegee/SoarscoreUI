@@ -42,12 +42,17 @@ test('an organiser keeps a pilot group, enters a competitor from it, and no othe
     await page.getByRole('button', { name: 'Create' }).click()
     await expect(page).toHaveURL(/\/competitions\/[^/]+\/organise$/)
 
+    // The pilot-group picker lives on Prepare · Field.
+    await page.getByRole('link', { name: 'Field' }).click()
+    await expect(page).toHaveURL(/\/organise\/field$/)
     await page.getByRole('combobox', { name: 'Enter from a pilot group' }).selectOption({ label: groupName })
     await page
       .getByRole('list', { name: `Members of ${groupName}` })
       .getByRole('button', { name: 'Enter Tama' })
       .click()
-    await expect(page.getByRole('list', { name: 'Competitors' }).getByRole('listitem', { name: 'Tama' })).toBeVisible()
+    await expect(
+      page.getByRole('table', { name: 'Competitors' }).getByRole('cell', { name: 'Tama', exact: true }),
+    ).toBeVisible()
     await expect(page.getByText('Everyone in this pilot group is already entered.')).toBeVisible()
   })
 

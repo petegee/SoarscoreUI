@@ -120,14 +120,14 @@ describe('class parameters', () => {
 
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
     await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
-    await userEvent.click(screen.getByRole('radio', { name: 'Organisers only' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Anyone registered' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(fake.commands).toContain('POST /bind-parameter'))
     expect(fake.commands).toContain('POST /configure-capture-policy')
     expect(fake.calls.find((c) => c.path === '/configure-capture-policy')?.body).toEqual({
       competitionRef: { value: 'c-1' },
-      policy: { mode: 'OrganisersOnly', capturers: [] },
+      policy: { mode: 'AnyRegisteredPerson', capturers: [] },
     })
     expect(await screen.findByText('Saved.')).toBeInTheDocument()
   })
@@ -187,14 +187,6 @@ describe('class parameters', () => {
     expect(within(group).getByRole('textbox', { name: 'groupSize' })).toBeDisabled()
   })
 
-  it('hides Save & Draw once the draw is accepted, keeping Save', async () => {
-    renderApp({ respond: engine({ drawAccepted: true }).respond, path: setupPath })
-
-    await screen.findByRole('group', { name: 'Value groupSize' })
-    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Save & Draw' })).toBeNull()
-  })
-
   it('explains a frozen refusal in plain words', async () => {
     // A value is typed, then the draw is accepted before Save: the fake
     // refuses the bind as frozen.
@@ -219,7 +211,6 @@ describe('class parameters', () => {
     const banner = await screen.findByRole('group', { name: 'Values still needed' })
     expect(banner).toHaveTextContent('Still to choose before the draw: Pilots per group')
     expect(banner).toHaveTextContent('scoring and results wait until they are bound: No-landing height')
-    expect(screen.getByText(/Pilots per group.*before the draw can go ahead/)).toBeInTheDocument()
   })
 
   it('shows no banner once every value has a binding or a default', async () => {
@@ -243,16 +234,13 @@ describe('class parameters', () => {
     renderApp({ respond: fake.respond, path: setupPath })
 
     expect(await screen.findByRole('group', { name: 'Values still needed' })).toBeInTheDocument()
-    expect(screen.getByText(/need choosing above \(groupSize\) before the draw can go ahead/)).toBeInTheDocument()
 
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
     await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
     expect(screen.queryByRole('group', { name: 'Values still needed' })).toBeNull()
-    expect(screen.queryByText(/need choosing above/)).toBeNull()
 
     await userEvent.clear(within(group).getByRole('textbox', { name: 'groupSize' }))
     expect(await screen.findByRole('group', { name: 'Values still needed' })).toBeInTheDocument()
-    expect(screen.getByText(/need choosing above \(groupSize\) before the draw can go ahead/)).toBeInTheDocument()
   })
 })
 
@@ -543,7 +531,9 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
       ...(fake.firstCompetition.parameterBindings ?? []),
       { parameterName: 'groupSize', boundValue: { kind: 'Number', number: 8 }, by: 'Tama' },
     ]
-    await userEvent.click(screen.getByRole('radio', { name: 'Organisers only' }))
+    // A change enables Save (the unset policy is no longer a change): pick a
+    // different policy so the re-read is triggered.
+    await userEvent.click(screen.getByRole('radio', { name: 'Anyone registered' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(within(group).getByRole('textbox', { name: 'groupSize' })).toHaveValue('8'))
@@ -564,7 +554,9 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
       ...(fake.firstCompetition.parameterBindings ?? []),
       { parameterName: 'groupSize', boundValue: { kind: 'Number', number: 8 }, by: 'Tama' },
     ]
-    await userEvent.click(screen.getByRole('radio', { name: 'Organisers only' }))
+    // A change enables Save (the unset policy is no longer a change): pick a
+    // different policy so the re-read is triggered.
+    await userEvent.click(screen.getByRole('radio', { name: 'Anyone registered' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(within(group).getByRole('textbox', { name: 'groupSize' })).toHaveValue('8'))
@@ -580,7 +572,8 @@ describe('review fixes (class-parameters-and-instruments review, 2026-10-23)', (
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
     await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '   ')
     expect(screen.getByRole('group', { name: 'Values still needed' })).toBeInTheDocument()
-    // Save still sends the unsaved capture policy, but binds nothing.
+    // A changed policy enables Save; the whitespace-only value binds nothing.
+    await userEvent.click(screen.getByRole('radio', { name: 'Anyone registered' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(fake.commands).toContain('POST /configure-capture-policy'))
     expect(fake.commands).not.toContain('POST /bind-parameter')

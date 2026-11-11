@@ -129,7 +129,7 @@ describe('making the draw', () => {
     const { router } = renderApp({ respond: fake.respond, path: drawPath })
 
     expect(await screen.findByText(/Back-to-back flights are prevented/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('link', { name: 'Change this under Setup' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Change this under Details & settings' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/competitions/c-1/organise'))
   })
 
@@ -529,7 +529,7 @@ describe('reviewing the draw', () => {
 })
 
 describe('deciding', () => {
-  it('accepts only after confirming, which closes entries on the setup page', async () => {
+  it('accepts only after confirming, which closes entries on the field page', async () => {
     const fake = engine({ phase: drawn })
     const { router } = renderApp({ respond: fake.respond, path: drawPath })
 
@@ -540,9 +540,8 @@ describe('deciding', () => {
     expect(await screen.findByText('Accepted')).toBeInTheDocument()
     expect(fake.commands).toEqual(['POST /accept-draw'])
 
-    await router.navigate({ to: '/competitions/$competitionId/organise', params: { competitionId: 'c-1' } })
+    await router.navigate({ to: '/competitions/$competitionId/organise/field', params: { competitionId: 'c-1' } })
     expect(await screen.findByText('Entries are closed')).toBeInTheDocument()
-    expect(screen.getByText('Accepted. Scores can be entered.')).toBeInTheDocument()
   })
 
   it('rejects with a reason, then offers the draw form again', async () => {
@@ -578,41 +577,7 @@ describe('deciding', () => {
   })
 })
 
-describe('the draw on the setup page', () => {
-  it('links to making the draw before there is one', async () => {
-    const { router } = renderApp({ respond: engine().respond, path: '/competitions/c-1/organise' })
-
-    await userEvent.click(await screen.findByRole('link', { name: 'Make the draw' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe(drawPath))
-  })
-
-  it('saves missing setup values with Save & Draw, then opens the draw', async () => {
-    const fake = engine({ parameters: [{ name: 'groupSize' }] })
-    const { router } = renderApp({ respond: fake.respond, path: '/competitions/c-1/organise' })
-
-    const group = await screen.findByRole('group', { name: 'Value groupSize' })
-    const saveAndDraw = screen.getByRole('button', { name: 'Save & Draw' })
-    expect(saveAndDraw).toBeDisabled()
-    await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
-    expect(saveAndDraw).toBeEnabled()
-    await userEvent.click(saveAndDraw)
-
-    await waitFor(() => expect(router.state.location.pathname).toBe(drawPath))
-    expect(fake.calls.find((c) => c.path === '/bind-parameter')?.body).toMatchObject({
-      parameterName: 'groupSize',
-      value: { kind: 'Number', number: 6 },
-    })
-  })
-
-  it('opens the draw with nothing to save', async () => {
-    const fake = engine({ capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] } })
-    const { router } = renderApp({ respond: fake.respond, path: '/competitions/c-1/organise' })
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Save & Draw' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe(drawPath))
-    expect(fake.commands).toEqual([])
-  })
-
+describe('the draw page access', () => {
   it('is for organisers only', async () => {
     renderApp({
       respond: new FakeEngine(tama, { competitions: [{ id: 'c-1', name: 'Club day' }] }).respond,

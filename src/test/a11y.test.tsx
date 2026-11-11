@@ -142,9 +142,25 @@ describe('accessibility of the key screens (axe, contrast excepted)', () => {
       competitions: [{ id: 'c-1', name: 'Club day' }],
       pilotGroups: [{ id: 'pg-1', ownerId: pete.id, name: 'Regulars', memberIds: [tama.id, aroha.id] }],
     })
-    renderApp({ respond: fake.respond, path: '/competitions/c-1/organise' })
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/organise/field' })
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Enter from a pilot group' }), 'pg-1')
     await screen.findByRole('list', { name: 'Members of Regulars' })
+
+    expect(await violations()).toEqual([])
+  })
+
+  it('the Details & settings page', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/organise' })
+    await screen.findByRole('heading', { name: 'Details & settings' })
+
+    expect(await violations()).toEqual([])
+  })
+
+  it('the Teams & protection groups page', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/organise/teams' })
+    await screen.findByRole('heading', { name: 'Teams & protection groups' })
 
     expect(await violations()).toEqual([])
   })

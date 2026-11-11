@@ -65,7 +65,7 @@ function inGroup(groupId: string, ...names: string[]) {
   return names.map((name) => ({ competitorRef: { value: `k-${name}` }, groupRef: { value: groupId } }))
 }
 
-const setupPath = '/competitions/c-1/organise'
+const setupPath = '/competitions/c-1/organise/teams'
 
 async function teamBlock(name: string) {
   return within(await screen.findByRole('listitem', { name }))
@@ -927,7 +927,7 @@ describe('keeping a team apart in the draw', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reject the draw' }))
     await screen.findByRole('textbox', { name: 'Rounds' })
 
-    await router.navigate({ to: '/competitions/$competitionId/organise', params: { competitionId: 'c-1' } })
+    await router.navigate({ to: '/competitions/$competitionId/organise/teams', params: { competitionId: 'c-1' } })
     expect(await screen.findByRole('button', { name: 'Keep this team apart in the draw — Kahu' })).toBeEnabled()
   })
 

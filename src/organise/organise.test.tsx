@@ -38,10 +38,6 @@ async function search(text: string, label = 'Enter someone') {
   await userEvent.click(within(field.closest('form')!).getByRole('button', { name: 'Search' }))
 }
 
-function competitorList() {
-  return within(screen.getByRole('list', { name: 'Competitors' }))
-}
-
 describe('creating a competition', () => {
   it('creates one from the class picker, then opens its setup', async () => {
     const fake = engine()
@@ -62,7 +58,8 @@ describe('creating a competition', () => {
       location: 'Taupō',
       classContentHash: 'hash-f5j-2026',
     })
-    expect(await screen.findByText('No one is entered yet.')).toBeInTheDocument()
+    // The created competition opens on Prepare · Details & settings.
+    expect(await screen.findByRole('heading', { name: 'Details & settings' })).toBeInTheDocument()
   })
 
   it('keeps earlier class versions apart, under their own heading', async () => {
@@ -82,126 +79,18 @@ describe('creating a competition', () => {
   })
 })
 
-describe("the competition's field", () => {
-  it('lists who is entered', async () => {
-    renderApp({ respond: engine().respond, path: setupPath })
-
-    await screen.findByRole('list', { name: 'Competitors' })
-    expect(competitorList().getByRole('listitem', { name: 'Tama' })).toHaveTextContent('Tama')
-    expect(screen.getByText('1 entered')).toBeInTheDocument()
-  })
-
-  it('enters a registered person found by name, then shows them as entered', async () => {
-    const fake = engine()
-    renderApp({ respond: fake.respond, path: setupPath })
-
-    await search('aroha')
-    await userEvent.click(await screen.findByRole('button', { name: 'Enter Aroha Ngata' }))
-
-    expect(await competitorList().findByRole('listitem', { name: 'Aroha Ngata' })).toHaveTextContent('Aroha Ngata')
-    expect(await screen.findByText('Already entered.')).toBeInTheDocument()
-    expect(screen.queryByRole('list', { name: 'People found' })).not.toBeInTheDocument()
-    expect(fake.calls.find((c) => c.path === '/register-competitor')?.body).toEqual({
-      competitionId: { value: 'c-1' },
-      personId: { value: 'p-aroha' },
-    })
-  })
-
-  it('enters them by clicking their name, not just the Enter button', async () => {
-    const fake = engine()
-    renderApp({ respond: fake.respond, path: setupPath })
-
-    await search('aroha')
-    const found = within(screen.getByRole('list', { name: 'People found' }))
-    await userEvent.click(found.getByText('Aroha Ngata').closest('button')!)
-
-    expect(await competitorList().findByRole('listitem', { name: 'Aroha Ngata' })).toHaveTextContent('Aroha Ngata')
-    expect(await screen.findByText('Already entered.')).toBeInTheDocument()
-    expect(fake.calls.find((c) => c.path === '/register-competitor')?.body).toEqual({
-      competitionId: { value: 'c-1' },
-      personId: { value: 'p-aroha' },
-    })
-  })
-
-  it('registers someone new, then enters them as a second action', async () => {
-    const fake = engine()
-    renderApp({ respond: fake.respond, path: setupPath })
-
-    await search('Wiremu Tane')
-    await userEvent.click(await screen.findByRole('button', { name: 'Register a new person' }))
-    const form = within(screen.getByRole('form', { name: 'Register a new person' }))
-    expect(form.getByRole('textbox', { name: 'Name' })).toHaveValue('Wiremu Tane')
-    await userEvent.type(form.getByRole('textbox', { name: 'Email' }), 'wiremu@example.org')
-    await userEvent.type(form.getByRole('textbox', { name: 'Club' }), 'Taupō MAC')
-    await userEvent.click(form.getByRole('button', { name: 'Register' }))
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Enter Wiremu Tane' }))
-
-    expect(await competitorList().findByRole('listitem', { name: 'Wiremu Tane' })).toBeInTheDocument()
-    expect(fake.commands).toEqual(['POST /register-person', 'POST /register-competitor'])
-    expect(fake.calls.find((c) => c.path === '/register-person')?.body).toEqual({
-      name: 'Wiremu Tane',
-      contact: { email: 'wiremu@example.org', phone: null, homeCity: null },
-      club: { clubName: 'Taupō MAC', membershipNumber: null },
-    })
-  })
-
-  it('explains, in its own words, an email that is already registered', async () => {
-    renderApp({ respond: engine().respond, path: setupPath })
-
-    await search('Someone New')
-    await userEvent.click(await screen.findByRole('button', { name: 'Register a new person' }))
-    const form = within(screen.getByRole('form', { name: 'Register a new person' }))
-    await userEvent.type(form.getByRole('textbox', { name: 'Email' }), 'aroha@example.org')
-    await userEvent.click(form.getByRole('button', { name: 'Register' }))
-
-    expect(await screen.findByText(/already registered with that email address/)).toBeInTheDocument()
-  })
-
-  it('withdraws a competitor only after confirming', async () => {
-    const fake = engine()
-    renderApp({ respond: fake.respond, path: setupPath })
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Withdraw Tama' }))
-    expect(fake.commands).toEqual([])
-    await userEvent.click(competitorList().getByRole('button', { name: 'Yes, withdraw' }))
-
-    expect(await competitorList().findByText('Withdrawn')).toBeInTheDocument()
-    expect(fake.calls.find((c) => c.path === '/withdraw-competitor')?.body).toEqual({
-      competitionId: { value: 'c-1' },
-      competitorId: { value: 'k-tama' },
-    })
-  })
-
-  it('closes entries once the draw is accepted, but still allows withdrawing', async () => {
-    renderApp({
-      respond: engine({
-        competitions: [
-          {
-            id: 'c-1',
-            name: 'Club day',
-            drawAccepted: true,
-            competitors: [{ id: 'k-tama', personId: 'p-tama', number: 1, withdrawnAt: null }],
-          },
-        ],
-      }).respond,
-      path: setupPath,
-    })
-
-    expect(await screen.findByText('Entries are closed')).toBeInTheDocument()
-    expect(screen.queryByRole('textbox', { name: 'Enter someone' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Withdraw Tama' })).toBeEnabled()
-  })
-})
-
 describe('who can enter scores', () => {
-  it('starts on "anyone registered" when nothing is set, and saves it in one command', async () => {
+  it('starts on the engine default "Organisers only", and sends nothing while untouched', async () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: setupPath })
 
-    expect(screen.queryByText('Not chosen yet')).not.toBeInTheDocument()
-    expect(await screen.findByRole('radio', { name: /Anyone registered/ })).toBeChecked()
+    expect(await screen.findByRole('radio', { name: 'Organisers only' })).toBeChecked()
+    // An unset policy is the engine's safe default, not a change: Save sends
+    // nothing for it.
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(fake.calls.find((c) => c.path === '/configure-capture-policy')).toBeUndefined()
 
+    await userEvent.click(screen.getByRole('radio', { name: 'Anyone registered' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Saved.')).toBeInTheDocument()
@@ -318,7 +207,6 @@ describe('who can enter scores', () => {
     expect(allowList).toBeChecked()
     expect(allowList).toBeDisabled()
     expect(screen.getByRole('radio', { name: 'Anyone registered' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Save & Draw' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 })

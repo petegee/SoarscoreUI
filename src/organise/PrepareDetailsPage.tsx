@@ -1,27 +1,26 @@
-// A competition's Organise area: setting it up before the draw
-// (competition-setup.md). Class values, tapes and who
-// can enter scores are drafts until the page's one Save sends them — one
-// command per changed setting (law 5) — or Save & Draw saves and opens the
-// draw. Entering and withdrawing competitors stays immediate per person.
-// The draw has its own page (draw-review.md).
+// Prepare · Details & settings (director-prepare-and-draw.md WI-2): the
+// competition's class values, landing tapes, capture policy and back-to-back
+// choice, on one settings page with one Save. Class values, tapes and the two
+// policies are drafts until Save sends them — one command per changed setting
+// (law 5 settings exception, LADR-0001) — and any refusal shows against its own
+// setting. The field and the teams have their own Prepare pages
+// (PrepareFieldPage, PrepareTeamsPage); the draw is its own section.
 
 import { Button, Divider, Group, Stack, Text, TextInput, Title } from '@mantine/core'
-import { useNavigate, useParams } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { useEngine } from '../api/engine'
+import { queryKeys, useCompetitionRecord, useRoster } from '../common/queries'
+import type { ClassParameter } from '../common/parameterLabels'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
-import { CapturePolicyPanel, type Listed } from './CapturePolicyPanel'
 import { BackToBackPanel } from './BackToBackPanel'
-import { DrawPanel } from './DrawPanel'
+import { CapturePolicyPanel, type Listed } from './CapturePolicyPanel'
 import { isAccepted, livePhase } from './draw'
-import { FieldPanel } from './FieldPanel'
-import { ProtectionGroupsPanel } from './ProtectionGroupsPanel'
-import { ScoringTeamsPanel } from './ScoringTeamsPanel'
 import {
   changedRoundValues,
   initialInput,
@@ -29,12 +28,9 @@ import {
   isParameterFrozen,
   setupParameters,
   toMeasuredInput,
-  unboundSetupParameters,
   type MeasuredValue,
 } from './parameters'
-import type { ClassParameter } from '../common/parameterLabels'
 import { ParametersPanel } from './ParametersPanel'
-import { queryKeys, useCompetitionRecord, useRoster } from '../common/queries'
 import { useTapes } from './queries'
 import { asDeclaredInstrument, landingMetrics } from './tapes'
 import { TapesPanel } from './TapesPanel'
@@ -48,85 +44,33 @@ function ids(personIds: readonly PersonId[]): string[] {
   return personIds.map((id) => id.value ?? '').sort()
 }
 
-export function CompetitionSetupPage() {
-  const { competitionId } = useParams({ from: '/competitions/$competitionId/organise' })
+export function PrepareDetailsPage() {
+  const { competitionId } = useParams({ strict: false })
   const person = usePerson()
-  usePageTitle('Setup')
+  usePageTitle('Details & settings')
   if (!isOrganiser(person)) return <OrganisersOnly />
   return (
     <Stack gap="lg">
-      <CompetitionSetup competitionId={competitionId} personName={person.name} />
+      <PrepareDetails competitionId={competitionId ?? ''} personName={person.name} />
     </Stack>
   )
 }
 
-function CompetitionSetup({ competitionId, personName }: { competitionId: string; personName: string | null }) {
+function PrepareDetails({ competitionId, personName }: { competitionId: string; personName: string | null }) {
   const record = useCompetitionRecord(competitionId)
   const roster = useRoster(competitionId)
 
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
   if (roster.isError) return <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
-  if (record.isPending || roster.isPending) return <PageLoader label="Loading the setup…" />
+  if (record.isPending || roster.isPending) return <PageLoader label="Loading the details…" />
 
   return (
-    <CompetitionSetupLoaded
+    <DetailsForm
       competitionId={competitionId}
       competition={record.data.competition}
       roster={roster.data}
       personName={personName}
     />
-  )
-}
-
-function CompetitionSetupLoaded({
-  competitionId,
-  competition,
-  roster,
-  personName,
-}: {
-  competitionId: string
-  competition: Competition
-  roster: Schema<'CompetitionRosterView'>
-  personName: string | null
-}) {
-  // Parameter drafts live here so the draw note below agrees with the class
-  // values warning: a valid typed value hides both until Save binds it. Only
-  // what the organiser typed is held; an untouched row reads the server's
-  // value at render, so a re-read never leaves a stale copy that Save would
-  // send back over another organiser's binding (law 7).
-  const [paramDrafts, setParamDrafts] = useState<Record<string, string>>({})
-  return (
-    <Stack gap="xl">
-      <Title order={2} size="h3">
-        Setup
-      </Title>
-      <FieldPanel competitionId={competitionId} competition={competition} roster={roster} />
-      <Divider />
-      <ScoringTeamsPanel
-        competitionId={competitionId}
-        competition={competition}
-        roster={roster}
-        personName={personName}
-      />
-      <Divider />
-      <ProtectionGroupsPanel competitionId={competitionId} competition={competition} roster={roster} />
-      <Divider />
-      <SetupForm
-        competitionId={competitionId}
-        competition={competition}
-        roster={roster}
-        personName={personName}
-        paramDrafts={paramDrafts}
-        onParamDraft={(name, value) => setParamDrafts((drafts) => ({ ...drafts, [name]: value }))}
-        onParamsSaved={(names) =>
-          setParamDrafts((drafts) =>
-            Object.fromEntries(Object.entries(drafts).filter(([name]) => !names.includes(name))),
-          )
-        }
-      />
-      <Divider />
-      <DrawPanel competitionId={competitionId} competition={competition} drafts={paramDrafts} />
-    </Stack>
   )
 }
 
@@ -139,28 +83,27 @@ interface ParamOp {
   roundOrdinal?: number
 }
 
-function SetupForm({
+function DetailsForm({
   competitionId,
   competition,
   roster,
   personName,
-  paramDrafts,
-  onParamDraft,
-  onParamsSaved,
 }: {
   competitionId: string
   competition: Competition
   roster: Schema<'CompetitionRosterView'>
   personName: string | null
-  paramDrafts: Record<string, string>
-  onParamDraft: (name: string, value: string) => void
-  /** Bound and re-read: these rows settle back to the server's value. */
-  onParamsSaved: (names: string[]) => void
 }) {
   const engine = useEngine()
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const tapesCatalogue = useTapes()
+
+  // Parameter drafts live here, keyed by name and by `roundDraftKey`. Only
+  // what the organiser typed is held; an untouched row reads the server's
+  // value at render, so a re-read never leaves a stale copy that Save would
+  // send back over another organiser's binding (law 7). Nothing else reads
+  // them: the draw page reads the server's record.
+  const [paramDrafts, setParamDrafts] = useState<Record<string, string>>({})
 
   const params = setupParameters(competition)
   const metrics = landingMetrics(competition)
@@ -175,7 +118,10 @@ function SetupForm({
   const [tapeSelection, setTapeSelection] = useState('')
   const [tapeMetric, setTapeMetric] = useState(metrics[0] ?? '')
   const [tapeReason, setTapeReason] = useState('')
-  const [policyMode, setPolicyMode] = useState<Mode>(savedPolicy?.mode ?? 'AnyRegisteredPerson')
+  // The engine reads an unset policy as Organisers-only (the safe default,
+  // Competition.cs "Null … evaluates as OrganisersOnly"; CLAUDE.md glossary),
+  // so the panel starts on that reading, not a wider one.
+  const [policyMode, setPolicyMode] = useState<Mode>(savedPolicy?.mode ?? 'OrganisersOnly')
   const [listed, setListed] = useState<Listed[]>(() => (savedPolicy?.capturers ?? []).map((id) => ({ id })))
   const [preventBackToBack, setPreventBackToBack] = useState(!savedBackToBack)
   const [byName, setByName] = useState('')
@@ -199,7 +145,7 @@ function SetupForm({
     policy: null,
     backToBack: null,
   })
-  const [saving, setSaving] = useState<'save' | 'draw' | null>(null)
+  const [saving, setSaving] = useState(false)
   const [savedOk, setSavedOk] = useState(false)
 
   const initialOf = (param: ClassParameter) => initialInput(competition, param)
@@ -223,9 +169,11 @@ function SetupForm({
     tapesApply && tapeSelection !== '' && !(declared !== null && tapeSelection === 'none' && declared.length === 0)
 
   const capturers = policyMode === 'AllowList' ? listed.map((person) => person.id) : []
-  const policyDirty =
-    !drawAccepted &&
-    (!savedPolicy || savedPolicy.mode !== policyMode || ids(savedPolicy.capturers).join() !== ids(capturers).join())
+  // An unset policy reads as Organisers-only above, so it is unchanged until
+  // the organiser picks something else: an untouched policy sends nothing.
+  const savedMode: Mode = savedPolicy ? savedPolicy.mode : 'OrganisersOnly'
+  const savedCapturers = savedPolicy ? ids(savedPolicy.capturers) : []
+  const policyDirty = !drawAccepted && (savedMode !== policyMode || savedCapturers.join() !== ids(capturers).join())
 
   // Prevented until changed (the engine default): the draft disagrees with
   // what is saved. Frozen once a draw exists — the policy shapes only the
@@ -235,17 +183,9 @@ function SetupForm({
   const dirty = paramSaves.length > 0 || tapeDirty || policyDirty || backToBackDirty
   const needsAttribution = paramSaves.length > 0 || tapeDirty || backToBackDirty
 
-  // Save & Draw is blocked like the draw form is: every setup value must
-  // have a value — already bound, or a valid draft this save will bind.
-  const drawBlocked = unboundSetupParameters(competition).some((param) => {
-    const typed = paramDrafts[param.name] ?? initialInput(competition, param)
-    const value = toMeasuredInput(param, typed)
-    return value === undefined || value === 'invalid'
-  })
-
   const touch = () => setSavedOk(false)
 
-  const runSave = async (): Promise<boolean> => {
+  const runSave = async (): Promise<void> => {
     const paramProblems: Record<string, string> = {}
     for (const { key, param, typed } of paramSaves) {
       const problem = inputProblem(param, typed)
@@ -256,7 +196,7 @@ function SetupForm({
     const effectiveBy = (personName ?? byName).trim()
     const byProblem = needsAttribution && !effectiveBy ? 'Give your name so the record shows who did this.' : null
     setProblems({ params: paramProblems, tape: tapeProblem, byName: byProblem })
-    if (Object.keys(paramProblems).length > 0 || tapeProblem || byProblem) return false
+    if (Object.keys(paramProblems).length > 0 || tapeProblem || byProblem) return
 
     const binds: ParamOp[] = []
     for (const { key, param, typed, phaseOrdinal, roundOrdinal } of paramSaves) {
@@ -357,43 +297,34 @@ function SetupForm({
       // Re-read what was touched (law 7), so saved rows settle to clean.
       await queryClient.invalidateQueries({ queryKey: queryKeys.competition(competitionId) })
       // Bound rows now read the re-read binding, not the draft.
-      if (boundNames.length > 0) onParamsSaved(boundNames)
+      if (boundNames.length > 0) {
+        setParamDrafts((drafts) =>
+          Object.fromEntries(Object.entries(drafts).filter(([name]) => !boundNames.includes(name))),
+        )
+      }
       if (policyDirty && policyError === null) {
         // The competition list carries the policy too: it decides who sees Score.
         await queryClient.invalidateQueries({ queryKey: queryKeys.competitions })
       }
     }
     if (ok) setSavedOk(true)
-    return ok
   }
 
   const save = async () => {
     if (saving) return
-    setSaving('save')
+    setSaving(true)
     try {
       await runSave()
     } finally {
-      setSaving(null)
-    }
-  }
-
-  const saveAndDraw = async () => {
-    if (saving || drawBlocked) return
-    if (!dirty) {
-      await navigate({ to: '/competitions/$competitionId/organise/draw', params: { competitionId } })
-      return
-    }
-    setSaving('draw')
-    try {
-      const ok = await runSave()
-      if (ok) await navigate({ to: '/competitions/$competitionId/organise/draw', params: { competitionId } })
-    } finally {
-      setSaving(null)
+      setSaving(false)
     }
   }
 
   return (
-    <>
+    <Stack gap="xl">
+      <Title order={2} size="h3">
+        Details &amp; settings
+      </Title>
       <ParametersPanel
         competition={competition}
         drafts={paramDrafts}
@@ -401,7 +332,7 @@ function SetupForm({
         saveErrors={saveErrors.params}
         onChange={(name, value) => {
           touch()
-          onParamDraft(name, value)
+          setParamDrafts((drafts) => ({ ...drafts, [name]: value }))
         }}
       />
       <Divider />
@@ -468,31 +399,16 @@ function SetupForm({
           </Text>
         )}
         <Group gap="sm">
-          <Button disabled={!dirty || saving !== null} loading={saving === 'save'} onClick={() => void save()}>
+          <Button disabled={!dirty || saving} loading={saving} onClick={() => void save()}>
             Save
           </Button>
-          {!drawAccepted && (
-            <Button
-              variant="light"
-              disabled={saving !== null || drawBlocked}
-              loading={saving === 'draw'}
-              onClick={() => void saveAndDraw()}
-            >
-              Save & Draw
-            </Button>
-          )}
           {savedOk && !dirty && (
             <Text size="sm" c="dimmed" role="status">
               Saved.
             </Text>
           )}
         </Group>
-        {!drawAccepted && drawBlocked && (
-          <Text size="sm" c="dimmed">
-            Save & Draw waits until every setup value above has one.
-          </Text>
-        )}
       </Stack>
-    </>
+    </Stack>
   )
 }

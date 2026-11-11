@@ -1,21 +1,48 @@
-// The competition's field: who is entered, entering more, and withdrawing
-// (competition-setup.md WI-3). Entering is by searching for someone, or by
-// picking them from one of the organiser's pilot groups
+// Prepare · Field (director-prepare-and-draw.md WI-3): who is entered, in a
+// sortable table, with entering and withdrawing. Entering is by searching for
+// someone, or by picking them from one of the organiser's pilot groups
 // (pilot-groups.md WI-5); either way, one /register-competitor per person
-// (law 5), and the competition never records which group was used.
+// (law 5), and the competition never records which group was used. Withdrawing
+// is one /withdraw-competitor. This is not a settings page: nothing batches.
 
-import { Alert, Badge, Button, Group, NativeSelect, Stack, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, NativeSelect, Stack, Table, Text, Title, UnstyledButton } from '@mantine/core'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { explainCommandFailure, explainPilotGroupFailure } from '../common/explainCommand'
+import { useCompetitionRecord, useRoster } from '../common/queries'
+import { usePerson } from '../session/person'
+import { isOrganiser } from '../shell/access'
 import { InlineConfirmRow } from '../shell/InlineConfirm'
+import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
+import { usePageTitle } from '../shell/pageTitle'
 import { isFieldFrozen } from './field'
 import { PeopleSearch } from './PeopleSearch'
 import { usePilotGroup, usePilotGroups, useRegisterCompetitor, useWithdrawCompetitor } from './queries'
 
 type Competitor = Schema<'Competitor'>
+type SortKey = 'number' | 'name'
 
-export function FieldPanel({
+export function PrepareFieldPage() {
+  const { competitionId } = useParams({ strict: false })
+  const person = usePerson()
+  usePageTitle('Field')
+  if (!isOrganiser(person)) return <OrganisersOnly />
+  return <Field competitionId={competitionId ?? ''} />
+}
+
+function Field({ competitionId }: { competitionId: string }) {
+  const record = useCompetitionRecord(competitionId)
+  const roster = useRoster(competitionId)
+
+  if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
+  if (roster.isError) return <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
+  if (record.isPending || roster.isPending) return <PageLoader label="Loading the field…" />
+
+  return <FieldTable competitionId={competitionId} competition={record.data.competition} roster={roster.data} />
+}
+
+function FieldTable({
   competitionId,
   competition,
   roster,
@@ -24,8 +51,15 @@ export function FieldPanel({
   competition: Schema<'Competition'>
   roster: Schema<'CompetitionRosterView'>
 }) {
-  const competitors = [...(competition.competitors ?? [])].sort((a, b) => a.competitorNumber - b.competitorNumber)
+  // Sort order is component state: returning to the page starts by number
+  // again (kanban/tech-debt.md, "The field table forgets its sort").
+  const [sort, setSort] = useState<SortKey>('number')
   const nameOf = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry.name]))
+  const nameFor = (competitor: Competitor) =>
+    nameOf.get(competitor.id.value) ?? `Competitor #${competitor.competitorNumber}`
+  const competitors = [...(competition.competitors ?? [])].sort((a, b) =>
+    sort === 'number' ? a.competitorNumber - b.competitorNumber : nameFor(a).localeCompare(nameFor(b)),
+  )
   const enteredPeople = new Set(competitors.map((competitor) => competitor.personRef.value))
   const withdrawn = competitors.filter((competitor) => competitor.withdrawnAt).length
 
@@ -33,7 +67,7 @@ export function FieldPanel({
     <Stack gap="md">
       <div>
         <Title order={2} size="h3">
-          Competitors
+          Field
         </Title>
         <Text size="sm" c="dimmed">
           {competitors.length - withdrawn} entered
@@ -44,16 +78,47 @@ export function FieldPanel({
       {competitors.length === 0 ? (
         <Text c="dimmed">No one is entered yet.</Text>
       ) : (
-        <Stack gap={6} role="list" aria-label="Competitors">
-          {competitors.map((competitor) => (
-            <CompetitorRow
-              key={competitor.id.value}
-              competitionId={competitionId}
-              competitor={competitor}
-              name={nameOf.get(competitor.id.value) ?? `Competitor #${competitor.competitorNumber}`}
-            />
-          ))}
-        </Stack>
+        <Table.ScrollContainer minWidth={480}>
+          <Table aria-label="Competitors">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th aria-sort={sort === 'number' ? 'ascending' : 'none'}>
+                  <UnstyledButton onClick={() => setSort('number')}>Number</UnstyledButton>
+                </Table.Th>
+                <Table.Th aria-sort={sort === 'name' ? 'ascending' : 'none'}>
+                  <UnstyledButton onClick={() => setSort('name')}>Name</UnstyledButton>
+                </Table.Th>
+                <Table.Th>Status</Table.Th>
+                <Table.Th>Withdraw</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {competitors.map((competitor) => {
+                const name = nameFor(competitor)
+                return (
+                  <Table.Tr key={competitor.id.value}>
+                    <Table.Td>{competitor.competitorNumber}</Table.Td>
+                    <Table.Td>{name}</Table.Td>
+                    <Table.Td>
+                      {competitor.withdrawnAt ? (
+                        <Badge color="gray" variant="light">
+                          Withdrawn
+                        </Badge>
+                      ) : (
+                        <Text size="sm">Entered</Text>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      {!competitor.withdrawnAt && (
+                        <WithdrawCell competitionId={competitionId} competitor={competitor} name={name} />
+                      )}
+                    </Table.Td>
+                  </Table.Tr>
+                )
+              })}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       )}
 
       {isFieldFrozen(competition) ? (
@@ -75,7 +140,8 @@ export function FieldPanel({
   )
 }
 
-function CompetitorRow({
+/** The table's inline withdraw: the InlineConfirmRow pattern, but as a cell group rather than a list row. */
+function WithdrawCell({
   competitionId,
   competitor,
   name,
@@ -85,25 +151,19 @@ function CompetitorRow({
   name: string
 }) {
   const withdraw = useWithdrawCompetitor(competitionId)
-
   return (
     <InlineConfirmRow
-      label={name}
-      idle={
-        competitor.withdrawnAt ? (
-          <Badge color="gray" variant="light">
-            Withdrawn
-          </Badge>
-        ) : undefined
-      }
-      trigger={competitor.withdrawnAt ? undefined : { label: 'Withdraw', ariaLabel: `Withdraw ${name}` }}
+      role="group"
+      label={`Withdraw ${name}`}
+      wrap="wrap"
+      trigger={{ label: 'Withdraw', ariaLabel: `Withdraw ${name}` }}
       question={`Withdraw ${name} from this competition?`}
-      confirm={{ label: 'Yes, withdraw' }}
+      confirm={{ label: 'Yes, withdraw', ariaLabel: `Yes, withdraw ${name}` }}
       pending={withdraw.isPending}
       error={withdraw.isError && explainCommandFailure(withdraw.error)}
       onConfirm={(close) => withdraw.mutate(competitor.id, { onSuccess: close })}
     >
-      <Text size="sm">{name}</Text>
+      <></>
     </InlineConfirmRow>
   )
 }

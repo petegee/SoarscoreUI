@@ -149,10 +149,15 @@ function CompetitionDirectorNav({
   const record = useCompetitionRecord(competitionId)
   const name = competitionName ?? record.data?.competition.name
   const base = `/competitions/${competitionId}/`
+  // The Prepare section spans its own sub-pages; Run the day keeps its detail
+  // route under it; the rest match exactly (they don't prefix each other).
+  const preparePaths = ['organise', 'organise/field', 'organise/teams']
   const sectionActive = (path: string) =>
-    path === 'organise/day'
-      ? pathname === base + path || pathname.startsWith(`${base + path}/`)
-      : pathname === base + path
+    path === 'organise'
+      ? preparePaths.some((sub) => pathname === base + sub)
+      : path === 'organise/day'
+        ? pathname === base + path || pathname.startsWith(`${base + path}/`)
+        : pathname === base + path
   return (
     <>
       <NavLink label={name ?? 'This competition'} defaultOpened childrenOffset="sm">

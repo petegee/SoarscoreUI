@@ -101,7 +101,7 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
           entered.
         </Text>
       ) : (
-        <Text size="sm">Review the groups below, then accept the draw or reject it and draw again.</Text>
+        <Text size="sm">Review the evidence, then accept the draw or reject it and draw again.</Text>
       )}
       <Group gap="xs">
         {!accepted && <Button onClick={() => setStep('accepting')}>Accept…</Button>}

@@ -3,7 +3,7 @@
 // entries open, so the organiser sees the groups, their fairness and any
 // protection breaches before deciding.
 
-import { Alert, Badge, Group, Stack, Text, Title } from '@mantine/core'
+import { Alert, Badge, Box, Grid, Group, Stack, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import type { Schema } from '../api/client'
 import { usePerson } from '../session/person'
@@ -58,11 +58,22 @@ function Draw({ competitionId }: { competitionId: string }) {
       {!phase ? (
         <MakeDrawForm competitionId={competitionId} competition={competition} />
       ) : (
-        <>
-          <DrawWarnings warnings={phase.warnings ?? []} />
-          <DrawDecision competitionId={competitionId} phase={phase} />
-          <DrawReview competitionId={competitionId} competition={competition} phase={phase} roster={roster.data} />
-        </>
+        // At `md` and up the evidence fills the width and the decision rail
+        // sits beside it; on a phone the rail comes first, then the evidence
+        // below, so every action is reachable without sideways scroll.
+        <Grid gap="lg">
+          <Grid.Col span={{ base: 12, md: 8 }} order={{ base: 2, md: 1 }}>
+            <DrawReview competitionId={competitionId} competition={competition} phase={phase} roster={roster.data} />
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, md: 4 }} order={{ base: 1, md: 2 }}>
+            <Box pos="sticky" top={72}>
+              <Stack gap="md">
+                <DrawWarnings warnings={phase.warnings ?? []} />
+                <DrawDecision competitionId={competitionId} phase={phase} />
+              </Stack>
+            </Box>
+          </Grid.Col>
+        </Grid>
       )}
     </Stack>
   )

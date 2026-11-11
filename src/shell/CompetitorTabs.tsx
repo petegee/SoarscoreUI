@@ -1,9 +1,9 @@
 // The competitor's bottom tab bar inside a competition (competitor-shell.md
-// WI-4): the phone-first navigation replacing the side menu. Large,
-// high-contrast targets for a phone outdoors (docs/jobs-to-be-done.md,
-// Competitor: 375 px, in sun and wind). **Standings** opens today's Results;
-// **My draw** arrives with `competitor-draw-and-standings.md` and is absent
-// until then.
+// WI-4; competitor-draw-and-standings.md WI-8): the phone-first navigation
+// replacing the side menu. Large, high-contrast targets for a phone outdoors
+// (docs/jobs-to-be-done.md, Competitor: 375 px, in sun and wind). **Standings**
+// opens the competitor's own Standings (`/standings`, centred on them), and
+// **My draw** their draw; the shared Results area stays one tap away on each.
 
 import { Group } from '@mantine/core'
 import { ButtonLink } from '../shell/links'
@@ -21,7 +21,16 @@ export function CompetitorTabs({ competitionId }: { competitionId: string }) {
         Enter
       </ButtonLink>
       <ButtonLink
-        to="/competitions/$competitionId/results"
+        to="/competitions/$competitionId/my-draw"
+        params={{ competitionId }}
+        size="md"
+        variant="subtle"
+        activeProps={{ variant: 'light' }}
+      >
+        My draw
+      </ButtonLink>
+      <ButtonLink
+        to="/competitions/$competitionId/standings"
         params={{ competitionId }}
         size="md"
         variant="subtle"

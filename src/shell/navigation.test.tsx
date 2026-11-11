@@ -466,6 +466,19 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
       'GET /who-am-i': () => json(who),
       'GET /competitions': () => json([day]),
       'GET /competition': () => json({ competition: record, pairwiseCoOccurrence: [] }),
+      'GET /competition-roster': () =>
+        json({
+          competitionRef: { value: id },
+          entries: enteredIn.map((_personId, i) => ({
+            competitorRef: { value: `k-${i}` },
+            competitorNumber: i + 1,
+            name: who.name ?? `Competitor ${i + 1}`,
+            withdrawn: false,
+          })),
+        }),
+      'GET /competition-result': () => json({ scores: [] }),
+      'GET /competition-pending-tie-breaks': () => json({ ties: [] }),
+      'GET /competition-team-result': () => json({ derived: null, declared: null }),
     })
   }
 
@@ -474,15 +487,33 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
 
     const tabs = await screen.findByRole('navigation', { name: 'Competition' })
     expect(within(tabs).getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-field/enter')
+    expect(within(tabs).getByRole('link', { name: 'My draw' })).toHaveAttribute('href', '/competitions/c-field/my-draw')
+    // Standings opens the competitor's own view, not the shared Results area
+    // (competitor-draw-and-standings.md WI-8).
     expect(within(tabs).getByRole('link', { name: 'Standings' })).toHaveAttribute(
       'href',
-      '/competitions/c-field/results',
+      '/competitions/c-field/standings',
     )
-    expect(within(tabs).queryByRole('link', { name: 'My draw' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
     // The list stays reachable from the header logo.
     expect(screen.getByRole('link', { name: /SoarScore/ })).toHaveAttribute('href', '/competitions')
+  })
+
+  it('resolves the competitor draw, standings and pilot breakdown routes to their pages', async () => {
+    const engine = () => engineWith('c-field', tama, ['p-tama'])
+
+    const { router } = renderApp({ respond: engine(), path: '/competitions/c-field/my-draw' })
+    expect(await screen.findByRole('heading', { name: 'My draw' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/competitions/c-field/my-draw')
+    cleanup()
+
+    renderApp({ respond: engine(), path: '/competitions/c-field/standings' })
+    expect(await screen.findByRole('heading', { name: 'Standings' })).toBeInTheDocument()
+    cleanup()
+
+    renderApp({ respond: engine(), path: '/competitions/c-field/results/pilot/k-0' })
+    expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
   })
 
   it('gives an organiser the side navigation and no competitor tabs', async () => {

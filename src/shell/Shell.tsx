@@ -1,15 +1,17 @@
 // The frame around every signed-in page (app-shell-and-navigation.md WI-3).
 // Which navigation depends on the person's hat (competitor-shell.md WI-4,
-// persona-viewports.md): a person who is own-first for the competition in the
-// URL gets a phone-first competitor frame — a bottom tab bar and no burger; an
-// organiser (and anyone else) gets the side-navigation frame. Inside a
-// competition, an organiser also finds its Organise pages under it.
+// director-shell-run-the-day.md WI-3, persona-viewports.md): a person who is
+// own-first for the competition in the URL gets a phone-first competitor frame
+// — a bottom tab bar and no burger; an organiser inside a competition gets the
+// director frame — a laptop-first left sidebar shaped by the competition's
+// lifecycle, a stage marker in the header, and a compact phone bottom bar; and
+// everyone else gets the side-navigation frame.
 //
-// One AppShell serves both, with a stable key on `<AppShell.Main>`: switching
-// hats must not remount the page (and lose a half-typed form) while the
-// competition's record loads.
+// One AppShell serves all three, with a stable key on `<AppShell.Main>`:
+// switching hats must not remount the page (and lose a half-typed form) while
+// the competition's record loads.
 
-import { AppShell, Burger, Button, Group, Menu, NavLink, Stack, Text, VisuallyHidden } from '@mantine/core'
+import { AppShell, Box, Burger, Button, Group, Menu, NavLink, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Outlet, useParams, useRouterState } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -20,10 +22,12 @@ import type { Person } from '../session/useSession'
 import { isOrganiser, ownFirst } from './access'
 import { BUILD, buildLabel } from './buildId'
 import { CompetitorTabs } from './CompetitorTabs'
+import { DIRECTOR_AREAS, DIRECTOR_SECTIONS, GLOBAL_PAGES } from './directorPages'
+import { DirectorTabs } from './DirectorTabs'
 import { AnchorLink, NavLinkLink } from './links'
 import { Logo } from './Logo'
-import { ORGANISE_PAGES } from './organisePages'
 import { useDocumentTitle } from './pageTitle'
+import { StageMarker } from './StageMarker'
 
 export function Shell() {
   const person = usePerson()
@@ -37,12 +41,14 @@ export function Shell() {
   const record = useCompetitionRecord(competitionId ?? '', { enabled: competitionId !== undefined })
   const competition = record.data?.competition
   const competitor = competitionId !== undefined && competition !== undefined && ownFirst(person, competition)
+  const director = competitionId !== undefined && isOrganiser(person)
+  const organiser = isOrganiser(person)
 
   return (
     <AppShell
       header={{ height: 56 }}
       navbar={competitor ? undefined : { width: 220, breakpoint: 'sm', collapsed: { mobile: !navOpen } }}
-      footer={competitor ? { height: 64 } : undefined}
+      footer={competitor || director ? { height: 64 } : undefined}
       padding="md"
     >
       <AppShell.Header key="header">
@@ -64,27 +70,33 @@ export function Shell() {
               </Group>
             </AnchorLink>
           </Group>
+          {director && competitionId && (
+            <Box visibleFrom="sm">
+              <StageMarker competitionId={competitionId} />
+            </Box>
+          )}
           <PersonMenu person={person} onSignOut={signOut} />
         </Group>
       </AppShell.Header>
 
       {!competitor && (
         <AppShell.Navbar key="navbar" p="xs" aria-label="Main">
-          <NavLinkLink
-            to="/competitions"
-            label="Competitions"
-            active={pathname === '/' || pathname.startsWith('/competitions')}
-            onClick={nav.close}
-          />
-          {competitionId && isOrganiser(person) && (
-            <CompetitionOrganiseNav competitionId={competitionId} pathname={pathname} onChoose={nav.close} />
-          )}
-          {isOrganiser(person) && (
+          {GLOBAL_PAGES.filter((page) => organiser || page.to !== '/organise/pilot-groups').map((page) => (
             <NavLinkLink
-              to="/organise"
-              label="Organise"
-              active={pathname.startsWith('/organise')}
+              key={page.to}
+              to={page.to}
+              label={page.label}
+              active={globalPageActive(pathname, page.path)}
+              activeOptions={{ exact: page.path === '' }}
               onClick={nav.close}
+            />
+          ))}
+          {director && competitionId && (
+            <CompetitionDirectorNav
+              competitionId={competitionId}
+              competitionName={competition?.name}
+              pathname={pathname}
+              onChoose={nav.close}
             />
           )}
         </AppShell.Navbar>
@@ -94,9 +106,15 @@ export function Shell() {
         <Outlet />
       </AppShell.Main>
 
-      {competitor && (
+      {competitor && competitionId && (
         <AppShell.Footer key="footer">
           <CompetitorTabs competitionId={competitionId} />
+        </AppShell.Footer>
+      )}
+
+      {director && competitionId && (
+        <AppShell.Footer key="footer" hiddenFrom="sm">
+          <DirectorTabs competitionId={competitionId} />
         </AppShell.Footer>
       )}
 
@@ -105,34 +123,59 @@ export function Shell() {
   )
 }
 
-/** The competition being looked at, by name, with its Organise pages under it. */
-function CompetitionOrganiseNav({
+/** Whether a global page's link reads as current: `/` only on the list itself, the rest by prefix. */
+function globalPageActive(pathname: string, path: string): boolean {
+  if (path === '') return pathname === '/'
+  return pathname === `/${path}` || pathname.startsWith(`/${path}/`)
+}
+
+/** The competition being looked at, by name: its director sections, then its shared areas. */
+function CompetitionDirectorNav({
   competitionId,
+  competitionName,
   pathname,
   onChoose,
 }: {
   competitionId: string
+  competitionName: string | undefined
   pathname: string
   onChoose: () => void
 }) {
   // The competition's page reads the same record, so this is the cache's copy.
-  const name = useCompetitionRecord(competitionId).data?.competition.name
+  const record = useCompetitionRecord(competitionId)
+  const name = competitionName ?? record.data?.competition.name
   const base = `/competitions/${competitionId}/`
+  const sectionActive = (path: string) =>
+    path === 'organise/day'
+      ? pathname === base + path || pathname.startsWith(`${base + path}/`)
+      : pathname === base + path
   return (
-    <NavLink label={name ?? 'This competition'} defaultOpened childrenOffset="sm">
-      {ORGANISE_PAGES.map((page) => (
+    <>
+      <NavLink label={name ?? 'This competition'} defaultOpened childrenOffset="sm">
+        {DIRECTOR_SECTIONS.map((section) => (
+          <NavLinkLink
+            key={section.to}
+            to={section.to}
+            params={{ competitionId }}
+            label={section.label}
+            active={sectionActive(section.path)}
+            // Run the day keeps the detail route under it; the rest don't prefix each other.
+            activeOptions={{ exact: section.path !== 'organise/day' }}
+            onClick={onChoose}
+          />
+        ))}
+      </NavLink>
+      {DIRECTOR_AREAS.map((area) => (
         <NavLinkLink
-          key={page.to}
-          to={page.to}
+          key={area.to}
+          to={area.to}
           params={{ competitionId }}
-          label={page.label}
-          active={pathname === base + page.path}
-          // Setup's path prefixes the others: only the page itself counts.
-          activeOptions={{ exact: true }}
+          label={area.label}
+          active={pathname === base + area.path || pathname.startsWith(`${base + area.path}/`)}
           onClick={onChoose}
         />
       ))}
-    </NavLink>
+    </>
   )
 }
 

@@ -8,7 +8,8 @@
 // The read hooks more than one area uses live here too. Each area's own
 // queries.ts keeps its area-only reads and its commands.
 
-import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import { queryOptions, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMediaQuery } from '@mantine/hooks'
 import type { EngineClient } from '../api/client'
 import { useEngine } from '../api/engine'
 import { findTaskRound, taskRoundLabel, type TaskRoundRef } from './taskRounds'
@@ -224,9 +225,9 @@ export function useClassDefinitions(options?: { enabled?: boolean }) {
 }
 
 /** Who is recorded in one task-round, and what is missing. Polled when `poll` (ms) is given. */
-export function useRecording(r: TaskRoundRef, poll?: number) {
+export function useRecording(r: TaskRoundRef, poll?: number, enabled = true) {
   const engine = useEngine()
-  return useQuery({ ...reads.recording(engine, r), refetchInterval: poll })
+  return useQuery({ ...reads.recording(engine, r), refetchInterval: poll, enabled })
 }
 
 /** The recording view of several task-rounds at once, for the task-round lists. */
@@ -240,4 +241,64 @@ export function useTaskRoundLabel(competitionId: string, at: TaskRoundRef | unde
   const competition = useCompetitionRecord(competitionId).data?.competition
   const drawn = competition && at ? findTaskRound(competition, at) : undefined
   return competition && drawn ? taskRoundLabel(competition, drawn) : undefined
+}
+
+// ---- Reads more than one area uses (results and organise share these) --------
+
+/** Phones and laptops: within the 15–30 s the architecture allows (docs/architecture.md §7). */
+export const POLL_MS = 20_000
+/** A big screen showing the standings to the field. */
+export const BIG_SCREEN_POLL_MS = 5_000
+
+/** How often a results view re-reads: every 5 s on a screen at least 75em (1200 px) wide (D2). */
+export function usePollInterval(): number {
+  return useMediaQuery('(min-width: 75em)') ? BIG_SCREEN_POLL_MS : POLL_MS
+}
+
+/** The current standings: every competitor with a result, with the engine's placing. */
+export function useStandings(competitionId: string, poll: number) {
+  const engine = useEngine()
+  return useQuery({ ...reads.standings(engine, competitionId), refetchInterval: poll })
+}
+
+/** Ties the class settles by flying, or by a ruling, that haven't been settled yet. */
+export function usePendingTieBreaks(competitionId: string, poll: number) {
+  const engine = useEngine()
+  return useQuery({ ...reads.pendingTieBreaks(engine, competitionId), refetchInterval: poll })
+}
+
+/** Every group's results in one task-round. */
+export function useTaskRoundResult(r: TaskRoundRef, poll: number, enabled = true) {
+  const engine = useEngine()
+  return useQuery({ ...reads.taskRoundResult(engine, r), refetchInterval: poll, enabled })
+}
+
+/** Every entry opened in one task-round with its flights and measurements, polled when `poll` is given. */
+export function useTaskRoundEntries(r: TaskRoundRef, poll?: number) {
+  const engine = useEngine()
+  return useQuery({ ...reads.taskRoundEntries(engine, r), refetchInterval: poll })
+}
+
+/** The coordinate a ruling re-reads: a task-round with the group, pilot and entry it acted on. */
+export interface RulingTarget extends TaskRoundRef {
+  groupId: string
+  competitorId: string
+  entryId?: string
+}
+
+/**
+ * Re-reads everything a ruling on an entry touches: the task-round's recording,
+ * the pilot's `Original` entry, the entry itself, the task-round's entries and
+ * the group's result (law 7). Shared by capture and by the organiser's rulings.
+ */
+export function useRefetchRuling() {
+  const queryClient = useQueryClient()
+  return (target: RulingTarget) =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.recording(target) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.originalEntry(target, target.competitorId) }),
+      ...(target.entryId ? [queryClient.invalidateQueries({ queryKey: queryKeys.entry(target.entryId) })] : []),
+      queryClient.invalidateQueries({ queryKey: queryKeys.taskRoundEntries(target) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.groupResult(target, target.groupId) }),
+    ])
 }

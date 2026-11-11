@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Schema } from '../api/client'
-import { renderApp, type Respond } from '../test/app'
+import { renderApp } from '../test/app'
 import { FakeEngine, DURATION_METRICS, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
 import { at } from '../test/must'
 
@@ -56,17 +56,6 @@ function engine(competition: Partial<FakeCompetition> = {}, me: FakePerson = pet
 }
 
 const results = '/competitions/c-1/results'
-
-/** The fake engine, except that `path` is refused with `code`, as the real engine would. */
-function refusing(fake: FakeEngine, path: string, code: string, status = 400): Respond {
-  return (request) =>
-    new URL(request.url).pathname === path
-      ? new Response(JSON.stringify({ title: code, status }), {
-          status,
-          headers: { 'Content-Type': 'application/problem+json' },
-        })
-      : fake.respond(request)
-}
 const round1 = '/competitions/c-1/results/0/1/1'
 
 /** Each standings row as [place, pilot and notes, score]. */
@@ -117,6 +106,19 @@ describe('the standings', () => {
   it('says when there are no results yet', async () => {
     renderApp({ respond: engine({ standings: [] }).respond, path: results })
     expect(await screen.findByText('No results yet. Standings appear once scores are entered.')).toBeInTheDocument()
+  })
+
+  it('shows no organiser controls: finalising and settling ties now live on Close', async () => {
+    const fake = engine({
+      pendingTies: [{ competitorIds: ['k-tama', 'k-aroha'], sharedPlace: 2, directive: { $kind: 'tiebreakFlyoff' } }],
+    })
+    renderApp({ respond: fake.respond, path: results })
+
+    await standingsRows()
+    expect(screen.queryByRole('button', { name: 'Finalise…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Ties to settle' })).not.toBeInTheDocument()
+    // The tie is still annotated, read-only.
+    expect(screen.getAllByText(/Tie for =2/).length).toBeGreaterThan(0)
   })
 
   it('annotates a tie that is waiting to be settled', async () => {
@@ -173,7 +175,7 @@ describe('a score read refused by design', () => {
 
     const notice = await screen.findByRole('group', { name: 'Waiting on a ruling' })
     expect(notice).toHaveTextContent('the rules leave it to the organiser to say which score counts')
-    expect(within(notice).queryByRole('link', { name: 'Open Organise' })).not.toBeInTheDocument()
+    expect(within(notice).queryByRole('link', { name: 'Open Prepare' })).not.toBeInTheDocument()
     expect(screen.queryByText("Couldn't load this")).not.toBeInTheDocument()
   })
 
@@ -181,9 +183,9 @@ describe('a score read refused by design', () => {
     renderApp({ respond: engine({ scoreRefusal: 'score.reflightRequiresRuling' }).respond, path: results })
 
     const notice = await screen.findByRole('group', { name: 'Waiting on a ruling' })
-    expect(notice).toHaveTextContent('To fix it: Record a reflight ruling for the pilot named, on the day board')
+    expect(notice).toHaveTextContent('To fix it: Record a reflight ruling for the pilot named, on Run the day')
     expect(notice).toHaveTextContent('SoarScore says: Task-round 0.1.1 needs a reflight ruling.')
-    expect(within(notice).getByRole('link', { name: 'Open the day board' })).toHaveAttribute(
+    expect(within(notice).getByRole('link', { name: 'Open Run the day' })).toHaveAttribute(
       'href',
       '/competitions/c-1/organise/day',
     )
@@ -210,7 +212,7 @@ describe('a score read refused by design', () => {
     const notice = await screen.findByRole('group', { name: 'Not set up yet' })
     expect(notice).toHaveTextContent('The competition is not fully set up yet')
     expect(notice).not.toHaveTextContent('groupSize')
-    expect(within(notice).queryByRole('link', { name: 'Open Organise' })).not.toBeInTheDocument()
+    expect(within(notice).queryByRole('link', { name: 'Open Prepare' })).not.toBeInTheDocument()
     expect(screen.queryByText("Couldn't load this")).not.toBeInTheDocument()
   })
 
@@ -226,7 +228,7 @@ describe('a score read refused by design', () => {
     const notice = await screen.findByRole('group', { name: 'Not set up yet' })
     expect(notice).toHaveTextContent('To fix it: Bind a value for the missing parameter')
     expect(notice).toHaveTextContent("SoarScore says: Round 1 ('F5J'): parameter 'groupSize' has no value.")
-    expect(within(notice).getByRole('link', { name: 'Open Organise' })).toHaveAttribute(
+    expect(within(notice).getByRole('link', { name: 'Open Prepare' })).toHaveAttribute(
       'href',
       '/competitions/c-1/organise',
     )
@@ -236,7 +238,7 @@ describe('a score read refused by design', () => {
   it('sends an organiser to the day board to re-record an unanchored penalty', async () => {
     renderApp({ respond: engine({ scoreRefusal: 'score.zeroEffectUnanchored' }).respond, path: results })
     const notice = await screen.findByRole('group', { name: 'Waiting on the organiser' })
-    expect(within(notice).getByRole('link', { name: 'Open the day board' })).toHaveAttribute(
+    expect(within(notice).getByRole('link', { name: 'Open Run the day' })).toHaveAttribute(
       'href',
       '/competitions/c-1/organise/day',
     )
@@ -261,87 +263,6 @@ describe('a score read refused by design', () => {
 
     const notice = await screen.findByRole('group', { name: 'Not set up yet' })
     expect(notice).toHaveTextContent("SoarScore says: Round 1 ('F5J'): parameter 'Pilots per group' has no value.")
-  })
-})
-
-describe('settling a pending tie', () => {
-  const flyoff = () => ({
-    pendingTies: [
-      { competitorIds: ['k-tama', 'k-aroha'], sharedPlace: 2, directive: { $kind: 'tiebreakFlyoff' as const } },
-    ],
-  })
-
-  it('records the outcome with the engine’s directive, the places and the reason, then re-reads the standings', async () => {
-    const user = userEvent.setup()
-    const fake = engine(flyoff())
-    renderApp({ respond: fake.respond, path: results })
-
-    const ties = within(await screen.findByRole('region', { name: 'Ties to settle' }))
-    expect(ties.getByText('Tie for =2: Tama, Aroha, to be settled by a fly-off.')).toBeInTheDocument()
-    await user.click(ties.getByRole('button', { name: 'Record the outcome of the tie for =2' }))
-    await user.click(ties.getByRole('button', { name: 'Record outcome' }))
-    expect(ties.getByRole('alert')).toHaveTextContent('Give each pilot a place.')
-
-    await user.selectOptions(ties.getByRole('combobox', { name: 'Tama' }), '2')
-    await user.selectOptions(ties.getByRole('combobox', { name: 'Aroha' }), '1')
-    await user.type(ties.getByRole('textbox', { name: /Reason/ }), 'Aroha won the fly-off')
-    const standingsReads = fake.calls.filter((c) => c.path === '/competition-result').length
-    await user.click(ties.getByRole('button', { name: 'Record outcome' }))
-
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Ties to settle' })).not.toBeInTheDocument())
-    const sent = fake.calls.filter((c) => c.method === 'POST' && c.path === '/record-tie-break-outcome')
-    expect(sent.map((c) => c.body)).toEqual([
-      {
-        competitionRef: { value: 'c-1' },
-        phaseOrdinal: 0,
-        directive: { $kind: 'tiebreakFlyoff' },
-        placings: [
-          { competitorRef: { value: 'k-tama' }, placeInGroup: 2 },
-          { competitorRef: { value: 'k-aroha' }, placeInGroup: 1 },
-        ],
-        reason: 'Aroha won the fly-off',
-        by: 'Pete',
-      },
-    ])
-    expect(fake.calls.filter((c) => c.path === '/competition-result').length).toBeGreaterThan(standingsReads)
-  })
-
-  it('explains the engine’s refusal of places that don’t number from 1', async () => {
-    const user = userEvent.setup()
-    renderApp({ respond: engine(flyoff()).respond, path: results })
-
-    const ties = within(await screen.findByRole('region', { name: 'Ties to settle' }))
-    await user.click(ties.getByRole('button', { name: 'Record the outcome of the tie for =2' }))
-    await user.selectOptions(ties.getByRole('combobox', { name: 'Tama' }), '2')
-    await user.selectOptions(ties.getByRole('combobox', { name: 'Aroha' }), '2')
-    await user.type(ties.getByRole('textbox', { name: /Reason/ }), 'Fly-off')
-    await user.click(ties.getByRole('button', { name: 'Record outcome' }))
-
-    expect(await ties.findByRole('alert')).toHaveTextContent('Places start at 1.')
-  })
-
-  it.each([
-    ['auth.forbidden', 403, 'Only organisers can do this.'],
-    ['recordTieBreakOutcome.directiveNotStated', 400, "The class doesn't settle this tie that way"],
-  ])('explains the engine’s %s refusal', async (code, status, words) => {
-    const user = userEvent.setup()
-    const fake = engine(flyoff())
-    renderApp({ respond: refusing(fake, '/record-tie-break-outcome', code, status), path: results })
-
-    const ties = within(await screen.findByRole('region', { name: 'Ties to settle' }))
-    await user.click(ties.getByRole('button', { name: 'Record the outcome of the tie for =2' }))
-    await user.selectOptions(ties.getByRole('combobox', { name: 'Tama' }), '1')
-    await user.selectOptions(ties.getByRole('combobox', { name: 'Aroha' }), '2')
-    await user.type(ties.getByRole('textbox', { name: /Reason/ }), 'Fly-off')
-    await user.click(ties.getByRole('button', { name: 'Record outcome' }))
-
-    expect(await ties.findByRole('alert')).toHaveTextContent(words)
-  })
-
-  it('isn’t offered to a viewer who isn’t an organiser', async () => {
-    renderApp({ respond: engine(flyoff(), tama).respond, path: results })
-    await standingsRows()
-    expect(screen.queryByRole('region', { name: 'Ties to settle' })).not.toBeInTheDocument()
   })
 })
 
@@ -400,97 +321,6 @@ describe('after finalisation', () => {
       ['=2', 'ArohaDeclared 3 with 1000', '1000'],
       ['', 'Mere', 'No result yet'],
     ])
-  })
-})
-
-describe('finalising', () => {
-  it('offers an organiser the finalise step while provisional, and declares with their name', async () => {
-    const fake = engine()
-    renderApp({ respond: fake.respond, path: results })
-
-    await standingsRows()
-    await userEvent.click(await screen.findByRole('button', { name: 'Finalise…' }))
-    expect(await screen.findByRole('group', { name: 'Finalise this competition?' })).toBeInTheDocument()
-    expect(fake.commands).toEqual([])
-
-    await userEvent.click(screen.getByRole('button', { name: 'Yes, finalise' }))
-
-    expect(fake.calls.find((c) => c.path === '/finalise-competition')?.body).toEqual({
-      competitionRef: { value: 'c-1' },
-      by: 'Pete',
-    })
-    expect(await screen.findByText(/^Finalised .* by Pete\.$/)).toBeInTheDocument()
-  })
-
-  it('shows no finalise step to a viewer', async () => {
-    renderApp({ respond: engine({}, tama).respond, path: results })
-    await standingsRows()
-    expect(screen.getByText('Provisional')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Finalise…' })).not.toBeInTheDocument()
-  })
-
-  it('shows no finalise step once finalised', async () => {
-    const declared = (competitorId: string, aggregate: number, placing: number) => ({
-      competitorRef: { value: competitorId },
-      aggregate,
-      placing,
-      promoted: false,
-    })
-    const finalised = engine({
-      finalisations: [
-        {
-          scope: 'Competition',
-          revision: 1,
-          by: 'Pete',
-          at: '2026-10-04T05:00:00Z',
-          declaredResults: [
-            declared('k-kiri', 1979.1873141724479, 1),
-            declared('k-tama', 1000, 2),
-            declared('k-aroha', 1000, 2),
-          ],
-        },
-      ],
-    })
-    renderApp({ respond: finalised.respond, path: results })
-    expect(await screen.findByText(/^Finalised .* by Pete\.$/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Finalise…' })).not.toBeInTheDocument()
-  })
-
-  it('explains when not enough has been flown to declare', async () => {
-    const fake = engine({ finaliseRefusal: 'finalise.notEnoughRounds' })
-    renderApp({ respond: fake.respond, path: results })
-
-    await standingsRows()
-    await userEvent.click(await screen.findByRole('button', { name: 'Finalise…' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Yes, finalise' }))
-
-    expect(await screen.findByText(/Rounds have not all been marked Complete/)).toBeInTheDocument()
-    expect(screen.queryByText(/^Finalised /)).not.toBeInTheDocument()
-  })
-
-  it('completes every open round and then declares, from beside Yes, finalise', async () => {
-    const fake = engine({ finaliseRequiresComplete: true })
-    renderApp({ respond: fake.respond, path: results })
-
-    await standingsRows()
-    await userEvent.click(await screen.findByRole('button', { name: 'Finalise…' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Yes, finalise' }))
-
-    const completeAll = await screen.findByRole('button', { name: 'Complete all rounds' })
-    await userEvent.click(completeAll)
-
-    expect(await screen.findByText(/^Finalised .* by Pete\.$/)).toBeInTheDocument()
-    expect(fake.commands).toEqual([
-      'POST /finalise-competition',
-      'POST /complete-task-round',
-      'POST /finalise-competition',
-    ])
-    expect(fake.calls.find((c) => c.path === '/complete-task-round')?.body).toEqual({
-      competitionRef: { value: 'c-1' },
-      phaseOrdinal: 0,
-      roundOrdinal: 1,
-      taskRoundOrdinal: 1,
-    })
   })
 })
 
@@ -953,30 +783,12 @@ describe('a task-round’s results', () => {
     expect(await screen.findByRole('heading', { name: 'Task-round not found' })).toBeInTheDocument()
   })
 
-  it('lets an organiser complete an open task-round only after confirming', async () => {
-    const fake = engine()
-    renderApp({ respond: fake.respond, path: round1 })
+  it('offers an organiser no controls on a task-round’s results (they moved to Run the day and Close)', async () => {
+    renderApp({ respond: engine().respond, path: round1 })
 
-    expect(await screen.findByRole('button', { name: 'Complete…' })).toBeInTheDocument()
-    expect(fake.commands).toEqual([])
-    await userEvent.click(screen.getByRole('button', { name: 'Complete…' }))
-    expect(await screen.findByRole('group', { name: 'Complete Round 1 · Task F5J - Thermal duration?' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Yes, complete' }))
-
-    expect(fake.calls.find((c) => c.path === '/complete-task-round')?.body).toEqual({
-      competitionRef: { value: 'c-1' },
-      phaseOrdinal: 0,
-      roundOrdinal: 1,
-      taskRoundOrdinal: 1,
-    })
-    expect(await screen.findByText('Complete')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Complete…' })).not.toBeInTheDocument()
-  })
-
-  it('offers a viewer no way to complete a task-round', async () => {
-    renderApp({ respond: engine({}, tama).respond, path: round1 })
     expect(await screen.findByText('Provisional')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Complete…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Finalise…' })).not.toBeInTheDocument()
   })
 
   it('steps between neighbouring rounds, disabling the missing end', async () => {
@@ -986,32 +798,10 @@ describe('a task-round’s results', () => {
     expect(nav.getByRole('button', { name: '← Previous' })).toBeDisabled()
   })
 
-  it('offers the organiser the way to finalise from the last round once it is complete', async () => {
+  it('dead-ends on the last round for an organiser, with no Finalise link', async () => {
     renderApp({ respond: engine().respond, path: '/competitions/c-1/results/0/2/1' })
     const nav = within(await screen.findByRole('navigation', { name: 'More rounds' }))
     expect(nav.getByRole('link', { name: '← Previous' })).toHaveAttribute('href', round1)
-    expect(nav.getByRole('link', { name: 'Finalise…' })).toHaveAttribute('href', '/competitions/c-1/results')
-    expect(nav.queryByRole('button', { name: 'Next →' })).not.toBeInTheDocument()
-  })
-
-  it('keeps a dead end for a viewer on the last round, and for an organiser while it is still open', async () => {
-    renderApp({ respond: engine({}, tama).respond, path: '/competitions/c-1/results/0/2/1' })
-    const viewerNav = within(await screen.findByRole('navigation', { name: 'More rounds' }))
-    expect(viewerNav.getByRole('button', { name: 'Next →' })).toBeDisabled()
-    expect(viewerNav.queryByRole('link', { name: 'Finalise…' })).not.toBeInTheDocument()
-
-    const openLast = engine({
-      phase: {
-        status: 'accepted',
-        rounds: [
-          { taskRef: 'F5J', groups: [['k-tama']] },
-          { taskRef: 'F5J', groups: [['k-tama']] },
-        ],
-      },
-    })
-    renderApp({ respond: openLast.respond, path: '/competitions/c-1/results/0/2/1' })
-    const organisers = await screen.findAllByRole('navigation', { name: 'More rounds' })
-    const nav = within(at(organisers, organisers.length - 1))
     expect(nav.getByRole('button', { name: 'Next →' })).toBeDisabled()
     expect(nav.queryByRole('link', { name: 'Finalise…' })).not.toBeInTheDocument()
   })

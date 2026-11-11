@@ -9,13 +9,14 @@ import { describe, expect, it, vi } from 'vitest'
 import type { EngineClient } from '../api/client'
 import { EngineContext } from '../api/engine'
 import {
+  useCompleteTaskRound,
   useCreateCompetition,
   useDefineScoringTeam,
   useDrawPhase,
+  useFinaliseCompetition,
   useRegisterCompetitor,
   useRegisterPerson,
 } from '../organise/queries'
-import { useCompleteTaskRound, useFinaliseCompetition } from '../results/queries'
 import { useAmendMeasurement, useSaveFlights } from '../score/queries'
 import { queryKeys } from './queries'
 

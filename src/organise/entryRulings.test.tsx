@@ -1,7 +1,8 @@
-// The organiser's rulings on a pilot's entry (organiser-day-board.md WI-3),
-// through the pilot's Score page over the fake engine: annulling an entry and
-// recording a penalty against it, each one command, and what the page shows
-// afterwards.
+// The organiser's rulings on the entries of a task-round
+// (organiser-day-board.md WI-3; moved to the task-round detail by
+// director-shell-run-the-day.md WI-8), through the detail over the fake engine:
+// annulling an entry and recording a penalty against it, each one command, and
+// what the screen shows afterwards.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -24,11 +25,6 @@ const PENALTIES = [
     infractionType: 'Early launch',
     effects: [{ effect: 'ZeroFlight' as const }],
     permittedScopes: ['Flight' as const],
-  },
-  {
-    infractionType: 'Unsporting conduct',
-    effects: [{ effect: 'Disqualify' as const }],
-    permittedScopes: ['Competition' as const],
   },
 ]
 
@@ -73,7 +69,7 @@ function engine(competition: Partial<FakeCompetition> = {}, me: FakePerson = pet
   })
 }
 
-const tamaR1 = '/competitions/c-1/score/0/1/1/k-tama'
+const detail = '/competitions/c-1/organise/day/0/1/1'
 
 /** The fake engine, except that `path` is refused with `code`, as the real engine would. */
 function refusing(fake: FakeEngine, path: string, code: string, status = 400): Respond {
@@ -90,16 +86,16 @@ const commands = (fake: FakeEngine) =>
   fake.calls.filter((c) => c.method === 'POST' && c.path !== '/link-sign-in').map((c) => [c.path, c.body])
 
 async function rulings() {
-  return within(await screen.findByRole('region', { name: 'Rulings' }))
+  return within(await screen.findByRole('region', { name: 'Entry rulings' }))
 }
 
 afterEach(() => window.localStorage.clear())
 
 describe('annulling an entry', () => {
-  it('sends one annul-entry with the reason and who ruled, then shows the entry annulled and the pilot unrecorded', async () => {
+  it('sends one annul-entry with the reason and who ruled, then shows the entry annulled', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: tamaR1 })
+    renderApp({ respond: fake.respond, path: detail })
 
     const section = await rulings()
     await user.click(section.getByRole('button', { name: 'Annul this entry' }))
@@ -120,11 +116,10 @@ describe('annulling an entry', () => {
     expect(section.queryByRole('button', { name: /Annul/ })).not.toBeInTheDocument()
   })
 
-  it('isn’t offered to a scorer who isn’t an organiser', async () => {
-    renderApp({ respond: engine({}, tama).respond, path: tamaR1 })
-    expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
-    await screen.findByText('Recorded')
-    expect(screen.queryByRole('region', { name: 'Rulings' })).not.toBeInTheDocument()
+  it('is for organisers only', async () => {
+    renderApp({ respond: engine({}, tama).respond, path: detail })
+    expect(await screen.findByText('Organising is for organisers')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Entry rulings' })).not.toBeInTheDocument()
   })
 
   it.each([
@@ -133,7 +128,7 @@ describe('annulling an entry', () => {
   ])('explains the engine’s %s refusal', async (code, status, words) => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: refusing(fake, '/annul-entry', code, status), path: tamaR1 })
+    renderApp({ respond: refusing(fake, '/annul-entry', code, status), path: detail })
 
     const section = await rulings()
     await user.click(section.getByRole('button', { name: 'Annul this entry' }))
@@ -148,7 +143,7 @@ describe('annulling an entry', () => {
     const entry = at(fake.firstCompetition.entries!, 0)
     entry.annulled = true
     entry.annulment = { reason: 'Protest upheld', by: 'Jury' }
-    renderApp({ respond: fake.respond, path: tamaR1 })
+    renderApp({ respond: fake.respond, path: detail })
 
     const section = await rulings()
     expect(section.getByRole('group', { name: 'Entry annulled' })).toHaveTextContent('Protest upheld')
@@ -160,7 +155,7 @@ describe('a penalty on an entry', () => {
   it('offers the class’s penalties an entry can take, and records one in one command', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: tamaR1 })
+    renderApp({ respond: fake.respond, path: detail })
 
     const section = await rulings()
     await user.click(section.getByRole('button', { name: 'Record a penalty on this entry' }))
@@ -194,7 +189,7 @@ describe('a penalty on an entry', () => {
 
   it('names the only scope a penalty allows instead of offering a choice', async () => {
     const user = userEvent.setup()
-    renderApp({ respond: engine().respond, path: tamaR1 })
+    renderApp({ respond: engine().respond, path: detail })
 
     const section = await rulings()
     await user.click(section.getByRole('button', { name: 'Record a penalty on this entry' }))
@@ -206,7 +201,7 @@ describe('a penalty on an entry', () => {
   it('explains the engine’s refusal when the entry was annulled meanwhile', async () => {
     const user = userEvent.setup()
     const fake = engine()
-    renderApp({ respond: fake.respond, path: tamaR1 })
+    renderApp({ respond: fake.respond, path: detail })
 
     const section = await rulings()
     await user.click(section.getByRole('button', { name: 'Record a penalty on this entry' }))

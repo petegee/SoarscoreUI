@@ -1,10 +1,15 @@
-// The organiser's rulings on one pilot's entries in a task-round
-// (organiser-day-board.md WI-3): annul an entry, or record a penalty against
-// it from the class's penalties. Each is one command with its own button
-// (law 5). An annulled entry shows as annulled, with its reason, and takes
-// no further ruling here.
+// The organiser's rulings on the entries of one task-round
+// (organiser-day-board.md WI-3; moved to the task-round detail by
+// director-shell-run-the-day.md WI-8): annul an entry, or record a penalty
+// against it from the class's penalties. Each is one command with its own
+// button (law 5). An annulled entry shows as annulled, with its reason, and
+// takes no further ruling here.
 //
-// Organisers only: the engine refuses both to anyone else.
+// Task-round mode: it reads `/task-round-entries`, groups by competitor (names
+// from the roster), and each entry's `groupId` comes from its own `groupRef`,
+// never the page's group. Organisers only: the engine refuses both to anyone
+// else. The mutations live in `src/organise/queries.ts`, matching the
+// component's new home.
 
 import { Alert, Button, Divider, Group, NativeSelect, Stack, Text, Textarea, Title } from '@mantine/core'
 import { useState } from 'react'
@@ -12,64 +17,84 @@ import type { Schema } from '../api/client'
 import { explainCommandFailure } from '../common/explainCommand'
 import type { TaskRoundRef } from '../common/taskRounds'
 import { penaltyChoices, penaltyName, scopeText, type PenaltyChoice } from '../common/penalties'
+import { useAnnulEntry, useRecordEntryPenalty } from './queries'
+import { useTaskRoundEntries } from '../common/queries'
 import { usePerson } from '../session/person'
-import { LoadFailed } from '../shell/notices'
 import { InlineConfirm } from '../shell/InlineConfirm'
+import { LoadFailed } from '../shell/notices'
 import { useRecordedBy } from '../shell/RecordedBy'
-import { useAnnulEntry, useRecordEntryPenalty, useTaskRoundEntries } from './queries'
 
 type EntryView = Schema<'EntryView'>
+type Roster = Schema<'CompetitionRosterView'>
 
 const ENTRY_SCOPES = ['Flight', 'Entry'] as const
 
 export function EntryRulings({
   at,
-  competitorId,
-  groupId,
+  roster,
   penalties,
 }: {
   at: TaskRoundRef
-  competitorId: string
-  groupId: string
+  roster: Roster
   /** The adopted class definition's penalties (law 4). */
   penalties: readonly Schema<'PenaltyDefinition'>[]
 }) {
   const entries = useTaskRoundEntries(at)
   if (entries.isError) return <LoadFailed error={entries.error} onRetry={() => void entries.refetch()} />
-  const mine = (entries.data ?? []).filter((entry) => entry.competitorRef.value === competitorId)
-  if (mine.length === 0) return null
+  const all = entries.data ?? []
+  if (all.length === 0) return null
+
   const choices = penaltyChoices(penalties, ENTRY_SCOPES)
-  const several = mine.length > 1
+  const names = new Map(roster.entries.map((entry) => [entry.competitorRef.value ?? '', entry.name]))
+  const order = roster.entries.map((entry) => entry.competitorRef.value ?? '')
+  const byCompetitor = new Map<string, EntryView[]>()
+  for (const entry of all) {
+    const id = entry.competitorRef.value ?? ''
+    byCompetitor.set(id, [...(byCompetitor.get(id) ?? []), entry])
+  }
+  const ids = [...byCompetitor.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b))
 
   return (
     <Stack gap="sm" component="section" aria-labelledby="entry-rulings">
       <Divider />
       <Title order={3} size="h4" id="entry-rulings">
-        Rulings
+        Entry rulings
       </Title>
-      {mine.map((entry) => (
-        <Stack key={entry.id.value} gap="xs">
-          {several && (
+      {ids.map((competitorId) => {
+        const mine = byCompetitor.get(competitorId) ?? []
+        const several = mine.length > 1
+        return (
+          <Stack key={competitorId} gap="xs">
             <Text size="sm" fw={600}>
-              {`${roleWords(entry.role)} entry`}
+              {names.get(competitorId) ?? 'Unknown competitor'}
             </Text>
-          )}
-          {entry.annulment ? (
-            <Alert color="gray" title="Entry annulled" role="group">
-              <Text size="sm">{entry.annulment.reason}</Text>
-              <Text size="xs" c="dimmed">
-                {`By ${entry.annulment.by}, ${new Date(entry.annulment.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`}
-              </Text>
-            </Alert>
-          ) : (
-            <LiveEntryRulings
-              target={{ ...at, groupId, competitorId, entryId: entry.id.value ?? '' }}
-              entry={entry}
-              choices={choices}
-            />
-          )}
-        </Stack>
-      ))}
+            {mine.map((entry) => (
+              <Stack key={entry.id.value} gap="xs">
+                {several && <Text size="xs">{`${roleWords(entry.role)} entry`}</Text>}
+                {entry.annulment ? (
+                  <Alert color="gray" title="Entry annulled" role="group">
+                    <Text size="sm">{entry.annulment.reason}</Text>
+                    <Text size="xs" c="dimmed">
+                      {`By ${entry.annulment.by}, ${new Date(entry.annulment.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`}
+                    </Text>
+                  </Alert>
+                ) : (
+                  <LiveEntryRulings
+                    target={{
+                      ...at,
+                      groupId: entry.groupRef.value ?? '',
+                      competitorId,
+                      entryId: entry.id.value ?? '',
+                    }}
+                    entry={entry}
+                    choices={choices}
+                  />
+                )}
+              </Stack>
+            ))}
+          </Stack>
+        )
+      })}
     </Stack>
   )
 }

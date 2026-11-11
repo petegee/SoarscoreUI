@@ -1,0 +1,25 @@
+// The director's navigation, as plain data (director-shell-run-the-day.md
+// WI-1). Kept here, importing no lazy chunk, so the first-load shell doesn't
+// pull the Organise area in. The sidebar (Shell.tsx) renders these; the pages
+// themselves no longer carry a tab row.
+
+/** The pages of a competition's director shell, in the order they're offered. */
+export const DIRECTOR_SECTIONS = [
+  { to: '/competitions/$competitionId/organise', path: 'organise', label: 'Prepare' },
+  { to: '/competitions/$competitionId/organise/draw', path: 'organise/draw', label: 'Draw' },
+  { to: '/competitions/$competitionId/organise/day', path: 'organise/day', label: 'Run the day' },
+  { to: '/competitions/$competitionId/organise/close', path: 'organise/close', label: 'Close' },
+  { to: '/competitions/$competitionId/organise/history', path: 'organise/history', label: 'History' },
+] as const
+
+/** The competition's shared areas, below its own pages. */
+export const DIRECTOR_AREAS = [
+  { to: '/competitions/$competitionId/score', path: 'score', label: 'Score' },
+  { to: '/competitions/$competitionId/results', path: 'results', label: 'Results' },
+] as const
+
+/** The pages that aren't tied to one competition: on the list, and pilot groups. */
+export const GLOBAL_PAGES = [
+  { to: '/', path: '', label: 'Competitions' },
+  { to: '/organise/pilot-groups', path: 'organise/pilot-groups', label: 'Pilot groups' },
+] as const

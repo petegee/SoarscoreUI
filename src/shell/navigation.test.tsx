@@ -78,7 +78,7 @@ function mainNavigation() {
 }
 
 describe('navigation', () => {
-  it('gives an organiser every area of every competition, newest first, and Organise', async () => {
+  it('gives an organiser every area of every competition, newest first, and the globals', async () => {
     renderApp({ respond: engineFor(pete), path: '/competitions' })
 
     expect(await cards()).toEqual([
@@ -87,7 +87,9 @@ describe('navigation', () => {
       { name: 'Taupō Cup', areas: ['Score', 'Results', 'Organise'] },
       { name: 'Canterbury Classic', areas: ['Score', 'Results', 'Organise'] },
     ])
-    expect(mainNavigation().getByRole('link', { name: 'Organise' })).toBeInTheDocument()
+    expect(mainNavigation().getByRole('link', { name: 'Competitions' })).toBeInTheDocument()
+    expect(mainNavigation().getByRole('link', { name: 'Pilot groups' })).toBeInTheDocument()
+    expect(mainNavigation().queryByRole('link', { name: 'Organise' })).not.toBeInTheDocument()
   })
 
   it('gives a competitor Score only where the capture policy admits her, and no Organise', async () => {
@@ -102,19 +104,17 @@ describe('navigation', () => {
     expect(mainNavigation().queryByRole('link', { name: 'Organise' })).not.toBeInTheDocument()
   })
 
-  it("opens a competition at its results, with links to the person's other areas", async () => {
+  it('opens a competition at its results, with the director navigation', async () => {
     const { router } = renderApp({ respond: engineFor(pete), path: '/competitions/c-taupo' })
 
     expect(await screen.findByRole('heading', { name: 'Taupō Cup' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/competitions/c-taupo/results')
-    const areas = within(screen.getByRole('navigation', { name: 'Competition areas' }))
-    expect(areas.getByRole('link', { name: 'Results' })).toHaveAttribute('aria-current', 'page')
-
-    await userEvent.click(areas.getByRole('link', { name: 'Score' }))
-
-    // The Score area itself is src/score/score.test.tsx's business.
-    expect(await areas.findByRole('link', { name: 'Score', current: 'page' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/competitions/c-taupo/score')
+    const main = within(await screen.findByRole('navigation', { name: 'Main' }))
+    expect(main.getByRole('link', { name: 'Run the day' })).toHaveAttribute(
+      'href',
+      '/competitions/c-taupo/organise/day',
+    )
+    expect(main.getByRole('link', { name: 'Results' })).toHaveAttribute('href', '/competitions/c-taupo/results')
   })
 
   it("explains why someone can't score where the capture policy keeps them out", async () => {
@@ -128,9 +128,9 @@ describe('navigation', () => {
     expect(await screen.findByText(/Only the people an organiser has listed/)).toBeInTheDocument()
   })
 
-  it('keeps Organise for organisers, even by URL', async () => {
-    renderApp({ respond: engineFor(tama), path: '/organise' })
-    expect(await screen.findByText('Organising is for organisers')).toBeInTheDocument()
+  it('redirects the retired global Organise area to the competitions list', async () => {
+    renderApp({ respond: engineFor(pete), path: '/organise' })
+    expect(await screen.findByRole('heading', { name: 'Competitions' })).toBeInTheDocument()
   })
 
   it("keeps a competition's Organise area for organisers, even by URL", async () => {
@@ -517,6 +517,43 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     const areas = await screen.findByRole('navigation', { name: 'Competition areas' })
     expect(within(areas).getByRole('link', { name: 'Results' })).toBeInTheDocument()
     expect(within(areas).queryByRole('link', { name: 'Enter my scores' })).not.toBeInTheDocument()
+  })
+
+  it('gives an organiser inside a competition the director sidebar, the stage marker and the phone bar', async () => {
+    renderApp({ respond: engineWith('c-field', pete, []), path: '/competitions/c-field/organise/day' })
+
+    const main = within(await screen.findByRole('navigation', { name: 'Main' }))
+    expect(main.getByRole('link', { name: 'Competitions' })).toBeInTheDocument()
+    expect(main.getByRole('link', { name: 'Pilot groups' })).toBeInTheDocument()
+    expect(main.getByRole('link', { name: 'Prepare' })).toBeInTheDocument()
+    expect(main.getByRole('link', { name: 'Run the day' })).toHaveAttribute(
+      'href',
+      '/competitions/c-field/organise/day',
+    )
+    expect(main.getByRole('link', { name: 'Close' })).toHaveAttribute('href', '/competitions/c-field/organise/close')
+    expect(main.getByRole('link', { name: 'Results' })).toHaveAttribute('href', '/competitions/c-field/results')
+
+    const bar = within(screen.getByRole('navigation', { name: 'Director' }))
+    expect(bar.getByRole('link', { name: 'Run the day' })).toHaveAttribute('href', '/competitions/c-field/organise/day')
+
+    // The area tabs are hidden for an organiser: the sidebar is the navigation.
+    expect(screen.queryByRole('navigation', { name: 'Competition areas' })).not.toBeInTheDocument()
+  })
+
+  it('shows the competition’s stage in the header marker, and gates nothing on it', async () => {
+    renderApp({ respond: engineWith('c-field', pete, []), path: '/competitions/c-field/organise/day' })
+
+    const marker = within(await screen.findByRole('navigation', { name: 'Competition stage' }))
+    expect(marker.getByText('Prepare')).toHaveAttribute('aria-current', 'step')
+    expect(marker.getByText('Fly')).not.toHaveAttribute('aria-current')
+    expect(marker.getByText('Close')).not.toHaveAttribute('aria-current')
+  })
+
+  it('gives a non-organiser no director phone bar', async () => {
+    renderApp({ respond: engineWith('c-field', tama, ['p-tama']), path: '/competitions/c-field/enter' })
+    await screen.findByRole('heading', { name: 'Your entries' })
+    expect(screen.queryByRole('navigation', { name: 'Director' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
   })
 })
 

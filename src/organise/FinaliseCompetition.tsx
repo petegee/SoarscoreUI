@@ -1,7 +1,8 @@
 // The organiser's act that declares the final results
-// (organiser-day-board.md). Shown on the Results page while
-// the competition is still provisional, organisers only. Confirming sends one
-// command; the standings re-read settles the screen (law 7).
+// (organiser-day-board.md; moved to Close by director-shell-run-the-day.md
+// WI-9). Shown on Close while the competition is still provisional,
+// organisers only. Confirming sends one command; the standings re-read settles
+// the screen (law 7).
 //
 // When the engine refuses because not enough has been flown yet
 // (`finalise.notEnoughRounds`, `finalise.notEnoughTasks`), the same dialog

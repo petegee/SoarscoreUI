@@ -6,7 +6,14 @@
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import type { Outcome, Schema } from '../api/client'
 import { useEngine } from '../api/engine'
-import { queryKeys, reads, resultKeys, type PeopleCriterion } from '../common/queries'
+import {
+  queryKeys,
+  reads,
+  resultKeys,
+  useRefetchRuling,
+  type PeopleCriterion,
+  type RulingTarget,
+} from '../common/queries'
 import type { TaskRoundRef } from '../common/taskRounds'
 
 /**
@@ -574,5 +581,94 @@ export function useRecordReflightRuling() {
       }),
     onSettled: (_data, _error, { target }) =>
       refetch(queryKeys.competition(target.competitionId), ...resultKeys(target.competitionId)),
+  })
+}
+
+// The Contest Director's acts that leave Results for Run the day and Close
+// (director-shell-run-the-day.md WI-9). Moving a control changes nothing about
+// what it sends (law 5); each re-reads exactly what it changes (law 7):
+// completing a task-round changes the competition and the standings; finalising
+// changes the competition, the list and the standings; a tie-break outcome
+// changes the competition and every result read.
+
+/** Completing one task-round (Run the day). The round's state lives on /competition. */
+export function useCompleteTaskRound(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (target: TaskRoundRef) =>
+      engine.command('/complete-task-round', {
+        competitionRef: { value: competitionId },
+        phaseOrdinal: target.phaseOrdinal,
+        roundOrdinal: target.roundOrdinal,
+        taskRoundOrdinal: target.taskRoundOrdinal,
+      }),
+    onSuccess: () =>
+      refetch(
+        queryKeys.competition(competitionId),
+        queryKeys.standings(competitionId),
+        queryKeys.teamResult(competitionId),
+      ),
+  })
+}
+
+/** Declaring the final results (Close). Finalisations live on /competition. */
+export function useFinaliseCompetition(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (by: string) =>
+      engine.command('/finalise-competition', { competitionRef: { value: competitionId }, by }),
+    onSuccess: () =>
+      refetch(
+        queryKeys.competition(competitionId),
+        queryKeys.competitions,
+        queryKeys.standings(competitionId),
+        queryKeys.teamResult(competitionId),
+      ),
+  })
+}
+
+/** Settling a pending tie (Close): one command with the directive the engine named, the placings and the reason. */
+export function useRecordTieBreakOutcome(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (body: Omit<Schema<'RecordTieBreakOutcome'>, 'competitionRef'>) =>
+      engine.command('/record-tie-break-outcome', { competitionRef: { value: competitionId }, ...body }),
+    onSuccess: () => refetch(queryKeys.competition(competitionId), ...resultKeys(competitionId)),
+  })
+}
+
+// The organiser's rulings on an entry (organiser-day-board.md WI-3; moved to
+// the task-round detail by director-shell-run-the-day.md WI-8). Each is one
+// command. Annulling changes who is recorded, so it re-reads what a capture
+// does; a penalty re-reads every result read (law 7).
+
+/** Annuls one entry, with the reason and who ruled. */
+export function useAnnulEntry() {
+  const engine = useEngine()
+  const refetch = useRefetchRuling()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ body }: { target: RulingTarget; body: Schema<'AnnulEntry'> }) =>
+      engine.command('/annul-entry', body),
+    onSuccess: (_data, { target }) =>
+      Promise.all([
+        refetch(target),
+        queryClient.invalidateQueries({ queryKey: queryKeys.entries(target) }),
+        ...resultKeys(target.competitionId).map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      ]),
+  })
+}
+
+/** Records one penalty against an entry, scoped to a flight or the entry. */
+export function useRecordEntryPenalty() {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: ({ body }: { competitionId: string; body: Schema<'RecordEntryPenalty'> }) =>
+      engine.command('/record-entry-penalty', body),
+    onSuccess: (_data, { competitionId }) => refetch(...resultKeys(competitionId)),
   })
 }

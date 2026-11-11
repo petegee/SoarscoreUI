@@ -18,7 +18,6 @@ import { usePageTitle } from '../shell/pageTitle'
 import { CapturePolicyPanel, type Listed } from './CapturePolicyPanel'
 import { BackToBackPanel } from './BackToBackPanel'
 import { DrawPanel } from './DrawPanel'
-import { OrganiseNav } from './OrganiseNav'
 import { isAccepted, livePhase } from './draw'
 import { FieldPanel } from './FieldPanel'
 import { ProtectionGroupsPanel } from './ProtectionGroupsPanel'
@@ -56,7 +55,6 @@ export function CompetitionSetupPage() {
   if (!isOrganiser(person)) return <OrganisersOnly />
   return (
     <Stack gap="lg">
-      <OrganiseNav competitionId={competitionId} />
       <CompetitionSetup competitionId={competitionId} personName={person.name} />
     </Stack>
   )

@@ -12,7 +12,7 @@ import { ordinalsTo } from '../common/taskRounds'
 import { InlineConfirm } from '../shell/InlineConfirm'
 import { useRecordedBy } from '../shell/RecordedBy'
 import { useRecordTieBreakOutcome } from './queries'
-import { pilotName, settledBy } from './standings'
+import { pilotName, settledBy } from '../common/standings'
 
 type PendingTie = Schema<'PendingTieBreakView'>
 type RosterEntry = Schema<'CompetitionRosterEntry'>

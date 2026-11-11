@@ -116,12 +116,27 @@ const competitionDrawRoute = createRoute({
   component: lazyRouteComponent(() => import('./organise/DrawPage'), 'DrawPage'),
 })
 
-// The day as it unfolds: who each task-round waits on, and the rulings
-// (organiser-day-board.md WI-1).
+// The day as it unfolds: the master list of task-rounds beside the selected
+// one's detail, and the rulings (director-shell-run-the-day.md WI-5).
 const competitionDayRoute = createRoute({
   getParentRoute: () => competitionRoute,
   path: 'organise/day',
-  component: lazyRouteComponent(() => import('./organise/DayBoardPage'), 'DayBoardPage'),
+  component: lazyRouteComponent(() => import('./organise/RunDayPage'), 'RunDayPage'),
+})
+
+// A task-round's detail, on the same page with it selected.
+const competitionDayTaskRoundRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'organise/day/$phase/$round/$taskRound',
+  component: lazyRouteComponent(() => import('./organise/RunDayPage'), 'RunDayPage'),
+})
+
+// Close: the final standings, the pending ties and Finalise
+// (director-shell-run-the-day.md WI-5, WI-9).
+const competitionCloseRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'organise/close',
+  component: lazyRouteComponent(() => import('./organise/ClosePage'), 'ClosePage'),
 })
 
 // The engine's immutable log, for the organiser's audit
@@ -132,10 +147,15 @@ const competitionHistoryRoute = createRoute({
   component: lazyRouteComponent(() => import('./organise/EventHistoryPage'), 'EventHistoryPage'),
 })
 
+// The global Organise area is retired into the list and the sidebar
+// (director-shell-run-the-day.md WI-4): the URL redirects to the competitions
+// list, which is now the landing.
 const organiseRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'organise',
-  component: lazyRouteComponent(() => import('./organise/OrganiseHome'), 'OrganiseHome'),
+  beforeLoad: () => {
+    throw redirect({ to: '/', replace: true })
+  },
 })
 
 const newCompetitionRoute = createRoute({
@@ -173,6 +193,8 @@ const routeTree = rootRoute.addChildren([
     competitionOrganiseRoute,
     competitionDrawRoute,
     competitionDayRoute,
+    competitionDayTaskRoundRoute,
+    competitionCloseRoute,
     competitionHistoryRoute,
   ]),
   organiseRoute,

@@ -26,7 +26,7 @@ import {
   type TaskRoundRef,
 } from '../common/taskRounds'
 import { formatMeasurement, metricName } from '../common/metricDisplay'
-import { useTaskRoundEntries } from './queries'
+import { useTaskRoundEntries } from '../common/queries'
 import { needsRecording } from './enterRows'
 import { ScoreGate } from './ScoreGate'
 import { notRecordedCount } from '../common/recording'

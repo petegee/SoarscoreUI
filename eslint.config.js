@@ -202,7 +202,21 @@ export default tseslint.config([
     // for the Score area's engine result (EntryResult.tsx). Capture's own
     // parsing of what a scorer types (src/score/typed.ts) isn't score
     // arithmetic and stays outside the rule.
-    files: ['src/results/**/*.{ts,tsx}', 'src/score/EntryResult.tsx'],
+    //
+    // The rendering and wording Results shares with Organise (the standings,
+    // the group results and their text) moved to src/common/ in
+    // director-shell-run-the-day.md WI-10; they are listed here so the rule
+    // still covers them.
+    files: [
+      'src/results/**/*.{ts,tsx}',
+      'src/score/EntryResult.tsx',
+      'src/common/standings.ts',
+      'src/common/Standings.tsx',
+      'src/common/GroupResults.tsx',
+      'src/common/refusals.ts',
+      'src/common/RefusalNotice.tsx',
+      'src/common/resultsText.ts',
+    ],
     ignores: TESTS,
     rules: {
       'no-restricted-syntax': [

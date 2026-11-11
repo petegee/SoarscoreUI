@@ -7,9 +7,9 @@ import { useCompetitionRecord } from '../common/queries'
 import { AnchorLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
-import { usePollInterval } from './queries'
+import { usePollInterval } from '../common/queries'
 import { DetailedResults } from './DetailedResults'
-import { latestFinalisation } from './standings'
+import { latestFinalisation } from '../common/standings'
 
 export function DetailedResultsPage() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId/results/detailed' })

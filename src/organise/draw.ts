@@ -4,21 +4,14 @@
 
 import type { Schema } from '../api/client'
 import { isApiError } from '../api/errors'
+import { isAccepted, livePhase } from '../common/drawState'
 
 type Competition = Schema<'Competition'>
-type Phase = Schema<'Phase'>
 
-/**
- * The live phase, if one has been drawn. The engine holds at most one: a
- * rejected draw's phase is removed (SoarScore2 Competition.cs `ResolveSchedule`).
- */
-export function livePhase(competition: Competition): Phase | undefined {
-  return competition.phases.at(-1)
-}
-
-export function isAccepted(phase: Phase): boolean {
-  return phase.draw.status === 'accepted'
-}
+// The live phase and draw-acceptance facts live in common/drawState.ts so the
+// shell can read them without the Organise chunk (director-shell-run-the-day.md
+// WI-2); re-exported here for the draw screens.
+export { isAccepted, livePhase }
 
 /** What a draw would schedule now: the class's phase at the next position. */
 export interface DrawShape {

@@ -24,10 +24,11 @@ import { formatConsumed, formatMeasurement, metricName } from '../common/metricD
 import { formatScore } from '../shell/formatScore'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { logPenalties, penaltyText, type LoggedPenalty } from './penalties'
-import { useEventLog, useRoundEntries, useStandings, useTaskRoundResults } from './queries'
-import { RefusalNotice } from './RefusalNotice'
-import { scoreRefusal } from './refusals'
-import { latestFinalisation, standingRows } from './standings'
+import { useStandings } from '../common/queries'
+import { useEventLog, useRoundEntries, useTaskRoundResults } from './queries'
+import { RefusalNotice } from '../common/RefusalNotice'
+import { scoreRefusal } from '../common/refusals'
+import { latestFinalisation, standingRows } from '../common/standings'
 
 type GroupScore = Schema<'GroupScoreView'>
 type TaskResult = Schema<'CompetitorTaskResultView'>

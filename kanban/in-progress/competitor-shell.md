@@ -326,6 +326,9 @@ runs because the score screens change.
   different capture policies and competitor entries, and per-task-round
   recordings/spots for the own entries list. Reuse what `score.test.tsx` and
   `navigation.test.tsx` already set up; add only what is missing.
+- **Built:** no change was needed. The fake already carried competitor
+  entries, the capture-policy modes, per-task-round recordings and
+  `spots` on `FakeTaskRound`; the new tests use them (`src/score/enter.test.tsx`).
 
 ### WI-12 — Inventories and follow-ups
 
@@ -371,3 +374,32 @@ runs because the score screens change.
 - Move to `in-progress/` with the status header when code starts, per the
   kanban skill ("Start a story", step 2); reconcile the inventories on
   completion.
+
+## Verified (2026-11-11)
+
+- `npm run lint` **green**; `npm run format:check` **green**;
+  `npm run build` **green** (first-load JavaScript 259.2 kB gzipped, budget
+  285 kB); `npm test` **green** (56 files, 854 tests; 28 new across
+  `access.test.ts`, `taskSummary.test.ts`, `preferences.test.ts`,
+  `landing.test.tsx`, `enterRows.test.ts`, `enter.test.tsx`,
+  `navigation.test.tsx` and `score.test.tsx`).
+- `npm run api:check`: no engine change was made; types were not regenerated
+  (CI's job against the deployed engine; not run here).
+- **e2e: run and green** against the real local engine: `npm run e2e`, 14
+  passed (phone and desktop). `competition-day.spec.ts` now drives Tama's
+  landing to her own entries, asserts the bottom tabs' Enter/Standings links,
+  and reads the engine's "Not recorded" verdict for her round 1; it also
+  asserts the organiser-competitor's "Enter my scores" link. `sign-in.spec.ts`
+  was updated: a competitor's landing now redirects, so it checks the list at
+  `/competitions`.
+- **375 px check: done through the e2e phone project** (Pixel 7, 375 px) for
+  the landing, the entries list, the own-entry header and the competitor frame
+  (Enter/Standings tabs) against the local engine, as Tama; and the organiser
+  competition page (with "Enter my scores") as Pete. Not separately tapped:
+  the Standings tab (its link/href is asserted, not its Results page) and the
+  multi-competition chooser (covered by `landing.test.tsx`, since the e2e run's
+  shared database makes the landing outcome order-dependent).
+- **A note for the owner:** the landing treats a failed `/competition` fold for
+  a today's competition as "not one of mine" and moves on (the list is always
+  reachable), rather than blocking the app on one record read.
+

@@ -407,7 +407,7 @@ export class FakeEngine {
         )
       case 'GET /competition':
         return this.withCompetition(params<'/competition'>().Id, (c) =>
-          ok('GET /competition', { competition: this.record(c), pairwiseCoOccurrence: [] }),
+          ok('GET /competition', { competition: this.record(c), pairwiseCoOccurrence: this.pairwise(c) }),
         )
       case 'GET /competition-penalties':
         return this.withCompetition(params<'/competition-penalties'>().Id, (c) =>
@@ -1301,12 +1301,19 @@ export class FakeEngine {
           ordinal: t + 1,
           state: round.state ?? 'Drawn',
           taskRef: taskRound.taskRef,
-          groups: taskRound.groups.map((members, g): Schema<'Group'> => ({
-            id: { value: drawnGroupId(round, r + 1, t + 1, g + 1) },
-            ordinal: g + 1,
-            kind: taskRound.reflightGroups?.includes(g + 1) ? 'Reflight' : 'Draw',
-            competitorRefs: members.map((value) => ({ value })),
-          })),
+          groups: taskRound.groups.map((members, g): Schema<'Group'> => {
+            const id = drawnGroupId(round, r + 1, t + 1, g + 1)
+            return {
+              id: { value: id },
+              ordinal: g + 1,
+              kind: taskRound.reflightGroups?.includes(g + 1) ? 'Reflight' : 'Draw',
+              competitorRefs: members.map((value) => ({ value })),
+              spots: (taskRound.spots?.[id] ?? []).map((s): Schema<'GroupSpot'> => ({
+                competitorRef: { value: s.competitorId },
+                spot: s.spot,
+              })),
+            }
+          }),
         })),
       })),
     }
@@ -1707,6 +1714,11 @@ export class FakeEngine {
       meanMeetings,
       meanAbsoluteDeviation,
     }
+  }
+
+  /** The engine's pairwise counts for the live draw, as /competition emits them (the same counts /draw-matrix reports). */
+  private pairwise(c: FakeCompetition): Schema<'PairwiseCoOccurrenceEntry'>[] {
+    return c.phase ? this.drawMatrix(c).entries : []
   }
 
   private createCompetition(body: CommandBody<'/create-competition'>): Response {

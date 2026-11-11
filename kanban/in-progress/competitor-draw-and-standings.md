@@ -279,7 +279,9 @@ journey's screens change.
     `record.data.pairwiseCoOccurrence`; the helper takes the entries, typed
     `Schema<'PairwiseCoOccurrenceEntry'>[]`.
 - `hideCompleted(rows, hide): MyDrawRow[]` — the filter over `closed`.
-- Tests in `src/results/myDraw.test.ts`: draw order; a multi-task round's label;
+- Tests in `src/results/myDrawRows.test.ts` (named apart from the page's
+  `myDraw.test.tsx`: the TS project service in eslint cannot hold two test files
+  with the same base name in one folder): draw order; a multi-task round's label;
   group-mates and their meeting counts; a spot present and absent; the filter; a
   person with no entry returns `[]`.
 

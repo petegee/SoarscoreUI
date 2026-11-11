@@ -17,6 +17,7 @@ import {
   detailedMetricRefs,
   detailValuesForMetric,
   flagIncidents,
+  pickResult,
   recordedValuesForMetric,
 } from '../common/resultMetrics'
 import { drawnTaskRounds, taskDefinition, taskRoundLabel, type TaskDefinition } from '../common/taskRounds'
@@ -335,14 +336,6 @@ function resultsByCompetitor(groups: readonly GroupScore[] | undefined): Map<str
     }
   }
   return of
-}
-
-/** The competitor's result to show: a valid original entry where there is one, else the first of what scored. */
-function pickResult(results: TaskResult[] | undefined): TaskResult | undefined {
-  if (!results || results.length === 0) return undefined
-  const valid = results.filter((result) => result.state === 'Valid')
-  const original = valid.find((result) => result.role === 'Original')
-  return original ?? valid[0] ?? results[0]
 }
 
 /** One metric's captured values as people read them: a flight time as M:SS, joined across flights. Display only. */

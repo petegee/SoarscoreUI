@@ -318,8 +318,8 @@ runs because the score screens change.
 - **`ss_` story:** none. The engine answers every read this story needs.
 - **Owner:** approve the one-line `docs/architecture.md` §7/§8 storage
   sentence to name the device display preference (WI-3), and the reworded
-  "Phone first" comment if it restates the convention `persona-viewports.md`
-  is still settling.
+  "Phone first" comment now that `persona-viewports.md` has settled the
+  viewport-by-persona rule (owner-approved 2026-11-11).
 
 ### WI-13 — Verify and ship
 

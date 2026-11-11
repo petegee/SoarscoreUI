@@ -252,10 +252,12 @@ folds behind a menu button.
 
 ### WI-9 — verify and ship
 
-- `npm run lint` and `npm run format:check` (Markdown only; Prettier formats
-  it).
 - `npm test` — the kanban citation check runs in it
-  (`scripts/check-kanban-citations.mjs`).
+  (`scripts/check-kanban-citations.mjs`); for a docs-only change this is the
+  real gate.
+- `npm run lint` (eslint does not lint Markdown, so it is trivially clean)
+  and `npm run format:check` (`.prettierignore` excludes `*.md`, so it does
+  not cover these files either).
 - `npm run build` and `npm run e2e` are not required: no source or screen
   changes.
 - Run `ui-reviewer` over the diff; fix or record each finding.

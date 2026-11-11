@@ -1,6 +1,6 @@
 # SS Story — Penalties at the CD's discretion
 
-**Status:** Blocked (awaiting SoarScore2) · **Raised:** 2026-10-27
+**Status:** Complete, landed in SoarScore2 (noted 2026-11-11) · **Raised:** 2026-10-27
 (for `discretionary-penalties.md`)
 
 ## What
@@ -108,3 +108,22 @@ Observed read-only on 2026-10-27 in the SoarScore2 working tree (branch
 - The reads that list penalties return its effect, amount and reason.
 - The OpenAPI document describes the new or changed command and read
   fields, so the UI can regenerate its client.
+
+## What shipped (noted 2026-11-11)
+
+SoarScore2's `kanban/completed/discretionary-penalties.md` (started 2026-11-03)
+landed, and the deployed engine's OpenAPI now carries it. The UI regenerated
+`src/api/schema.d.ts` on 2026-11-11:
+
+- **Command:** `POST /record-discretionary-penalty` (`RecordDiscretionaryPenalty`):
+  `competitionRef`, `competitorRef`, `taskRound` (nullable), `effect`
+  (`PenaltyEffectSpec`), `reason` (required), `by` (nullable). Returns
+  `CompetitionId`. Organiser only.
+- **Penalty shape changed:** `infractionType` is now optional (`null | string`),
+  with `discretionary` (`PenaltyEffectSpec`) and `reason` alongside, so a
+  penalty is either a class infraction or a discretionary one.
+- **List read:** SoarScore2's `kanban/completed/penalty-list-read.md` adds
+  `GET /competition-penalties` (competitor, scope, effect, amount, reason,
+  recorder, flight number; any authenticated person). It is in the engine
+  source but **not yet in the deployed OpenAPI** (checked 2026-11-11), so the
+  UI can't use it until the engine is redeployed.

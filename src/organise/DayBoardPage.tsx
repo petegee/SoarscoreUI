@@ -342,7 +342,7 @@ function CompetitionPenalties({
         <Stack gap={2} component="ul" aria-label="Recorded penalties" style={{ paddingLeft: '1.2em', margin: 0 }}>
           {recorded.map((penalty, index) => (
             <Text component="li" size="sm" key={`${penalty.competitorRef?.value}.${penalty.infractionType}.${index}`}>
-              {`${names.get(penalty.competitorRef?.value) ?? 'Unknown competitor'}: ${penaltyName(penalty.infractionType)}, ${scopeText(penalty.scope)}`}
+              {`${names.get(penalty.competitorRef?.value) ?? 'Unknown competitor'}: ${penalty.infractionType ? penaltyName(penalty.infractionType) : 'Discretionary penalty'}, ${scopeText(penalty.scope)}`}
               {penalty.taskRound && `, ${taskRoundName(penalty.taskRound)}`}
               {penalty.by && ` (by ${penalty.by})`}
             </Text>

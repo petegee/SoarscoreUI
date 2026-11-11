@@ -79,7 +79,7 @@ function mainNavigation() {
 
 describe('navigation', () => {
   it('gives an organiser every area of every competition, newest first, and Organise', async () => {
-    renderApp({ respond: engineFor(pete) })
+    renderApp({ respond: engineFor(pete), path: '/competitions' })
 
     expect(await cards()).toEqual([
       { name: 'Waikato Champs', areas: ['Score', 'Results', 'Organise'] },
@@ -91,7 +91,7 @@ describe('navigation', () => {
   })
 
   it('gives a competitor Score only where the capture policy admits her, and no Organise', async () => {
-    renderApp({ respond: engineFor(tama) })
+    renderApp({ respond: engineFor(tama), path: '/competitions' })
 
     expect(await cards()).toEqual([
       { name: 'Waikato Champs', areas: ['Score', 'Results'] },
@@ -154,7 +154,7 @@ describe('navigation', () => {
       !up && new URL(request.url).pathname === '/competitions'
         ? json({ title: 'competitions.unavailable', status: 503 }, 503)
         : engineFor(tama)(request)
-    renderApp({ respond })
+    renderApp({ respond, path: '/competitions' })
 
     expect(await screen.findByText(/couldn't load this \(competitions\.unavailable\)/)).toBeInTheDocument()
 
@@ -198,7 +198,7 @@ describe('the competitor capture policies', () => {
   const ownEntryOnly = { mode: 'OwnEntryOnly', capturers: [] } as Competition['capturePolicy']
 
   it('shows Score on the card optimistically: the list carries no field', async () => {
-    renderApp({ respond: engineWithField(tama, competitorsOnly, [{ personId: 'p-aroha' }]) })
+    renderApp({ respond: engineWithField(tama, competitorsOnly, [{ personId: 'p-aroha' }]), path: '/competitions' })
 
     expect(await cards()).toEqual([{ name: 'Field Day', areas: ['Score', 'Results'] }])
   })
@@ -251,10 +251,17 @@ describe('filtering the competitions', () => {
     })
   }
 
+  // The bar folds for a competitor (WI-10); open it before using its fields.
+  async function openFilters() {
+    await userEvent.click(await screen.findByRole('button', { name: 'Filter' }))
+    await screen.findByLabelText('Location')
+  }
+
   it('offers location, date range and class, none set at first', async () => {
-    renderApp({ respond: filtered([]) })
+    renderApp({ respond: filtered([]), path: '/competitions' })
 
     expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
+    await openFilters()
     expect(screen.getByLabelText('Location')).toHaveValue('')
     expect(screen.getByLabelText('From')).toHaveValue('')
     expect(screen.getByLabelText('To')).toHaveValue('')
@@ -263,9 +270,10 @@ describe('filtering the competitions', () => {
   })
 
   it('narrows by part of the location, ignoring case', async () => {
-    renderApp({ respond: filtered([{ location: 'Wellington' }]) })
+    renderApp({ respond: filtered([{ location: 'Wellington' }]), path: '/competitions' })
 
     await screen.findByText('Waikato Champs')
+    await openFilters()
     await userEvent.type(screen.getByLabelText('Location'), 'well')
 
     expect(screen.queryByText('Waikato Champs')).not.toBeInTheDocument()
@@ -279,9 +287,11 @@ describe('filtering the competitions', () => {
         [{ className: 'F3K' }, { className: 'F3K' }],
         [competition('c-f5j', 'An F5J one', 5, 6, anywhere)],
       ),
+      path: '/competitions',
     })
 
     await screen.findByText('Waikato Champs')
+    await openFilters()
     await userEvent.click(screen.getByRole('combobox', { name: 'Class' }))
     await userEvent.click(screen.getByRole('option', { name: 'F3K' }))
 
@@ -293,9 +303,10 @@ describe('filtering the competitions', () => {
 
   it('narrows to competitions overlapping the date range', async () => {
     const ranSeptember = { startDate: '2026-09-27', endDate: '2026-09-28' }
-    renderApp({ respond: filtered([ranSeptember, ranSeptember]) })
+    renderApp({ respond: filtered([ranSeptember, ranSeptember]), path: '/competitions' })
 
     await screen.findByText('Waikato Champs')
+    await openFilters()
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-09-01' } })
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-09-30' } })
 
@@ -309,6 +320,7 @@ describe('filtering the competitions', () => {
     const organised = { organiserRef: { value: 'p-pete' } }
     renderApp({
       respond: filtered([organised, { organiserRef: { value: 'p-someone-else' } }], [], pete),
+      path: '/competitions',
     })
 
     expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
@@ -323,9 +335,10 @@ describe('filtering the competitions', () => {
   })
 
   it('clears every filter together', async () => {
-    renderApp({ respond: filtered([{ location: 'Wellington' }]) })
+    renderApp({ respond: filtered([{ location: 'Wellington' }]), path: '/competitions' })
 
     await screen.findByText('Waikato Champs')
+    await openFilters()
     await userEvent.type(screen.getByLabelText('Location'), 'well')
     // jsdom's date inputs don't take typed text, so the date is set directly.
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2020-01-01' } })
@@ -342,9 +355,10 @@ describe('filtering the competitions', () => {
   })
 
   it('says so, and offers clearing, when nothing matches', async () => {
-    renderApp({ respond: filtered([]) })
+    renderApp({ respond: filtered([]), path: '/competitions' })
 
     await screen.findByText('Waikato Champs')
+    await openFilters()
     await userEvent.type(screen.getByLabelText('Location'), 'nowhere at all')
 
     expect(await screen.findByText(/No competitions match those filters/)).toBeInTheDocument()
@@ -368,7 +382,7 @@ describe('paging the competitions', () => {
   }
 
   it('shows the first ten newest first, and the rest on page two', async () => {
-    renderApp({ respond: twelve() })
+    renderApp({ respond: twelve(), path: '/competitions' })
 
     const articles = await screen.findAllByRole('article')
     expect(articles).toHaveLength(10)
@@ -384,7 +398,7 @@ describe('paging the competitions', () => {
   })
 
   it('returns to page one when a filter changes', async () => {
-    renderApp({ respond: twelve() })
+    renderApp({ respond: twelve(), path: '/competitions' })
 
     await screen.findAllByRole('article')
     await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
@@ -392,11 +406,142 @@ describe('paging the competitions', () => {
 
     // Every competition still matches, so only the reset (not the clamp) can
     // bring back page one.
-    await userEvent.type(screen.getByLabelText('Location'), 'taup')
+    await userEvent.click(await screen.findByRole('button', { name: 'Filter' }))
+    await userEvent.type(await screen.findByLabelText('Location'), 'taup')
 
     const articles = await screen.findAllByRole('article')
     expect(articles).toHaveLength(10)
     expect(within(at(articles, 0)).getByRole('heading').textContent).toBe('Season 0')
     expect(screen.getByRole('button', { name: 'Page 1, current' })).toBeInTheDocument()
+  })
+})
+
+describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
+  const policy: Competition['capturePolicy'] = { mode: 'CompetitorsOnly', capturers: [] }
+
+  function engineWith(id: string, who: typeof tama, enteredIn: string[], capturePolicy = policy): Respond {
+    const day = competition(id, 'Field Day', 0, 0, capturePolicy)
+    const record = {
+      id: { value: id },
+      name: 'Field Day',
+      location: 'Taupō',
+      startDate: day.startDate,
+      endDate: day.endDate,
+      evaluatorVersion: '1',
+      competitors: enteredIn.map((personId, i) => ({
+        id: { value: `k-${i}` },
+        personRef: { value: personId },
+        competitorNumber: i + 1,
+        registeredAt: '2026-10-01T00:00:00Z',
+        withdrawnAt: null,
+      })),
+      phases: [],
+      adoptedRules: {
+        definition: {
+          name: '',
+          version: '',
+          reflight: { entitledScores: 'BetterOf', othersScore: 'BetterOf' },
+          phases: [],
+          parameters: [],
+          penalties: [],
+        },
+        sourceClassId: '',
+        sourceVersion: '',
+        adoptedAt: '',
+      },
+      parameterBindings: [],
+      declaredInstruments: null,
+      protectionGroups: [],
+      scoringTeams: [],
+      scoringTeamMemberships: [],
+      teamClassification: null,
+      protectionGroupMemberships: [],
+      capturePolicy,
+      allowBackToBacks: false,
+      finalisations: [],
+      penalties: [],
+    }
+    return engineAnswering({
+      'POST /link-sign-in': () => json({ personId: who.personId }),
+      'GET /who-am-i': () => json(who),
+      'GET /competitions': () => json([day]),
+      'GET /competition': () => json({ competition: record, pairwiseCoOccurrence: [] }),
+    })
+  }
+
+  it('gives a live competitor the bottom tabs and no burger', async () => {
+    renderApp({ respond: engineWith('c-field', tama, ['p-tama']), path: '/competitions/c-field/enter' })
+
+    const tabs = await screen.findByRole('navigation', { name: 'Competition' })
+    expect(within(tabs).getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-field/enter')
+    expect(within(tabs).getByRole('link', { name: 'Standings' })).toHaveAttribute(
+      'href',
+      '/competitions/c-field/results',
+    )
+    expect(within(tabs).queryByRole('link', { name: 'My draw' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+    // The list stays reachable from the header logo.
+    expect(screen.getByRole('link', { name: /SoarScore/ })).toHaveAttribute('href', '/competitions')
+  })
+
+  it('gives an organiser the side navigation and no competitor tabs', async () => {
+    renderApp({ respond: engineWith('c-field', pete, []), path: '/competitions/c-field/enter' })
+
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Competition' })).not.toBeInTheDocument()
+  })
+
+  it("gives an organiser who also competes the organiser frame, with an 'Enter my scores' link", async () => {
+    renderApp({ respond: engineWith('c-field', pete, ['p-pete']), path: '/competitions/c-field/enter' })
+
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Competition' })).not.toBeInTheDocument()
+    const areas = await screen.findByRole('navigation', { name: 'Competition areas' })
+    expect(within(areas).getByRole('link', { name: 'Enter my scores' })).toHaveAttribute(
+      'href',
+      '/competitions/c-field/enter',
+    )
+  })
+
+  it('hides the area tabs for an own-first competitor', async () => {
+    renderApp({ respond: engineWith('c-field', tama, ['p-tama']), path: '/competitions/c-field/enter' })
+
+    await screen.findByRole('heading', { name: 'Your entries' })
+    expect(screen.queryByRole('navigation', { name: 'Competition areas' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the area tabs (and no own-entry link) for someone not entered', async () => {
+    renderApp({ respond: engineWith('c-field', tama, []), path: '/competitions/c-field/enter' })
+
+    const areas = await screen.findByRole('navigation', { name: 'Competition areas' })
+    expect(within(areas).getByRole('link', { name: 'Results' })).toBeInTheDocument()
+    expect(within(areas).queryByRole('link', { name: 'Enter my scores' })).not.toBeInTheDocument()
+  })
+})
+
+describe('the competitions list filter bar (competitor-shell.md WI-10)', () => {
+  it('folds the bar for a competitor and keeps it open for an organiser', async () => {
+    renderApp({ respond: engineFor(tama), path: '/competitions' })
+    expect(await screen.findByRole('button', { name: 'Filter' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Location')).not.toBeInTheDocument()
+    cleanup()
+
+    renderApp({ respond: engineFor(pete), path: '/competitions' })
+    expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Location')).toBeInTheDocument()
+  })
+
+  it('keeps the folded bar open while a filter is active', async () => {
+    renderApp({ respond: engineFor(tama), path: '/competitions' })
+    await screen.findByText('Waikato Champs')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    await userEvent.type(await screen.findByLabelText('Location'), 'waikato')
+    // Toggling the control shut would leave no filter visible: it stays open.
+    await userEvent.click(screen.getByRole('button', { name: 'Filter' }))
+
+    expect(screen.getByLabelText('Location')).toHaveValue('waikato')
   })
 })

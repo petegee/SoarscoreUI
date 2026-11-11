@@ -186,6 +186,51 @@ describe('choosing the pilot', () => {
     expect(group1.getByRole('link', { name: /Aroha/ })).toHaveTextContent('Not recorded')
     expect(await screen.findByText(/found a problem.*Tell an organiser/)).toHaveAttribute('role', 'status')
   })
+
+  it('lists unrecorded pilots before recorded ones within the group (competitor-shell.md WI-9)', async () => {
+    const fake = engine()
+    fake.firstCompetition.entries!.push({
+      id: 'e-1',
+      round: 1,
+      groupId: 'g-1-1',
+      competitorId: 'k-tama',
+      role: 'Original',
+      flights: [
+        {
+          sequence: 1,
+          measurements: { flightTime: { kind: 'Number', number: 400 }, landingDistance: { kind: 'Number', number: 5 } },
+        },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: round1 })
+
+    const group1 = within(await screen.findByRole('navigation', { name: 'Group 1' }))
+    const names = group1.getAllByRole('link').map((link) => link.textContent ?? '')
+    expect(names[0]).toMatch(/Aroha/)
+    expect(names[1]).toMatch(/Tama/)
+  })
+
+  it('narrows the pilot list by a name or a number (competitor-shell.md WI-9)', async () => {
+    renderApp({ respond: engine().respond, path: round1 })
+    await screen.findByRole('navigation', { name: 'Group 1' })
+
+    const search = screen.getByRole('textbox', { name: 'Find a pilot' })
+    await userEvent.type(search, 'Aroha')
+    let group1 = within(screen.getByRole('navigation', { name: 'Group 1' }))
+    expect(group1.getByRole('link', { name: /Aroha/ })).toBeInTheDocument()
+    expect(group1.queryByRole('link', { name: /Tama/ })).not.toBeInTheDocument()
+
+    // Aroha is competitor number 2.
+    await userEvent.clear(search)
+    await userEvent.type(search, '2')
+    group1 = within(screen.getByRole('navigation', { name: 'Group 1' }))
+    expect(group1.getByRole('link', { name: /Aroha/ })).toBeInTheDocument()
+    expect(group1.queryByRole('link', { name: /Tama/ })).not.toBeInTheDocument()
+
+    await userEvent.clear(search)
+    await userEvent.type(search, 'Nobody')
+    expect(await screen.findByText(/No pilots match/)).toBeInTheDocument()
+  })
 })
 
 describe('recording a flight', () => {

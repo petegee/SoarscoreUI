@@ -3,8 +3,9 @@
 // which is polled while the page is open, with the values entered so far
 // alongside.
 
-import { Alert, Badge, NavLink, Stack, Text, Title } from '@mantine/core'
+import { Alert, Badge, NavLink, Stack, Text, TextInput, Title } from '@mantine/core'
 import { Navigate, useParams } from '@tanstack/react-router'
+import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { isApiError } from '../api/errors'
 import { useCompetitionRecord, useRoster, useRecording, useTaskRoundLabel } from '../common/queries'
@@ -26,6 +27,7 @@ import {
 } from '../common/taskRounds'
 import { formatMeasurement, metricName } from '../common/metricDisplay'
 import { useTaskRoundEntries } from './queries'
+import { needsRecording } from './enterRows'
 import { ScoreGate } from './ScoreGate'
 import { notRecordedCount } from '../common/recording'
 import { pilotStatus, statusLabel, type PilotStatus } from './status'
@@ -57,6 +59,7 @@ function Pilots({ at }: { at: TaskRoundRef }) {
   // The entered values arrive after the list: the pilots show from the
   // recording view, and their measurements pop in when the entries read.
   const entries = useTaskRoundEntries(at, POLL_MS)
+  const [search, setSearch] = useState('')
 
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
   if (roster.isError) return <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
@@ -97,7 +100,7 @@ function Pilots({ at }: { at: TaskRoundRef }) {
       />
     )
   }
-  const groups = selfOnly
+  const source = selfOnly
     ? drawn.taskRound.groups
         .filter((group) => group.competitorRefs.some((ref) => ref.value === ownId))
         .map((group) => ({ ...group, competitorRefs: group.competitorRefs.filter((ref) => ref.value === ownId) }))
@@ -108,6 +111,27 @@ function Pilots({ at }: { at: TaskRoundRef }) {
     recording.data.groups.flatMap((group) => group.spots.map((spot) => [spot.competitorRef.value, spot.spot])),
   )
   const task = taskDefinition(competition, drawn.taskRound.taskRef)
+  // A name-or-number search narrows the list, and unrecorded pilots come
+  // first within each group — grouped as before, never gated (law 6;
+  // competitor-shell.md WI-9).
+  const needle = search.trim().toLowerCase()
+  const matches = (id: string): boolean => {
+    if (needle === '') return true
+    const entry = byId.get(id)
+    return (entry?.name ?? '').toLowerCase().includes(needle) || String(entry?.competitorNumber ?? '').includes(needle)
+  }
+  const rank = (id: string): number => {
+    if (byId.get(id)?.withdrawn) return 2
+    return needsRecording(pilotStatus(recording.data, id)) ? 0 : 1
+  }
+  const groups = source
+    .map((group) => ({
+      ...group,
+      competitorRefs: [...group.competitorRefs]
+        .filter((ref) => matches(ref.value ?? ''))
+        .sort((a, b) => rank(a.value ?? '') - rank(b.value ?? '')),
+    }))
+    .filter((group) => group.competitorRefs.length > 0)
   // The live entry per pilot: the Original where there is one, else any live
   // entry (a reflight may have annulled the Original). Annulled entries hold
   // nothing to show.
@@ -142,6 +166,15 @@ function Pilots({ at }: { at: TaskRoundRef }) {
           </Text>
         )}
       </Stack>
+
+      {!selfOnly && (
+        <TextInput
+          label="Find a pilot"
+          placeholder="Name or number"
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+        />
+      )}
 
       {isClosed(drawn.taskRound) && (
         <Alert color="gray" role="group" title={drawn.taskRound.state === 'Annulled' ? 'Annulled' : 'Complete'}>
@@ -188,6 +221,11 @@ function Pilots({ at }: { at: TaskRoundRef }) {
           })}
         </Stack>
       ))}
+      {groups.length === 0 && (
+        <Text size="sm" c="dimmed">
+          {search.trim() === '' ? 'No pilots in this task-round.' : `No pilots match “${search.trim()}”.`}
+        </Text>
+      )}
     </Stack>
   )
 }

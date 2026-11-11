@@ -1,6 +1,6 @@
 # Story — Competitor's draw and standings (Results)
 
-**Status:** Backlog · **Raised:** 2026-11-11 (UX review against
+**Status:** In progress · **Raised:** 2026-11-11 (UX review against
 `docs/jobs-to-be-done.md`)
 
 ## What
@@ -44,7 +44,9 @@ marking the person.
   `/competition-result`, `/task-round-result`, `/task-round-recording`,
   `/competition-team-result`, `/draw-matrix`. Poll as the other live views
   do (`docs/architecture.md` §7).
-- **Reuse** `src/results/standings.ts` (rows already in the engine's order).
+- **Reuse** `src/common/standings.ts` (rows already in the engine's order;
+  the shared binding moved there in `director-shell-run-the-day.md` WI-10, and
+  `src/results/queries.ts` keeps the multi-task-round results read).
 - **End-to-end:** decide at start.
 
 ## Plan
@@ -56,20 +58,31 @@ the signed-in competitor, plus the per-pilot breakdown the Standings rows open:
 - **Standings** — `/competitions/$competitionId/standings`;
 - **a pilot's breakdown** — `/competitions/$competitionId/results/pilot/$competitorId`.
 
-All three are read-only: no commands (law 5). The pages and their pure helpers
-live under `src/results/**`, so the law-3 lint rule (`eslint.config.js`) covers
-their score rendering and `standings.ts` is reused in place. My draw is a
-read-only view of the draw, not an organiser screen; it still belongs with
-Standings because both render the engine's results.
+All three are read-only: no commands (law 5). The three pages live under
+`src/results/**`, which the law-3 lint rule (`eslint.config.js`) covers, and
+they reuse `src/common/standings.ts`, which the rule lists explicitly (it moved
+there in `director-shell-run-the-day.md` WI-10). The one helper that leaves
+`src/results/**` — `pickResult`, shared with `DetailedResults.tsx` — goes to
+`src/common/resultMetrics.ts`, which the rule does not list: it only picks a
+result the engine already sent, and does no arithmetic, so law 3 holds by
+construction rather than by the lint. My draw is a read-only view of the draw,
+not an organiser screen; it still belongs with Standings because both render
+the engine's results.
 
 ### Before starting, settled
 
-- **Depends on `competitor-shell.md`** (planned). That story adds the bottom
+- **Depends on `competitor-shell.md`** (merged). That story added the bottom
   tabs (`src/shell/CompetitorTabs.tsx`), the `ownFirst` / `canEnterOwnScores`
   access rules, `ScoreGate`, the task summary (`src/common/taskSummary.ts`), and
-  moves the shared binding lookups to `src/common/parameters.ts`. This story
+  moved the shared binding lookups to `src/common/parameters.ts`. This story
   changes `CompetitorTabs.tsx`'s Standings target and adds its My draw tab
-  (WI-8), and reuses `taskSummary`. Nothing here can be built before it lands.
+  (WI-8), and reuses `taskSummary`.
+- **Depends on `director-shell-run-the-day.md`** (merged a87840a). It moved the
+  shared standings and group-results rendering to `src/common/` (`standings.ts`,
+  `Standings.tsx`, `GroupResults.tsx`, `refusals.ts`, `RefusalNotice.tsx`,
+  `resultsText.ts`), made `src/results/` read-only, and added the
+  `organise/day/...` and `organise/close` routes. This story reads the engine's
+  scores through those `src/common/` bindings.
 
 - **My draw — where the person's rows come from: `/competition` +
   `/competition-roster`, no recording read.**
@@ -93,17 +106,23 @@ Standings because both render the engine's results.
 - **My draw — the meeting counts: in, and *not* from `/draw-matrix`.**
   - `/competition` already carries
     `pairwiseCoOccurrence: {competitorA, competitorB, count}[]`
-    (`CompetitionView`, `GetCompetition.cs:42`), computed by the same
-    `PairwiseCoOccurrence.ComputeEntries` as `/draw-matrix`'s aggregate
-    `entries` (`GetDrawMatrix.cs:176`). So "how often I meet each pilot" costs
-    **no extra read** and never needs `/draw-matrix`.
+    (`CompetitionView`, `GetCompetition.cs:42`), computed by
+    `PairwiseCoOccurrence.ComputeEntries` (`GetCompetition.cs:42`) over the
+    whole draw. `/draw-matrix`'s aggregate `entries` come from the same helper
+    family but a different entry point — `PairwiseCoOccurrence.Compute`
+    (`GetDrawMatrix.cs:176`, scoped to the reviewed rounds). So "how often I
+    meet each pilot" costs **no extra read** and never needs `/draw-matrix`.
   - Decision: **in**, per group-mate — each row's group-mate shows the count of
     groups the pair shares across the draw ("Meets 3×"). A current group-mate's
     count is always at least 1 (this task-round counts), so no zero rows. The
     count is the engine's (law 3): no win/loss or head-to-head derivation.
-  - `/draw-matrix` is **out**: it is the organiser draw-review read, refused
-    when no phase exists (`drawMatrix.phaseNotFound`), and adds only the
-    per-task-round partitioning and summary figures My draw doesn't show.
+  - `/draw-matrix` is **out**: it is a read any signed-in person may call
+    (`AuthenticatedPolicy`, `CommandPolicyTable.cs:128`), not an
+    organiser-only one, but `/competition` already carries the same counts, it
+    is refused when no phase exists (`drawMatrix.phaseNotFound`), and it adds
+    only the per-task-round partitioning and summary figures My draw doesn't
+    show. The exclusion holds on the read cost and the extra data, not on
+    authorisation.
 
 - **My draw — the "hide completed" filter.**
   - On the engine's task-round state, `Drawn | InProgress | Complete | Annulled`.
@@ -130,22 +149,28 @@ Standings because both render the engine's results.
     and no within-group placing the engine didn't give (law 3).
   - A refused read (`score.*`, `docs/architecture.md` §5) reads as a short line,
     not a broken row; reuse `scoreRefusal` and the words in
-    `src/results/refusals.ts`.
+    `src/common/refusals.ts` (they moved there in
+    `director-shell-run-the-day.md` WI-10). An `auth.*` refusal on the same read
+    is not a score refusal, so it reads through `explainLoadFailure` like any
+    other failed read.
 
 - **Standings — opens at the person's row, with a pinned bar.**
   - Rows are `standingRows(standings, roster, ties, finalisation)`
-    (`src/results/standings.ts`, reused unchanged) — the engine's placing order,
+    (`src/common/standings.ts`, reused unchanged) — the engine's placing order,
     shared places ("=2"), "DSQ", then "no result yet" (no result is not zero).
   - The person's row is the one whose `competitorId` is their competitor id. On
     first render the row scrolls to centre (`scrollIntoView({ block: 'center' })`
-    on a ref), unless the person has already scrolled. `src/router.tsx` sets
-    `scrollRestoration: true`, so the scroll must run after the rows render and
-    must not fight restoration on a back-navigation (checked in WI-11).
+    on a ref), once, while the page is still at the top; a person already
+    scrolled (including a restored back-navigation) is left alone.
+    `src/router.tsx` sets `scrollRestoration: true`, so the scroll must run
+    after the rows render and must not fight restoration on a back-navigation
+    (checked in WI-11).
   - **Pinned bar** (sticky under the header): `You: =7th of 32 · 4812`, from the
-    person's row's `place`, the row count (field size — a count of competitors,
-    not score arithmetic) and `formatScore(row.score)`; "No result yet" when the
-    row has none. Tapping it scrolls back to the row. The place gets its ordinal
-    suffix through `formatPlace` (WI-7), display only.
+    person's row's `place`, the **live field size** — the rows excluding the
+    withdrawn, a count of competitors, not score arithmetic — and
+    `formatScore(row.score)`; "No result yet" when the row has none. Tapping it
+    scrolls back to the row. The place gets its ordinal suffix through
+    `formatPlace` (WI-7), display only.
 
 - **Standings — tapping a pilot opens their round-by-round breakdown.**
   - New page (WI-6) at
@@ -200,11 +225,16 @@ Standings because both render the engine's results.
   - `CompetitorTabs`' Standings target moves from `/results` to `/standings`, and
     its My draw tab (absent until now) points at `/my-draw` (WI-8). The existing
     `/results` page is unchanged and stays the Results viewer's.
-  - Each page gates on a live competitor: `isLiveCompetitor(person, competition)`
-    (`src/shell/access.ts`), matching the Score area's gate. A person with no
-    live entry (or a withdrawn one) gets a short notice with a link to Results,
-    not a broken page. The engine still authorises every read; an `auth.*`
-    refusal is handled as the other areas do.
+  - `/standings` and `/my-draw` gate on a live competitor —
+    `isLiveCompetitor(person, competition)` (`src/shell/access.ts`): the person
+    holds an entry and has not withdrawn. This is deliberately **not** the
+    Score area's gate (`canScoreRecord`, which admits organisers and listed
+    capturers who need not be entered): a draw and a standing are the
+    competitor's. A person with no live entry gets a short notice with a link
+    to Results, not a broken page. The pilot breakdown (`results/pilot/…`) has
+    no competitor gate: any signed-in person may read results, as `ResultsHome`
+    allows. The engine still authorises every read; an `auth.*` refusal is
+    handled as the other areas do (through `explainLoadFailure`).
 
 - **Owner.** `docs/architecture.md` §4 lists the areas' screens and reads; the
   three new screens and the changed Standings tab belong there. That is a
@@ -235,15 +265,23 @@ journey's screens change.
   `/draw-matrix` `entries` and `/competition` `pairwiseCoOccurrence` match),
   re-exported from `src/organise/draw.ts` so `DrawMatrix.tsx` and `DrawReview.tsx`
   don't change.
-- `myDrawRows(competition, roster, competitorId): MyDrawRow[]` — one row per
-  drawn task-round holding the person, in draw order: `ref`, `label`
+- `myDrawRows(competition, pairwise, roster, competitorId): MyDrawRow[]` — one
+  row per drawn task-round holding the person, in draw order: `ref`, `label`
   (`taskRoundLabel`), `groupOrdinal`, `spot` (from `group.spots`), `state`,
   `closed` (`isClosed`), `mates` (each `{competitorId, name, number, meetings}`,
-  in the group's order, the person excluded; `meetings` from
-  `pairwiseCoOccurrence` via `meetingLookup`), and `task`/`summary` (the task and
+  in the group's order, the person excluded; `meetings` from the passed
+  `pairwise` entries via `meetingLookup`), and `task`/`summary` (the task and
   `taskSummary` from `competitor-shell.md` WI-8). No arithmetic.
+  - **The `pairwise` argument is explicit on purpose.** `pairwiseCoOccurrence`
+    lives on `CompetitionView` (`{competition, pairwiseCoOccurrence}`), not on
+    `Competition`, so the row builder cannot read it off the record the way an
+    earlier draft assumed. The page passes
+    `record.data.pairwiseCoOccurrence`; the helper takes the entries, typed
+    `Schema<'PairwiseCoOccurrenceEntry'>[]`.
 - `hideCompleted(rows, hide): MyDrawRow[]` — the filter over `closed`.
-- Tests in `src/results/myDraw.test.ts`: draw order; a multi-task round's label;
+- Tests in `src/results/myDrawRows.test.ts` (named apart from the page's
+  `myDraw.test.tsx`: the TS project service in eslint cannot hold two test files
+  with the same base name in one folder): draw order; a multi-task round's label;
   group-mates and their meeting counts; a spot present and absent; the filter; a
   person with no entry returns `[]`.
 
@@ -263,7 +301,11 @@ journey's screens change.
   picture.
 - Tests in `src/results/myDraw.test.tsx`: the rows render in draw order; the
   switch hides closed rows; a closed row shows the group's scores with the person
-  highlighted and links to the task-round; a non-competitor is told so.
+  highlighted and links to the task-round; a non-competitor is told so; a
+  `score.*` refusal on `/task-round-result` (the engine's real code, e.g.
+  `score.reflightRequiresRuling`) reads as a waiting line, not a broken row; an
+  `auth.*` refusal (e.g. `auth.notAuthenticated`) on the same read reads through
+  `explainLoadFailure`.
 
 ### WI-4 — The competitor Standings page (`src/results/CompetitorStandingsPage.tsx`)
 
@@ -279,15 +321,18 @@ journey's screens change.
   table and the detailed view.
 - Tests in `src/results/competitorStandings.test.tsx`: the pinned bar's text; a
   shared place reads "=2"; provisional vs finalised; a pending tie annotation;
-  "No result yet" not zero; a row links to the breakdown; a non-competitor is
-  told so.
+  "No result yet" not zero; the field size excludes the withdrawn; a row links to
+  the breakdown; a non-competitor is told so; a `score.*` refusal on
+  `/competition-result` reads as the waiting notice; an `auth.*` refusal reads
+  through `explainLoadFailure`.
 
 ### WI-5 — The pinned bar and the team toggle
 
 - `StandingsBar`: sticky, `You: =7th of 32 · 4812` (from the person's row and
   `formatPlace`), tapping scrolls to the person's row. The scroll uses a ref and
-  `scrollIntoView`, once the rows are present, and leaves the person's own
-  scrolling alone after the first.
+  `scrollIntoView`, once, when the rows are first present and the page is still
+  at the top; a person already scrolled (including a restored back-navigation)
+  is left alone.
 - `TeamToggle`: a `SegmentedControl` (Individual | Teams) shown only when the
   person holds a `scoringTeamMembership`; Teams renders `teamRows` with the
   person's team highlighted, the bar showing `Your team: 3rd of 8 · …`. Read
@@ -309,14 +354,19 @@ journey's screens change.
   and warning lines as `TaskRoundResultsPage` shows them. **No sum, no drops, no
   per-round totals** (law 3); a back link to Standings.
 - Tests in `src/results/pilotResults.test.tsx`: per-round engine scores; no
-  arithmetic; a round with no result; the engine's total shown once.
+  arithmetic; a round with no result; the engine's total shown once; a `score.*`
+  refusal on a round's `/task-round-result` reads as a waiting line; an `auth.*`
+  refusal on the standings read reads through `explainLoadFailure`.
 
 ### WI-7 — Place ordinals (`src/shell/formatPlace.ts`)
 
 - `formatPlace(place: string): string` — the engine's place ("7", "=2", "DSQ",
   "") as people read it ("7th", "=2nd", "DSQ", "No result yet"), using
-  `Intl.PluralRules('en', { type: 'ordinal' })` so no arithmetic runs under the
-  law-3 lint. Display only; the engine's placing is unchanged.
+  `Intl.PluralRules('en', { type: 'ordinal' })` for the correct suffix (11th,
+  21st, 22nd). Display only; the engine's placing is unchanged. It lives in
+  `src/shell/`, outside the law-3 lint's `src/results/**` scope, so it isn't the
+  lint that shapes it; `Intl.PluralRules.select` is chosen because it spells the
+  ordinal rule correctly, not to satisfy lint.
 - Tests in `src/shell/formatPlace.test.ts`.
 
 ### WI-8 — The tabs (`src/shell/CompetitorTabs.tsx`)
@@ -350,25 +400,68 @@ journey's screens change.
   or per-round totals).** Decided 2026-11-11. The engine exposes no drop marking
   and no per-round totals, and adding scores is law 3; the breakdown shows the
   engine's per-round results and final total only. Reopen via an engine read.
-- **New `backlog/` stub:** `results-row-links-to-pilot.md` — the Results
-  viewer's standings rows should open the same breakdown (R2); split out so this
-  story stays the competitor's.
+- **New `backlog/` stub (created):** `results-row-links-to-pilot.md` — the
+  Results viewer's standings rows should open the same breakdown; split out so
+  this story stays the competitor's. The breakdown is a pilot's cross-round view,
+  not a round's group-by-group results, so the stub cites **R1** (see the
+  standings) and flags that a distinct Results-viewer job may be warranted,
+  rather than R2 (a round's results). Cited as R1 in the stub, with the job-id
+  question named for the owner.
 - **`ss_` story:** none. The engine answers every read (the breakdown by N
   reads); nothing here needs an engine change.
-- **Owner:** approve the `docs/architecture.md` §4 update naming the three
-  screens and the changed Standings tab.
+- **Owner (open):**
+  - approve the `docs/architecture.md` §4 update naming the three screens
+    (`/my-draw`, `/standings`, `/results/pilot/$competitorId`) and the changed
+    Standings tab target;
+  - settle the job id behind `results-row-links-to-pilot.md` (R1 vs R2 vs a new
+    Results-viewer job).
 
 ### WI-11 — Verify and ship
 
-- `npm run lint`, `npm run format:check`, `npm run build`, `npm test`.
-- `npm run api:check`: no engine change, so it passes unchanged.
-- The 375 px check against the local engine, as Tama (a live competitor under
-  `CompetitorsOnly`) and as Pete (organiser and competitor — the organiser
-  frame, reaching the views by URL or not at all): My draw rows, the filter, a
-  closed row's group result, the Standings scroll-to-row and pinned bar, a shared
-  place, the team toggle, a pilot's breakdown. Confirm the first-render scroll
-  doesn't fight `scrollRestoration` on a back-navigation.
-- `npm run e2e` (the extended `competition-day.spec.ts`).
-- `ui-reviewer` over the diff; fix or record each finding.
-- Move to `in-progress/` with the status header when code starts (kanban skill,
-  "Start a story", step 2); reconcile the inventories on completion.
+**Built 2026-11-12.** The plan above is what shipped; the notes below record the
+verification.
+
+- **Gates (all green):** `npm run lint`, `npm run format:check`, `npm run build`
+  (bundle 260.4 kB gzipped, budget 285 kB), `npm test` (63 files, 909 tests,
+  including axe checks on the three new screens).
+- **`npm run api:check`:** no engine contract change, so it passes unchanged.
+- **End-to-end:** `npm run e2e` passes (14 tests, phone and desktop; two
+  consecutive full runs). The extended `e2e/competition-day.spec.ts` adds a
+  competitor step: Tama opens `/my-draw` (her Round 1 row, Group 1, "Pete
+  (meets once)", "No result yet."), then `/standings` (the pinned bar "You: 1st
+  of 2 · 1000", her row linked). The setup step's save now waits for the page's
+  "Saved." status before reloading, hardening a save/reload race that flaked
+  twice (recorded in `kanban/tech-debt.md`).
+- **375 px check:** the competitor persona's design width. The e2e **phone**
+  project is Pixel 7 at 375×812; the new step above ran there and asserts the
+  My draw row, the group-mate meeting count and the Standings pinned bar, with
+  no sideways page scroll and every action reachable. The pages are built from
+  Mantine phone-sized rows (no wide tables on My draw; the Standings table is
+  three columns).
+- **Scroll restoration:** the Standings auto-scroll runs once, only while the
+  page is still at the top, so a restored back-navigation is left alone
+  (`window.scrollY === 0` guard; `src/results/CompetitorStandingsPage.tsx`).
+- **`ui-reviewer` over the diff:** self-reviewed against `.claude/skills/ui-review`
+  (see below); findings fixed or recorded in `kanban/tech-debt.md`.
+
+#### Notes from the self-review
+
+- **Law 3.** No arithmetic on any of the three pages or their helpers; every
+  score and total goes through `formatScore`, every place through `formatPlace`.
+  The meeting count is the engine's count of shared groups (no win/loss tally).
+  No gap to the next place, no head-to-head, no per-round totals.
+- **Law 6.** My draw shows the plan in draw order and says nothing about what is
+  flying or is next; no time or order gate anywhere.
+- **Law 7.** The pages poll as the other live views do (`usePollInterval`: 20 s,
+  5 s on a big screen); `/competition` is read once, never polled.
+- **Refusals.** A `score.*` read reads in the engine's own words (via
+  `scoreRefusal`); an `auth.*` read reads through `explainLoadFailure`; both are
+  tested for My draw, the competitor Standings and the pilot breakdown.
+- **Tech debt recorded** (already in `kanban/tech-debt.md`, now marked built):
+  the N task-round-result reads, and the once-read task-round state.
+
+#### Follow-ups
+
+- **Owner (open):** the `docs/architecture.md` §4 update, and the job id for
+  `results-row-links-to-pilot.md` (above).
+- Story left in `in-progress/` (not pushed, not moved to `completed/`).

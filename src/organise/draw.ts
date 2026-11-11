@@ -4,7 +4,14 @@
 
 import type { Schema } from '../api/client'
 import { isApiError } from '../api/errors'
+import { meetingLookup as pairMeetings, pairKey } from '../common/pairs'
 import { isAccepted, livePhase } from '../common/drawState'
+
+// The pairwise co-occurrence helpers are shared with the competitor's My draw
+// (`src/common/pairs.ts`, competitor-draw-and-standings.md WI-2): `pairKey` is
+// re-exported, and `meetingLookup` keeps its draw-matrix signature so its
+// callers don't change.
+export { pairKey }
 
 type Competition = Schema<'Competition'>
 
@@ -249,9 +256,9 @@ export function isOperationalNote(code: string): boolean {
   return /(^|\.)(operationalGroups|targetGroupSizeTooLarge)$/.test(code)
 }
 
-/** An unordered pair's key: the same whichever order its two ids arrive in. */
-export function pairKey(a: string, b: string): string {
-  return a < b ? `${a}|${b}` : `${b}|${a}`
+/** Every unordered pair's meeting count, keyed by `pairKey`. Missing pairs never met. */
+export function meetingLookup(matrix: Schema<'DrawMatrixView'>): Map<string, number> {
+  return pairMeetings(matrix.entries)
 }
 
 /**
@@ -462,16 +469,4 @@ export function matrixForTaskRound(
     meanMeetings,
     meanAbsoluteDeviation,
   }
-}
-
-/** Every unordered pair's meeting count, keyed by `pairKey`. Missing pairs never met. */
-export function meetingLookup(matrix: Schema<'DrawMatrixView'>): Map<string, number> {
-  const lookup = new Map<string, number>()
-  for (const entry of matrix.entries) {
-    const a = entry.competitorA.value
-    const b = entry.competitorB.value
-    if (a === undefined || b === undefined || a === b) continue
-    lookup.set(pairKey(a, b), entry.count)
-  }
-  return lookup
 }

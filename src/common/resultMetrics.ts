@@ -184,3 +184,19 @@ function resolvedFlag(
   if (flags.length === 0) return null
   return flags.some((f) => f)
 }
+
+/**
+ * The competitor's result to show: a valid original entry where there is one,
+ * else the first of what scored, else the first result. Shared by the
+ * finalised detailed view and a pilot's breakdown
+ * (competitor-draw-and-standings.md WI-6). Pure selection of what the engine
+ * sent: no arithmetic (law 3).
+ */
+export function pickResult(
+  results: Schema<'CompetitorTaskResultView'>[] | undefined,
+): Schema<'CompetitorTaskResultView'> | undefined {
+  if (!results || results.length === 0) return undefined
+  const valid = results.filter((result) => result.state === 'Valid')
+  const original = valid.find((result) => result.role === 'Original')
+  return original ?? valid[0] ?? results[0]
+}

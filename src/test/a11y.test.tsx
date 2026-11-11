@@ -156,4 +156,55 @@ describe('accessibility of the key screens (axe, contrast excepted)', () => {
 
     expect(await violations()).toEqual([])
   })
+
+  it('the competitor’s own standings', async () => {
+    const fake = new FakeEngine(tama, {
+      people: [pete, aroha, kiri, mere],
+      competitions: [
+        {
+          id: 'c-1',
+          name: 'Club day',
+          competitors: field,
+          phase: { status: 'accepted', rounds },
+          capturePolicy: { mode: 'CompetitorsOnly', capturers: [] },
+          standings: [
+            { competitorId: 'k-kiri', score: 1979.19, placing: 1 },
+            { competitorId: 'k-tama', score: 1000, placing: 2 },
+            { competitorId: 'k-aroha', score: 1000, placing: 2 },
+          ],
+        },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/standings' })
+    await screen.findByRole('table', { name: 'Standings' })
+
+    expect(await violations()).toEqual([])
+  })
+
+  it('the competitor’s own draw', async () => {
+    const fake = new FakeEngine(tama, {
+      people: [pete, aroha, kiri, mere],
+      competitions: [
+        {
+          id: 'c-1',
+          name: 'Club day',
+          competitors: field,
+          phase: { status: 'accepted', rounds },
+          capturePolicy: { mode: 'CompetitorsOnly', capturers: [] },
+        },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/my-draw' })
+    await screen.findAllByRole('article')
+
+    expect(await violations()).toEqual([])
+  })
+
+  it('a pilot’s breakdown', async () => {
+    const fake = engine({ phase: { status: 'accepted', rounds } })
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/results/pilot/k-tama' })
+    await screen.findByRole('table', { name: 'Pilot results' })
+
+    expect(await violations()).toEqual([])
+  })
 })

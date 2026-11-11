@@ -354,6 +354,12 @@ a story. See `CLAUDE.md`, "House-keeping".
     picker under the person search after the page settles. If it fails
     again, keep the trace and check for a layout shift under the
     `Enter someone` search first.
+  - **Partly addressed 2026-11-12** (`competitor-draw-and-standings.md` WI-11):
+    two more phone-project failures reproduced at the same step — the capture
+    policy radio unchecked after `page.reload()`, before the save had reached
+    the engine. The step now waits for the page's "Saved." status before
+    reloading, and two consecutive full runs passed. The layout-shift cause
+    above is not ruled out; keep the trace if it flakes again.
 - [x] `docs/architecture.md` doesn't mention the format check, build id or
   smoke check.
   - Its CI/CD row still reads "lint, build and test" (`engineering-rigour.md`
@@ -430,7 +436,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     fix the landing fold would make this one small summary per page.
 - [ ] The competitor's My draw and a pilot's breakdown read one task-round
   result per round.
-  - `competitor-draw-and-standings.md` (planned 2026-11-11): My draw reads
+  - `competitor-draw-and-standings.md` (built 2026-11-12): My draw reads
     `/task-round-result` once for each of the person's closed task-rounds, and
     the pilot breakdown once for each task-round the pilot is drawn in (8 rounds:
     8 reads of about 9.9 kB per poll). Fine at club scale; a pilot-results read
@@ -438,7 +444,7 @@ a story. See `CLAUDE.md`, "House-keeping".
   - The engine answers it today (the N reads), so no `ss_` story is raised. The
     same shape as "One recording read per task-round on the Score list".
 - [ ] The competitor's Standings and My draw read task-round state once.
-  - `competitor-draw-and-standings.md` (planned 2026-11-11): both read
+  - `competitor-draw-and-standings.md` (built 2026-11-12): both read
     `/competition` once and never poll it (`docs/architecture.md` §7), so a
     task-round completing mid-session needs a refetch to move under My draw's
     "hide completed" filter or to show its result. The same as

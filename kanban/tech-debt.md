@@ -354,6 +354,12 @@ a story. See `CLAUDE.md`, "House-keeping".
     picker under the person search after the page settles. If it fails
     again, keep the trace and check for a layout shift under the
     `Enter someone` search first.
+  - **Partly addressed 2026-11-12** (`competitor-draw-and-standings.md` WI-11):
+    two more phone-project failures reproduced at the same step — the capture
+    policy radio unchecked after `page.reload()`, before the save had reached
+    the engine. The step now waits for the page's "Saved." status before
+    reloading, and two consecutive full runs passed. The layout-shift cause
+    above is not ruled out; keep the trace if it flakes again.
 - [x] `docs/architecture.md` doesn't mention the format check, build id or
   smoke check.
   - Its CI/CD row still reads "lint, build and test" (`engineering-rigour.md`

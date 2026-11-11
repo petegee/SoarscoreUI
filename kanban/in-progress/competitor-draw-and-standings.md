@@ -425,10 +425,13 @@ verification.
   (bundle 260.4 kB gzipped, budget 285 kB), `npm test` (63 files, 909 tests,
   including axe checks on the three new screens).
 - **`npm run api:check`:** no engine contract change, so it passes unchanged.
-- **End-to-end:** `npm run e2e` passes (14 tests, phone and desktop). The
-  extended `e2e/competition-day.spec.ts` adds a competitor step: Tama opens
-  `/my-draw` (her Round 1 row, Group 1, "Pete (meets once)", "No result yet."),
-  then `/standings` (the pinned bar "You: 1st of 2 · 1000", her row linked).
+- **End-to-end:** `npm run e2e` passes (14 tests, phone and desktop; two
+  consecutive full runs). The extended `e2e/competition-day.spec.ts` adds a
+  competitor step: Tama opens `/my-draw` (her Round 1 row, Group 1, "Pete
+  (meets once)", "No result yet."), then `/standings` (the pinned bar "You: 1st
+  of 2 · 1000", her row linked). The setup step's save now waits for the page's
+  "Saved." status before reloading, hardening a save/reload race that flaked
+  twice (recorded in `kanban/tech-debt.md`).
 - **375 px check:** the competitor persona's design width. The e2e **phone**
   project is Pixel 7 at 375×812; the new step above ran there and asserts the
   My draw row, the group-mate meeting count and the Standings pinned bar, with

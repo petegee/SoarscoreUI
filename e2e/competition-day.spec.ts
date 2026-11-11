@@ -36,6 +36,9 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
     }
     await page.getByRole('radio', { name: 'Only competitors in this competition' }).check()
     await page.getByRole('button', { name: 'Save', exact: true }).click()
+    // Wait for the save to reach the engine before reloading: the reload reads
+    // the policy back, and a reload racing the in-flight command is flaky.
+    await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
     // Read back from the engine, not from the radio just clicked.
     await page.reload()
     await expect(page.getByRole('radio', { name: 'Only competitors in this competition' })).toBeChecked()

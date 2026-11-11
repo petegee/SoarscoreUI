@@ -440,6 +440,17 @@ export function useRecordCompetitionPenalty(competitionId: string) {
   })
 }
 
+/** A conduct ruling the class doesn't list: the CD chooses the effect and says why (discretionary-penalties.md WI-1). */
+export function useRecordDiscretionaryPenalty(competitionId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (body: Omit<Schema<'RecordDiscretionaryPenalty'>, 'competitionRef'>) =>
+      engine.command('/record-discretionary-penalty', { competitionRef: { value: competitionId }, ...body }),
+    onSuccess: () => refetch(queryKeys.competition(competitionId), ...resultKeys(competitionId)),
+  })
+}
+
 // The Contest Director's reflights (reflights.md WI-1 to WI-5). Each act is one
 // command with its own mutation. A group, its spots and its entries change the
 // task-round's recording and draw; a ruling changes the results (law 7).

@@ -163,6 +163,7 @@ export function explainCommandFailure(error: unknown): string {
     case 'annulTaskRound.reasonRequired':
     case 'reopenTaskRound.reasonRequired':
     case 'annulEntry.reasonRequired':
+    case 'recordDiscretionaryPenalty.reasonRequired':
     case 'recordTieBreakOutcome.reasonRequired':
       return 'Say why. The reason is kept as the ruling.'
     case 'annulTaskRound.taskRoundNotFound':
@@ -180,6 +181,17 @@ export function explainCommandFailure(error: unknown): string {
     case 'recordPenalty.scopeNotAllowed':
     case 'recordPenalty.wrongScope':
       return "The class doesn't allow this penalty to apply that way. Pick another choice."
+    case 'recordDiscretionaryPenalty.amountRequired':
+      return 'Say how many points to deduct.'
+    case 'recordDiscretionaryPenalty.amountNotPositive':
+      return 'Points to deduct must be more than zero.'
+    case 'recordDiscretionaryPenalty.amountForbidden':
+      return 'Only a points deduction takes an amount. Clear it, or choose Deduct points.'
+    case 'recordDiscretionaryPenalty.effectNotDefined':
+      return 'SoarScore does not know that effect. Pick another.'
+    case 'recordDiscretionaryPenalty.zeroFlightRefused':
+      return "A discretionary penalty can't zero a single flight. Zero the round or task, or deduct points."
+    case 'recordDiscretionaryPenalty.zeroEffectRequiresTaskRound':
     case 'recordPenalty.zeroEffectRequiresTaskRound':
       return 'This penalty zeroes a score, so choose the task-round it applies to.'
     case 'recordPenalty.competitorRequired':

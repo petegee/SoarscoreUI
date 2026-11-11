@@ -4,6 +4,7 @@
 // costs is the engine's (law 3).
 
 import type { Schema } from '../api/client'
+import { formatScore } from '../shell/formatScore'
 import { metricName } from './metricDisplay'
 
 type PenaltyDefinition = Schema<'PenaltyDefinition'>
@@ -48,4 +49,35 @@ export function scopeText(scope: PenaltyScope): string {
  */
 export function penaltyName(infractionType: string): string {
   return metricName(infractionType)
+}
+
+/**
+ * The effects a Contest Director can choose for a discretionary penalty
+ * (discretionary-penalties.md WI-2), in the engine's `PenaltyEffect` words.
+ * "ZeroFlight" is left out: the engine always refuses it for a ruling against
+ * a competitor (`recordDiscretionaryPenalty.zeroFlightRefused`).
+ */
+export const DISCRETIONARY_EFFECTS: { value: Schema<'PenaltyEffect'>; label: string }[] = [
+  { value: 'DeductPoints', label: 'Deduct points' },
+  { value: 'ZeroTask', label: 'Zero the task' },
+  { value: 'ZeroRound', label: 'Zero the round' },
+  { value: 'Disqualify', label: 'Disqualify' },
+]
+
+/** A penalty's effect in words, from the class definition: "−30", "Zero round". Display only. */
+export function effectText(effect: Schema<'PenaltyEffectSpec'>): string | null {
+  switch (effect.effect) {
+    case 'DeductPoints':
+      return effect.points === null || effect.points === undefined ? null : `−${formatScore(effect.points)}`
+    case 'ZeroFlight':
+      return 'Zero flight'
+    case 'ZeroRound':
+      return 'Zero round'
+    case 'ZeroTask':
+      return 'Zero task'
+    case 'Disqualify':
+      return 'Disqualified'
+    default:
+      return null
+  }
 }

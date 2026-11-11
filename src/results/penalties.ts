@@ -6,12 +6,10 @@
 // holds this folder to it).
 
 import type { Schema } from '../api/client'
-import { formatScore } from '../shell/formatScore'
-import { penaltyName } from '../common/penalties'
+import { effectText, penaltyName } from '../common/penalties'
 
 type EventLog = Schema<'CompetitionEventLogView'>
 type PenaltyDefinition = Schema<'PenaltyDefinition'>
-type PenaltyEffectSpec = Schema<'PenaltyEffectSpec'>
 
 export interface LoggedPenalty {
   competitorId: string
@@ -20,7 +18,11 @@ export interface LoggedPenalty {
   taskRoundOrdinal: number
   /** False for a Competition-scoped penalty, which names no task-round. */
   atRound: boolean
-  infractionType: string
+  /** Null for a discretionary penalty, which the class doesn't declare. */
+  infractionType: string | null
+  /** The Contest Director's chosen effect on a discretionary penalty (discretionary-penalties.md WI-4). */
+  discretionary: { effect: Schema<'PenaltyEffect'>; points: number | null } | null
+  reason: string | null
   scope: string
   by: string | null
 }
@@ -41,7 +43,8 @@ export function logPenalties(log: EventLog | undefined): LoggedPenalty[] {
       const competitor = str(nestedField(penalty, 'competitorRef', 'value')) ?? opened?.competitor ?? null
       const at = taskCoordinate(penalty) ?? opened?.at ?? null
       const infraction = str(penalty['infractionType'])
-      if (competitor === null || infraction === null) continue
+      const discretionary = discretionaryOf(penalty['discretionary'])
+      if (competitor === null || (infraction === null && discretionary === null)) continue
       out.push({
         competitorId: competitor,
         phaseOrdinal: at?.phaseOrdinal ?? 0,
@@ -49,6 +52,8 @@ export function logPenalties(log: EventLog | undefined): LoggedPenalty[] {
         taskRoundOrdinal: at?.taskRoundOrdinal ?? 0,
         atRound: at !== null,
         infractionType: infraction,
+        discretionary,
+        reason: str(penalty['reason']),
         scope: str(penalty['scope']) ?? '',
         by: str(penalty['by']),
       })
@@ -101,6 +106,21 @@ function flatCoordinate(source: Record<string, unknown> | null): StreamOpening['
   return { phaseOrdinal, roundOrdinal, taskRoundOrdinal }
 }
 
+const EFFECTS: readonly string[] = ['DeductPoints', 'ZeroFlight', 'ZeroRound', 'ZeroTask', 'Disqualify']
+
+/** A discretionary effect from an event payload, where the engine writes decimals as JSON strings. */
+function discretionaryOf(value: unknown): LoggedPenalty['discretionary'] {
+  const spec = obj(value)
+  const effect = str(spec?.['effect'])
+  if (!spec || effect === null || !EFFECTS.includes(effect)) return null
+  const raw = spec['points']
+  const points = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : null
+  return {
+    effect: effect as Schema<'PenaltyEffect'>,
+    points: points !== null && Number.isFinite(points) ? points : null,
+  }
+}
+
 function obj(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null
 }
@@ -109,26 +129,20 @@ function str(value: unknown): string | null {
   return typeof value === 'string' ? value : null
 }
 
-/** A penalty's effect in words, from the class definition: "−30", "Zero round". Display only. */
-export function effectText(effect: PenaltyEffectSpec): string | null {
-  switch (effect.effect) {
-    case 'DeductPoints':
-      return effect.points === null || effect.points === undefined ? null : `−${formatScore(effect.points)}`
-    case 'ZeroFlight':
-      return 'Zero flight'
-    case 'ZeroRound':
-      return 'Zero round'
-    case 'ZeroTask':
-      return 'Zero task'
-    case 'Disqualify':
-      return 'Disqualified'
-    default:
-      return null
+/**
+ * A penalty as people read it: "Unsafe flying (−30)", or its name alone where the class says no more.
+ * A discretionary one is a conduct ruling, with the effect the Contest Director chose.
+ */
+export function penaltyText(
+  penalty: { infractionType: string | null; discretionary?: LoggedPenalty['discretionary'] },
+  definitions: Map<string, PenaltyDefinition>,
+): string {
+  if (penalty.infractionType === null) {
+    const words = penalty.discretionary
+      ? effectText({ effect: penalty.discretionary.effect, points: penalty.discretionary.points })
+      : null
+    return words ? `Conduct ruling (${words})` : 'Conduct ruling'
   }
-}
-
-/** A penalty as people read it: "Unsafe flying (−30)", or its name alone where the class says no more. */
-export function penaltyText(penalty: { infractionType: string }, definitions: Map<string, PenaltyDefinition>): string {
   const effect = definitions.get(penalty.infractionType)?.effects[0]
   const words = effect ? effectText(effect) : null
   const name = penaltyName(penalty.infractionType)

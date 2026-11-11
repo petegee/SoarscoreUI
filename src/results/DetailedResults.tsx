@@ -290,11 +290,12 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
             </Text>
           ))}
           {incidents?.penalties.map((penalty, index) => (
-            <Stack key={`${penalty.infractionType}.${index}`} gap={0}>
+            <Stack key={`${penalty.infractionType ?? 'conduct'}.${index}`} gap={0}>
               <Text size="sm">
                 {penaltyText(penalty, definitions)}
                 {penalty.by ? ` — recorded by ${penalty.by}` : ''}
               </Text>
+              {penalty.reason && <Text size="xs">{`Reason: ${penalty.reason}`}</Text>}
               <Text size="xs" c="dimmed">
                 {penalty.scope ? `${penalty.scope} scope` : 'Scope not named'}
                 {penalty.atRound ? ` · ${roundLabel(penalty)}` : ''}

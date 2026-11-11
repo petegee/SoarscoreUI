@@ -366,4 +366,19 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Ask for the flight when the scope is `Flight`, or leave flight scope off the entry form.
 - [x] Reflight refusals have no next-step copy.
   - **Discharged 2026-11-02:** `src/common/explainCommand.ts` maps each reflight code the screens can hit; the refusal tests in `src/organise/reflights.test.tsx` cover four of them.
-
+- [ ] The conduct-ruling form reports a missing input in one panel message.
+  - Validation failures in `DiscretionaryPenaltyForm` go to one string in the
+    confirm panel. Focus doesn't move to the field at fault and no field shows
+    `error`. It adds to "The rulings' missing-input messages sit apart from
+    their fields" (`discretionary-penalties.md` WI-2); fix them together.
+- [ ] The day board's penalty list can't name a task-round.
+  - It reads `/competition-penalties`, whose `CompetitionPenaltyView` carries
+    no task-round or competitor id, so a task-round penalty shows its scope
+    only (it used to name the round). Results still shows the round, from the
+    event log.
+  - If the organiser needs it, raise an `ss_` story for the coordinate on the
+    view (`discretionary-penalties.md` WI-3).
+- [ ] "Zero the task" and "Zero the round" don't prompt for a task-round.
+  - The task-round is optional in the form; the engine's
+    `zeroEffectRequiresTaskRound` refusal is explained after the fact
+    (`discretionary-penalties.md` WI-2).

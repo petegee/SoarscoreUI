@@ -826,6 +826,29 @@ describe('detailed view', () => {
     expect(arohaIncidents).toHaveTextContent('Unsafe flying (−30)')
   })
 
+  it('shows a conduct ruling with the effect the Contest Director chose and their reason', async () => {
+    const fake = finalisedWithLookupAndPenalties()
+    fake.firstCompetition.penalties = [
+      ...(fake.firstCompetition.penalties ?? []),
+      {
+        scope: 'TaskRound',
+        discretionary: { effect: 'DeductPoints', points: 25 },
+        reason: 'Flew over the pits',
+        by: 'Pete',
+        competitorRef: { value: 'k-tama' },
+        taskRound: { phaseOrdinal: 0, roundOrdinal: 1, taskRoundOrdinal: 1 },
+      },
+    ]
+    renderApp({ respond: fake.respond, path: detailed })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Incidents for Tama in R1 · F5J' }))
+    const incidents = await screen.findByRole('dialog')
+    expect(incidents).toHaveTextContent('Conduct ruling (−25)')
+    expect(incidents).toHaveTextContent('Reason: Flew over the pits')
+    expect(incidents).toHaveTextContent('recorded by Pete')
+    expect(incidents).toHaveTextContent('Unsafe flying (−30)')
+  })
+
   it('names lookup-scored landing metrics on a task-round’s results too', async () => {
     renderApp({ respond: finalisedWithLookupAndPenalties().respond, path: round1 })
 

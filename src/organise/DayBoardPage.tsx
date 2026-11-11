@@ -12,7 +12,7 @@ import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { explainCommandFailure } from '../common/explainCommand'
 import { metricLabel, metricName } from '../common/metricDisplay'
-import { useCompetitionRecord, useRecordings, useRoster } from '../common/queries'
+import { useCompetitionPenalties, useCompetitionRecord, useRecordings, useRoster } from '../common/queries'
 import { notRecordedCount } from '../common/recording'
 import {
   drawAccepted,
@@ -28,11 +28,12 @@ import { AnchorLink } from '../shell/links'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { useRecordedBy } from '../shell/RecordedBy'
-import { penaltyChoices, penaltyName, scopeText } from '../common/penalties'
+import { effectText, penaltyChoices, penaltyName, scopeText } from '../common/penalties'
 import { mayAnnul, mayReopen, outstanding, stateText, type Outstanding } from './day'
 import { OrganiseNav } from './OrganiseNav'
 import { ReflightSection } from './ReflightsPanel'
 import { useRecordCompetitionPenalty, useTaskRoundRuling } from './queries'
+import { DiscretionaryPenaltyForm } from './DiscretionaryPenaltyForm'
 
 type Competition = Schema<'Competition'>
 type Roster = Schema<'CompetitionRosterView'>
@@ -304,7 +305,14 @@ function TaskRoundRulings({ drawn, label }: { drawn: DrawnTaskRound; label: stri
 
 const COMPETITOR_SCOPES = ['TaskRound', 'Competition'] as const
 
-/** Penalties recorded against competitors, and recording another (WI-4). */
+/** A recorded penalty in words: the class's infraction, or the Contest Director's effect. */
+function recordedPenaltyText(penalty: Schema<'CompetitionPenaltyView'>): string {
+  const cost = penalty.effect ? effectText({ effect: penalty.effect, points: penalty.amount }) : null
+  if (penalty.infractionType) return penaltyName(penalty.infractionType)
+  return cost ? `Conduct ruling (${cost})` : 'Conduct ruling'
+}
+
+/** Penalties recorded in the competition, and recording another (WI-2, WI-3). */
 function CompetitionPenalties({
   competitionId,
   competition,
@@ -315,20 +323,9 @@ function CompetitionPenalties({
   roster: Roster
 }) {
   const person = usePerson()
+  const penalties = useCompetitionPenalties(competitionId)
   const choices = penaltyChoices(competition.adoptedRules.definition.penalties ?? [], COMPETITOR_SCOPES)
-  const recorded = competition.penalties ?? []
-  const names = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry.name]))
-  const drawn = drawnTaskRounds(competition)
-  const taskRoundName = (coordinate: Schema<'TaskRoundCoordinate'>) => {
-    const found = drawn.find(
-      (d) =>
-        d.ref.phaseOrdinal === coordinate.phaseOrdinal &&
-        d.ref.roundOrdinal === coordinate.roundOrdinal &&
-        d.ref.taskRoundOrdinal === coordinate.taskRoundOrdinal,
-    )
-    return found ? taskRoundLabel(competition, found) : `Round ${coordinate.roundOrdinal}`
-  }
-  if (choices.length === 0 && recorded.length === 0) return null
+  const recorded = penalties.data ?? []
 
   return (
     <Stack gap="sm" component="section" aria-labelledby="competition-penalties">
@@ -338,13 +335,24 @@ function CompetitionPenalties({
       <Text size="sm" c="dimmed">
         For the competition, or for one task-round. A penalty on one entry is recorded on the pilot&apos;s Score page.
       </Text>
+      {penalties.isError && <Text size="sm">The recorded penalties could not be loaded.</Text>}
+      {penalties.isSuccess && recorded.length === 0 && (
+        <Text size="sm" c="dimmed">
+          No penalties recorded yet.
+        </Text>
+      )}
       {recorded.length > 0 && (
-        <Stack gap={2} component="ul" aria-label="Recorded penalties" style={{ paddingLeft: '1.2em', margin: 0 }}>
+        <Stack gap={4} component="ul" aria-label="Recorded penalties" style={{ paddingLeft: '1.2em', margin: 0 }}>
           {recorded.map((penalty, index) => (
-            <Text component="li" size="sm" key={`${penalty.competitorRef?.value}.${penalty.infractionType}.${index}`}>
-              {`${names.get(penalty.competitorRef?.value) ?? 'Unknown competitor'}: ${penalty.infractionType ? penaltyName(penalty.infractionType) : 'Discretionary penalty'}, ${scopeText(penalty.scope)}`}
-              {penalty.taskRound && `, ${taskRoundName(penalty.taskRound)}`}
+            <Text component="li" size="sm" key={index}>
+              {`${penalty.competitor ?? 'Unknown competitor'}: ${recordedPenaltyText(penalty)}, ${scopeText(penalty.scope)}`}
+              {penalty.flightSequence !== null && ` (flight ${penalty.flightSequence})`}
               {penalty.by && ` (by ${penalty.by})`}
+              {penalty.reason && (
+                <Text component="span" size="sm" c="dimmed" display="block">
+                  {`Reason: ${penalty.reason}`}
+                </Text>
+              )}
             </Text>
           ))}
         </Stack>
@@ -358,6 +366,12 @@ function CompetitionPenalties({
           personName={person.name ?? null}
         />
       )}
+      <DiscretionaryPenaltyForm
+        competitionId={competitionId}
+        competition={competition}
+        roster={roster}
+        personName={person.name ?? null}
+      />
     </Stack>
   )
 }

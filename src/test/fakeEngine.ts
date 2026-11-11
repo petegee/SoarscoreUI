@@ -407,6 +407,14 @@ export class FakeEngine {
         return this.withCompetition(params<'/competition'>().Id, (c) =>
           ok('GET /competition', { competition: this.record(c), pairwiseCoOccurrence: [] }),
         )
+      case 'GET /competition-penalties':
+        return this.withCompetition(params<'/competition-penalties'>().Id, (c) =>
+          ok('GET /competition-penalties', this.competitionPenalties(c)),
+        )
+      case 'POST /record-discretionary-penalty': {
+        const command = body<'/record-discretionary-penalty'>()
+        return this.withCompetition(idOf(command.competitionRef), (c) => this.recordDiscretionaryPenalty(c, command))
+      }
       case 'GET /competition-roster':
         return this.withCompetition(params<'/competition-roster'>().CompetitionRef, (c) =>
           ok('GET /competition-roster', this.roster(c)),
@@ -1122,7 +1130,7 @@ export class FakeEngine {
         events: aggregate.map((penalty, index): Schema<'EventLogEventView'> => ({
           version: index + 1,
           name: 'penaltyRecorded',
-          summary: `Penalty recorded (${penalty.scope}): ${penalty.infractionType}`,
+          summary: `Penalty recorded (${penalty.scope}): ${penalty.infractionType ?? 'discretionary'}`,
           payload: payload({ $kind: 'penaltyRecorded', penalty }),
           actor: actor('p-pete'),
           recordedAt: recordedAt(index + 1),
@@ -2265,6 +2273,74 @@ export class FakeEngine {
       },
     ]
     return ok('POST /record-competition-penalty', { value: c.id })
+  }
+
+  /** The engine's refusals for a discretionary ruling (Competition.cs ValidateDiscretionary), in its order. */
+  private recordDiscretionaryPenalty(c: FakeCompetition, body: CommandBody<'/record-discretionary-penalty'>): Response {
+    const forbidden = this.organiserOnly()
+    if (forbidden) return forbidden
+    if (!c.competitors!.some((k) => k.id === idOf(body.competitorRef))) {
+      return refuse('recordPenalty.competitorNotFound')
+    }
+    const { effect, points } = body.effect
+    if (effect === 'ZeroFlight') return refuse('recordDiscretionaryPenalty.zeroFlightRefused')
+    if (effect === 'DeductPoints') {
+      if (points === null || points === undefined) return refuse('recordDiscretionaryPenalty.amountRequired')
+      if (points <= 0) return refuse('recordDiscretionaryPenalty.amountNotPositive')
+    } else if (points !== null && points !== undefined) {
+      return refuse('recordDiscretionaryPenalty.amountForbidden')
+    }
+    if ((effect === 'ZeroRound' || effect === 'ZeroTask') && !body.taskRound) {
+      return refuse('recordDiscretionaryPenalty.zeroEffectRequiresTaskRound')
+    }
+    if (!body.reason.trim()) return refuse('recordDiscretionaryPenalty.reasonRequired')
+    if (body.by !== null && !body.by.trim()) return refuse('recordPenalty.byBlank')
+    c.penalties = [
+      ...(c.penalties ?? []),
+      {
+        scope: body.taskRound ? 'TaskRound' : 'Competition',
+        discretionary: body.effect,
+        reason: body.reason,
+        by: body.by,
+        competitorRef: body.competitorRef,
+        taskRound: body.taskRound,
+      },
+    ]
+    return ok('POST /record-discretionary-penalty', { value: c.id })
+  }
+
+  /** The penalty list: the competition's own, then each entry's, labelled as the event log labels people. */
+  private competitionPenalties(c: FakeCompetition): Schema<'CompetitionPenaltyView'>[] {
+    const roster = this.roster(c).entries
+    const label = (competitorId: string | null | undefined) => {
+      const found = roster.find((e) => e.competitorRef.value === competitorId)
+      return found ? `${found.name} (#${found.competitorNumber})` : null
+    }
+    const rows = (c.penalties ?? []).map((p) => ({
+      competitor: label(p.competitorRef?.value),
+      scope: p.scope,
+      flightSequence: null,
+      infractionType: p.infractionType ?? null,
+      effect: p.discretionary?.effect ?? null,
+      amount: p.discretionary?.points ?? null,
+      reason: p.reason ?? null,
+      by: p.by ?? null,
+    }))
+    for (const entry of c.entries!) {
+      for (const p of entry.penalties ?? []) {
+        rows.push({
+          competitor: label(entry.competitorId),
+          scope: p.scope,
+          flightSequence: null,
+          infractionType: p.infractionType,
+          effect: null,
+          amount: null,
+          reason: null,
+          by: p.by ?? null,
+        })
+      }
+    }
+    return rows
   }
 
   private recordTieBreakOutcome(c: FakeCompetition, body: CommandBody<'/record-tie-break-outcome'>): Response {

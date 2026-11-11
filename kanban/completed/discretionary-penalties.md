@@ -1,6 +1,6 @@
 # Story — The CD's discretionary penalties (Organise)
 
-**Status:** In progress (started 2026-11-11; unblocked by `ss_discretionary-penalties.md`) ·
+**Status:** Complete, built 2026-11-11 (unblocked by `ss_discretionary-penalties.md`) ·
 **Raised:** 2026-10-27 (owner request)
 
 ## What
@@ -84,3 +84,28 @@ journey drives.
 - **WI-5** Tests (Vitest, fake engine): the form's validation and command
   body, one test per refusal shown, the list, the Results row; 375 px check;
   `ui-reviewer`; reconcile `tech-debt.md`.
+
+## As built (2026-11-11)
+
+- **WI-1** `useRecordDiscretionaryPenalty` (`src/organise/queries.ts`), and
+  the read `useCompetitionPenalties` with its key, added to `resultKeys`.
+- **WI-2** `src/organise/DiscretionaryPenaltyForm.tsx`, "Record a conduct
+  ruling…". Effects offered: Deduct points, Zero the task, Zero the round,
+  Disqualify. "ZeroFlight" is left out because the engine always refuses it
+  for a ruling (`recordDiscretionaryPenalty.zeroFlightRefused`). The new
+  refusal codes are explained in `explainCommand.ts`.
+- **WI-3** The day board list reads `/competition-penalties` (so it also shows
+  entry-scoped penalties), with reason and an empty state. `effectText` moved
+  to `src/common/penalties.ts` so organise and results share it.
+- **WI-4** `logPenalties` reads `discretionary` and `reason` from the event
+  log; the engine writes points there as a decimal string, which
+  `src/results/penalties.test.ts` pins.
+- **WI-5** Tests: 813 in all. Checked against the local engine: recorded a
+  ruling on the day board and read it back; 375 px day board has no
+  horizontal scroll. `npm run e2e` passed (14). `ui-reviewer` found no law
+  breaks; its findings are fixed or in `tech-debt.md`. Results' incidents
+  dialog wasn't viewed at 375 px against an engine: no local competition with
+  detailed results had a ruling.
+- Debt left: `tech-debt.md` "The conduct-ruling form reports a missing
+  input…", "The day board's penalty list can't name a task-round", and
+  "Zero the task…don't prompt for a task-round".

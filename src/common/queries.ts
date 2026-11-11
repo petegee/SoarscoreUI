@@ -28,6 +28,7 @@ export const queryKeys = {
   competitions: ['competitions'] as const,
   competition: (competitionId: string) => ['competition', competitionId] as const,
   roster: (competitionId: string) => ['competition-roster', competitionId] as const,
+  competitionPenalties: (competitionId: string) => ['competition-penalties', competitionId] as const,
   /** Both shapes of the competition's event log; it prefixes each `eventLog`. */
   eventLogs: (competitionId: string) => ['competition-event-log', competitionId] as const,
   eventLog: (competitionId: string, includePayload: boolean) =>
@@ -71,6 +72,7 @@ export function resultKeys(competitionId: string) {
     queryKeys.pendingTieBreaks(competitionId),
     queryKeys.taskRoundResults(competitionId),
     queryKeys.eventLogs(competitionId),
+    queryKeys.competitionPenalties(competitionId),
   ]
 }
 
@@ -98,6 +100,12 @@ export const reads = {
     queryOptions({
       queryKey: queryKeys.roster(competitionId),
       queryFn: () => engine.query('/competition-roster', { CompetitionRef: competitionId }),
+    }),
+  /** Every penalty recorded in the competition, with its effect, amount, reason and recorder. */
+  competitionPenalties: (engine: EngineClient, competitionId: string) =>
+    queryOptions({
+      queryKey: queryKeys.competitionPenalties(competitionId),
+      queryFn: () => engine.query('/competition-penalties', { Id: competitionId }),
     }),
   eventLog: (engine: EngineClient, competitionId: string, includePayload: boolean) =>
     queryOptions({
@@ -193,6 +201,12 @@ export function useCompetitionRecord(competitionId: string) {
 export function useRoster(competitionId: string) {
   const engine = useEngine()
   return useQuery(reads.roster(engine, competitionId))
+}
+
+/** The competition's recorded penalties (discretionary-penalties.md WI-3). */
+export function useCompetitionPenalties(competitionId: string) {
+  const engine = useEngine()
+  return useQuery(reads.competitionPenalties(engine, competitionId))
 }
 
 /** The active class definitions. */

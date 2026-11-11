@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { Person } from '../session/useSession'
 import {
   areasFor,
+  canEnterOwnScores,
   canScore,
+  canScoreOthers,
   canScoreRecord,
   competitorEntry,
   isLiveCompetitor,
+  ownFirst,
   scoringRefusal,
   withdrawnRefusal,
   type CompetitionRecord,
@@ -173,5 +176,63 @@ describe('areasFor', () => {
   it('gives everyone Results, and a scorer Score as well', () => {
     expect(areasFor(tama, organisersOnly)).toEqual(['results'])
     expect(areasFor(tama, anyone)).toEqual(['score', 'results'])
+  })
+})
+
+describe('canEnterOwnScores, ownFirst and canScoreOthers (competitor-shell.md WI-1)', () => {
+  const competitionRecord = record({ mode: 'CompetitorsOnly', capturers: [] }, [{ personId: 'p-tama' }])
+  const ownRecord = record({ mode: 'OwnEntryOnly', capturers: [] }, [{ personId: 'p-tama' }])
+  const anyoneRecord = record({ mode: 'AnyRegisteredPerson', capturers: [] })
+  const allowTamaRecord = record({ mode: 'AllowList', capturers: [{ value: 'p-tama' }] }, [{ personId: 'p-tama' }])
+  const allowOtherRecord = record({ mode: 'AllowList', capturers: [{ value: 'p-aroha' }] })
+  const organisersOnlyRecord = record({ mode: 'OrganisersOnly', capturers: [] })
+  const unsetRecord = record(null)
+  const withdrawnRecord = record({ mode: 'CompetitorsOnly', capturers: [] }, [
+    { personId: 'p-tama', withdrawnAt: '2026-10-03T01:00:00Z' },
+  ])
+  const peteCompetes = record({ mode: 'CompetitorsOnly', capturers: [] }, [
+    { personId: 'p-tama' },
+    { personId: 'p-pete' },
+  ])
+
+  it('admits a live competitor the policy admits, under each competitor mode', () => {
+    for (const c of [competitionRecord, ownRecord, allowTamaRecord]) {
+      expect(canEnterOwnScores(tama, c)).toBe(true)
+    }
+  })
+
+  it('keeps out a non-entered person, a withdrawn competitor and a policy that refuses', () => {
+    expect(canEnterOwnScores(tama, anyoneRecord)).toBe(false) // no competitor entry
+    expect(canEnterOwnScores(tama, allowOtherRecord)).toBe(false)
+    expect(canEnterOwnScores(tama, withdrawnRecord)).toBe(false)
+    expect(canEnterOwnScores(tama, organisersOnlyRecord)).toBe(false)
+    expect(canEnterOwnScores(tama, unsetRecord)).toBe(false)
+  })
+
+  it('gives an organiser who also competes their own entries, but not own-first', () => {
+    expect(canEnterOwnScores(pete, peteCompetes)).toBe(true)
+    expect(ownFirst(pete, peteCompetes)).toBe(false)
+    // The competitor in the same competition is own-first.
+    expect(ownFirst(tama, peteCompetes)).toBe(true)
+  })
+
+  it('is own-first only for a non-organiser live competitor the policy admits', () => {
+    expect(ownFirst(tama, competitionRecord)).toBe(true)
+    expect(ownFirst(tama, ownRecord)).toBe(true)
+    expect(ownFirst(tama, anyoneRecord)).toBe(false)
+    expect(ownFirst(pete, competitionRecord)).toBe(false) // an organiser never gets the competitor frame
+  })
+
+  it('shows "score another pilot" where the mode admits others, never under OwnEntryOnly', () => {
+    for (const c of [competitionRecord, anyoneRecord, allowTamaRecord]) expect(canScoreOthers(tama, c)).toBe(true)
+    expect(canScoreOthers(tama, ownRecord)).toBe(false)
+    expect(canScoreOthers(tama, allowOtherRecord)).toBe(false)
+    expect(canScoreOthers(tama, organisersOnlyRecord)).toBe(false)
+  })
+
+  it('always lets an organiser score another pilot', () => {
+    for (const c of [competitionRecord, ownRecord, anyoneRecord, organisersOnlyRecord, unsetRecord]) {
+      expect(canScoreOthers(pete, c)).toBe(true)
+    }
   })
 })

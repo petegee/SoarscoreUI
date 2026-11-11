@@ -99,6 +99,43 @@ export function withdrawnRefusal(): string {
   return "You have withdrawn from this competition, so you can't enter scores for it."
 }
 
+/**
+ * Whether the person may enter their **own** scores here: a live competitor the
+ * policy admits. Organisers included, because an organiser who is also entered
+ * scores their own entries like anyone else; a live competitor under a policy
+ * that does not admit them (organisers only) is refused. Checked against the
+ * full record, since it needs the competitor list.
+ *
+ * `ownFirst` is this minus the organiser: the competitor frame and the landing
+ * key off `ownFirst`, so an organiser keeps the organiser frame
+ * (`competitor-shell.md` WI-1).
+ */
+export function canEnterOwnScores(person: Person, competition: CompetitionRecord): boolean {
+  return isLiveCompetitor(person, competition) && canScoreRecord(person, competition)
+}
+
+/** Whether the person gets the competitor frame and the landing goes to their own entries. */
+export function ownFirst(person: Person, competition: CompetitionRecord): boolean {
+  return !isOrganiser(person) && canEnterOwnScores(person, competition)
+}
+
+/**
+ * Whether the person may score **another** pilot here: the policy admits others
+ * (`AnyRegisteredPerson`, `CompetitorsOnly`, an allow-list naming them), or the
+ * person is an organiser (who always passes). Under `OwnEntryOnly` a
+ * non-organiser may not, so the entries list shows no "score another pilot"
+ * link. Shows a link only; the engine still authorises every command
+ * (`competitor-shell.md` WI-1).
+ */
+export function canScoreOthers(person: Person, competition: CompetitionRecord): boolean {
+  if (isOrganiser(person)) return true
+  const mode = competition.capturePolicy?.mode
+  return (
+    canScoreRecord(person, competition) &&
+    (mode === 'AnyRegisteredPerson' || mode === 'CompetitorsOnly' || mode === 'AllowList')
+  )
+}
+
 /** The areas of a competition the person may use, in the order they are shown. */
 export function areasFor(person: Person, competition: CompetitionSummary): Area[] {
   const areas: Area[] = []

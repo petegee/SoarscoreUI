@@ -82,8 +82,12 @@ Each area's screens (`src/organise/`, `src/score/`, `src/results/`) load
 lazily on first use, so the start-up bundle carries only the shell and the
 competition list.
 
-The layout (`src/shell/Shell.tsx`) is a Mantine `AppShell`, phone first. On a
-phone the navigation folds behind a menu button.
+Screens are designed for their persona's device (`docs/jobs-to-be-done.md`):
+Competitor, Scorer and Results screens at 375 px; Organiser and Contest
+Director screens at about 1280 px. Every screen still works at 375 px: no
+sideways page scroll, every action reachable. The layout
+(`src/shell/Shell.tsx`) is a Mantine `AppShell`; on a phone the navigation
+folds behind a menu button.
 
 | Area | Who | Screens | Reads | Commands |
 |---|---|---|---|---|

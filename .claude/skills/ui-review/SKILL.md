@@ -42,8 +42,8 @@ In this order, so the costly findings come first:
 3. **React** (`R`) and **TypeScript** (`T`).
 4. **Tests** (`Q`): is the changed behaviour tested, refusal paths included?
 5. **Usability and accessibility** (`U`). A screen the diff touches needs its
-   375 px check. You can't see the screen, so if the story or the change
-   doesn't record that check, report it as unverified.
+   persona's viewport check (`U1`). You can't see the screen, so if the story
+   or the change doesn't record that check, report it as unverified.
 6. **Security** (`S`).
 7. **Board** (`B`), when reviewing a story.
 
@@ -73,7 +73,7 @@ P0 · src/score/Example.tsx:42 · L6 never gate on time or order · Capture is d
 Then, briefly:
 
 - **Clean:** the checklist sections that held.
-- **Not verified:** what a read-only review can't settle, such as the 375 px
-  check, a run against the real engine, or `api:check`.
+- **Not verified:** what a read-only review can't settle, such as the
+  viewport check (`U1`), a run against the real engine, or `api:check`.
 
 If there are no findings, say so plainly; don't pad with nits.

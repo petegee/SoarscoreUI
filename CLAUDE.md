@@ -201,7 +201,9 @@ A story is done, and moves to `completed/`, when:
 - `npm run lint`, `npm run format:check`, `npm run build` and `npm test` are
   green;
 - `npm run api:check` passes, if the engine contract changed;
-- every screen it touched has had its 375 px check;
+- every screen it touched has had its persona's viewport check (CLAUDE.md
+  "Code conventions"): 375 px on every screen, and about 1280 px on Organiser
+  and Contest Director screens;
 - `npm run e2e` passes, if it touched a screen an e2e journey drives, and the
   story's **End-to-end** line (decided at the start, per the `kanban` skill)
   is met;
@@ -338,7 +340,10 @@ authoritative. Where they differ, the engine's glossary wins.
 - **Screens use Mantine; URLs live in `src/router.tsx`** (TanStack Router,
   typed).
   - Link with the router-aware Mantine links in `src/shell/links.tsx`.
-  - Phone first: check every screen at 375 px wide.
+  - Viewport by persona (`docs/jobs-to-be-done.md`): design Competitor,
+    Scorer and Results screens at 375 px; design Organiser and Contest
+    Director screens at about 1280 px. Every screen still works at 375 px:
+    no sideways page scroll, every action reachable.
 - **What a person may see is decided in `src/shell/access.ts`.** It mirrors
   the engine's policies, and is used only to show or hide. The engine
   authorises every call, so its refusal (`auth.*`) must still be handled.
@@ -379,4 +384,5 @@ ENGINE="$HOME/.cache/soarscore-engine"; cd "$ENGINE/bin/Soarscore.Api/debug" && 
   path>`; `~` won't match it), and paste it
   into the dev sign-in. Never repeat a token in chat or commit one.
 - **The UI** is the `dev` configuration in `.claude/launch.json`
-  (preview_start). Check at 375 px, and reset the viewport afterwards.
+  (preview_start). Check at the persona's design width (CLAUDE.md "Code
+  conventions"), and reset the viewport afterwards.

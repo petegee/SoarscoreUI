@@ -148,9 +148,12 @@ Breaking one is a design error, so it's a `P0`.
 
 ## Usability and accessibility
 
-- **U1 375 px.**
-  - Every screen touched works at phone width: no sideways scroll, and every
-    control is reachable.
+- **U1 Viewport by persona.**
+  - Competitor, Scorer and Results screens are designed at 375 px; Organiser
+    and Contest Director screens at about 1280 px.
+  - Every screen touched works at 375 px: no sideways scroll, and every
+    control is reachable. Organiser and Contest Director screens are also
+    checked at about 1280 px.
   - It's checked in the browser (CLAUDE.md "Browser checks"), and the story
     records that check.
   - A read-only review reports it as unverified.

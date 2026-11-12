@@ -120,6 +120,23 @@ export function EntryCaptureForm({
         instruments={instruments}
         onCorrect={correctRecorded}
       />
+      {target.entryId && (
+        <>
+          {/* Directly below the recorded values card (whose Correct buttons open
+              it) and above the Add missing values box (entry-screens-tidy.md
+              follow-up). */}
+          <AmendForm
+            task={task}
+            target={target}
+            entryId={target.entryId}
+            draft={draft}
+            update={update}
+            personName={person.name}
+            instruments={instruments}
+          />
+          <Divider />
+        </>
+      )}
       <CaptureForm
         task={task}
         target={target}
@@ -140,20 +157,6 @@ export function EntryCaptureForm({
           }))
         }
       />
-      {target.entryId && (
-        <>
-          <Divider />
-          <AmendForm
-            task={task}
-            target={target}
-            entryId={target.entryId}
-            draft={draft}
-            update={update}
-            personName={person.name}
-            instruments={instruments}
-          />
-        </>
-      )}
     </Stack>
   )
 }

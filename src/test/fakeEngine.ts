@@ -141,6 +141,12 @@ export interface FakeMetric {
   whenNotRecorded?: Value | null
 }
 
+/**
+ * A term a class scores AFTER normalising: a landing table read against a
+ * metric, or a fixed award that reads none.
+ */
+export type FakeNormalisedTerm = { metric: string; rows: { upTo: number; points: number }[] } | { points: number }
+
 export interface FakeTask {
   code: string
   name: string
@@ -149,6 +155,12 @@ export interface FakeTask {
   maxLaunches?: number | null
   /** Metrics a landing table scores: emitted as lookup score terms. */
   lookups?: string[]
+  /**
+   * Landing tables scored AFTER normalising: emitted as the task's
+   * `scoreNormalised` terms and as each flight's `normalisedTerms`, awarding the
+   * first band the measured value falls in.
+   */
+  normalised?: FakeNormalisedTerm[]
   /** The task's group constraint, as the class definition carries it. */
   group?: { minPerGroup: number | { param: string }; minEnforcement?: Schema<'MinEnforcement'> } | null
 }
@@ -1105,6 +1117,21 @@ export class FakeEngine {
               ]
             })
           : []
+        // The class's post-normalisation awards, as the engine sends them: a
+        // landing table read on the flight's own measurements (naming the metric
+        // it read, unlike the fake's pre-normalisation lookup stand-in), or a
+        // fixed award that reads none.
+        const normalisedTerms = last
+          ? (task.normalised ?? []).flatMap((term, termIndex): Schema<'ScoreTermView'>[] => {
+              if (!('metric' in term)) return [{ termIndex, metricRef: null, metricConsumed: 0, points: term.points }]
+              const measured = last.measurements[term.metric]
+              const value = measured?.kind === 'Number' ? measured.number : null
+              if (value == null) return []
+              const row = term.rows.find((band) => value <= band.upTo) ?? term.rows.at(-1)
+              if (!row) return []
+              return [{ termIndex, metricRef: term.metric, metricConsumed: value, points: row.points }]
+            })
+          : []
         const raw = terms.reduce((sum, term) => sum + (term.points ?? 0), 0)
         return {
           competitorRef: { value: e.competitorId },
@@ -1113,7 +1140,7 @@ export class FakeEngine {
           rawScore: awaiting.length === 0 ? 1000 : 0,
           preNormalisationScore: awaiting.length === 0 ? raw : 0,
           awaitingCapture: awaiting,
-          flights: last && awaiting.length === 0 ? [{ sequence: last.sequence, terms }] : [],
+          flights: last && awaiting.length === 0 ? [{ sequence: last.sequence, terms, normalisedTerms }] : [],
           warnings: [],
         }
       })
@@ -1279,12 +1306,26 @@ export class FakeEngine {
   /** The task's score as /competition publishes it: each number metric read in turn, lookups last. */
   private scoreSpecs(task: FakeTask): (Schema<'ScoreTermRateTerm'> | Schema<'ScoreTermLookupTerm'>)[] {
     const lookups = new Set(task.lookups ?? [])
+    // A metric a class scores after normalising is not also scored before it.
+    const normalised = new Set((task.normalised ?? []).flatMap((t) => ('metric' in t ? [t.metric] : [])))
     return [
       ...(task.metrics ?? [])
-        .filter((m) => m.kind === 'Number' && !lookups.has(m.name))
+        .filter((m) => m.kind === 'Number' && !lookups.has(m.name) && !normalised.has(m.name))
         .map((m) => ({ $kind: 'rate' as const, metricRef: m.name, rate: 1 })),
       ...(task.lookups ?? []).map((metricRef) => ({ $kind: 'lookup' as const, metricRef, rows: [] })),
     ]
+  }
+
+  /** The task's post-normalisation score as /competition publishes it: one term per declared award. */
+  private normalisedSpecs(task: FakeTask): Schema<'ScoreTerm'>[] {
+    return (task.normalised ?? []).map((term): Schema<'ScoreTerm'> => {
+      if (!('metric' in term)) return { $kind: 'constant', value: term.points }
+      return {
+        $kind: 'lookup',
+        metricRef: term.metric,
+        rows: term.rows.map((row) => ({ upTo: row.upTo, points: row.points })),
+      }
+    })
   }
 
   private classPhaseRecord(phase: FakeClassPhase): Schema<'PhaseDefinition'> {
@@ -1306,6 +1347,7 @@ export class FakeEngine {
         timing: { kind: 'Fixed', workingTime: 600, maxLaunches: task.maxLaunches ?? null },
         group: task.group ?? null,
         score: this.scoreSpecs(task),
+        scoreNormalised: this.normalisedSpecs(task),
       })),
     }
   }

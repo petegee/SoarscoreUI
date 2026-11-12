@@ -297,6 +297,47 @@ describe('recording a flight', () => {
     )
   })
 
+  it('shows a fixed award added after normalising on its own row (entry-card-normalised-points.md WI-1)', async () => {
+    const fake = engine({
+      classPhase: {
+        tasks: [
+          {
+            code: 'F5J',
+            name: 'Thermal duration',
+            metrics: DURATION_METRICS,
+            normalised: [{ points: 25 }],
+          },
+        ],
+        rounds: { kind: 'FixedSequence', maxRounds: 20 },
+      },
+      entries: [
+        {
+          id: 'e-1',
+          round: 1,
+          groupId: 'g-1-1',
+          competitorId: 'k-tama',
+          role: 'Original',
+          flights: [
+            {
+              sequence: 1,
+              measurements: {
+                flightTime: { kind: 'Number', number: 400 },
+                landingDistance: { kind: 'Number', number: 2 },
+              },
+            },
+          ],
+        },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const result = await screen.findByRole('region', { name: "SoarScore's result" })
+    const table = within(result).getByRole('table', { name: /values and points/ })
+    // A term that reads no metric has no value to sit beside: it gets its own
+    // row, and the reader is told its points come after normalising.
+    expect(within(table).getByRole('row', { name: /Term 1/ })).toHaveTextContent('25 after normalising')
+  })
+
   // engineering-rigour.md WI-1: the flag is three choices, and each sends
   // exactly what the old checkbox sent.
   it.each([

@@ -490,3 +490,14 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Preserved unchanged by `director-shell-run-the-day.md`, which only moves it,
     and raised for the owner: amend law 5 for this case, or complete round by
     round. See `deferred-decisions.md`.
+- [ ] The entry card's combined points cell is untested for a value scored both
+  before and after normalising.
+  - `rowsFor` (`src/score/EntryOutcome.tsx`) renders a value's pre-normalisation
+    award(s) then its post-normalisation award(s) in one cell, but the fake
+    (`src/test/fakeEngine.ts`, `scoreSpecs`) excludes a metric declared in
+    `normalised` from the pre-normalisation terms, so no test can produce both
+    on one row. No seeded class scores one metric both ways, so the ordering
+    (and the `"512 · 50 after normalising"` shape) is only checked by eye.
+    Raised by the `entry-card-normalised-points.md` UI review.
+  - Fix by giving the fake a task that scores one metric in both lists, and
+    asserting the cell, when a class next needs it.

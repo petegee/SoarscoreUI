@@ -7852,6 +7852,7 @@ export interface components {
             /** Format: int32 */
             sequence: number;
             terms: components["schemas"]["ScoreTermView"][];
+            normalisedTerms: components["schemas"]["ScoreTermView"][];
         };
         FlightSelection: components["schemas"]["FlightSelectionLastFlight"] | components["schemas"]["FlightSelectionSingleFlight"] | components["schemas"]["FlightSelectionAllFlights"] | components["schemas"]["FlightSelectionLastNFlights"] | components["schemas"]["FlightSelectionBestNFlights"] | components["schemas"]["FlightSelectionExactlyNInOrder"];
         FlightSelectionAllFlights: {

@@ -2,7 +2,15 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
-import { FakeEngine, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
+import {
+  DURATION_METRICS,
+  FakeEngine,
+  type FakeClassPhase,
+  type FakeCompetition,
+  type FakeEntry,
+  type FakePerson,
+  type FakePhase,
+} from '../test/fakeEngine'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
 const tama: FakePerson = { id: 'p-tama', name: 'Tama', email: 'tama@example.org', roles: ['Competitor'] }
@@ -55,6 +63,50 @@ const accepted = (): FakePhase => ({
     },
   ],
 })
+
+/** A class whose landing is scored after normalising, as ALES 200 is. */
+function alesClass(rows: { upTo: number; points: number }[]): FakeClassPhase {
+  return {
+    tasks: [
+      {
+        code: 'F5J',
+        name: 'Thermal duration',
+        metrics: DURATION_METRICS,
+        normalised: [{ metric: 'landingDistance', rows }],
+      },
+    ],
+    rounds: { kind: 'FixedSequence', maxRounds: 20 },
+  }
+}
+
+/** The ALES 200 landing bands these tests use: 1 m is worth 50. */
+const ALES_LANDING_TABLE = [
+  { upTo: 0, points: 0 },
+  { upTo: 1, points: 50 },
+  { upTo: 2, points: 45 },
+]
+
+/** Tama's round 2 entry: a flight time, and a landing at `metres`. */
+function entryWithLanding(metres: number): FakeEntry[] {
+  return [
+    {
+      id: 'e-tama-r2',
+      round: 2,
+      groupId: 'g-2-1',
+      competitorId: 'k-tama',
+      role: 'Original',
+      flights: [
+        {
+          sequence: 1,
+          measurements: {
+            flightTime: { kind: 'Number', number: 605 },
+            landingDistance: { kind: 'Number', number: metres },
+          },
+        },
+      ],
+    },
+  ]
+}
 
 function engine(competition: Partial<FakeCompetition> = {}, me: FakePerson = tama) {
   return new FakeEngine(me, {
@@ -221,6 +273,44 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
     // The recorded value and its correction action sit in the same card.
     expect(within(result).getAllByText('400').length).toBeGreaterThan(0)
     expect(within(table).getAllByRole('button', { name: 'Correct' }).length).toBeGreaterThan(0)
+  })
+
+  it('shows a value’s points from after normalising beside it (entry-card-normalised-points.md WI-1)', async () => {
+    renderApp({
+      respond: engine({ classPhase: alesClass(ALES_LANDING_TABLE), entries: entryWithLanding(1) }).respond,
+      path: '/competitions/c-1/enter/0/2/1',
+    })
+
+    const result = await screen.findByRole('region', { name: "SoarScore's result" })
+    const table = within(result).getByRole('table', { name: /values and points/ })
+    // The engine's award for a 1 m landing, added after normalising, sits on the
+    // landing's own row beside the recorded distance.
+    expect(within(table).getByRole('row', { name: /Landing distance/ })).toHaveTextContent('50 after normalising')
+    // A pre-normalisation award is not labelled.
+    const flightTime = within(table).getByRole('row', { name: /Flight time/ })
+    expect(flightTime).toHaveTextContent('605')
+    expect(flightTime).not.toHaveTextContent('after normalising')
+  })
+
+  it('shows a normalised award of zero as the engine’s own zero, not a blank cell', async () => {
+    renderApp({
+      respond: engine({
+        classPhase: alesClass([{ upTo: 0, points: 0 }]),
+        entries: entryWithLanding(1),
+      }).respond,
+      path: '/competitions/c-1/enter/0/2/1',
+    })
+
+    const result = await screen.findByRole('region', { name: "SoarScore's result" })
+    const table = within(result).getByRole('table', { name: /values and points/ })
+    expect(within(table).getByRole('row', { name: /Landing distance/ })).toHaveTextContent('0 after normalising')
+  })
+
+  it('shows nothing after normalising when the class scores nothing there', async () => {
+    renderApp({ respond: engine().respond, path: '/competitions/c-1/enter/0/2/1' })
+
+    const result = await screen.findByRole('region', { name: "SoarScore's result" })
+    expect(result).not.toHaveTextContent('after normalising')
   })
 
   it('shows a recorded entry and offers a correction', async () => {

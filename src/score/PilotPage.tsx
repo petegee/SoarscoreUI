@@ -31,7 +31,7 @@ import {
 } from '../common/taskRounds'
 import type { Schema } from '../api/client'
 import { EntryCaptureForm, EntryHeader } from './EntryCapture'
-import { EntryResult } from './EntryResult'
+import { EntryOutcome } from './EntryOutcome'
 import { useEntryReads, type EntryData } from './entryReads'
 import { ScoreGate } from './ScoreGate'
 import { nextNotRecorded } from './status'
@@ -110,6 +110,9 @@ function PilotLoaded({ at, competitorId, data }: { at: TaskRoundRef; competitorI
   const selfEntry = competition.capturePolicy?.mode === 'OwnEntryOnly' && !isOrganiser(person)
   const liveOwnId = isLiveCompetitor(person, competition) ? competitorEntry(person, competition)?.id.value : undefined
   const isOwn = !selfEntry || liveOwnId === competitorId
+  // The capture form carries the entry's result and recorded values; when it
+  // isn't shown (a refusal, or someone else's page), the card is read-only.
+  const showForm = !refusal && isOwn
   const next = selfEntry ? undefined : nextNotRecorded(data.recording, competitorId)
   const nextOwn = selfEntry ? nextOwnTaskRound(competition, at, competitorId) : undefined
   const prevOwn = selfEntry ? prevOwnTaskRound(competition, at, competitorId) : undefined
@@ -204,7 +207,16 @@ function PilotLoaded({ at, competitorId, data }: { at: TaskRoundRef; competitorI
       )}
 
       {entry.isError && <LoadFailed error={entry.error} onRetry={() => void entry.refetch()} />}
-      {entryId && <EntryResult at={at} groupId={target.groupId} competitorId={competitorId} />}
+      {!showForm && entryView.data && (
+        <EntryOutcome
+          at={at}
+          groupId={target.groupId}
+          competitorId={competitorId}
+          entryView={entryView.data}
+          task={task}
+          instruments={instruments}
+        />
+      )}
 
       {annulled?.annulment && (
         <Alert color="gray" role="group" title="Entry annulled">

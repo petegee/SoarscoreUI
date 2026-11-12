@@ -19,7 +19,7 @@ import { AmendForm } from './AmendForm'
 import { CaptureForm } from './CaptureForm'
 import { emptyJournal, type SaveTarget } from './capture'
 import { clearDraft, draftKey, type Draft } from './draft'
-import { RecordedValues } from './RecordedValues'
+import { EntryOutcome } from './EntryOutcome'
 import { statusLabel, type PilotStatus } from './status'
 import { initialFlightCount, measuredToTyped, rowKey, type FlightRow } from './typed'
 import { useDraft } from './useDraft'
@@ -111,9 +111,15 @@ export function EntryCaptureForm({
 
   return (
     <Stack gap="lg">
-      {entryView && (
-        <RecordedValues entry={entryView} task={task} instruments={instruments} onCorrect={correctRecorded} />
-      )}
+      <EntryOutcome
+        at={target}
+        groupId={target.groupId}
+        competitorId={target.competitorId}
+        entryView={entryView}
+        task={task}
+        instruments={instruments}
+        onCorrect={correctRecorded}
+      />
       <CaptureForm
         task={task}
         target={target}

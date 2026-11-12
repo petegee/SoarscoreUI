@@ -71,8 +71,7 @@ function Entries({ competitionId }: { competitionId: string }) {
           Your entries
         </Title>
         <Text size="sm" c="dimmed">
-          Enter your own scores, in any order. Nothing here is gated on time or order, and this never says which entry
-          you just flew.
+          Enter your own scores, in any order.
         </Text>
       </Stack>
 

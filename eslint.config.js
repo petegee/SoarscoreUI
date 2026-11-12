@@ -194,7 +194,8 @@ export default tseslint.config([
     // Law 3: Results renders the engine's scores and never computes one, so its
     // code does no arithmetic at all (results-and-standings.md
     // WI-11). Scores are shown through src/shell/formatScore.ts. The same holds
-    // for the Score area's engine result (EntryResult.tsx). Capture's own
+    // for the Score area's engine result and recorded values
+    // (src/score/EntryOutcome.tsx). Capture's own
     // parsing of what a scorer types (src/score/typed.ts) isn't score
     // arithmetic and stays outside the rule.
     //
@@ -204,7 +205,7 @@ export default tseslint.config([
     // still covers them.
     files: [
       'src/results/**/*.{ts,tsx}',
-      'src/score/EntryResult.tsx',
+      'src/score/EntryOutcome.tsx',
       'src/common/standings.ts',
       'src/common/Standings.tsx',
       'src/common/GroupResults.tsx',

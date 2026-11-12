@@ -4,16 +4,37 @@
 
 import type { Schema } from '../api/client'
 import type { ClassParameter } from '../common/parameterLabels'
-import { bindingFor, defaultFor, roundBindingFor } from '../common/parameters'
 import { isAccepted } from './draw'
-
-// The binding lookups live in src/common/parameters.ts, so a common module can
-// read a binding without importing this lazy chunk. Re-exported here so no
-// existing call site changes.
-export { bindingFor, defaultFor, roundBindingFor } from '../common/parameters'
 
 type Competition = Schema<'Competition'>
 export type MeasuredValue = Schema<'MeasuredValue'>
+
+/** The latest binding for a parameter competition-wide, if any (bindings are append-only). */
+export function bindingFor(competition: Competition, name: string): Schema<'ParameterBinding'> | undefined {
+  return [...(competition.parameterBindings ?? [])]
+    .reverse()
+    .find((b) => b.parameterName === name && b.phaseOrdinal == null && b.roundOrdinal == null)
+}
+
+/** What the engine will use when nothing more specific is bound. */
+export function defaultFor(param: ClassParameter): MeasuredValue | null {
+  return param.defaultValue ?? null
+}
+
+/**
+ * The latest binding made for one round (bindings are append-only), if any.
+ * Competition-wide bindings carry no round, so they never match here.
+ */
+export function roundBindingFor(
+  competition: Competition,
+  name: string,
+  phaseOrdinal: number,
+  roundOrdinal: number,
+): Schema<'ParameterBinding'> | undefined {
+  return [...(competition.parameterBindings ?? [])]
+    .reverse()
+    .find((b) => b.parameterName === name && b.phaseOrdinal === phaseOrdinal && b.roundOrdinal === roundOrdinal)
+}
 
 /** Parameters bound on the setup screens: everything but PerRound. */
 export function setupParameters(competition: Competition): ClassParameter[] {

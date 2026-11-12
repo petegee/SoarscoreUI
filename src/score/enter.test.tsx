@@ -94,7 +94,7 @@ const own = '/competitions/c-1/enter'
 const ownRound1 = '/competitions/c-1/enter/0/1/1'
 
 describe("the competitor's own entries (competitor-shell.md WI-6)", () => {
-  it('lists the unrecorded entries first, each with round, group, spot, summary and its link', async () => {
+  it('lists the unrecorded entries first, each with round, group, spot and its link', async () => {
     renderApp({ respond: engine().respond, path: own })
 
     const pending = await screen.findByRole('navigation', { name: 'Not recorded yet' })

@@ -1,9 +1,7 @@
 // The competitor's own-entry form (competitor-shell.md WI-7). The capture form
 // and its reads are shared with the Score route (`EntryCapture.tsx`); this page
-// differs in its header — round, task, group, spot and the one-line task
-// summary — and in returning to the entries list after a save
-// ("enter, next, enter, next"). No reflights, rulings or own-nav here: those
-// stay on the score route.
+// differs in returning to the next entry after a save ("enter, next, enter,
+// next"). No reflights, rulings or own-nav here: those stay on the score route.
 
 import { Alert, Group, Stack, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'

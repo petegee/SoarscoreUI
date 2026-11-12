@@ -1,7 +1,7 @@
 # Story — Remove the task summary from the competitor's screens
 
-**Status:** In progress · **Raised:** 2026-11-12 (owner review, following the
-My-draw row)
+**Status:** Complete, built 2026-11-12 · **Raised:** 2026-11-12 (owner review,
+following the My-draw row)
 
 ## What
 
@@ -40,3 +40,14 @@ the form header keeps round, group, task name and spot.
 **End-to-end:** none added — it is rendering text, covered by Vitest, and
 `e2e/competition-day.spec.ts` does not assert the summary; the journey still
 runs because the entries list is one it drives.
+
+## Verification
+
+- **Built** 2026-11-12. `npm run lint`, `npm run format:check`, `npm run build`
+  and `npm test` (918 tests) pass; `npm run e2e` passes 14/14 (phone + desktop)
+  against the local engine.
+- **375 px:** the entries list and own-entry form are competitor screens; the
+  e2e phone project drives them at 375 px.
+- **Review:** a read-only pass over the diff found only polish; stale comments
+  were corrected and the helper the summary alone used was removed — the
+  binding lookups folded back into `src/organise/parameters.ts`.

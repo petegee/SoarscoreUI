@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Schema } from '../api/client'
-import { enterRows, needsRecording, ownDrawnTaskRounds } from './enterRows'
+import { enterRows, needsRecording, nextPendingAfter, ownDrawnTaskRounds } from './enterRows'
 import { pilotStatus } from './status'
 
 type Competition = Schema<'Competition'>
@@ -126,5 +126,22 @@ describe('the own entries list (competitor-shell.md WI-6)', () => {
     expect(needsRecording({ kind: 'missing', flights: [] })).toBe(true)
     expect(needsRecording({ kind: 'recorded' })).toBe(false)
     expect(needsRecording({ kind: 'notExpected' })).toBe(false)
+  })
+})
+
+describe('nextPendingAfter (competitor-refinements.md WI-3)', () => {
+  const pending = enterRows(competition, 'k-tama', [round1, recording(2, 'g-2-1', ['k-tama'], 2)]).pending
+
+  it('returns the next pending task-round after the current one, in draw order', () => {
+    expect(nextPendingAfter(pending, pending[0]!.ref)?.roundOrdinal).toBe(2)
+  })
+
+  it('returns the first pending when the current one is not pending (an amendment)', () => {
+    const elsewhere = { ...pending[0]!.ref, roundOrdinal: 9 }
+    expect(nextPendingAfter(pending, elsewhere)?.roundOrdinal).toBe(1)
+  })
+
+  it('returns nothing when the current pending entry is the last', () => {
+    expect(nextPendingAfter(pending, pending[1]!.ref)).toBeUndefined()
   })
 })

@@ -38,19 +38,19 @@ and delete it from here, carrying the reasoning across.
     each step is journalled in the draft and replays are adopted
     (`src/score/capture.ts`); an outbox would add sending without the scorer.
 - **No C# / Blazor UI.** **Decided 2026-10-02** (owner).
-- **No engine "my competitions" (or "my entries") read.** **Decided
-  2026-11-11** (`competitor-shell.md` WI-2).
-  - The competitor landing needs "today's competition I'm entered in". The
-    engine's `/competitions` row carries no competitor list
-    (`CompetitionSummary.cs`) and `/entries` requires a competition
-    (`FindEntries.cs`), so the UI answers it by folding each of today's
-    `/competition` records — one or two, cached.
-  - The engine can answer it, so no `ss_` story is raised; the cost is
-    recorded in `tech-debt.md`.
-  - Reopen if the fold count grows, or if another screen needs a person's
-    competitions or entries in one read. The shape (a summary carrying the
-    caller's competitor entry, or a "my competitions" query) is SoarScore2's
-    to settle.
+- **No engine "my competitions" (or "my entries") read — handed over.**
+  **Decided 2026-11-11** (`competitor-shell.md` WI-2); **revised 2026-11-12**
+  (`competitor-refinements.md` WI-1).
+  - The landing and the list's "My competitions" filter need the competitions
+    the person is entered in. The engine's `/competitions` row carries no
+    competitor list (`CompetitionSummary.cs`) and `/entries` requires a
+    competition (`FindEntries.cs`), so the UI answers it by folding each of
+    today's `/competition` records — one or two, cached — plus the
+    competitions the person organises.
+  - The fold now spans the whole list, so the read is handed over in
+    `ss_my-competitions-read.md`; the cost is in `tech-debt.md`.
+  - The shape (a summary carrying the caller's competitor entry, or a "my
+    competitions" query) is SoarScore2's to settle.
 
 ## Product scope
 

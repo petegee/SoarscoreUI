@@ -113,11 +113,6 @@ describe('myDrawRows (competitor-draw-and-standings.md WI-2)', () => {
     expect(rows[1]?.spot).toBeUndefined()
   })
 
-  it('carries the class’s one-line task summary', () => {
-    const rows = myDrawRows(twoRounds, pairwise, roster, 'k-tama')
-    expect(rows[0]?.summary).toBe('Working time 10 min · up to 3 launches · Flight time')
-  })
-
   it('returns [] for a person with no entry', () => {
     expect(myDrawRows(twoRounds, pairwise, roster, 'k-nobody')).toEqual([])
   })

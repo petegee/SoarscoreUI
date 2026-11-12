@@ -1,6 +1,6 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { Schema } from '../api/client'
 import { engineAnswering, json, renderApp, type Respond } from '../test/app'
 import { localToday } from './dates'
@@ -95,9 +95,7 @@ function engine(summaries: Summary[], records: Competition[], who: typeof tama):
   }
 }
 
-afterEach(() => localStorage.clear())
-
-describe('the landing (competitor-shell.md WI-2)', () => {
+describe('the landing (competitor-shell.md WI-2, competitor-refinements.md WI-2)', () => {
   it("goes straight to the Enter tab of today's competition the person is entered in", async () => {
     const { router } = renderApp({
       respond: engine([summary('c-1', 'Taupō Cup')], [record('c-1', ['p-tama'])], tama),
@@ -107,13 +105,15 @@ describe('the landing (competitor-shell.md WI-2)', () => {
     expect(await screen.findByRole('heading', { name: 'Your entries' })).toBeInTheDocument()
   })
 
-  it('shows the list when no competition today is own-first', async () => {
+  it('shows all competitions when none today is own-first', async () => {
     renderApp({
       respond: engine([summary('c-1', 'Taupō Cup', organisersOnly)], [record('c-1', [], organisersOnly)], tama),
     })
 
     expect(await screen.findByRole('heading', { name: 'Competitions' })).toBeInTheDocument()
     expect(screen.getByText('Taupō Cup')).toBeInTheDocument()
+    // Nothing of theirs to default to: the list shows all.
+    expect(screen.getByRole('switch', { name: 'Show all competitions' })).toBeChecked()
   })
 
   it('leaves an organiser who also competes on the list, not the competitor frame', async () => {
@@ -125,50 +125,36 @@ describe('the landing (competitor-shell.md WI-2)', () => {
     expect(router.state.location.pathname).toBe('/')
   })
 
-  it('lets someone entered in more than one today choose once, and remembers the choice', async () => {
+  it('defaults to their competitions when entered in more than one today, and shows all on request', async () => {
     const { router } = renderApp({
       respond: engine(
-        [summary('c-a', 'Cup A'), summary('c-b', 'Cup B')],
-        [record('c-a', ['p-tama']), record('c-b', ['p-tama'])],
+        [summary('c-a', 'Cup A'), summary('c-b', 'Cup B'), summary('c-x', 'Other Cup', organisersOnly)],
+        [record('c-a', ['p-tama']), record('c-b', ['p-tama']), record('c-x', [], organisersOnly)],
         tama,
       ),
     })
 
-    expect(await screen.findByText('Which competition today?')).toBeInTheDocument()
-    const choose = screen.getAllByRole('link', { name: /^Enter my scores for/ })
-    expect(choose).toHaveLength(2)
-    expect(choose[0]).toHaveAccessibleName('Enter my scores for Cup A')
-    expect(screen.getByRole('link', { name: 'See all competitions' })).toHaveAttribute('href', '/competitions')
-
-    await userEvent.click(choose[0]!)
-    await waitFor(() => expect(router.state.location.pathname).toBe('/competitions/c-a/enter'))
-    expect(localStorage.getItem('soarscore-ui:competition')).toBe('c-a')
-  })
-
-  it('goes straight to the remembered competition when it is still one of today’s', async () => {
-    localStorage.setItem('soarscore-ui:competition', 'c-b')
-    const { router } = renderApp({
-      respond: engine(
-        [summary('c-a', 'Cup A'), summary('c-b', 'Cup B')],
-        [record('c-a', ['p-tama']), record('c-b', ['p-tama'])],
-        tama,
-      ),
-    })
-
-    await waitFor(() => expect(router.state.location.pathname).toBe('/competitions/c-b/enter'))
-  })
-
-  it('decides afresh when the remembered competition is not one of today’s', async () => {
-    localStorage.setItem('soarscore-ui:competition', 'c-gone')
-    const { router } = renderApp({
-      respond: engine(
-        [summary('c-a', 'Cup A'), summary('c-b', 'Cup B')],
-        [record('c-a', ['p-tama']), record('c-b', ['p-tama'])],
-        tama,
-      ),
-    })
-
-    expect(await screen.findByText('Which competition today?')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Competitions' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
+    // Their competitions, newest first, and not the one they aren't in.
+    expect(screen.getByText('Cup A')).toBeInTheDocument()
+    expect(screen.getByText('Cup B')).toBeInTheDocument()
+    expect(screen.queryByText('Other Cup')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('switch', { name: 'Show all competitions' }))
+    expect(await screen.findByText('Other Cup')).toBeInTheDocument()
+  })
+
+  it("offers a direct entry into today's competition they're entered in from the selection list", async () => {
+    renderApp({
+      respond: engine(
+        [summary('c-a', 'Cup A'), summary('c-b', 'Cup B')],
+        [record('c-a', ['p-tama']), record('c-b', ['p-tama'])],
+        tama,
+      ),
+    })
+
+    const card = await screen.findByRole('article', { name: 'Cup A' })
+    expect(within(card).getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-a/enter')
   })
 })

@@ -42,43 +42,60 @@ a best effort (organising + today's entered); a real read is handed over in
 - The remembered-competition device preference (`src/shell/preferences.ts`)
   becomes unused once the chooser goes.
 - `e2e/competition-day.spec.ts` drives the competitor landing, the entry flow
-  and My draw; `src/competitions/landing.test.tsx` covers the chooser.
+  and My draw; `src/competitions/landing.test.tsx` covers the landing.
 
 ## Plan
 
 - **WI-1 — "My competitions" on the list.** A `mine` filter on
   `src/competitions/CompetitionsPage.tsx`: the competitions the person organises
   (`organiserRef`, as `filters.ts`'s `organisedByMe` already checks) plus
-  today's they're entered in (the landing's `ownFirst` fold, extracted to a
-  shared hook so both use one fold and one query cache entry). A **Show all
-  competitions** `Switch`, default off for a competitor (non-organiser) so the
-  list opens on their competitions, on for an organiser (nothing is hidden for
-  them). The list stays newest-first (`orderCompetitions`).
+  today's they're entered in (the landing's `ownFirst` fold, extracted to
+  `src/competitions/myCompetitions.ts` so both use one fold and one query cache
+  entry). A **Show all competitions** `Switch`; the landing passes the selection
+  default so the many-today case opens on their competitions, while a direct
+  visit to `/competitions` shows all and the switch narrows. Today's own-first
+  competitions show a direct **Enter** link on their card. The list stays
+  newest-first (`orderCompetitions`).
 - **WI-2 — The landing's many-today case.** `src/competitions/LandingPage.tsx`:
   exactly one today's own-first still redirects to `/enter`; more than one
-  renders the list (defaulting to My competitions) instead of the
-  `ChooseToday` chooser, which is deleted. Remove the now-unused
-  `src/shell/preferences.ts` and its test, and its `eslint.config.js`
-  entries.
-- **WI-3 — Next entry after a save.** `src/score/OwnEntryPage.tsx`: keep the
-  saved confirmation and the engine's result, and add a primary **Next entry**
-  link to the next unrecorded task-round after the current one in draw order
-  (computed from the same `enterRows`/`ownDrawnTaskRounds` reads the entries
-  list uses, shared through the query cache). When nothing is left, the saved
-  confirmation stands as now. Pure helper unit-tested.
-- **WI-4 — My draw without the summary.** Drop `summary` from
+  renders the list defaulted to My competitions instead of the `ChooseToday`
+  chooser, which is deleted; none renders the list showing all. The now-unused
+  `src/shell/preferences.ts` and its test, and its `eslint.config.js` entries,
+  are removed.
+- **WI-3 — Next entry after a save.** `src/score/OwnEntryPage.tsx`: the saved
+  confirmation and the engine's result stay, with a primary **Next entry** link
+  to the next unrecorded task-round after the current one in draw order — the
+  pure `nextPendingAfter` over the same `enterRows`/`ownDrawnTaskRounds` reads
+  the entries list uses (shared through the query cache). When nothing is left,
+  the saved confirmation stands as now.
+- **WI-4 — My draw without the summary.** `summary` dropped from
   `src/results/myDraw.ts`'s `MyDrawRow` and from the row in
   `src/results/MyDrawPage.tsx`; the row keeps round, task label, state, group,
   spot, group-mates and result.
-- **WI-5 — The engine hand-over.** `kanban/blocked/ss_my-competitions-read.md`
-  for a "my competitions" / "my entries" read, so "My competitions" stops
-  being a fold.
-- **WI-6 — Tests and end-to-end.** Update `src/competitions/landing.test.tsx`
-  (the list default, not the chooser), the list and entry tests, and
-  `e2e/competition-day.spec.ts` (the landing now shows the list; add the Next
-  entry step). 375 px stays the competitor's design width.
+- **WI-5 — The engine hand-over.** the `ss_my-competitions-read.md` story, so
+  "My competitions" stops being a fold.
+- **WI-6 — Tests and end-to-end.** `src/competitions/landing.test.tsx` rewritten
+  around the list default; `src/score/enterRows.test.ts` and
+  `src/score/enter.test.tsx` cover `nextPendingAfter` and the Next entry link;
+  `e2e/competition-day.spec.ts` updated for the landing (list, not chooser).
 
-**End-to-end:** extends `e2e/competition-day.spec.ts` — the landing, the Next
-entry action and the draw row are engine-driven (today's folded record,
-engine's statuses, engine's result), which `src/test/fakeEngine.ts` only
-imitates. "None" would leave the owner's flow unverified.
+**End-to-end:** extends `e2e/competition-day.spec.ts` — the landing now resolves
+to the list defaulted to My competitions, which is engine-driven (today's folded
+record). The journey draws one round, so the Next entry action has no second
+unrecorded entry to advance to; it is covered by `src/score/enter.test.tsx`
+instead.
+
+## Verification
+
+- **Built** 2026-11-12. `npm run lint`, `npm run format:check`, `npm run build`
+  and `npm test` (919 tests) all pass; `npm run e2e` passes 14/14 against the
+  local engine (phone + desktop).
+- **Tests:** `landing.test.tsx` (auto to one; the list defaulted to My
+  competitions with a "Show all" switch and an Enter link; none → all),
+  `enterRows.test.ts` (`nextPendingAfter`), `enter.test.tsx` (the Next entry
+  link beside the result), `myDrawRows.test.ts` (no summary).
+- **375 px:** the competitor's design width; the e2e phone project drives the
+  landing/list and the entry flow at 375 px. `npm run api:check` is unchanged
+  (no engine contract change).
+- **Owner items:** take `ss_my-competitions-read.md` to SoarScore2; the "My
+  competitions" filter is the cheap best effort until it lands.

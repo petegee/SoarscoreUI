@@ -434,16 +434,17 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **playwright.config.ts reworded 2026-11-11**
     (`director-shell-run-the-day.md` WI-14): its comment now names the
     375 px floor of the persona-viewport rule. Discharged.
-- [ ] The landing folds `/competition` to find today's competitions the
+- [ ] The list and landing fold `/competition` to find the competitions the
   person is entered in.
-  - `competitor-shell.md` WI-2 (built 2026-11-11): the landing reads
-    `/competitions`, keeps today's, then folds each one's `/competition`
-    (about 50 KB each) to learn whether the person is a live competitor.
-    Usually one or two reads, and the competition's own pages read the same
-    key, but it is a fold where a read would do.
-  - A "my competitions" (or "my entries") engine read would make it one
-    call; the UI answers it today, so no `ss_` story is raised (see
-    `deferred-decisions.md`).
+  - `competitor-shell.md` WI-2 (built 2026-11-11) and
+    `competitor-refinements.md` WI-1 (built 2026-11-12): the landing and the
+    list's "My competitions" filter read `/competitions`, keep today's, then
+    fold each one's `/competition` (about 50 KB each) to learn whether the
+    person is a live competitor. Usually one or two reads, and the
+    competition's own pages read the same key, but it is a fold where a read
+    would do.
+  - A "my competitions" (or "my entries") engine read would make it one call;
+    raised as `ss_my-competitions-read.md` (see `deferred-decisions.md`).
 - [ ] The landing silently skips a today's competition whose record read failed.
   - `competitor-shell.md` WI-2 (built 2026-11-11): a failed `/competition` fold
     reads as "not one of mine", so the person falls back to the list rather

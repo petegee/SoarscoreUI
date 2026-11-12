@@ -8,16 +8,7 @@
 
 import type { Schema } from '../api/client'
 import { meetingLookup, pairKey, type PairCoOccurrence } from '../common/pairs'
-import { taskSummary } from '../common/taskSummary'
-import {
-  drawnTaskRounds,
-  groupOf,
-  isClosed,
-  taskDefinition,
-  taskRoundLabel,
-  type TaskDefinition,
-  type TaskRoundRef,
-} from '../common/taskRounds'
+import { drawnTaskRounds, groupOf, isClosed, taskRoundLabel, type TaskRoundRef } from '../common/taskRounds'
 
 type Competition = Schema<'Competition'>
 type RosterEntry = Schema<'CompetitionRosterEntry'>
@@ -44,8 +35,6 @@ export interface MyDrawRow {
   /** Whether the task-round takes no new entry (`Complete` or `Annulled`). */
   closed: boolean
   mates: MyDrawMate[]
-  task: TaskDefinition | undefined
-  summary: string | undefined
 }
 
 /**
@@ -65,7 +54,6 @@ export function myDrawRows(
   return drawnTaskRounds(competition).flatMap((drawn) => {
     const group = groupOf(drawn.taskRound, competitorId)
     if (!group) return []
-    const task = taskDefinition(competition, drawn.taskRound.taskRef)
     const spot = group.spots?.find((entry) => entry.competitorRef.value === competitorId)?.spot
     const mates = group.competitorRefs
       .map((ref) => ref.value ?? '')
@@ -88,8 +76,6 @@ export function myDrawRows(
       state: drawn.taskRound.state,
       closed: isClosed(drawn.taskRound),
       mates,
-      task,
-      summary: task ? taskSummary(task, competition, drawn.ref) : undefined,
     }
     return [row]
   })

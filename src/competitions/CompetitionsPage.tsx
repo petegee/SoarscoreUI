@@ -28,6 +28,7 @@ import { usePageTitle } from '../shell/pageTitle'
 import { formatDates, localToday, orderCompetitions, whenIs } from './dates'
 import { classOptions, filterCompetitions, filtersActive, NO_FILTERS, type CompetitionFilters } from './filters'
 import { AREA_PATH, classFilterLabel, competitionClassLabel, stateLabel } from './labels'
+import { competitionIdOf, isMine, useTodaysOwnFirst } from './myCompetitions'
 import { useCompetitions } from './useCompetitions'
 import { useClassDefinitions } from '../common/queries'
 
@@ -41,7 +42,7 @@ const CONTROL_LABEL = {
   last: 'Last page',
 } as const
 
-export function CompetitionsPage() {
+export function CompetitionsPage({ mineByDefault = false }: { mineByDefault?: boolean } = {}) {
   usePageTitle('Competitions')
   const person = usePerson()
   const competitions = useCompetitions()
@@ -50,6 +51,10 @@ export function CompetitionsPage() {
   const [filters, setFilters] = useState<CompetitionFilters>(NO_FILTERS)
   const [page, setPage] = useState(1)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  // "My competitions" is the default when the list is the landing's selection
+  // page (competitor-refinements.md WI-1); a direct visit to `/competitions`
+  // shows all, and the switch narrows to theirs.
+  const [mineOnly, setMineOnly] = useState(mineByDefault)
   const filtersId = useId()
   // The list cannot know its provenance (the competitor frame links to the
   // same `/competitions` URL), so the condition is the person: a competitor
@@ -58,11 +63,15 @@ export function CompetitionsPage() {
   const foldFilters = !isOrganiser(person)
   const showFilters = !foldFilters || filtersOpen || filtersActive(filters)
 
-  const organiserId = person.personId?.value
+  const { own, pending: ownPending } = useTodaysOwnFirst(mineOnly)
+  const myIds = useMemo(() => new Set(own.map(competitionIdOf)), [own])
+  const organiserId = person.personId?.value?.toLowerCase()
+
   const ordered = useMemo(() => {
-    const visible = filterCompetitions(competitions.data ?? [], filters, organiserId)
-    return orderCompetitions(visible)
-  }, [competitions.data, filters, organiserId])
+    const base = competitions.data ?? []
+    const mine = mineOnly ? base.filter((competition) => isMine(competition, organiserId, myIds)) : base
+    return orderCompetitions(filterCompetitions(mine, filters, organiserId))
+  }, [competitions.data, filters, organiserId, mineOnly, myIds])
 
   // Filtering can shrink the list under the page being read; the clamp keeps
   // the page honest without an extra state.
@@ -84,8 +93,16 @@ export function CompetitionsPage() {
         </Title>
         {isOrganiser(person) && <ButtonLink to="/organise/new-competition">New competition</ButtonLink>}
       </Group>
-      {competitions.isPending ? (
-        <PageLoader label="Loading competitions…" />
+      <Switch
+        label="Show all competitions"
+        checked={!mineOnly}
+        onChange={(event) => {
+          setMineOnly(!event.currentTarget.checked)
+          setPage(1)
+        }}
+      />
+      {competitions.isPending || (mineOnly && ownPending) ? (
+        <PageLoader label={mineOnly ? 'Loading your competitions…' : 'Loading competitions…'} />
       ) : competitions.isError ? (
         <LoadFailed error={competitions.error} onRetry={() => void competitions.refetch()} />
       ) : competitions.data.length === 0 ? (
@@ -130,6 +147,7 @@ export function CompetitionsPage() {
                   classText={competitionClassLabel(competition, classes.data)}
                   areas={areasFor(person, competition)}
                   today={whenIs(competition, localToday()) === 'today'}
+                  enterOwn={myIds.has(competitionIdOf(competition))}
                 />
               ))}
               {pageCount > 1 && (
@@ -217,11 +235,14 @@ function CompetitionCard({
   classText,
   areas,
   today,
+  enterOwn,
 }: {
   competition: CompetitionSummary
   classText: string
   areas: Area[]
   today: boolean
+  /** Whether today's record shows the person own-first, so the card offers their entries. */
+  enterOwn: boolean
 }) {
   const headingId = useId()
   const competitionId = competition.id.value ?? ''
@@ -245,13 +266,18 @@ function CompetitionCard({
         </Text>
         <Text size="sm">{formatDates(competition.startDate, competition.endDate)}</Text>
         <Group gap="xs" mt={6}>
+          {enterOwn && (
+            <ButtonLink to="/competitions/$competitionId/enter" params={{ competitionId }} size="sm">
+              Enter
+            </ButtonLink>
+          )}
           {areas.map((area, index) => (
             <ButtonLink
               key={area}
               to={AREA_PATH[area]}
               params={{ competitionId }}
               size="sm"
-              variant={index === 0 ? 'filled' : 'light'}
+              variant={index === 0 && !enterOwn ? 'filled' : 'light'}
             >
               {AREA_LABEL[area]}
             </ButtonLink>

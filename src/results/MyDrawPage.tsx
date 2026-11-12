@@ -1,8 +1,8 @@
 // The competitor's own draw (competitor-draw-and-standings.md WI-3;
 // docs/jobs-to-be-done.md C4, C5, C7): one phone-sized row per task-round the
-// person is drawn in, in draw order — round, task, the class's one-line task
-// summary, group, spot and group-mates, each with the engine's meeting count;
-// and, for a closed task-round, the engine's result for their group with them
+// person is drawn in, in draw order — round, task, group, spot and group-mates,
+// each with the engine's meeting count; and, for a closed task-round, the
+// engine's result for their group with them
 // highlighted. Everything is the engine's; nothing is computed here (law 3).
 // It shows the plan the engine holds and never says what is flying or is next
 // (law 6; kanban/deferred-decisions.md "No run-control").
@@ -139,11 +139,6 @@ function DrawRow({
             {row.state}
           </Badge>
         </Group>
-        {row.summary && (
-          <Text size="sm" c="dimmed">
-            {row.summary}
-          </Text>
-        )}
         <Text size="sm">
           Group {row.groupOrdinal}
           {row.spot !== undefined && ` · spot ${row.spot}`}

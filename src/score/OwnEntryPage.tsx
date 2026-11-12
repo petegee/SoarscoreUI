@@ -5,10 +5,10 @@
 // ("enter, next, enter, next"). No reflights, rulings or own-nav here: those
 // stay on the score route.
 
-import { Alert, Stack, Text } from '@mantine/core'
+import { Alert, Group, Stack, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useCompetitionRecord, useTaskRoundLabel } from '../common/queries'
+import { useCompetitionRecord, useRecordings, useTaskRoundLabel } from '../common/queries'
 import { taskSummary } from '../common/taskSummary'
 import { ordinal, type TaskRoundRef } from '../common/taskRounds'
 import { usePerson } from '../session/person'
@@ -20,6 +20,7 @@ import { usePageTitle } from '../shell/pageTitle'
 import { EntryCaptureForm, EntryHeader } from './EntryCapture'
 import { EntryResult } from './EntryResult'
 import { useEntryReads } from './entryReads'
+import { enterRows, nextPendingAfter, ownDrawnTaskRounds } from './enterRows'
 import { EnterGate } from './EnterGate'
 
 export function OwnEntryPage() {
@@ -46,7 +47,16 @@ function OwnEntry({ at }: { at: TaskRoundRef }) {
   const competitorId = competition ? competitorEntry(person, competition)?.id.value : undefined
   const reads = useEntryReads(at, competitorId ?? '')
   const [saved, setSaved] = useState(false)
+  const [nextAt, setNextAt] = useState<TaskRoundRef | undefined>(undefined)
   const [generation, setGeneration] = useState(0)
+
+  // The next unrecorded task-round after this one, for the "Next entry" action
+  // (competitor-refinements.md WI-3). The same reads the entries list makes, so
+  // the query cache usually carries them; draw order, never "flying next"
+  // (law 6).
+  const drawnRefs =
+    competition && competitorId ? ownDrawnTaskRounds(competition, competitorId).map((d) => d.drawn.ref) : []
+  const recordings = useRecordings(drawnRefs)
 
   if (reads.state === 'failed') return <LoadFailed error={reads.error} onRetry={reads.refetch} />
   if (reads.state === 'loading') return <PageLoader label="Loading your entry…" />
@@ -74,14 +84,30 @@ function OwnEntry({ at }: { at: TaskRoundRef }) {
         <Alert color="green" role="status" title="Saved">
           <Stack gap="xs" align="flex-start">
             <Text size="sm">SoarScore has it. Its result is below.</Text>
-            <ButtonLink
-              size="xs"
-              variant="light"
-              to="/competitions/$competitionId/enter"
-              params={{ competitionId: at.competitionId }}
-            >
-              Back to your entries
-            </ButtonLink>
+            <Group gap="xs">
+              {nextAt && (
+                <ButtonLink
+                  size="xs"
+                  to="/competitions/$competitionId/enter/$phase/$round/$taskRound"
+                  params={{
+                    competitionId: at.competitionId,
+                    phase: String(nextAt.phaseOrdinal),
+                    round: String(nextAt.roundOrdinal),
+                    taskRound: String(nextAt.taskRoundOrdinal),
+                  }}
+                >
+                  Next entry
+                </ButtonLink>
+              )}
+              <ButtonLink
+                size="xs"
+                variant="light"
+                to="/competitions/$competitionId/enter"
+                params={{ competitionId: at.competitionId }}
+              >
+                Back to your entries
+              </ButtonLink>
+            </Group>
           </Stack>
         </Alert>
       )}
@@ -104,6 +130,15 @@ function OwnEntry({ at }: { at: TaskRoundRef }) {
           knownSequences={data.knownSequences}
           entryView={data.entryView.data}
           onSaved={() => {
+            const pending =
+              competition && competitorId
+                ? enterRows(
+                    competition,
+                    competitorId,
+                    recordings.map((r) => r.data),
+                  ).pending
+                : []
+            setNextAt(nextPendingAfter(pending, at))
             setSaved(true)
             setGeneration((g) => g + 1)
           }}

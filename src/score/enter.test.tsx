@@ -170,6 +170,24 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
     expect(await screen.findByRole('region', { name: "SoarScore's result" })).toBeInTheDocument()
   })
 
+  it('offers the next unrecorded entry after a save, keeping the result (competitor-refinements.md WI-3)', async () => {
+    renderApp({ respond: engine({ entries: [] }).respond, path: ownRound1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '3')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const saved = await screen.findByRole('status', { name: 'Saved' })
+    expect(within(saved).getByRole('link', { name: 'Next entry' })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/enter/0/2/1',
+    )
+    // The engine's result still confirms the save (job C1).
+    expect(await screen.findByRole('region', { name: "SoarScore's result" })).toBeInTheDocument()
+  })
+
   it('shows a recorded entry and offers a correction', async () => {
     renderApp({ respond: engine().respond, path: '/competitions/c-1/enter/0/2/1' })
 

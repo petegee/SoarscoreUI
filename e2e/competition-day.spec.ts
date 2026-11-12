@@ -77,14 +77,18 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
 
   await test.step('a competitor’s landing opens her own entries, from the engine’s statuses', async () => {
     await onAnotherPhone(browser, testInfo, 'Tama', async (tama) => {
-      // The landing goes to today's own-first competition: her entries, or a
-      // chooser when she is entered in more than one (the run has several
-      // specs, each with a competition today).
-      await expect(tama.getByRole('heading', { name: /Which competition today\?|Your entries/ })).toBeVisible({
+      // The landing goes to today's own-first competition: her entries, or the
+      // competitions list — defaulted to My competitions — when she is entered
+      // in more than one today (the run has several specs, each with a
+      // competition today) (competitor-refinements.md WI-2).
+      await expect(tama.getByRole('heading', { name: /Your entries|^Competitions$/ })).toBeVisible({
         timeout: 15_000,
       })
-      const choose = tama.getByRole('link', { name: `Enter my scores for ${name}` })
-      if (await choose.count()) await choose.click()
+      const card = tama.getByRole('article', { name })
+      if (await card.count()) {
+        await expect(tama.getByRole('switch', { name: 'Show all competitions' })).not.toBeChecked()
+        await card.getByRole('link', { name: 'Enter' }).click()
+      }
 
       // Pin the status assertion to this project's competition, then read the
       // engine's verdict for Tama's round 1 there.

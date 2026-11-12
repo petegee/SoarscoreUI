@@ -132,12 +132,28 @@ export function CompetitionsPage({ mineByDefault = false }: { mineByDefault?: bo
             />
           </Collapse>
           {shown.length === 0 ? (
-            <Text c="dimmed">
-              No competitions match those filters.{' '}
-              <Button variant="light" size="compact-sm" onClick={() => changeFilters(NO_FILTERS)}>
-                Clear filters
-              </Button>
-            </Text>
+            mineOnly && !filtersActive(filters) ? (
+              <Text c="dimmed">
+                None of your competitions are here.{' '}
+                <Button
+                  variant="light"
+                  size="compact-sm"
+                  onClick={() => {
+                    setMineOnly(false)
+                    setPage(1)
+                  }}
+                >
+                  Show all competitions
+                </Button>
+              </Text>
+            ) : (
+              <Text c="dimmed">
+                No competitions match those filters.{' '}
+                <Button variant="light" size="compact-sm" onClick={() => changeFilters(NO_FILTERS)}>
+                  Clear filters
+                </Button>
+              </Text>
+            )
           ) : (
             <>
               {shown.map((competition) => (

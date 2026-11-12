@@ -100,7 +100,11 @@ a story. See `CLAUDE.md`, "House-keeping".
     (`src/organise/RunDayPage.tsx`) and the selected task-round's detail every
     30 s too (`src/organise/TaskRoundDetail.tsx`), and so does the
     competitor's own entries list (`competitor-shell.md` WI-6, built
-    2026-11-11: `src/score/EnterPage.tsx`).
+    2026-11-11: `src/score/EnterPage.tsx`) and the own-entry form
+    (`competitor-refinements.md` WI-3, built 2026-11-12:
+    `src/score/OwnEntryPage.tsx`, which reads every drawn task-round to aim
+    "Next entry" — arriving from the list warms the cache, a cold deep-link
+    reads them all).
 - [x] One `/entry` read per pilot on the Score task-round page.
   - `src/score/TaskRoundPage.tsx` (`useEntryViews`) reads `/entries`, then
     `/entry` for every entry, all polled every 15 s: about 80 reads a minute

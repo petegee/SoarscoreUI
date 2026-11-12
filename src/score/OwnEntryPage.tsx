@@ -35,7 +35,14 @@ export function OwnEntryPage() {
   usePageTitle(useTaskRoundLabel(params.competitionId, at), 'Your entries')
   return (
     <EnterGate competitionId={params.competitionId}>
-      {at === undefined ? <NotFound what="task-round" /> : <OwnEntry at={at} />}
+      {at === undefined ? (
+        <NotFound what="task-round" />
+      ) : (
+        // Keyed by the task-round so following "Next entry" remounts the form
+        // and its saved/next state, rather than reusing the previous entry's
+        // draft and alert (competitor-refinements.md WI-3).
+        <OwnEntry key={`${at.phaseOrdinal}.${at.roundOrdinal}.${at.taskRoundOrdinal}`} at={at} />
+      )}
     </EnterGate>
   )
 }
@@ -57,6 +64,10 @@ function OwnEntry({ at }: { at: TaskRoundRef }) {
   const drawnRefs =
     competition && competitorId ? ownDrawnTaskRounds(competition, competitorId).map((d) => d.drawn.ref) : []
   const recordings = useRecordings(drawnRefs)
+  // A recording read still in flight, or failed, must not read as "not
+  // recorded": it would aim "Next entry" at a task-round the engine already has
+  // (R5). Offer it only once every read has settled cleanly.
+  const recordingsSettled = recordings.every((r) => !r.isPending && !r.isError)
 
   if (reads.state === 'failed') return <LoadFailed error={reads.error} onRetry={reads.refetch} />
   if (reads.state === 'loading') return <PageLoader label="Loading your entry…" />
@@ -131,7 +142,7 @@ function OwnEntry({ at }: { at: TaskRoundRef }) {
           entryView={data.entryView.data}
           onSaved={() => {
             const pending =
-              competition && competitorId
+              recordingsSettled && competition && competitorId
                 ? enterRows(
                     competition,
                     competitorId,

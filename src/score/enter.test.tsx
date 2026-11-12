@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
@@ -167,6 +167,8 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
     const saved = await screen.findByRole('status', { name: 'Saved' })
     expect(within(saved).getByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to your entries' })).toHaveAttribute('href', own)
+    // Round 2 is already recorded here, so there is nothing to advance to.
+    expect(within(saved).queryByRole('link', { name: 'Next entry' })).not.toBeInTheDocument()
     expect(await screen.findByRole('region', { name: "SoarScore's result" })).toBeInTheDocument()
   })
 
@@ -186,6 +188,24 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
     )
     // The engine's result still confirms the save (job C1).
     expect(await screen.findByRole('region', { name: "SoarScore's result" })).toBeInTheDocument()
+  })
+
+  it('starts a fresh form when following Next entry (competitor-refinements.md WI-3)', async () => {
+    const { router } = renderApp({ respond: engine({ entries: [] }).respond, path: ownRound1 })
+
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32')
+    await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '3')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const saved = await screen.findByRole('status', { name: 'Saved' })
+    await userEvent.click(within(saved).getByRole('link', { name: 'Next entry' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/competitions/c-1/enter/0/2/1'))
+    // The next entry's own form, without the previous entry's saved state.
+    expect(await screen.findByText(/Round 2, Group 1/)).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Saved' })).not.toBeInTheDocument()
   })
 
   it('shows a recorded entry and offers a correction', async () => {

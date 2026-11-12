@@ -1,7 +1,7 @@
 # Story — Competitor home and entry refinements
 
-**Status:** In progress · **Raised:** 2026-11-12 (owner review of the
-competitor flow)
+**Status:** Complete, built 2026-11-12 · **Raised:** 2026-11-12 (owner review
+of the competitor flow)
 
 ## What
 
@@ -54,8 +54,9 @@ a best effort (organising + today's entered); a real read is handed over in
   entry). A **Show all competitions** `Switch`; the landing passes the selection
   default so the many-today case opens on their competitions, while a direct
   visit to `/competitions` shows all and the switch narrows. Today's own-first
-  competitions show a direct **Enter** link on their card. The list stays
-  newest-first (`orderCompetitions`).
+  competitions show a direct **Enter** link on their card — on the selection
+  page, where the fold runs; a direct "show all" visit reaches them through
+  Score. The list stays newest-first (`orderCompetitions`).
 - **WI-2 — The landing's many-today case.** `src/competitions/LandingPage.tsx`:
   exactly one today's own-first still redirects to `/enter`; more than one
   renders the list defaulted to My competitions instead of the `ChooseToday`
@@ -88,7 +89,7 @@ instead.
 ## Verification
 
 - **Built** 2026-11-12. `npm run lint`, `npm run format:check`, `npm run build`
-  and `npm test` (919 tests) all pass; `npm run e2e` passes 14/14 against the
+  and `npm test` (925 tests) all pass; `npm run e2e` passes 14/14 against the
   local engine (phone + desktop).
 - **Tests:** `landing.test.tsx` (auto to one; the list defaulted to My
   competitions with a "Show all" switch and an Enter link; none → all),

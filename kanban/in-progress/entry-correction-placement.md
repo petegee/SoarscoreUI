@@ -1,6 +1,6 @@
 # Story — Correction form beside the recorded values
 
-**Status:** In progress · **Raised:** 2026-11-12 (owner review)
+**Status:** Complete, built 2026-11-12 · **Raised:** 2026-11-12 (owner review)
 
 ## What
 
@@ -21,3 +21,11 @@ the value is, not past the "Add missing values" box.
 
 **End-to-end:** none — a placement change; the existing correction tests and
 `e2e/competition-day.spec.ts` (which runs) cover it.
+
+## Verification
+
+- **Built** 2026-11-12. `npm run lint`, `npm run format:check`, `npm run build`
+  and `npm test` (919 tests) pass; `npm run e2e` passes 14/14.
+- **Review follow-up:** the correction form scrolls into view when it opens, so
+  the "Correct it to…" panel below also opens it in sight; the placement
+  comment cites this story.

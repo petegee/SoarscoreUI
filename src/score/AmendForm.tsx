@@ -4,7 +4,7 @@
 // name from /who-am-i, asked for only when SoarScore has none.
 
 import { Alert, Button, NativeSelect, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { formatValue, metricLabelFor, metricName } from '../common/metricDisplay'
 import { instrumentFor, isSingleFlight, parseSequence, toMeasured, type DeclaredInstrument } from './typed'
@@ -42,6 +42,12 @@ export function AmendForm({
   const formElement = useRef<HTMLFormElement>(null)
   const [done, setDone] = useState<string>()
   const form = draft.amend
+
+  // Bring the form into view when it opens, whichever button opened it: the
+  // recorded values card above, or the "Correct it to…" panel below.
+  useEffect(() => {
+    if (form) formElement.current?.scrollIntoView({ block: 'nearest' })
+  }, [form])
 
   if (!form) {
     return (

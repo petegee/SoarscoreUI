@@ -123,8 +123,8 @@ export function EntryCaptureForm({
       {target.entryId && (
         <>
           {/* Directly below the recorded values card (whose Correct buttons open
-              it) and above the Add missing values box (entry-screens-tidy.md
-              follow-up). */}
+              it) and above the Add missing values box
+              (entry-correction-placement.md WI-1). */}
           <AmendForm
             task={task}
             target={target}

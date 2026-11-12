@@ -1,6 +1,6 @@
 # Story — Tidy the entry screens (one result card, less list copy)
 
-**Status:** In progress · **Raised:** 2026-11-12 (owner review)
+**Status:** Complete, built 2026-11-12 · **Raised:** 2026-11-12 (owner review)
 
 ## What
 
@@ -33,10 +33,15 @@ sentence is noise on a phone.
 - **WI-2 — the merged card.** `src/score/EntryOutcome.tsx`: one card, a table
   per flight (`Metric | Recorded | Points | Correct`), joining each recorded
   value with the engine's terms for its metric, an extra row for a term with no
-  recorded value, amendments and instrument shown with the value. Used by both
-  routes (`EntryCaptureForm`; read-only when the form isn't shown). Delete
-  `EntryResult.tsx` and `RecordedValues.tsx`; move the law-3 lint file list to
-  `EntryOutcome.tsx`.
+  recorded value (a lookup, `metricRef: null`), amendments and instrument shown
+  with the value. Used by both routes (`EntryCaptureForm`; read-only when the
+  form isn't shown). Delete `EntryResult.tsx` and `RecordedValues.tsx`; move the
+  law-3 lint file list to `EntryOutcome.tsx`.
+  - **Known limit:** on the pilot page's read-only case (someone else's page
+    under `OwnEntryOnly`) the card shows the main entry's result only — a
+    reflight's result is shown beside its own form, which isn't rendered there.
+    The engine's `CompetitorTaskResultView` carries no entry id, so a result is
+    matched to an entry by `role`.
 - **WI-3 — tests and gates.** The existing Vitest suites (the result region, the
   "Recorded flight N" group and its Correct button, a refused score read) and
   `e2e/competition-day.spec.ts` still pass; `lint`, `format:check`, `build`,
@@ -45,3 +50,16 @@ sentence is noise on a phone.
 **End-to-end:** none added — the merged card is driven by
 `e2e/competition-day.spec.ts` (the "SoarScore's result" region after a save),
 which runs; the merge itself is covered by Vitest.
+
+## Verification
+
+- **Built** 2026-11-12. `npm run lint`, `npm run format:check`, `npm run build`
+  and `npm test` (919 tests) pass; `npm run e2e` passes 14/14 (phone + desktop).
+- **Tests:** `src/score/enter.test.tsx` asserts the one card's columns
+  (`Metric | Recorded | Points`), the recorded value and its `Correct` action;
+  the existing suites still cover the amendment line, the `Recorded flight N`
+  group and a refused score read.
+- **375 px:** both screens are covered by the e2e phone project.
+- **Owner item:** `docs/architecture.md` §8 still names
+  `src/score/EntryResult.tsx` as the law-3 lint file; it now lives in
+  `src/score/EntryOutcome.tsx` (an owner `docs/` edit).

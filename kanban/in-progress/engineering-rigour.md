@@ -172,7 +172,7 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
   - `docs/architecture.md` §10 and LADR-0001 say the tests use MSW. They
     inject `fetch` into the real client and use `FakeEngine`.
   - Architecture §8 says the law-3 lint covers only `src/results/`. It now
-    also covers `src/score/EntryResult.tsx`, and §8 doesn't mention the law-4,
+    also covers `src/score/EntryOutcome.tsx`, and §8 doesn't mention the law-4,
     fetch and storage rules.
 - [x] P2 Consolidate the query options: one `queryOptions` per engine read,
   with a single key factory.
@@ -326,7 +326,7 @@ Done 2026-10-22, before this story was raised (see that day's commit):
   (`.claude/hooks/pre-push-gate.mjs`).
 - [x] **Laws as lint** (`eslint.config.js`):
   - law 4 (`laws/no-class-specific-logic`);
-  - law 3 extended to `src/score/EntryResult.tsx`;
+  - law 3 extended to `src/score/EntryOutcome.tsx`;
   - `fetch` and `openapi-fetch` only in `src/api/`;
   - browser storage only in drafts and sign-in.
 - [x] **The `ui-review` skill and `ui-reviewer` agent:** a read-only reviewer

@@ -107,58 +107,65 @@ export function EntryOutcome({
         {sequences.map((sequence) => {
           const results = chosen?.flights.find((f) => f.sequence === sequence)?.terms ?? []
           const measurements = entryView.flights.find((f) => f.sequence === sequence)?.measurements ?? []
+          const rows = rowsFor(measurements, results, task, instruments)
           return (
             <Card key={sequence} withBorder padding="xs" role="group" aria-label={`Recorded flight ${sequence}`}>
               <Stack gap="xs">
                 {!single && <Text fw={600}>Flight {sequence}</Text>}
-                <Table fz="sm" verticalSpacing={4} aria-label={`Flight ${sequence} values and points`}>
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th>Metric</Table.Th>
-                      <Table.Th>Recorded</Table.Th>
-                      <Table.Th ta="right">Points</Table.Th>
-                      <Table.Th />
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {rowsFor(measurements, results, task, instruments).map((row) => (
-                      <Table.Tr key={row.key}>
-                        <Table.Td>
-                          <Text size="sm">{row.label}</Text>
-                          {row.kind === 'value' && row.instrument && (
-                            <Text size="xs" c="dimmed">
-                              On {row.instrument}
-                            </Text>
-                          )}
-                          {row.kind === 'value' &&
-                            row.measurement.amendments.map((amendment, index) => (
-                              <Text key={index} size="xs" c="dimmed">
-                                Was {formatValue(originalBefore(row.measurement, index))} — {amendment.reason} by{' '}
-                                {amendment.by}.
-                              </Text>
-                            ))}
-                        </Table.Td>
-                        <Table.Td>
-                          <Text size="sm">{row.kind === 'value' ? formatValue(row.measurement.value) : ''}</Text>
-                        </Table.Td>
-                        <Table.Td ta="right">
-                          <Text size="sm">{row.points.map((points) => formatScore(points)).join(' · ')}</Text>
-                        </Table.Td>
-                        <Table.Td>
-                          {onCorrect && row.kind === 'value' && (
-                            <Button
-                              size="xs"
-                              variant="light"
-                              onClick={() => onCorrect(sequence, row.metric, row.measurement.value)}
-                            >
-                              Correct
-                            </Button>
-                          )}
-                        </Table.Td>
+                {rows.length === 0 ? (
+                  <Text size="sm" c="dimmed">
+                    No values recorded yet.
+                  </Text>
+                ) : (
+                  <Table fz="sm" verticalSpacing={4} aria-label={`Flight ${sequence} values and points`}>
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th>Metric</Table.Th>
+                        <Table.Th>Recorded</Table.Th>
+                        <Table.Th ta="right">Points</Table.Th>
+                        <Table.Th aria-label="Correct" />
                       </Table.Tr>
-                    ))}
-                  </Table.Tbody>
-                </Table>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {rows.map((row) => (
+                        <Table.Tr key={row.key}>
+                          <Table.Td>
+                            <Text size="sm">{row.label}</Text>
+                            {row.kind === 'value' && row.instrument && (
+                              <Text size="xs" c="dimmed">
+                                On {row.instrument}
+                              </Text>
+                            )}
+                            {row.kind === 'value' &&
+                              row.measurement.amendments.map((amendment, index) => (
+                                <Text key={index} size="xs" c="dimmed">
+                                  Was {formatValue(originalBefore(row.measurement, index))} — {amendment.reason} by{' '}
+                                  {amendment.by}.
+                                </Text>
+                              ))}
+                          </Table.Td>
+                          <Table.Td>
+                            <Text size="sm">{row.kind === 'value' ? formatValue(row.measurement.value) : ''}</Text>
+                          </Table.Td>
+                          <Table.Td ta="right">
+                            <Text size="sm">{row.points.map((points) => formatScore(points)).join(' · ')}</Text>
+                          </Table.Td>
+                          <Table.Td>
+                            {onCorrect && row.kind === 'value' && (
+                              <Button
+                                size="xs"
+                                variant="light"
+                                onClick={() => onCorrect(sequence, row.metric, row.measurement.value)}
+                              >
+                                Correct
+                              </Button>
+                            )}
+                          </Table.Td>
+                        </Table.Tr>
+                      ))}
+                    </Table.Tbody>
+                  </Table>
+                )}
               </Stack>
             </Card>
           )

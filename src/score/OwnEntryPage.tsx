@@ -15,7 +15,6 @@ import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { EntryCaptureForm, EntryHeader } from './EntryCapture'
-import { EntryOutcome } from './EntryOutcome'
 import { useEntryReads } from './entryReads'
 import { enterRows, nextPendingAfter, ownDrawnTaskRounds } from './enterRows'
 import { EnterGate } from './EnterGate'
@@ -121,22 +120,14 @@ function OwnEntry({ at }: { at: TaskRoundRef }) {
 
       {data.entry.isError && <LoadFailed error={data.entry.error} onRetry={() => void data.entry.refetch()} />}
 
+      {data.entryView.isError && (
+        <LoadFailed error={data.entryView.error} onRetry={() => void data.entryView.refetch()} />
+      )}
+
       {data.refusal ? (
-        <>
-          {data.entryView.data && (
-            <EntryOutcome
-              at={at}
-              groupId={data.target.groupId}
-              competitorId={competitorId}
-              entryView={data.entryView.data}
-              task={data.task}
-              instruments={data.instruments}
-            />
-          )}
-          <Alert color="gray" role="group" title="Scores can't be entered here">
-            {data.refusal}
-          </Alert>
-        </>
+        <Alert color="gray" role="group" title="Scores can't be entered here">
+          {data.refusal}
+        </Alert>
       ) : (
         <EntryCaptureForm
           key={generation}

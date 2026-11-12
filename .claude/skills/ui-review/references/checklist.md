@@ -23,7 +23,7 @@ Breaking one is a design error, so it's a `P0`.
     rendered as they arrive, and are shown through `src/shell/formatScore.ts`.
   - Look for sorting or ranking by a score, ties worked out in the client,
     sums, dropped rounds, "points behind" deltas and percentages.
-  - Lint only covers `src/results/` and `src/score/EntryResult.tsx`. Check
+  - Lint only covers `src/results/` and `src/score/EntryOutcome.tsx`. Check
     anything else that shows a score by eye.
 - **L4 No class-specific logic.**
   - Nothing branches on a class code or name, or on the name of a metric,

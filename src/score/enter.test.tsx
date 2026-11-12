@@ -210,6 +210,19 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
     expect(screen.queryByRole('status', { name: 'Saved' })).not.toBeInTheDocument()
   })
 
+  it('shows the recorded value and the engine’s points in one card (entry-screens-tidy.md WI-2)', async () => {
+    renderApp({ respond: engine().respond, path: '/competitions/c-1/enter/0/2/1' })
+
+    const result = await screen.findByRole('region', { name: "SoarScore's result" })
+    const table = within(result).getByRole('table', { name: /values and points/ })
+    for (const head of ['Metric', 'Recorded', 'Points']) {
+      expect(within(table).getByRole('columnheader', { name: head })).toBeInTheDocument()
+    }
+    // The recorded value and its correction action sit in the same card.
+    expect(within(result).getAllByText('400').length).toBeGreaterThan(0)
+    expect(within(table).getAllByRole('button', { name: 'Correct' }).length).toBeGreaterThan(0)
+  })
+
   it('shows a recorded entry and offers a correction', async () => {
     renderApp({ respond: engine().respond, path: '/competitions/c-1/enter/0/2/1' })
 

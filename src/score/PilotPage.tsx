@@ -207,6 +207,7 @@ function PilotLoaded({ at, competitorId, data }: { at: TaskRoundRef; competitorI
       )}
 
       {entry.isError && <LoadFailed error={entry.error} onRetry={() => void entry.refetch()} />}
+      {entryView.isError && <LoadFailed error={entryView.error} onRetry={() => void entryView.refetch()} />}
       {!showForm && entryView.data && (
         <EntryOutcome
           at={at}

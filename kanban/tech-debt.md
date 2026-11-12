@@ -65,7 +65,7 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **Checked as Tama 2026-10-04**: capture, correction and the capture-policy
     refusal (same story, "Browser check"). Discharged.
 - [x] Engine scores are shown with every digit.
-  - `src/score/EntryResult.tsx` renders `rawScore` as it arrives, so a pilot
+  - `src/score/EntryOutcome.tsx` renders `rawScore` as it arrives, so a pilot
     sees `979.1873141724479`. Rounding for display isn't score arithmetic,
     but the engine declares no display precision and the UI mustn't pick a
     class-specific one (law 4).
@@ -73,7 +73,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     UI-wide display rule, or an `ss_` story asking the engine for one.
   - **Discharged 2026-10-04** (`results-and-standings.md` D1, owner's
     choice): a UI-wide display rule, `src/shell/formatScore.ts`, at most 2
-    decimals and never padded, used by Results and `EntryResult.tsx`
+    decimals and never padded, used by Results and `EntryOutcome.tsx`
     (`docs/architecture.md` §8, "Showing scores").
 - [x] A replayed capture is adopted on this device's word.
   - `captureMeasurement.alreadyCaptured` is adopted as done when this device

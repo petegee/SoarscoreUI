@@ -104,7 +104,6 @@ describe('the own entries list (competitor-shell.md WI-6)', () => {
     expect(rows.recorded.map((r) => r.ref.roundOrdinal)).toEqual([2])
     expect(rows.pending[0]?.status.kind).toBe('notRecorded')
     expect(rows.recorded[0]?.status.kind).toBe('recorded')
-    expect(rows.pending[0]?.summary).toBe('Working time 10 min · Flight time')
     expect(rows.pending[0]?.spot).toBe(1)
     expect(rows.recorded[0]?.spot).toBe(2)
   })

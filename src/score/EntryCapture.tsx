@@ -5,9 +5,8 @@
 // it is `EntryHeader` and `EntryCaptureForm` (the former `PilotWork`), with
 // `initialRows`.
 //
-// The two routes differ only in their header's summary line and what they do
-// after a save; `PilotPage` keeps the score-route extras (own-nav, reflights,
-// rulings) around it.
+// The two routes differ only in what they do after a save; `PilotPage` keeps
+// the score-route extras (own-nav, reflights, rulings) around it.
 
 import { Badge, Divider, Group, Stack, Text, Title } from '@mantine/core'
 import { useCallback, type ReactNode } from 'react'
@@ -33,7 +32,6 @@ export function EntryHeader({
   pilotName,
   spot,
   status,
-  summary,
   back,
 }: {
   at: TaskRoundRef
@@ -42,8 +40,6 @@ export function EntryHeader({
   pilotName?: string
   spot: number | undefined
   status: PilotStatus
-  /** A one-line task summary (the own-entry route; competitor-shell.md WI-7). */
-  summary?: string
   /** The `←` back link, which differs by route. */
   back: ReactNode
 }) {
@@ -65,11 +61,6 @@ export function EntryHeader({
         Round {at.roundOrdinal}, Group {group.ordinal}, {taskDisplayName(task)}
         {spot !== undefined && ` · Spot ${spot}`}
       </Text>
-      {summary !== undefined && summary !== '' && (
-        <Text size="sm" c="dimmed">
-          {summary}
-        </Text>
-      )}
       {pilotName === undefined && (
         <Badge color={color} variant="light" w="fit-content">
           {text}

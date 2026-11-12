@@ -102,7 +102,8 @@ describe("the competitor's own entries (competitor-shell.md WI-6)", () => {
     expect(row1).toHaveAttribute('href', ownRound1)
     expect(row1).toHaveTextContent('Group 1')
     expect(row1).toHaveTextContent('Spot 1')
-    expect(row1).toHaveTextContent('Working time 10 min')
+    // The task summary is not repeated on the list row (WI-1).
+    expect(row1).not.toHaveTextContent('Working time')
     expect(row1).toHaveTextContent('Not recorded')
 
     const recorded = screen.getByRole('navigation', { name: 'Recorded' })
@@ -150,12 +151,13 @@ describe("the competitor's own entries (competitor-shell.md WI-6)", () => {
 })
 
 describe('the own-entry form (competitor-shell.md WI-7)', () => {
-  it('shows round, group, spot and the task summary, and returns to the entries after a save', async () => {
+  it('shows round, group and spot, and returns to the entries after a save', async () => {
     renderApp({ respond: engine().respond, path: ownRound1 })
 
     expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
-    expect(screen.getByText(/Working time 10 min/)).toBeInTheDocument()
     expect(screen.getByText(/Round 1, Group 1, Task F5J/)).toBeInTheDocument()
+    // No task summary anywhere (competitor-entries-list-summary.md).
+    expect(screen.queryByText(/Working time/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: '← Your entries' })).toHaveAttribute('href', own)
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))

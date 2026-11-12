@@ -122,11 +122,9 @@ function RowLink({
   row: EnterRow
 }) {
   const { text, color } = statusLabel(row.status)
-  const parts = [
-    `Group ${row.group.ordinal}`,
-    row.spot !== undefined ? `Spot ${row.spot}` : undefined,
-    row.summary,
-  ].filter((part): part is string => part !== undefined && part !== '')
+  const parts = [`Group ${row.group.ordinal}`, row.spot !== undefined ? `Spot ${row.spot}` : undefined].filter(
+    (part): part is string => part !== undefined && part !== '',
+  )
   return (
     <NavLinkLink
       to="/competitions/$competitionId/enter/$phase/$round/$taskRound"

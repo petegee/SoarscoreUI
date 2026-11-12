@@ -7,9 +7,9 @@ import type { ClassParameter } from '../common/parameterLabels'
 import { bindingFor, defaultFor, roundBindingFor } from '../common/parameters'
 import { isAccepted } from './draw'
 
-// The binding lookups now live in src/common/parameters.ts, so the common task
-// summary never imports this lazy chunk (competitor-shell.md WI-8). Re-exported
-// here so no existing call site changes.
+// The binding lookups live in src/common/parameters.ts, so a common module can
+// read a binding without importing this lazy chunk. Re-exported here so no
+// existing call site changes.
 export { bindingFor, defaultFor, roundBindingFor } from '../common/parameters'
 
 type Competition = Schema<'Competition'>

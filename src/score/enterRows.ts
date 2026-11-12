@@ -4,8 +4,7 @@
 // run order: the list says "not recorded yet", never "flying next" (law 6).
 
 import type { Schema } from '../api/client'
-import { drawnTaskRounds, groupOf, taskDefinition, type DrawnTaskRound, type TaskRoundRef } from '../common/taskRounds'
-import { taskSummary } from '../common/taskSummary'
+import { drawnTaskRounds, groupOf, type DrawnTaskRound, type TaskRoundRef } from '../common/taskRounds'
 import { pilotStatus, type PilotStatus } from './status'
 
 type Competition = Schema<'Competition'>
@@ -24,7 +23,6 @@ export interface EnterRow {
   group: Schema<'Group'>
   spot: number | undefined
   status: PilotStatus
-  summary: string
 }
 
 /** The task-rounds the person is drawn in, in the competition's draw order. */
@@ -78,9 +76,7 @@ export function enterRows(
     const recording = recordings[index]
     const status: PilotStatus = recording ? pilotStatus(recording, competitorId) : { kind: 'notRecorded' }
     const spot = recording?.groups.flatMap((g) => g.spots).find((s) => s.competitorRef.value === competitorId)?.spot
-    const task = taskDefinition(competition, drawn.taskRound.taskRef)
-    const summary = task ? taskSummary(task, competition, drawn.ref) : ''
-    return { ref: drawn.ref, drawn, group, spot, status, summary }
+    return { ref: drawn.ref, drawn, group, spot, status }
   })
   return {
     pending: rows.filter((row) => needsRecording(row.status)),

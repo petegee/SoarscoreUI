@@ -9,7 +9,6 @@ import { Alert, Group, Stack, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useCompetitionRecord, useRecordings, useTaskRoundLabel } from '../common/queries'
-import { taskSummary } from '../common/taskSummary'
 import { ordinal, type TaskRoundRef } from '../common/taskRounds'
 import { usePerson } from '../session/person'
 import { competitorEntry } from '../shell/access'
@@ -83,7 +82,6 @@ function OwnEntry({ at }: { at: TaskRoundRef }) {
         pilotName={data.pilot.name}
         spot={data.spot}
         status={data.status}
-        summary={taskSummary(data.task, data.competition, at)}
         back={
           <AnchorLink to="/competitions/$competitionId/enter" params={{ competitionId: at.competitionId }} size="sm">
             ← Your entries

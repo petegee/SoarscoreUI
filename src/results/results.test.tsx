@@ -48,10 +48,23 @@ const standings: FakeCompetition['standings'] = [
   { competitorId: 'k-tama', score: 1000, placing: 2 },
 ]
 
+// /competition-progress: each pilot's cumulative total through each round, as
+// the engine sends it. Kiri's last round equals the standings' final 1979.19.
+const progress: FakeCompetition['progress'] = [
+  { competitorId: 'k-kiri', phaseOrdinal: 0, roundOrdinal: 1, score: 979.19 },
+  { competitorId: 'k-kiri', phaseOrdinal: 0, roundOrdinal: 2, score: 1979.1873141724479 },
+  { competitorId: 'k-tama', phaseOrdinal: 0, roundOrdinal: 1, score: 1000 },
+  { competitorId: 'k-tama', phaseOrdinal: 0, roundOrdinal: 2, score: 1000 },
+  { competitorId: 'k-aroha', phaseOrdinal: 0, roundOrdinal: 1, score: 1000 },
+  { competitorId: 'k-aroha', phaseOrdinal: 0, roundOrdinal: 2, score: 1000 },
+]
+
 function engine(competition: Partial<FakeCompetition> = {}, me: FakePerson = pete) {
   return new FakeEngine(me, {
     people: [pete, tama, aroha, kiri, mere].filter((p) => p.id !== me.id),
-    competitions: [{ id: 'c-1', name: 'Club day', competitors: field(), phase: accepted(), standings, ...competition }],
+    competitions: [
+      { id: 'c-1', name: 'Club day', competitors: field(), phase: accepted(), standings, progress, ...competition },
+    ],
   })
 }
 
@@ -583,7 +596,7 @@ describe('detailed view', () => {
       'Incidents',
     ])
     expect(tableRows(first)).toEqual([
-      ['1', 'Kiri', '—', '—', '—', 'Not recorded', '—', '1979.19', '—'],
+      ['1', 'Kiri', '—', '—', '—', 'Not recorded', '—', '979.19', '—'],
       ['=2', 'Tama', '6:40', '2', '—', '402', '1000', '1000', '!'],
       ['=2', 'Aroha', '8:32.25', '2', '—', '514.25', '1000', '1000', '—'],
       ['', 'Mere', '—', '—', '—', 'Not recorded', '—', '—', '—'],
@@ -630,7 +643,7 @@ describe('detailed view', () => {
       'Incidents',
     ])
     expect(tableRows(first)).toEqual([
-      ['1', 'Kiri', '—', '—', '—', 'Not recorded', '—', '1979.19', '—'],
+      ['1', 'Kiri', '—', '—', '—', 'Not recorded', '—', '979.19', '—'],
       ['=2', 'Tama', '6:40', '2', '—', '402', '1000', '1000', '!'],
       ['=2', 'Aroha', '8:32.25', '2', '—', '514.25', '1000', '1000', '—'],
       ['', 'Mere', '—', '—', '—', 'Not recorded', '—', '—', '—'],

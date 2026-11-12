@@ -80,16 +80,19 @@ and delete it from here, carrying the reasoning across.
   (`pilot-groups.md`): a group is its owner's alone, the engine's v1
   ownership model. Reopen with the engine's
   `SoarScore2/kanban/backlog/shared-pilot-groups.md`.
-- **No per-pilot scoresheet (dropped-score marking or per-round totals).**
-  **Decided 2026-11-11** (`competitor-draw-and-standings.md`).
+- **No per-pilot scoresheet (dropped-score marking).** **Decided 2026-11-11**
+  (`competitor-draw-and-standings.md`); **narrowed 2026-11-12**
+  (`detailed-results-running-totals.md`).
   - A pilot's round-by-round breakdown shows the engine's per-round raw and
-    normalised scores and the engine's final total, and nothing more: the engine
-    exposes no marking of which task-round scores were dropped, and no per-round
-    running total, so the UI can't show either without adding scores together,
-    which is law 3. No gap figures either.
-  - Reopen via an engine read (drop marking, or per-round totals) through an
-    `ss_` story. Same stance as `results-and-standings.md`'s out-of-scope
-    scoresheet.
+    normalised scores and now its per-round running totals; the engine still
+    exposes no marking of which task-round scores were dropped, so the UI can't
+    show the drop without working out the policy itself, which is law 3. No gap
+    figures either.
+  - The per-round running total this entry also covered is taken up by
+    `ss_per-round-totals.md` (the engine read) and
+    `detailed-results-running-totals.md` (the UI), both in `blocked/`.
+  - Reopen the drop marking via an engine read through an `ss_` story. Same
+    stance as `results-and-standings.md`'s out-of-scope scoresheet.
 - **An organiser who also competes keeps the organiser frame.** **Decided
   2026-11-11** (`competitor-shell.md`).
   - `ownFirst` excludes organisers, so an organiser-competitor does not get

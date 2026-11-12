@@ -210,6 +210,8 @@ export interface FakeCompetition {
   recordingDefect?: boolean
   /** What /competition-result gives. The test supplies the engine's numbers; the fake derives nothing. */
   standings?: { competitorId: string; score: number; placing: number | null; disqualified?: boolean }[]
+  /** What /competition-progress gives: each competitor's cumulative total through each round. The test supplies the engine's numbers. */
+  progress?: { competitorId: string; phaseOrdinal: number; roundOrdinal: number; score: number }[]
   /** Ties waiting to be settled, for /competition-pending-tie-breaks. */
   pendingTies?: { competitorIds: string[]; sharedPlace: number; directive: Schema<'TieBreakDirective'> }[]
   /** /competition-team-result, as the engine gives it. */
@@ -674,6 +676,25 @@ export class FakeEngine {
                 })),
               }),
         )
+      case 'GET /competition-progress':
+        return this.withCompetition(params<'/competition-progress'>().CompetitionRef, (c) => {
+          if (c.scoreRefusal) {
+            return refuse(c.scoreRefusal, 400, c.scoreRefusalDetail ?? 'Task-round 0.1.1 needs a reflight ruling.')
+          }
+          const roundsByCompetitor = new Map<string, Schema<'CompetitorRoundTotalView'>[]>()
+          for (const total of c.progress ?? []) {
+            roundsByCompetitor.set(total.competitorId, [
+              ...(roundsByCompetitor.get(total.competitorId) ?? []),
+              { phaseOrdinal: total.phaseOrdinal, roundOrdinal: total.roundOrdinal, score: total.score },
+            ])
+          }
+          return ok('GET /competition-progress', {
+            competitors: [...roundsByCompetitor].map(([competitorId, rounds]): Schema<'CompetitorProgressView'> => ({
+              competitorRef: { value: competitorId },
+              rounds,
+            })),
+          })
+        })
       case 'GET /competition-pending-tie-breaks':
         return this.withCompetition(params<'/competition-pending-tie-breaks'>().CompetitionRef, (c) =>
           c.scoreRefusal

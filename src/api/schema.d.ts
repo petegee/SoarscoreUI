@@ -6682,6 +6682,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/competition-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    CompetitionRef: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CompetitionProgressView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/competition-pending-tie-breaks": {
         parameters: {
             query?: never;
@@ -7377,6 +7468,9 @@ export interface components {
             reason: null | string;
             by: null | string;
         };
+        CompetitionProgressView: {
+            competitors: components["schemas"]["CompetitorProgressView"][];
+        };
         CompetitionRosterEntry: {
             competitorRef: components["schemas"]["CompetitorId"];
             /** Format: int32 */
@@ -7430,6 +7524,18 @@ export interface components {
         CompetitorId: {
             /** Format: uuid */
             value?: string;
+        };
+        CompetitorProgressView: {
+            competitorRef: components["schemas"]["CompetitorId"];
+            rounds: components["schemas"]["CompetitorRoundTotalView"][];
+        };
+        CompetitorRoundTotalView: {
+            /** Format: int32 */
+            phaseOrdinal: number;
+            /** Format: int32 */
+            roundOrdinal: number;
+            /** Format: double */
+            score: number;
         };
         CompetitorTaskResultView: {
             competitorRef: components["schemas"]["CompetitorId"];

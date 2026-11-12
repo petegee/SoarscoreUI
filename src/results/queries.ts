@@ -27,6 +27,16 @@ export function useTaskRoundResults(refs: TaskRoundRef[], poll?: number) {
   })
 }
 
+/**
+ * Each competitor's cumulative total through every drawn round, for the
+ * detailed view's running-total column: read once, never polled (a finalised
+ * competition never changes under it). One read covers every round.
+ */
+export function useCompetitionProgress(competitionId: string) {
+  const engine = useEngine()
+  return useQuery(reads.competitionProgress(engine, competitionId))
+}
+
 /** Every entry of several task-rounds, with its flights and measurements, for the detailed view: read once. */
 export function useRoundEntries(refs: TaskRoundRef[], poll?: number) {
   const engine = useEngine()

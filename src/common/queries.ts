@@ -56,6 +56,7 @@ export const queryKeys = {
   taskRoundResult: (r: TaskRoundRef) => ['task-round-result', ...at(r)] as const,
   groupResult: (r: TaskRoundRef, groupId: string) => ['task-round-result', ...at(r), groupId] as const,
   standings: (competitionId: string) => ['competition-result', competitionId] as const,
+  competitionProgress: (competitionId: string) => ['competition-progress', competitionId] as const,
   pendingTieBreaks: (competitionId: string) => ['competition-pending-tie-breaks', competitionId] as const,
   teamResult: (competitionId: string) => ['competition-team-result', competitionId] as const,
 }
@@ -69,6 +70,7 @@ export const queryKeys = {
 export function resultKeys(competitionId: string) {
   return [
     queryKeys.standings(competitionId),
+    queryKeys.competitionProgress(competitionId),
     queryKeys.teamResult(competitionId),
     queryKeys.pendingTieBreaks(competitionId),
     queryKeys.taskRoundResults(competitionId),
@@ -185,6 +187,11 @@ export const reads = {
     queryOptions({
       queryKey: queryKeys.standings(competitionId),
       queryFn: () => engine.query('/competition-result', { CompetitionRef: competitionId }),
+    }),
+  competitionProgress: (engine: EngineClient, competitionId: string) =>
+    queryOptions({
+      queryKey: queryKeys.competitionProgress(competitionId),
+      queryFn: () => engine.query('/competition-progress', { CompetitionRef: competitionId }),
     }),
   pendingTieBreaks: (engine: EngineClient, competitionId: string) =>
     queryOptions({

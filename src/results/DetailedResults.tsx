@@ -1,13 +1,12 @@
 // The finalised competition's detailed view: one table per round down the
 // page, every table in the engine's final placing order, each round's
 // captured metrics with the engine's raw score (before normalising within
-// the group) and normalised score, an incidents column, and the engine's
-// final total. Display only: every number is the engine's, nothing is
-// derived here beyond ordering and layout (law 3; the lint rule in
-// eslint.config.js holds this folder to it). Totals up to each round are not
-// shown: the engine exposes final totals only, and the UI never adds scores
-// together — nor does any table re-sort, as the engine declares no placings
-// per round.
+// the group) and normalised score, an incidents column, and the pilot's
+// cumulative total through that round (the engine's, from
+// /competition-progress — the last round's is the final total). Display only:
+// every number is the engine's, nothing is derived here beyond ordering and
+// layout (law 3; the lint rule in eslint.config.js holds this folder to it) —
+// nor does any table re-sort, as the engine declares no placings per round.
 
 import { Button, Modal, Stack, Table, Text, Title } from '@mantine/core'
 import { useState } from 'react'
@@ -26,7 +25,7 @@ import { formatScore } from '../shell/formatScore'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { logPenalties, penaltyText, type LoggedPenalty } from './penalties'
 import { useStandings } from '../common/queries'
-import { useEventLog, useRoundEntries, useTaskRoundResults } from './queries'
+import { useCompetitionProgress, useEventLog, useRoundEntries, useTaskRoundResults } from './queries'
 import { RefusalNotice } from '../common/RefusalNotice'
 import { scoreRefusal } from '../common/refusals'
 import { latestFinalisation, standingRows } from '../common/standings'
@@ -42,6 +41,8 @@ const SHADED = 'var(--mantine-color-gray-1)' as const
 
 interface RoundColumn {
   key: string
+  /** The phase and round a running total is keyed by (`phase.round`), shared with /competition-progress. */
+  progressKey: string
   short: string
   full: string
   annulled: boolean
@@ -79,14 +80,21 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
   const rounds = useTaskRoundResults(refs, undefined)
   const roundEntries = useRoundEntries(refs, undefined)
   const eventLog = useEventLog(competitionId)
+  const progress = useCompetitionProgress(competitionId)
 
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
   if (roster.isError) return <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
   if (standings.isError && !standings.data) {
     return <LoadFailed error={standings.error} onRetry={() => void standings.refetch()} />
   }
-  const reads = [...rounds, ...roundEntries, eventLog]
-  if (!competition || !roster.data || !standings.data || reads.some((read) => !read.data && read.isPending)) {
+  const reads = [...rounds, ...roundEntries, eventLog, progress]
+  if (
+    !competition ||
+    !roster.data ||
+    !standings.data ||
+    !progress.data ||
+    reads.some((read) => !read.data && read.isPending)
+  ) {
     return <PageLoader label="Loading the detailed results…" />
   }
 
@@ -139,6 +147,7 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
       const groups = rounds[index]?.data
       columns.push({
         key: `${d.ref.phaseOrdinal}.${d.ref.roundOrdinal}.${d.ref.taskRoundOrdinal}`,
+        progressKey: `${d.ref.phaseOrdinal}.${d.ref.roundOrdinal}`,
         short: task ? `R${d.ref.roundOrdinal} · ${task.code}` : `R${d.ref.roundOrdinal}`,
         full: taskRoundLabel(competition, d),
         annulled: d.taskRound.state === 'Annulled',
@@ -159,6 +168,17 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
 
   const finalisation = latestFinalisation(competition.finalisations)
   const rows = standingRows(standings.data.scores, roster.data.entries, [], finalisation)
+
+  // Each competitor's cumulative total keyed by phase.round, from the engine's
+  // /competition-progress. Display only: the running total is the engine's.
+  const cumulativeByCompetitor = new Map<string, Map<string, number>>()
+  for (const entry of progress.data.competitors) {
+    const byRound = new Map<string, number>()
+    for (const total of entry.rounds) {
+      byRound.set(`${total.phaseOrdinal}.${total.roundOrdinal}`, total.score)
+    }
+    cumulativeByCompetitor.set(entry.competitorRef.value ?? '', byRound)
+  }
 
   return (
     <Stack gap="xl">
@@ -199,6 +219,7 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
                   const result = pickResult(column.of.get(row.competitorId))
                   const entry = column.entryOf.get(row.competitorId)
                   const flags = flagIncidents(column.task, result, entry)
+                  const cumulative = cumulativeByCompetitor.get(row.competitorId)?.get(column.progressKey)
                   const penalties = logged.filter(
                     (penalty) =>
                       penalty.competitorId === row.competitorId &&
@@ -244,13 +265,13 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
                           </Table.Td>
                         </>
                       )}
-                      <Table.Td ta="right" fw={row.score === undefined ? undefined : 600}>
-                        {row.score === undefined ? (
+                      <Table.Td ta="right" fw={cumulative === undefined ? undefined : 600}>
+                        {cumulative === undefined ? (
                           <Text inherit c="dimmed">
                             —
                           </Text>
                         ) : (
-                          formatScore(row.score)
+                          formatScore(cumulative)
                         )}
                       </Table.Td>
                       <Table.Td>

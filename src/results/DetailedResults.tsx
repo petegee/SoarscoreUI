@@ -1,13 +1,15 @@
-// The finalised competition's detailed view: one table per round down the
-// page, every table in the engine's final placing order, each round's
-// captured metrics with the engine's raw score (before normalising within
-// the group) and normalised score, the points a class awards after
-// normalising beside the metric they came from, an incidents column, and the
-// pilot's cumulative total through that round (the engine's, from
-// /competition-progress — the last round's is the final total). Display only:
-// every number is the engine's, nothing is derived here beyond ordering and
-// layout (law 3; the lint rule in eslint.config.js holds this folder to it) —
-// nor does any table re-sort, as the engine declares no placings per round.
+// The competition's detailed view: one table per round down the page, every
+// table in the engine's current placing order, each round's captured metrics
+// with the engine's raw score (before normalising within the group) and
+// normalised score, the points a class awards after normalising beside the
+// metric they came from, an incidents column, and the pilot's cumulative total
+// through that round (the engine's, from /competition-progress — the last
+// round's is the final total). Live while the competition is provisional (the
+// groups, entries, penalties and running totals poll), fixed once finalised.
+// Display only: every number is the engine's, nothing is derived here beyond
+// ordering and layout (law 3; the lint rule in eslint.config.js holds this
+// folder to it) — nor does any table re-sort, as the engine declares no
+// placings per round.
 
 import { Button, Modal, Stack, Table, Text, Title } from '@mantine/core'
 import { Fragment, useState } from 'react'
@@ -24,6 +26,7 @@ import {
 } from '../common/resultMetrics'
 import { drawnTaskRounds, taskDefinition, taskRoundLabel, type TaskDefinition } from '../common/taskRounds'
 import { formatConsumed, formatMeasurement, metricName } from '../common/metricDisplay'
+import { timeOf } from '../common/resultsText'
 import { formatScore } from '../shell/formatScore'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { logPenalties, penaltyText, type LoggedPenalty } from './penalties'
@@ -78,14 +81,18 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
   const competition = record.data?.competition
   const drawn = competition ? drawnTaskRounds(competition) : []
   const refs = drawn.map((d) => d.ref)
+  const finalisation = competition ? latestFinalisation(competition.finalisations) : undefined
 
   // A finalised competition never changes under this view, so the rounds,
-  // entries and event log read once (the standings keep their poll; any
-  // change since finalisation is flagged on the results page).
-  const rounds = useTaskRoundResults(refs, undefined)
-  const roundEntries = useRoundEntries(refs, undefined)
-  const eventLog = useEventLog(competitionId)
-  const progress = useCompetitionProgress(competitionId)
+  // entries, event log and running totals read once; while provisional they
+  // poll with the page, so the detailed view follows the day (the standings
+  // keep their poll either way; any change since finalisation is flagged on
+  // the results page).
+  const live = finalisation ? undefined : poll
+  const rounds = useTaskRoundResults(refs, live)
+  const roundEntries = useRoundEntries(refs, live)
+  const eventLog = useEventLog(competitionId, live)
+  const progress = useCompetitionProgress(competitionId, live)
 
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
   if (roster.isError) return <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
@@ -126,6 +133,16 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
       />
     )
   }
+
+  // While provisional the view polls, so say when the engine last answered —
+  // and, if a refresh failed, that what is shown is from then. The same line
+  // the standings and a task-round's results carry (engineering-rigour.md
+  // WI-8). A finalised view reads once, so it says nothing.
+  let updatedAt = 0
+  for (const read of [...reads, standings]) {
+    if (read.dataUpdatedAt > updatedAt) updatedAt = read.dataUpdatedAt
+  }
+  const stale = reads.some((read) => read.isError) || standings.isError
 
   const definitions = new Map(
     (competition.adoptedRules.definition.penalties ?? []).map(
@@ -172,7 +189,6 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
     if (lastColumn) lastColumn.last = true
   }
 
-  const finalisation = latestFinalisation(competition.finalisations)
   const rows = standingRows(standings.data.scores, roster.data.entries, [], finalisation)
 
   // Each competitor's cumulative total keyed by phase.round, from the engine's
@@ -188,9 +204,18 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
 
   return (
     <Stack gap="xl">
-      <Title order={3} size="h4">
-        Detailed results
-      </Title>
+      <Stack gap="xs">
+        <Title order={3} size="h4">
+          Detailed results
+        </Title>
+        {!finalisation && (
+          <Text size="xs" c="dimmed" aria-live="polite">
+            {stale
+              ? `Couldn't refresh just now. Showing the results from ${timeOf(updatedAt)}.`
+              : `Updated ${timeOf(updatedAt)}.`}
+          </Text>
+        )}
+      </Stack>
       {columns.map((column) => (
         <Stack key={column.key} gap="xs">
           <Title order={4} size="h5">

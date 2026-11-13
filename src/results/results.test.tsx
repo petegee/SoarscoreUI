@@ -551,10 +551,10 @@ describe('detailed view', () => {
       )
   }
 
-  it('offers no detailed view while provisional', async () => {
+  it('offers the detailed view while provisional, linking to its page', async () => {
     renderApp({ respond: engine().respond, path: results })
-    await screen.findByRole('link', { name: /Round 1 · Task F5J - Thermal duration/ })
-    expect(screen.queryByRole('link', { name: 'Detailed view' })).not.toBeInTheDocument()
+    const link = await screen.findByRole('link', { name: 'Detailed view' })
+    expect(link).toHaveAttribute('href', detailed)
   })
 
   it('opens the detailed view on its own page from the results link', async () => {
@@ -568,11 +568,49 @@ describe('detailed view', () => {
     expect(screen.getByRole('link', { name: '← Standings' })).toHaveAttribute('href', results)
   })
 
-  it('says the detailed results publish at finalisation while provisional', async () => {
+  it('shows the detailed view while provisional, marked provisional', async () => {
     renderApp({ respond: engine().respond, path: detailed })
 
-    expect(await screen.findByText(/published at finalisation/)).toBeInTheDocument()
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(await screen.findByText('Provisional')).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: round1Label })).toBeInTheDocument()
+  })
+
+  it('polls the running totals while provisional (detailed-view-in-progress.md WI-3)', async () => {
+    const { queryClient } = renderApp({ respond: engine().respond, path: detailed })
+    await screen.findByRole('table', { name: round1Label })
+    await waitFor(() =>
+      expect(
+        (
+          queryClient.getQueryCache().find({ queryKey: ['competition-progress', 'c-1'] })?.options as {
+            refetchInterval?: number
+          }
+        ).refetchInterval,
+      ).toBe(20_000),
+    )
+  })
+
+  it('reads the running totals once, never polling, once finalised', async () => {
+    const { queryClient } = renderApp({ respond: finalisedWithEntries().respond, path: detailed })
+    await screen.findByRole('table', { name: round1Label })
+    expect(
+      (
+        queryClient.getQueryCache().find({ queryKey: ['competition-progress', 'c-1'] })?.options as {
+          refetchInterval?: number
+        }
+      ).refetchInterval,
+    ).toBeUndefined()
+  })
+
+  it('says when the live view last updated, while provisional', async () => {
+    renderApp({ respond: engine().respond, path: detailed })
+    await screen.findByRole('table', { name: round1Label })
+    expect(screen.getByText(/^Updated /)).toBeInTheDocument()
+  })
+
+  it('says nothing about updating once finalised', async () => {
+    renderApp({ respond: finalisedWithEntries().respond, path: detailed })
+    await screen.findByRole('table', { name: round1Label })
+    expect(screen.queryByText(/^Updated /)).not.toBeInTheDocument()
   })
 
   it('shows one table per round in the final placing order, each with its metrics, raw and normalised scores, and the final total', async () => {

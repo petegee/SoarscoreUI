@@ -1,7 +1,8 @@
-// The detailed results page: the finalised competition's full matrix on its
-// own URL, reached from the results page once finalised.
+// The detailed results page: the competition's full matrix on its own URL,
+// reached from the results page. Live while provisional, fixed once finalised
+// (detailed-view-in-progress.md).
 
-import { Stack, Text } from '@mantine/core'
+import { Badge, Group, Stack, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useCompetitionRecord } from '../common/queries'
 import { AnchorLink } from '../shell/links'
@@ -26,13 +27,15 @@ export function DetailedResultsPage() {
       <AnchorLink to="/competitions/$competitionId/results" params={{ competitionId }} size="sm">
         ← Standings
       </AnchorLink>
-      {!finalisation ? (
-        <Text c="dimmed">
-          Detailed results are published at finalisation. The standings show what is recorded so far.
-        </Text>
-      ) : (
-        <DetailedResults competitionId={competitionId} poll={poll} />
+      {!finalisation && (
+        <Group gap={6}>
+          <Badge color="orange" variant="light">
+            Provisional
+          </Badge>
+          <Text size="sm">As recorded so far. Results change as scores come in.</Text>
+        </Group>
       )}
+      <DetailedResults competitionId={competitionId} poll={poll} />
     </Stack>
   )
 }

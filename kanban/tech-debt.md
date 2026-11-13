@@ -481,6 +481,25 @@ a story. See `CLAUDE.md`, "House-keeping".
     `ResultsHome`'s Rounds list.
   - A narrow, pollable task-round-state read in the engine would fix it; not
     needed at club scale today.
+- [ ] The detailed view keeps polling a competition finalised mid-session.
+  - `detailed-view-in-progress.md` (built 2026-11-13) keys its read-once/poll
+    switch off the latest finalisation on `/competition`, which is never polled
+    (`docs/architecture.md` §7, above), so a viewer who has the page open when
+    the competition is finalised keeps polling and keeps the **Provisional**
+    marker until a remount or window-focus refetch. The same as `ResultsHome`'s
+    **Provisional** badge.
+  - Benign at club scale (a few extra polls); a pollable finalisation read would
+    settle it.
+- [ ] The detailed view polls the full-payload event log while provisional.
+  - `detailed-view-in-progress.md` WI-3: the view is live while a competition is
+    in progress, so `useEventLog` polls
+    `/competition-event-log?IncludePayload=true` with the page. That read
+    returns the whole log with payloads and grows through the day, but the
+    detailed view needs it only for its Incidents column (penalties).
+  - Options: read the log once and let penalties wait for a reload; read the
+    lighter `/competition-penalties` instead (it names no Entry/Flight-scoped
+    penalty, which is why the detailed view reads the log — `results/penalties.ts`);
+    or have the engine project penalties onto a batched entry read (`ss_` story).
 - [ ] The finalise dialog completes every open round behind one button (law 5).
   - "Complete all rounds" (`src/organise/FinaliseCompetition.tsx`, moved there
     from Results by `director-shell-run-the-day.md` WI-9) sends one

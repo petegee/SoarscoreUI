@@ -19,7 +19,7 @@ export function useTeamStandings(competitionId: string, poll: number) {
   return useQuery({ ...reads.teamResult(engine, competitionId), refetchInterval: poll })
 }
 
-/** Every group's results in several task-rounds at once, for the detailed view: read once, never polled. */
+/** Every group's results in several task-rounds at once, for the detailed view: polled while provisional, read once when finalised. */
 export function useTaskRoundResults(refs: TaskRoundRef[], poll?: number) {
   const engine = useEngine()
   return useQueries({
@@ -29,15 +29,17 @@ export function useTaskRoundResults(refs: TaskRoundRef[], poll?: number) {
 
 /**
  * Each competitor's cumulative total through every drawn round, for the
- * detailed view's running-total column: read once, never polled (a finalised
- * competition never changes under it). One read covers every round.
+ * detailed view's running-total column. Polled when `poll` is given (a
+ * provisional competition's totals move); read once, never polled, while
+ * finalised (a finalised competition never changes under it). One read covers
+ * every round.
  */
-export function useCompetitionProgress(competitionId: string) {
+export function useCompetitionProgress(competitionId: string, poll?: number) {
   const engine = useEngine()
-  return useQuery(reads.competitionProgress(engine, competitionId))
+  return useQuery({ ...reads.competitionProgress(engine, competitionId), refetchInterval: poll })
 }
 
-/** Every entry of several task-rounds, with its flights and measurements, for the detailed view: read once. */
+/** Every entry of several task-rounds, with its flights and measurements, for the detailed view: polled while provisional, read once when finalised. */
 export function useRoundEntries(refs: TaskRoundRef[], poll?: number) {
   const engine = useEngine()
   return useQueries({
@@ -46,11 +48,13 @@ export function useRoundEntries(refs: TaskRoundRef[], poll?: number) {
 }
 
 /**
- * The competition's event log with payloads, once: the detailed view reads
- * penalties off it. The key carries the payload choice so it never shares a
- * cache entry with the compact history read (organise/queries.ts).
+ * The competition's event log with payloads, for the detailed view to read
+ * penalties off: polled when `poll` is given (a provisional competition gains
+ * penalties as the day goes on), read once while finalised. The key carries the
+ * payload choice so it never shares a cache entry with the compact history read
+ * (organise/queries.ts).
  */
-export function useEventLog(competitionId: string) {
+export function useEventLog(competitionId: string, poll?: number) {
   const engine = useEngine()
-  return useQuery(reads.eventLog(engine, competitionId, true))
+  return useQuery({ ...reads.eventLog(engine, competitionId, true), refetchInterval: poll })
 }

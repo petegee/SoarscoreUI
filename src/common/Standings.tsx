@@ -35,7 +35,7 @@ export function Standings({ competitionId, poll }: { competitionId: string; poll
       <Title order={2} size="h3">
         Standings
       </Title>
-      {finalisation && (standings.data?.scores.length ?? 0) > 0 && (
+      {(standings.data?.scores.length ?? 0) > 0 && (
         <ButtonLink
           to="/competitions/$competitionId/results/detailed"
           params={{ competitionId }}

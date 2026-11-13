@@ -26,6 +26,16 @@ is barred (law 3) and would mishandle drops and aggregate penalties.
 - The code below is written and locally verified, but `npm run api:check`
   regenerates the schema from the deployed engine, so it cannot go green until
   the read is deployed. Do not complete this story before then.
+- **Re-checked 2026-11-13:** the deployed engine
+  (`https://soarscore2-quiet-shadow-5419.fly.dev/openapi/v1.json`) still has
+  neither `/competition-progress` nor `normalisedTerms` on `FlightScoreView`,
+  though a local engine built from SoarScore2 `master` HEAD has both, so
+  `npm run api:check` still fails and this story stays blocked. SoarScore2
+  `master` was pushed the same day (`78579f9f..74fa3337`), so one engine deploy
+  clears both the drift and this story's gate.
+  (Corrected 2026-11-13: an earlier note here said the deploy already carried
+  `normalisedTerms`; the deployed schema still lists only `sequence` and `terms`
+  on `FlightScoreView`, so it does not yet.)
 
 ## As built (pending the engine deploy)
 

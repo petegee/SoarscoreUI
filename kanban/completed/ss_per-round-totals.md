@@ -1,6 +1,6 @@
 # Story — ss: a per-round running-total read
 
-**Status:** Blocked (awaiting the read in a deployment) · **Raised:** 2026-11-12
+**Status:** Complete, shipped and deployed 2026-11-13 · **Raised:** 2026-11-12
 (the detailed results printed the same final total on every round table)
 
 ## What
@@ -67,7 +67,8 @@ Landed in SoarScore2 as
 against the ALES 200 competition (cumulative 991.51 / 2020.95 / 3070.95 for
 Pete, and the other pilots likewise, each ending on the final total).
 
-**Still blocked on the engine shipping.** The UI's `npm run api:check`
-regenerates `src/api/schema.d.ts` from the *deployed* engine, so until the read
-is deployed that check — and so the UI story — cannot pass. When it ships,
-complete this story and unblock `detailed-results-running-totals.md`.
+**Deployed 2026-11-13.** SoarScore2's `78579f9f..74fa3337` reached the Fly
+engine, which now serves `/competition-progress`; the UI's `npm run api:check`
+regenerates `src/api/schema.d.ts` from the deployed engine and matches, so the
+drift that held this story is gone. That unblocked
+`detailed-results-running-totals.md` (the UI), which closed the same day.

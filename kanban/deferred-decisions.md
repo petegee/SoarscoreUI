@@ -88,9 +88,9 @@ and delete it from here, carrying the reasoning across.
     exposes no marking of which task-round scores were dropped, so the UI can't
     show the drop without working out the policy itself, which is law 3. No gap
     figures either.
-  - The per-round running total this entry also covered is taken up by
-    `ss_per-round-totals.md` (the engine read) and
-    `detailed-results-running-totals.md` (the UI), both in `blocked/`.
+  - The per-round running total this entry also covered shipped 2026-11-13
+    (`ss_per-round-totals.md`, the engine read, and
+    `detailed-results-running-totals.md`, the UI), so it is no longer deferred.
   - Reopen the drop marking via an engine read through an `ss_` story. Same
     stance as `results-and-standings.md`'s out-of-scope scoresheet.
 - **The entry card shows the engine's terms, not the entry's overall score.**

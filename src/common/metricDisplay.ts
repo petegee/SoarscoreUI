@@ -30,8 +30,26 @@ export function metricLabel(metric: MetricDefinition): string {
  * unit, so "Landing distance (m)" would mislead.
  */
 export function metricLabelFor(metric: MetricDefinition, instrument?: DeclaredInstrument | null): string {
-  if (instrument) return metricName(metric.name)
-  return metricLabel(metric)
+  return bareOrUnit(metric, instrument != null)
+}
+
+/**
+ * A metric's label beside a recorded value: a duration reads M:SS, so the
+ * seconds unit would mislead and is dropped; a tape reading keeps its bare
+ * name. Everything else carries its unit.
+ */
+export function metricLabelForValue(metric: MetricDefinition, instrument?: DeclaredInstrument | null): string {
+  return bareOrUnit(metric, instrument != null || readsAsDuration(metric))
+}
+
+function bareOrUnit(metric: MetricDefinition, bare: boolean): string {
+  return bare ? metricName(metric.name) : metricLabel(metric)
+}
+
+/** Whether a metric's value reads as minutes and seconds rather than plain seconds. Display only. */
+function readsAsDuration(metric: MetricDefinition | undefined): boolean {
+  // eslint-disable-next-line laws/no-class-specific-logic -- law 4 debt: see kanban/tech-debt.md
+  return metric?.kind === 'Number' && metric.name === 'flightTime'
 }
 
 /** A value as people read it: a flag is yes or no. */
@@ -47,8 +65,7 @@ export function formatValue(value: MeasuredValue | null | undefined): string {
  */
 export function formatMeasurement(metric: MetricDefinition | undefined, value: MeasuredValue): string {
   if (value.kind === 'Flag') return value.flag ? 'yes' : 'no'
-  // eslint-disable-next-line laws/no-class-specific-logic -- law 4 debt: see kanban/tech-debt.md
-  if (metric?.name === 'flightTime' && typeof value.number === 'number') return formatFlightTime(value.number)
+  if (readsAsDuration(metric) && typeof value.number === 'number') return formatFlightTime(value.number)
   return formatValue(value)
 }
 

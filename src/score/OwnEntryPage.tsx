@@ -1,13 +1,15 @@
 // The competitor's own-entry form (competitor-shell.md WI-7). The capture form
 // and its reads are shared with the Score route (`EntryCapture.tsx`); this page
 // differs in returning to the next entry after a save ("enter, next, enter,
-// next"). No reflights, rulings or own-nav here: those stay on the score route.
+// next") and in stepping between the pilot's own rounds in draw order
+// (entry-round-nav.md). No reflights or rulings here: those stay on the score
+// route.
 
-import { Alert, Group, Stack, Text } from '@mantine/core'
+import { Alert, Button, Group, Stack } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useCompetitionRecord, useRecordings, useTaskRoundLabel } from '../common/queries'
-import { ordinal, type TaskRoundRef } from '../common/taskRounds'
+import { useCompetitionRecord, useTaskRoundLabel } from '../common/queries'
+import { nextOwnTaskRound, ordinal, prevOwnTaskRound, type TaskRoundRef } from '../common/taskRounds'
 import { usePerson } from '../session/person'
 import { competitorEntry } from '../shell/access'
 import { AnchorLink, ButtonLink } from '../shell/links'
@@ -16,7 +18,6 @@ import { LoadFailed, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { EntryCaptureForm, EntryHeader } from './EntryCapture'
 import { useEntryReads } from './entryReads'
-import { enterRows, nextPendingAfter, ownDrawnTaskRounds } from './enterRows'
 import { EnterGate } from './EnterGate'
 
 export function OwnEntryPage() {
@@ -34,9 +35,9 @@ export function OwnEntryPage() {
       {at === undefined ? (
         <NotFound what="task-round" />
       ) : (
-        // Keyed by the task-round so following "Next entry" remounts the form
-        // and its saved/next state, rather than reusing the previous entry's
-        // draft and alert (competitor-refinements.md WI-3).
+        // Keyed by the task-round so stepping to another round (the round nav)
+        // remounts the form and its saved state, rather than reusing the
+        // previous entry's draft and alert.
         <OwnEntry key={`${at.phaseOrdinal}.${at.roundOrdinal}.${at.taskRoundOrdinal}`} at={at} />
       )}
     </EnterGate>
@@ -50,25 +51,16 @@ function OwnEntry({ at }: { at: TaskRoundRef }) {
   const competitorId = competition ? competitorEntry(person, competition)?.id.value : undefined
   const reads = useEntryReads(at, competitorId ?? '')
   const [saved, setSaved] = useState(false)
-  const [nextAt, setNextAt] = useState<TaskRoundRef | undefined>(undefined)
   const [generation, setGeneration] = useState(0)
-
-  // The next unrecorded task-round after this one, for the "Next entry" action
-  // (competitor-refinements.md WI-3). The same reads the entries list makes, so
-  // the query cache usually carries them; draw order, never "flying next"
-  // (law 6).
-  const drawnRefs =
-    competition && competitorId ? ownDrawnTaskRounds(competition, competitorId).map((d) => d.drawn.ref) : []
-  const recordings = useRecordings(drawnRefs)
-  // A recording read still in flight, or failed, must not read as "not
-  // recorded": it would aim "Next entry" at a task-round the engine already has
-  // (R5). Offer it only once every read has settled cleanly.
-  const recordingsSettled = recordings.every((r) => !r.isPending && !r.isError)
 
   if (reads.state === 'failed') return <LoadFailed error={reads.error} onRetry={reads.refetch} />
   if (reads.state === 'loading') return <PageLoader label="Loading your entry…" />
   if (reads.state === 'missing' || competitorId === undefined) return <NotFound what="entry" />
   const data = reads.data
+  // The pilot's own rounds in draw order, so they can step through them
+  // without going back to the entries list (entry-round-nav.md).
+  const prev = competition ? prevOwnTaskRound(competition, at, competitorId) : undefined
+  const next = competition ? nextOwnTaskRound(competition, at, competitorId) : undefined
 
   return (
     <Stack gap="md">
@@ -86,35 +78,11 @@ function OwnEntry({ at }: { at: TaskRoundRef }) {
         }
       />
 
+      {(prev || next) && <OwnRoundNav at={at} prev={prev} next={next} />}
+
       {saved && (
         <Alert color="green" role="status" title="Saved">
-          <Stack gap="xs" align="flex-start">
-            <Text size="sm">SoarScore has it. Its result is below.</Text>
-            <Group gap="xs">
-              {nextAt && (
-                <ButtonLink
-                  size="xs"
-                  to="/competitions/$competitionId/enter/$phase/$round/$taskRound"
-                  params={{
-                    competitionId: at.competitionId,
-                    phase: String(nextAt.phaseOrdinal),
-                    round: String(nextAt.roundOrdinal),
-                    taskRound: String(nextAt.taskRoundOrdinal),
-                  }}
-                >
-                  Next entry
-                </ButtonLink>
-              )}
-              <ButtonLink
-                size="xs"
-                variant="light"
-                to="/competitions/$competitionId/enter"
-                params={{ competitionId: at.competitionId }}
-              >
-                Back to your entries
-              </ButtonLink>
-            </Group>
-          </Stack>
+          SoarScore has it. Its result is below.
         </Alert>
       )}
 
@@ -139,20 +107,65 @@ function OwnEntry({ at }: { at: TaskRoundRef }) {
           knownSequences={data.knownSequences}
           entryView={data.entryView.data}
           onSaved={() => {
-            const pending =
-              recordingsSettled && competition && competitorId
-                ? enterRows(
-                    competition,
-                    competitorId,
-                    recordings.map((r) => r.data),
-                  ).pending
-                : []
-            setNextAt(nextPendingAfter(pending, at))
             setSaved(true)
             setGeneration((g) => g + 1)
           }}
         />
       )}
     </Stack>
+  )
+}
+
+/**
+ * The pilot's previous and next own task-rounds, in draw order
+ * (entry-round-nav.md): the next or previous round they are drawn in, never a
+ * guess at what is flying (law 6). A side with no neighbour is disabled.
+ */
+function OwnRoundNav({
+  at,
+  prev,
+  next,
+}: {
+  at: TaskRoundRef
+  prev: TaskRoundRef | undefined
+  next: TaskRoundRef | undefined
+}) {
+  const params = (ref: TaskRoundRef) => ({
+    competitionId: at.competitionId,
+    phase: String(ref.phaseOrdinal),
+    round: String(ref.roundOrdinal),
+    taskRound: String(ref.taskRoundOrdinal),
+  })
+  return (
+    <Group justify="space-between" component="nav" aria-label="Your rounds">
+      {prev ? (
+        <ButtonLink
+          size="sm"
+          variant="light"
+          to="/competitions/$competitionId/enter/$phase/$round/$taskRound"
+          params={params(prev)}
+        >
+          ← Previous round
+        </ButtonLink>
+      ) : (
+        <Button size="sm" variant="light" disabled>
+          ← Previous round
+        </Button>
+      )}
+      {next ? (
+        <ButtonLink
+          size="sm"
+          variant="light"
+          to="/competitions/$competitionId/enter/$phase/$round/$taskRound"
+          params={params(next)}
+        >
+          Next round →
+        </ButtonLink>
+      ) : (
+        <Button size="sm" variant="light" disabled>
+          Next round →
+        </Button>
+      )}
+    </Group>
   )
 }

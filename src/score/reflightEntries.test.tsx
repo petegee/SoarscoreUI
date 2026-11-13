@@ -82,6 +82,8 @@ describe('a pilot’s reflight entries', () => {
 
     const section = within(await screen.findByRole('region', { name: reflight }))
     expect(section.getByRole('heading', { name: 'Reflight: Entitled to re-fly' })).toBeInTheDocument()
+    // A recorded entry's form starts collapsed (CaptureForm).
+    await userEvent.click(section.getByRole('button', { name: /^Additional / }))
     expect(section.getByRole('group', { name: 'Flight 1' })).toBeInTheDocument()
   }, 20_000)
 
@@ -91,6 +93,7 @@ describe('a pilot’s reflight entries', () => {
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     const section = within(await screen.findByRole('region', { name: reflight }))
+    await userEvent.click(section.getByRole('button', { name: /^Additional / }))
     const flight = within(await section.findByRole('group', { name: 'Flight 1' }))
     await user.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '0{Enter}')
     await user.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '45{Enter}')
@@ -110,6 +113,7 @@ describe('a pilot’s reflight entries', () => {
     fake.firstCompetition.entries!.find((e) => e.id === 'e-refl')!.annulled = true
     renderApp({ respond: fake.respond, path: tamaR1 })
 
+    await userEvent.click(await screen.findByRole('button', { name: /^Additional / }))
     await screen.findByRole('group', { name: 'Flight 1' })
     expect(screen.queryByRole('region', { name: reflight })).not.toBeInTheDocument()
   })

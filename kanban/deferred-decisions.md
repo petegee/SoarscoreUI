@@ -93,6 +93,30 @@ and delete it from here, carrying the reasoning across.
     `detailed-results-running-totals.md` (the UI), both in `blocked/`.
   - Reopen the drop marking via an engine read through an `ss_` story. Same
     stance as `results-and-standings.md`'s out-of-scope scoresheet.
+- **The entry card shows the engine's terms, not the entry's overall score.**
+  **Decided 2026-11-13** (owner, `entry-card-results-table.md`).
+  - The Score/Enter card's "Results" table lists each recorded value with the
+    points the engine gave it in Raw and Normalised columns. The line that
+    carried the entry's `rawScore` and pre-normalisation score ("Score 991.51 ·
+    before normalising in the group 584") is removed: on the pilot's phone it
+    was clutter beside the new columns, which are the engine's own breakdown.
+  - The entry's result stays on Results (pilot and task-round pages) and
+    Standings, and adding the totals here would be law 3.
+  - No separate legend line either; the column headers carry the meaning
+    (`PilotResultsPage` keeps its one-line legend for Results).
+  - Reopen if a pilot needs the entry total at the point of capture.
+- **The saved confirmation is a plain notification.** **Decided 2026-11-13**
+  (owner; reverses `competitor-refinements.md` WI-3).
+  - The own-entry save confirmation is a green notification — "Saved. SoarScore
+    has it. Its result is below." — with no actions of its own; the engine's
+    result follows straight on.
+  - It dropped the **Next entry** link to the next unrecorded task-round and the
+    **Back to your entries** link. Returning to the list is already the header's
+    "← Your entries", and stepping on is the round nav's "Next round" in draw
+    order, so the two buttons were a second way to the same places — clutter on
+    the pilot's phone.
+  - `nextPendingAfter` and its unit tests went with it.
+  - Reopen if a pilot reports the extra tap to leave the entry after a save.
 - **An organiser who also competes keeps the organiser frame.** **Decided
   2026-11-11** (`competitor-shell.md`).
   - `ownFirst` excludes organisers, so an organiser-competitor does not get

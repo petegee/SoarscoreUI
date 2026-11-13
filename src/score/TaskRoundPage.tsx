@@ -3,7 +3,7 @@
 // which is polled while the page is open, with the values entered so far
 // alongside.
 
-import { Alert, Badge, NavLink, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, NavLink, Stack, Text, TextInput, Title } from '@mantine/core'
 import { Navigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
@@ -11,7 +11,7 @@ import { isApiError } from '../api/errors'
 import { useCompetitionRecord, useRoster, useRecording, useTaskRoundLabel } from '../common/queries'
 import { usePerson } from '../session/person'
 import { competitorEntry, isLiveCompetitor, isOrganiser } from '../shell/access'
-import { AnchorLink, NavLinkLink } from '../shell/links'
+import { AnchorLink, ButtonLink, NavLinkLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader, Refused } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
@@ -19,9 +19,11 @@ import {
   findTaskRound,
   groupOf,
   isClosed,
+  neighbours,
   ordinal,
   taskDefinition,
   taskRoundLabel,
+  type DrawnTaskRound,
   type TaskDefinition,
   type TaskRoundRef,
 } from '../common/taskRounds'
@@ -69,6 +71,7 @@ function Pilots({ at }: { at: TaskRoundRef }) {
   const { competition } = record.data
   const drawn = findTaskRound(competition, at)
   if (!drawn) return <NotFound what="task-round" />
+  const { previous, next } = neighbours(competition, at)
 
   // Own-entry policy: a pilot picks only themselves (organisers see
   // everything). The Score area gate already keeps out non-competitors, so a
@@ -167,6 +170,8 @@ function Pilots({ at }: { at: TaskRoundRef }) {
         )}
       </Stack>
 
+      <RoundNav at={at} previous={previous} next={next} />
+
       {!selfOnly && (
         <TextInput
           label="Find a pilot"
@@ -227,6 +232,60 @@ function Pilots({ at }: { at: TaskRoundRef }) {
         </Text>
       )}
     </Stack>
+  )
+}
+
+/**
+ * Step between the draw's task-rounds without returning to the round list
+ * (draw order; law 6). A side with no neighbour is disabled. The rounds are
+ * every drawn task-round, as on the results task-round page.
+ */
+function RoundNav({
+  at,
+  previous,
+  next,
+}: {
+  at: TaskRoundRef
+  previous: DrawnTaskRound | undefined
+  next: DrawnTaskRound | undefined
+}) {
+  const params = (ref: TaskRoundRef) => ({
+    competitionId: at.competitionId,
+    phase: String(ref.phaseOrdinal),
+    round: String(ref.roundOrdinal),
+    taskRound: String(ref.taskRoundOrdinal),
+  })
+  return (
+    <Group justify="space-between" component="nav" aria-label="Rounds">
+      {previous ? (
+        <ButtonLink
+          size="sm"
+          variant="light"
+          to="/competitions/$competitionId/score/$phase/$round/$taskRound"
+          params={params(previous.ref)}
+        >
+          ← Previous round
+        </ButtonLink>
+      ) : (
+        <Button size="sm" variant="light" disabled>
+          ← Previous round
+        </Button>
+      )}
+      {next ? (
+        <ButtonLink
+          size="sm"
+          variant="light"
+          to="/competitions/$competitionId/score/$phase/$round/$taskRound"
+          params={params(next.ref)}
+        >
+          Next round →
+        </ButtonLink>
+      ) : (
+        <Button size="sm" variant="light" disabled>
+          Next round →
+        </Button>
+      )}
+    </Group>
   )
 }
 

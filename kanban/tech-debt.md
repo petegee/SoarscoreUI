@@ -173,7 +173,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     on the entry view (`organiser-day-board.md`).
 - [ ] The Score area knows the metric named `flightTime` (law 4).
   - The UI treats a metric named `flightTime` as a duration, typed as
-    minutes and seconds and shown as M:SS (`formatMeasurement` and
+    minutes and seconds and shown as M:SS (`readsAsDuration` and
     `formatConsumed` in `src/common/metricDisplay.ts`, `isFlightTime` in
     `src/score/typed.ts`). That's a name a class declares, so it
     bends law 4: a class whose duration metric has another name gets plain
@@ -490,7 +490,7 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Preserved unchanged by `director-shell-run-the-day.md`, which only moves it,
     and raised for the owner: amend law 5 for this case, or complete round by
     round. See `deferred-decisions.md`.
-- [ ] The entry card's combined points cell is untested for a value scored both
+- [x] The entry card's combined points cell is untested for a value scored both
   before and after normalising.
   - `rowsFor` (`src/score/EntryOutcome.tsx`) renders a value's pre-normalisation
     award(s) then its post-normalisation award(s) in one cell, but the fake
@@ -501,3 +501,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     Raised by the `entry-card-normalised-points.md` UI review.
   - Fix by giving the fake a task that scores one metric in both lists, and
     asserting the cell, when a class next needs it.
+  - **Discharged 2026-11-13** (`entry-card-results-table.md` WI-3): the card
+    has separate Raw and Normalised columns, so one cell no longer mixes the
+    two; a value scored both ways renders two independent cells. The fake
+    still cannot produce such a row and no seeded class needs it.

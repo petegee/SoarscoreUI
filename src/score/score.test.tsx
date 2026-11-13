@@ -59,6 +59,14 @@ const home = '/competitions/c-1/score'
 const round1 = '/competitions/c-1/score/0/1/1'
 const tamaR1 = '/competitions/c-1/score/0/1/1/k-tama'
 
+/**
+ * A recorded entry's form opens collapsed (CaptureForm, owner 2026-11-13), so
+ * a test working on its fields opens the panel first.
+ */
+async function openAdditional() {
+  await userEvent.click(await screen.findByRole('button', { name: /^Additional (Metrics|flights or metrics)$/ }))
+}
+
 const captures = (fake: FakeEngine) =>
   fake.calls.filter((c) => c.method === 'POST' && c.path !== '/link-sign-in').map((c) => [c.path, c.body])
 
@@ -231,6 +239,23 @@ describe('choosing the pilot', () => {
     await userEvent.type(search, 'Nobody')
     expect(await screen.findByText(/No pilots match/)).toBeInTheDocument()
   })
+
+  it('steps between the draw’s rounds without going back to the round list', async () => {
+    renderApp({ respond: engine().respond, path: round1 })
+
+    // Round 1 is the first task-round, so only "next" leads on.
+    const nav = within(await screen.findByRole('navigation', { name: 'Rounds' }))
+    expect(nav.getByRole('button', { name: /Previous round/ })).toBeDisabled()
+    expect(nav.getByRole('link', { name: /Next round/ })).toHaveAttribute('href', '/competitions/c-1/score/0/2/1')
+  })
+
+  it('steps back to the previous round from the last one', async () => {
+    renderApp({ respond: engine().respond, path: '/competitions/c-1/score/0/2/1' })
+
+    const nav = within(await screen.findByRole('navigation', { name: 'Rounds' }))
+    expect(nav.getByRole('link', { name: /Previous round/ })).toHaveAttribute('href', round1)
+    expect(nav.getByRole('button', { name: /Next round/ })).toBeDisabled()
+  })
 })
 
 describe('recording a flight', () => {
@@ -288,8 +313,15 @@ describe('recording a flight', () => {
         },
       ],
     ])
-    const result = await screen.findByRole('region', { name: "SoarScore's result" })
-    expect(result).toHaveTextContent('Score 1000 · before normalising in the group 515.7')
+    const result = await screen.findByRole('region', { name: 'Results' })
+    // The recorded flight time as a stopwatch reads it, and its raw points
+    // (entry-card-results-table.md WI-2, WI-3).
+    const table = within(result).getByRole('table', { name: /values and points/ })
+    const flightTime = within(table).getByRole('row', { name: /Flight time/ })
+    const figures = within(flightTime).getAllByRole('cell')
+    expect(within(at(figures, 0)).getByText('8:32.7')).toBeInTheDocument()
+    expect(at(figures, 1)).toHaveTextContent('512.7')
+    expect(at(figures, 2)).toHaveTextContent('—')
     expect(result).toHaveTextContent('Scored')
     expect(screen.getByRole('link', { name: 'Next pilot not recorded' })).toHaveAttribute(
       'href',
@@ -331,11 +363,14 @@ describe('recording a flight', () => {
     })
     renderApp({ respond: fake.respond, path: tamaR1 })
 
-    const result = await screen.findByRole('region', { name: "SoarScore's result" })
+    const result = await screen.findByRole('region', { name: 'Results' })
     const table = within(result).getByRole('table', { name: /values and points/ })
     // A term that reads no metric has no value to sit beside: it gets its own
-    // row, and the reader is told its points come after normalising.
-    expect(within(table).getByRole('row', { name: /Term 1/ })).toHaveTextContent('25 after normalising')
+    // row, with its points in the Normalised column and Raw saying none.
+    const term = within(table).getByRole('row', { name: /Term 1/ })
+    const cells = within(term).getAllByRole('cell')
+    expect(at(cells, 1)).toHaveTextContent('—')
+    expect(at(cells, 2)).toHaveTextContent('25')
   })
 
   // engineering-rigour.md WI-1: the flag is three choices, and each sends
@@ -538,6 +573,7 @@ describe('recording a flight', () => {
     })
     renderApp({ respond: fake.respond, path: tamaR1 })
 
+    await openAdditional()
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
     expect(flight.queryByRole('textbox', { name: 'Flight time (min)' })).not.toBeInTheDocument()
     expect(flight.queryByRole('textbox', { name: 'Flight time (sec)' })).not.toBeInTheDocument()
@@ -902,7 +938,8 @@ describe('drafts and replays', () => {
     cleanup()
     renderApp({ respond: fake.respond, path: tamaR1 })
     await screen.findByText('Unsaved entry restored')
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await openAdditional()
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
     // The entry and flight weren't asked for twice; the lost capture was, and was adopted.
@@ -929,7 +966,8 @@ describe('drafts and replays', () => {
     await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByText(/can't be reached/)
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await openAdditional()
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
     expect(fake.calls.filter((c) => c.path === '/entries').at(-1)?.query).toMatchObject({
@@ -1169,6 +1207,7 @@ describe('correcting a value', () => {
     })
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
+    await openAdditional()
     expect(await screen.findByRole('status', { name: 'Already recorded' })).toBeInTheDocument()
     expect(fake.measurement('e-1', 1, 'flightTime')).toEqual({ kind: 'Number', number: 215 })
     expect(fake.measurement('e-1', 1, 'landingDistance')).toEqual({ kind: 'Number', number: 4 })
@@ -1292,12 +1331,14 @@ describe('recorded values', () => {
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     const recorded = within(await screen.findByRole('group', { name: 'Recorded flight 1' }))
-    expect(recorded.getByText('512')).toBeInTheDocument()
-    expect(recorded.getByText(/Was 215 — Mis-keyed by Pete/)).toBeInTheDocument()
+    expect(recorded.getByText('8:32')).toBeInTheDocument()
+    expect(recorded.getByText(/Flight time: was 3:35 — Mis-keyed by Pete/)).toBeInTheDocument()
 
-    await userEvent.click(recorded.getByRole('button', { name: 'Correct' }))
-    expect(await screen.findByRole('textbox', { name: 'Correct value (min)' })).toHaveValue('8')
-    expect(screen.getByRole('textbox', { name: 'Correct value (sec)' })).toHaveValue('32')
+    // The card is read-only: correction opens from its own button below it
+    // (entry-card-results-table.md).
+    expect(recorded.queryByRole('button')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Correct a recorded value…' }))
+    expect(await screen.findByRole('heading', { name: 'Correct a recorded value' })).toBeInTheDocument()
   })
 
   it('reports the stored value when another scorer got there first', async () => {
@@ -1317,6 +1358,7 @@ describe('recorded values', () => {
     })
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
+    await openAdditional()
     const panel = within(await screen.findByRole('status', { name: 'Already recorded' }))
     expect(panel.getByText('215')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Correct it to 8:32' })).toBeInTheDocument()
@@ -1376,6 +1418,7 @@ describe('recorded values', () => {
     )
     renderApp({ respond: fake.respond, path: tamaR1 })
 
+    await openAdditional()
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument()
     expect(screen.queryByText(/more than one entry/)).not.toBeInTheDocument()
 
@@ -1436,6 +1479,7 @@ describe('an annulled entry (director-shell-run-the-day.md WI-8)', () => {
     )
     renderApp({ respond: fake.respond, path: tamaR1 })
 
+    await openAdditional()
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Entry annulled' })).not.toBeInTheDocument()
   })

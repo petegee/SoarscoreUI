@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
+import { at } from '../test/must'
 import {
   DURATION_METRICS,
   FakeEngine,
@@ -108,6 +109,16 @@ function entryWithLanding(metres: number): FakeEntry[] {
   ]
 }
 
+/**
+ * A table row's figures, in the table's column order
+ * (entry-card-results-table.md WI-3). The metric is the row's header, so these
+ * are the cells after it.
+ */
+function figuresOf(row: HTMLElement): { recorded: HTMLElement; raw: HTMLElement; normalised: HTMLElement } {
+  const cells = within(row).getAllByRole('cell')
+  return { recorded: at(cells, 0), raw: at(cells, 1), normalised: at(cells, 2) }
+}
+
 function engine(competition: Partial<FakeCompetition> = {}, me: FakePerson = tama) {
   return new FakeEngine(me, {
     people: [pete, tama, aroha, wiremu].filter((p) => p.id !== me.id),
@@ -203,7 +214,7 @@ describe("the competitor's own entries (competitor-shell.md WI-6)", () => {
 })
 
 describe('the own-entry form (competitor-shell.md WI-7)', () => {
-  it('shows round, group and spot, and returns to the entries after a save', async () => {
+  it('shows round, group and spot, and confirms a save as a plain notification', async () => {
     renderApp({ respond: engine().respond, path: ownRound1 })
 
     expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
@@ -220,13 +231,14 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
 
     const saved = await screen.findByRole('status', { name: 'Saved' })
     expect(within(saved).getByText('SoarScore has it. Its result is below.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to your entries' })).toHaveAttribute('href', own)
-    // Round 2 is already recorded here, so there is nothing to advance to.
-    expect(within(saved).queryByRole('link', { name: 'Next entry' })).not.toBeInTheDocument()
-    expect(await screen.findByRole('region', { name: "SoarScore's result" })).toBeInTheDocument()
+    // A plain notification: no actions of its own. Returning to the list is the
+    // header's "← Your entries"; stepping on is the round nav's "Next round".
+    expect(within(saved).queryByRole('link')).not.toBeInTheDocument()
+    expect(within(saved).queryByRole('button')).not.toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Results' })).toBeInTheDocument()
   })
 
-  it('offers the next unrecorded entry after a save, keeping the result (competitor-refinements.md WI-3)', async () => {
+  it('keeps a plain notification even when a later entry is unrecorded', async () => {
     renderApp({ respond: engine({ entries: [] }).respond, path: ownRound1 })
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
@@ -236,28 +248,26 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     const saved = await screen.findByRole('status', { name: 'Saved' })
-    expect(within(saved).getByRole('link', { name: 'Next entry' })).toHaveAttribute(
-      'href',
-      '/competitions/c-1/enter/0/2/1',
-    )
+    expect(within(saved).queryByRole('link', { name: 'Next entry' })).not.toBeInTheDocument()
     // The engine's result still confirms the save (job C1).
-    expect(await screen.findByRole('region', { name: "SoarScore's result" })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Results' })).toBeInTheDocument()
   })
 
-  it('starts a fresh form when following Next entry (competitor-refinements.md WI-3)', async () => {
-    const { router } = renderApp({ respond: engine({ entries: [] }).respond, path: ownRound1 })
+  it('starts a fresh form with no saved state when stepping to another round', async () => {
+    const { router } = renderApp({ respond: engine().respond, path: ownRound1 })
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
     await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
     await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32')
     await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '3')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('status', { name: 'Saved' })
 
-    const saved = await screen.findByRole('status', { name: 'Saved' })
-    await userEvent.click(within(saved).getByRole('link', { name: 'Next entry' }))
+    const nav = within(screen.getByRole('navigation', { name: 'Your rounds' }))
+    await userEvent.click(nav.getByRole('link', { name: /Next round/ }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/competitions/c-1/enter/0/2/1'))
-    // The next entry's own form, without the previous entry's saved state.
+    // The next round's own form, without the previous entry's saved state.
     expect(await screen.findByText(/Round 2, Group 1/)).toBeInTheDocument()
     expect(screen.queryByRole('status', { name: 'Saved' })).not.toBeInTheDocument()
   })
@@ -265,31 +275,42 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
   it('shows the recorded value and the engine’s points in one card (entry-screens-tidy.md WI-2)', async () => {
     renderApp({ respond: engine().respond, path: '/competitions/c-1/enter/0/2/1' })
 
-    const result = await screen.findByRole('region', { name: "SoarScore's result" })
+    const result = await screen.findByRole('region', { name: 'Results' })
     const table = within(result).getByRole('table', { name: /values and points/ })
-    for (const head of ['Metric', 'Recorded', 'Points']) {
+    for (const head of ['Metric', 'Recorded', 'Raw', 'Normalised']) {
       expect(within(table).getByRole('columnheader', { name: head })).toBeInTheDocument()
     }
-    // The recorded value and its correction action sit in the same card.
-    expect(within(result).getAllByText('400').length).toBeGreaterThan(0)
-    expect(within(table).getAllByRole('button', { name: 'Correct' }).length).toBeGreaterThan(0)
+    // The recorded flight time as a stopwatch reads it, with the engine's raw
+    // points beside it (entry-card-results-table.md WI-2, WI-3).
+    const flightTimeRow = within(table).getByRole('row', { name: /Flight time/ })
+    expect(within(flightTimeRow).getByRole('rowheader', { name: 'Flight time' })).toBeInTheDocument()
+    const flightTime = figuresOf(flightTimeRow)
+    expect(within(flightTime.recorded).getByText('6:40')).toBeInTheDocument()
+    expect(flightTime.raw).toHaveTextContent('400')
+    expect(flightTime.normalised).toHaveTextContent('—')
+    // Correction is not per row: the card is read-only.
+    expect(within(table).queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('shows a value’s points from after normalising beside it (entry-card-normalised-points.md WI-1)', async () => {
+  it('shows a value’s points from after normalising in its own column (entry-card-normalised-points.md WI-1)', async () => {
     renderApp({
       respond: engine({ classPhase: alesClass(ALES_LANDING_TABLE), entries: entryWithLanding(1) }).respond,
       path: '/competitions/c-1/enter/0/2/1',
     })
 
-    const result = await screen.findByRole('region', { name: "SoarScore's result" })
+    const result = await screen.findByRole('region', { name: 'Results' })
     const table = within(result).getByRole('table', { name: /values and points/ })
-    // The engine's award for a 1 m landing, added after normalising, sits on the
-    // landing's own row beside the recorded distance.
-    expect(within(table).getByRole('row', { name: /Landing distance/ })).toHaveTextContent('50 after normalising')
-    // A pre-normalisation award is not labelled.
-    const flightTime = within(table).getByRole('row', { name: /Flight time/ })
-    expect(flightTime).toHaveTextContent('605')
-    expect(flightTime).not.toHaveTextContent('after normalising')
+    // The engine's award for a 1 m landing, added after normalising, sits in the
+    // landing's own row's Normalised column, and Raw says it awarded none.
+    const landing = figuresOf(within(table).getByRole('row', { name: /Landing distance/ }))
+    expect(within(landing.recorded).getByText('1')).toBeInTheDocument()
+    expect(landing.raw).toHaveTextContent('—')
+    expect(landing.normalised).toHaveTextContent('50')
+    // A pre-normalisation award is in Raw, and Normalised says none.
+    const flightTime = figuresOf(within(table).getByRole('row', { name: /Flight time/ }))
+    expect(within(flightTime.recorded).getByText('10:05')).toBeInTheDocument()
+    expect(flightTime.raw).toHaveTextContent('605')
+    expect(flightTime.normalised).toHaveTextContent('—')
   })
 
   it('shows a normalised award of zero as the engine’s own zero, not a blank cell', async () => {
@@ -301,16 +322,19 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
       path: '/competitions/c-1/enter/0/2/1',
     })
 
-    const result = await screen.findByRole('region', { name: "SoarScore's result" })
+    const result = await screen.findByRole('region', { name: 'Results' })
     const table = within(result).getByRole('table', { name: /values and points/ })
-    expect(within(table).getByRole('row', { name: /Landing distance/ })).toHaveTextContent('0 after normalising')
+    expect(figuresOf(within(table).getByRole('row', { name: /Landing distance/ })).normalised).toHaveTextContent('0')
   })
 
   it('shows nothing after normalising when the class scores nothing there', async () => {
     renderApp({ respond: engine().respond, path: '/competitions/c-1/enter/0/2/1' })
 
-    const result = await screen.findByRole('region', { name: "SoarScore's result" })
-    expect(result).not.toHaveTextContent('after normalising')
+    const result = await screen.findByRole('region', { name: 'Results' })
+    const table = within(result).getByRole('table', { name: /values and points/ })
+    for (const row of within(table).getAllByRole('row').slice(1)) {
+      expect(figuresOf(row).normalised).toHaveTextContent('—')
+    }
   })
 
   it('shows a recorded entry and offers a correction', async () => {
@@ -318,6 +342,23 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Correct a recorded value…' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: "SoarScore's result" })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Results' })).toBeInTheDocument()
+  })
+
+  it('steps between the pilot’s own rounds in draw order (entry-round-nav.md)', async () => {
+    renderApp({ respond: engine().respond, path: ownRound1 })
+
+    // Round 1 is the first of Tama's own task-rounds, so only "next" leads on.
+    const first = within(await screen.findByRole('navigation', { name: 'Your rounds' }))
+    expect(first.getByRole('button', { name: /Previous round/ })).toBeDisabled()
+    expect(first.getByRole('link', { name: /Next round/ })).toHaveAttribute('href', '/competitions/c-1/enter/0/2/1')
+  })
+
+  it('steps back to the previous own round from the last one', async () => {
+    renderApp({ respond: engine().respond, path: '/competitions/c-1/enter/0/2/1' })
+
+    const last = within(await screen.findByRole('navigation', { name: 'Your rounds' }))
+    expect(last.getByRole('link', { name: /Previous round/ })).toHaveAttribute('href', '/competitions/c-1/enter/0/1/1')
+    expect(last.getByRole('button', { name: /Next round/ })).toBeDisabled()
   })
 })

@@ -8,6 +8,7 @@
 // flight number, the minutes of a time) moves on to the next field instead.
 
 import {
+  Accordion,
   Alert,
   Button,
   Card,
@@ -173,6 +174,113 @@ export function CaptureForm({
       }),
     }))
 
+  // A recorded entry's form adds what is still missing, so it stays closed
+  // until the scorer asks for it (owner, 2026-11-13). A new entry's form is
+  // the job itself and is always open.
+  const heading = target.entryId
+    ? single
+      ? 'Additional Metrics'
+      : 'Additional flights or metrics'
+    : single
+      ? 'Record flight'
+      : 'Record flights'
+
+  const restoredAlert = restored && (
+    <Alert color="blue" role="group" title="Unsaved entry restored">
+      <Stack gap="xs" align="flex-start">
+        <Text size="sm">What you typed earlier on this phone hasn't been saved yet.</Text>
+        <Button size="xs" variant="light" onClick={discard}>
+          Discard it
+        </Button>
+      </Stack>
+    </Alert>
+  )
+
+  const fields = (
+    <Stack gap="sm">
+      {rows.length === 0 && (
+        <Text size="sm" c="dimmed">
+          {single ? 'Nothing is missing.' : 'Nothing is missing. Add a flight if the pilot flew another.'}
+        </Text>
+      )}
+
+      {rows.map((row) => (
+        <FlightCard
+          key={row.key}
+          row={row}
+          problems={problems.filter((p) => p.row === row.key)}
+          onEdited={(metric) => settleProblem(row.key, metric)}
+          metrics={task.metrics}
+          instruments={instruments}
+          fixedSequence={single}
+          removable={!single && !row.existing && rows.length > 1}
+          onChange={(change) => setRow(row.key, change)}
+          onRemove={() => {
+            // A removed flight takes its problems with it.
+            setProblems((list) => list.filter((p) => p.row !== row.key))
+            update((d) => ({ ...d, rows: d.rows.filter((r) => r.key !== row.key) }))
+          }}
+        />
+      ))}
+
+      {!single && (
+        <Button variant="default" onClick={addFlight} disabled={atMax} style={{ alignSelf: 'flex-start' }}>
+          Add a flight
+        </Button>
+      )}
+
+      {(unplaced.length > 0 || placed > 0) && (
+        <Alert color="red" role="alert" title="Not sent">
+          {placed > 0 && (
+            <Text size="sm">
+              {placed === 1
+                ? 'One field needs fixing first. It is marked above.'
+                : `${placed} fields need fixing first. They are marked above.`}
+            </Text>
+          )}
+          {unplaced.map((problem) => (
+            <Text key={problem} size="sm">
+              {problem}
+            </Text>
+          ))}
+        </Alert>
+      )}
+      {save.isError && (
+        <Alert color="red" role="alert" title="Not saved yet">
+          {explainCaptureFailure(save.error)}
+        </Alert>
+      )}
+      {already.length > 0 && (
+        <Alert color="yellow" role="status" title="Already recorded">
+          <Stack gap="xs">
+            <Text size="sm">
+              SoarScore already holds a value for these, so they weren't saved. The rest was. To change one, correct it.
+            </Text>
+            {already.map((a) => {
+              const last = a.amendments[a.amendments.length - 1]
+              return (
+                <Group key={captureKey(a.sequence, a.metric)} gap="xs" justify="space-between">
+                  <Text size="sm">
+                    Flight {a.sequence}, {metricName(a.metric).toLowerCase()}: SoarScore has{' '}
+                    <strong>{formatValue(a.value)}</strong>
+                    {last && ` — ${last.reason} by ${last.by}`}
+                  </Text>
+                  <Button size="xs" variant="light" onClick={() => onCorrect(a, a.typed)}>
+                    Correct it to {a.typed || formatValue(a.sentValue)}
+                  </Button>
+                </Group>
+              )
+            })}
+          </Stack>
+        </Alert>
+      )}
+
+      <Button type="submit" loading={save.isPending} style={{ alignSelf: 'flex-start' }}>
+        Save
+      </Button>
+    </Stack>
+  )
+
   return (
     <form
       ref={form}
@@ -183,108 +291,26 @@ export function CaptureForm({
       }}
     >
       <Stack gap="sm">
-        <Title order={3} size="h4">
-          {target.entryId
-            ? single
-              ? 'Add missing values'
-              : 'Add flights or missing values'
-            : single
-              ? 'Record flight'
-              : 'Record flights'}
-        </Title>
-
-        {restored && (
-          <Alert color="blue" role="group" title="Unsaved entry restored">
-            <Stack gap="xs" align="flex-start">
-              <Text size="sm">What you typed earlier on this phone hasn't been saved yet.</Text>
-              <Button size="xs" variant="light" onClick={discard}>
-                Discard it
-              </Button>
-            </Stack>
-          </Alert>
+        {target.entryId ? (
+          <>
+            {restoredAlert}
+            {/* The recorded entry's remaining values: closed until asked for. */}
+            <Accordion variant="separated">
+              <Accordion.Item value="additional">
+                <Accordion.Control>{heading}</Accordion.Control>
+                <Accordion.Panel>{fields}</Accordion.Panel>
+              </Accordion.Item>
+            </Accordion>
+          </>
+        ) : (
+          <>
+            <Title order={3} size="h4">
+              {heading}
+            </Title>
+            {restoredAlert}
+            {fields}
+          </>
         )}
-
-        {rows.length === 0 && (
-          <Text size="sm" c="dimmed">
-            {single ? 'Nothing is missing.' : 'Nothing is missing. Add a flight if the pilot flew another.'}
-          </Text>
-        )}
-
-        {rows.map((row) => (
-          <FlightCard
-            key={row.key}
-            row={row}
-            problems={problems.filter((p) => p.row === row.key)}
-            onEdited={(metric) => settleProblem(row.key, metric)}
-            metrics={task.metrics}
-            instruments={instruments}
-            fixedSequence={single}
-            removable={!single && !row.existing && rows.length > 1}
-            onChange={(change) => setRow(row.key, change)}
-            onRemove={() => {
-              // A removed flight takes its problems with it.
-              setProblems((list) => list.filter((p) => p.row !== row.key))
-              update((d) => ({ ...d, rows: d.rows.filter((r) => r.key !== row.key) }))
-            }}
-          />
-        ))}
-
-        {!single && (
-          <Button variant="default" onClick={addFlight} disabled={atMax} style={{ alignSelf: 'flex-start' }}>
-            Add a flight
-          </Button>
-        )}
-
-        {(unplaced.length > 0 || placed > 0) && (
-          <Alert color="red" role="alert" title="Not sent">
-            {placed > 0 && (
-              <Text size="sm">
-                {placed === 1
-                  ? 'One field needs fixing first. It is marked above.'
-                  : `${placed} fields need fixing first. They are marked above.`}
-              </Text>
-            )}
-            {unplaced.map((problem) => (
-              <Text key={problem} size="sm">
-                {problem}
-              </Text>
-            ))}
-          </Alert>
-        )}
-        {save.isError && (
-          <Alert color="red" role="alert" title="Not saved yet">
-            {explainCaptureFailure(save.error)}
-          </Alert>
-        )}
-        {already.length > 0 && (
-          <Alert color="yellow" role="status" title="Already recorded">
-            <Stack gap="xs">
-              <Text size="sm">
-                SoarScore already holds a value for these, so they weren't saved. The rest was. To change one, correct
-                it.
-              </Text>
-              {already.map((a) => {
-                const last = a.amendments[a.amendments.length - 1]
-                return (
-                  <Group key={captureKey(a.sequence, a.metric)} gap="xs" justify="space-between">
-                    <Text size="sm">
-                      Flight {a.sequence}, {metricName(a.metric).toLowerCase()}: SoarScore has{' '}
-                      <strong>{formatValue(a.value)}</strong>
-                      {last && ` — ${last.reason} by ${last.by}`}
-                    </Text>
-                    <Button size="xs" variant="light" onClick={() => onCorrect(a, a.typed)}>
-                      Correct it to {a.typed || formatValue(a.sentValue)}
-                    </Button>
-                  </Group>
-                )
-              })}
-            </Stack>
-          </Alert>
-        )}
-
-        <Button type="submit" loading={save.isPending} style={{ alignSelf: 'flex-start' }}>
-          Save
-        </Button>
       </Stack>
     </form>
   )

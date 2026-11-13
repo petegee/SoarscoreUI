@@ -1,21 +1,24 @@
 // The finalised competition's detailed view: one table per round down the
 // page, every table in the engine's final placing order, each round's
 // captured metrics with the engine's raw score (before normalising within
-// the group) and normalised score, an incidents column, and the pilot's
-// cumulative total through that round (the engine's, from
+// the group) and normalised score, the points a class awards after
+// normalising beside the metric they came from, an incidents column, and the
+// pilot's cumulative total through that round (the engine's, from
 // /competition-progress — the last round's is the final total). Display only:
 // every number is the engine's, nothing is derived here beyond ordering and
 // layout (law 3; the lint rule in eslint.config.js holds this folder to it) —
 // nor does any table re-sort, as the engine declares no placings per round.
 
 import { Button, Modal, Stack, Table, Text, Title } from '@mantine/core'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { Schema } from '../api/client'
 import { useCompetitionRecord, useRoster } from '../common/queries'
 import {
   detailedMetricRefs,
   detailValuesForMetric,
   flagIncidents,
+  normalisedMetricRefs,
+  normalisedPointsForMetric,
   pickResult,
   recordedValuesForMetric,
 } from '../common/resultMetrics'
@@ -49,6 +52,8 @@ interface RoundColumn {
   shaded: boolean
   task: TaskDefinition | undefined
   metricRefs: string[]
+  /** The metrics the class scores after normalising, each given a points column of its own. */
+  normalisedRefs: Set<string>
   byName: Map<string, MetricDefinition>
   of: Map<string, TaskResult[]>
   /** The round's live entries by competitor, for values scoring didn't read. */
@@ -154,6 +159,7 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
         shaded,
         task,
         metricRefs: detailedMetricRefs(task, groups ?? []),
+        normalisedRefs: new Set(normalisedMetricRefs(task, groups ?? [])),
         byName: new Map(metrics.map((metric) => [metric.name, metric] as const)),
         of: resultsByCompetitor(groups),
         entryOf: entriesByCompetitor(roundEntries[index]?.data),
@@ -198,9 +204,16 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
                   <Table.Th style={column.shaded ? { backgroundColor: SHADED } : undefined}>Place</Table.Th>
                   <Table.Th style={column.shaded ? { backgroundColor: SHADED } : undefined}>Pilot</Table.Th>
                   {column.metricRefs.map((ref) => (
-                    <Table.Th key={ref} ta="right" style={column.shaded ? { backgroundColor: SHADED } : undefined}>
-                      {metricName(ref)}
-                    </Table.Th>
+                    <Fragment key={ref}>
+                      <Table.Th ta="right" style={column.shaded ? { backgroundColor: SHADED } : undefined}>
+                        {metricName(ref)}
+                      </Table.Th>
+                      {column.normalisedRefs.has(ref) && (
+                        <Table.Th ta="right" style={column.shaded ? { backgroundColor: SHADED } : undefined}>
+                          {`${scoreName(ref)} Score`}
+                        </Table.Th>
+                      )}
+                    </Fragment>
                   ))}
                   <Table.Th ta="right" style={column.shaded ? { backgroundColor: SHADED } : undefined}>
                     Raw
@@ -242,7 +255,12 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
                         )}
                       </Table.Td>
                       {column.metricRefs.map((ref) => (
-                        <MetricCell key={ref} text={metricText(column.task, result, entry, ref, column.byName)} />
+                        <Fragment key={ref}>
+                          <MetricCell text={metricText(column.task, result, entry, ref, column.byName)} />
+                          {column.normalisedRefs.has(ref) && (
+                            <MetricCell text={normalisedText(result, ref, column.task)} />
+                          )}
+                        </Fragment>
                       ))}
                       {result && result.state === 'Valid' ? (
                         <>
@@ -384,6 +402,28 @@ function metricText(
   return recorded
     .map((value) => `${multi ? `F${value.sequence} ` : ''}${formatMeasurement(byName.get(ref), value.value)}`)
     .join(' · ')
+}
+
+/**
+ * A points column's heading, named for what the class scores rather than the
+ * measure: "Landing distance" reads "Landing Score" (owner, 2026-11-13). The
+ * hint is the metric's own first word, so it isn't written for one class.
+ */
+function scoreName(ref: string): string {
+  return metricName(ref).split(' ')[0] ?? metricName(ref)
+}
+
+/**
+ * One metric's points from the normalised pass, as the engine sent them
+ * (ALES 200's landing, for example), joined across flights and terms; a dash
+ * where the engine awarded none. Display only.
+ */
+function normalisedText(result: TaskResult | undefined, ref: string, task: TaskDefinition | undefined): string {
+  if (!result) return '—'
+  const points = normalisedPointsForMetric(task, result, ref)
+  if (points.length === 0) return '—'
+  const multi = result.flights.length > 1
+  return points.map((p) => `${multi ? `F${p.sequence} ` : ''}${formatScore(p.points)}`).join(' · ')
 }
 
 /** The round's live entries by competitor: the original where there is one, else whatever counts. */

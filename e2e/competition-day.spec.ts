@@ -129,10 +129,12 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
       // (SoarScore2 tools/Soarscore.SeedData/json/30-f5j.json): 512 s flown,
       // less 75 for the 150 m start, plus 45 for a 2 m landing is 482, and as
       // the only pilot recorded in the group she normalises to 1000.
-      const result = tama.getByRole('region', { name: "SoarScore's result" })
-      await expect(result).toContainText('before normalising in the group')
-      // The score, then the score before normalising: each exactly.
-      await expect(result.locator('strong')).toHaveText(['1000', '482'])
+      const result = tama.getByRole('region', { name: 'Results' })
+      // The flight time as a stopwatch reads it, with the engine's raw points
+      // beside it (entry-card-results-table.md WI-2, WI-3).
+      const flightTime = result.getByRole('row', { name: /Flight time/ })
+      await expect(flightTime).toContainText('8:32')
+      await expect(flightTime).toContainText('512')
     })
   })
 

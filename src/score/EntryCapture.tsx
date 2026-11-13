@@ -14,14 +14,13 @@ import type { Schema } from '../api/client'
 import { draftOwner } from '../drafts/store'
 import { usePerson } from '../session/person'
 import { taskDisplayName, type TaskDefinition, type TaskRoundRef } from '../common/taskRounds'
-import type { MeasuredValue } from '../common/metricDisplay'
 import { AmendForm } from './AmendForm'
 import { CaptureForm } from './CaptureForm'
 import { emptyJournal, type SaveTarget } from './capture'
 import { clearDraft, draftKey, type Draft } from './draft'
 import { EntryOutcome } from './EntryOutcome'
 import { statusLabel, type PilotStatus } from './status'
-import { initialFlightCount, measuredToTyped, rowKey, type FlightRow } from './typed'
+import { initialFlightCount, rowKey, type FlightRow } from './typed'
 import { useDraft } from './useDraft'
 
 /** The header above the form: round, task, group, spot, and the status. */
@@ -103,12 +102,6 @@ export function EntryCaptureForm({
   const key = draftKey(target, target.competitorId, draftEntryId)
   const { draft, restored, update, discard } = useDraft(key, draftOwner(person), initial)
 
-  const correctRecorded = (sequence: number, metric: string, current: MeasuredValue) =>
-    update((d) => ({
-      ...d,
-      amend: { sequence: String(sequence), metric, value: measuredToTyped(current), reason: '', by: '' },
-    }))
-
   return (
     <Stack gap="lg">
       <EntryOutcome
@@ -118,13 +111,12 @@ export function EntryCaptureForm({
         entryView={entryView}
         task={task}
         instruments={instruments}
-        onCorrect={correctRecorded}
       />
       {target.entryId && (
         <>
-          {/* Directly below the recorded values card (whose Correct buttons open
-              it) and above the Add missing values box
-              (entry-correction-placement.md WI-1). */}
+          {/* Directly below the recorded values card and above the Add missing
+              values box (entry-correction-placement.md WI-1); its own button
+              opens the correction (entry-card-results-table.md). */}
           <AmendForm
             task={task}
             target={target}

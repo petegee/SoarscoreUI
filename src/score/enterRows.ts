@@ -38,23 +38,6 @@ export function needsRecording(status: PilotStatus): boolean {
   return status.kind === 'notRecorded' || status.kind === 'noFlights' || status.kind === 'missing'
 }
 
-/**
- * The next task-round to record after `at` in draw order, for the "Next entry"
- * action (competitor-refinements.md WI-3). When `at` isn't among the pending
- * rows (an amendment, or already recorded), it is the first pending row. Draw
- * order, never run order: "not recorded yet", never "flying next" (law 6).
- */
-export function nextPendingAfter(pending: readonly EnterRow[], at: TaskRoundRef): TaskRoundRef | undefined {
-  const index = pending.findIndex((row) => sameRef(row.ref, at))
-  return index >= 0 ? pending[index + 1]?.ref : pending[0]?.ref
-}
-
-function sameRef(a: TaskRoundRef, b: TaskRoundRef): boolean {
-  return (
-    a.phaseOrdinal === b.phaseOrdinal && a.roundOrdinal === b.roundOrdinal && a.taskRoundOrdinal === b.taskRoundOrdinal
-  )
-}
-
 export interface EnterRows {
   /** Not recorded yet, in draw order. */
   pending: EnterRow[]

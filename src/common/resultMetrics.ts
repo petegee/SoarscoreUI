@@ -127,6 +127,60 @@ export function detailValuesForMetric(
     )
 }
 
+/**
+ * The metrics a task scores after normalising within the group (ALES 200's
+ * landing): the refs its `scoreNormalised` terms read, then any the results'
+ * own `normalisedTerms` name. Ordered by the task's metric order, as the
+ * columns are. Display only: nothing is added.
+ */
+export function normalisedMetricRefs(
+  task: TaskDefinition | undefined,
+  scored: readonly Schema<'GroupScoreView'>[],
+): string[] {
+  const seen = new Set<string>()
+  for (const spec of task?.scoreNormalised ?? []) {
+    const ref = specMetric(spec)
+    if (ref) seen.add(ref)
+  }
+  for (const group of scored) {
+    for (const result of group.results) {
+      for (const flight of result.flights) {
+        for (const term of flight.normalisedTerms) {
+          if (term.metricRef) seen.add(term.metricRef)
+        }
+      }
+    }
+  }
+  const order = new Map((task?.metrics ?? []).map((m, i) => [m.name, i] as const))
+  return [...seen].sort(
+    (a, b) =>
+      (order.get(a) ?? Number.MAX_SAFE_INTEGER) - (order.get(b) ?? Number.MAX_SAFE_INTEGER) || a.localeCompare(b),
+  )
+}
+
+/** One metric's points from the normalised pass, across the scored flights, in flight order. */
+export function normalisedPointsForMetric(
+  task: TaskDefinition | undefined,
+  result: Schema<'CompetitorTaskResultView'>,
+  metricRef: string,
+): { sequence: number; points: number }[] {
+  return result.flights
+    .slice()
+    .sort((a, b) => a.sequence - b.sequence)
+    .flatMap((flight) =>
+      flight.normalisedTerms
+        .filter((term) => normalisedTermMetric(task, term) === metricRef)
+        .map((term) => ({ sequence: flight.sequence, points: term.points })),
+    )
+}
+
+/** The metric a post-normalisation term reads, named through the class's own scoring when the ref is off. */
+function normalisedTermMetric(task: TaskDefinition | undefined, term: Schema<'ScoreTermView'>): string | null {
+  if (term.metricRef) return term.metricRef
+  if (!task) return null
+  return specMetric(task.scoreNormalised?.[term.termIndex])
+}
+
 /** One metric's recorded values across an entry's flights, in flight order: what was captured, not what scored. */
 export function recordedValuesForMetric(
   entry: Schema<'EntryView'> | undefined,

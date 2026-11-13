@@ -623,6 +623,68 @@ describe('detailed view', () => {
     ])
   })
 
+  it('gives a metric scored after normalising its own points column (entry-card-results-table.md)', async () => {
+    // ALES 200 awards the landing after normalising, so its points are in no
+    // pre-normalisation term: the class's scoring names them, as the entry card
+    // shows them.
+    const fake = engine({
+      classPhase: {
+        tasks: [
+          {
+            code: 'F5J',
+            name: 'Thermal duration',
+            metrics: DURATION_METRICS,
+            normalised: [
+              {
+                metric: 'landingDistance',
+                rows: [
+                  { upTo: 1, points: 50 },
+                  { upTo: 2, points: 45 },
+                ],
+              },
+            ],
+          },
+        ],
+        rounds: { kind: 'FixedSequence', maxRounds: 20 },
+      },
+      finalisations: [
+        finalisation([
+          { competitorId: 'k-kiri', aggregate: 1979.1873141724479, placing: 1 },
+          { competitorId: 'k-tama', aggregate: 1000, placing: 2 },
+          { competitorId: 'k-aroha', aggregate: 1000, placing: 2 },
+        ]),
+      ],
+    })
+    pushRoundOneEntries(fake)
+    renderApp({ respond: fake.respond, path: detailed })
+
+    const first = await screen.findByRole('table', { name: round1Label })
+    expect(
+      within(first)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      'Place',
+      'Pilot',
+      'Flight time',
+      'Landing distance',
+      'Landing Score',
+      'Overfly seconds',
+      'Raw',
+      'Norm',
+      'Total',
+      'Incidents',
+    ])
+    // Both landings are 2 m, worth 45 after normalising; the pre-normalisation
+    // score is the flight time alone, as the class scores this way.
+    expect(tableRows(first)).toEqual([
+      ['1', 'Kiri', '—', '—', '—', '—', 'Not recorded', '—', '979.19', '—'],
+      ['=2', 'Tama', '6:40', '2', '45', '—', '400', '1000', '1000', '!'],
+      ['=2', 'Aroha', '8:32.25', '2', '45', '—', '512.25', '1000', '1000', '—'],
+      ['', 'Mere', '—', '—', '—', '—', 'Not recorded', '—', '—', '—'],
+    ])
+  })
+
   it('names lookup-scored landing metrics and opens flags and penalties from the incidents button', async () => {
     renderApp({ respond: finalisedWithLookupAndPenalties().respond, path: detailed })
 

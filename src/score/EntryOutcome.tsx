@@ -1,14 +1,20 @@
 // The engine's result for an entry and the values SoarScore holds for it, in
 // one card: per flight, one row per recorded value, with the points the engine
-// gave it — before normalising, and after — and a way to correct it
-// (score-capture.md WI-8; recorded-values-on-capture.md; the owner's 2026-11-12
-// merge of the two boxes; entry-card-normalised-points.md). Every figure is the
-// engine's, shown as it arrives (law 3): nothing here adds, scales or compares
-// scores.
+// gave it before normalising (Raw) and after (Normalised), and a way to
+// correct it (score-capture.md WI-8; recorded-values-on-capture.md; the
+// owner's 2026-11-12 merge of the two boxes; entry-card-normalised-points.md;
+// entry-card-results-table.md). Every figure is the engine's, shown as it
+// arrives (law 3): nothing here adds, scales or compares scores.
 
-import { Alert, Badge, Button, Card, Group, Stack, Table, Text } from '@mantine/core'
+import { Alert, Badge, Card, Group, Stack, Table, Text } from '@mantine/core'
 import type { Schema } from '../api/client'
-import { formatValue, metricLabelFor, metricName, type MeasuredValue } from '../common/metricDisplay'
+import {
+  formatMeasurement,
+  metricLabelForValue,
+  metricName,
+  type MeasuredValue,
+  type MetricDefinition,
+} from '../common/metricDisplay'
 import type { TaskDefinition, TaskRoundRef } from '../common/taskRounds'
 import { formatScore } from '../shell/formatScore'
 import { explainScoreReadFailure } from './explainCapture'
@@ -19,21 +25,28 @@ type EntryView = Schema<'EntryView'>
 type Measurement = Schema<'EntryMeasurementView'>
 type Term = Schema<'ScoreTermView'>
 
-/** One points figure the engine awarded, and whether it was added after normalising. */
-type Award = { points: number; afterNormalising: boolean }
+/** The engine's points for one value, before normalising and after. */
+type Points = { raw: number[]; normalised: number[] }
 
-/** One line of the merged table: a recorded value, or an engine term with no recorded value. */
+/** One line of the table: a recorded value, or an engine term with no recorded value. */
 type Row =
   | {
       kind: 'value'
       key: string
-      metric: string
+      definition: MetricDefinition | undefined
       label: string
       instrument: string | null
       measurement: Measurement
-      awards: Award[]
+      points: Points
     }
-  | { kind: 'term'; key: string; label: string; awards: Award[] }
+  | { kind: 'term'; key: string; label: string; points: Points }
+
+/**
+ * One data row's height: a two-line metric label plus its tape line at the
+ * phone width, so a row with a tape and one without leave every row the same
+ * height (owner, 2026-11-13). More lines grow their row.
+ */
+const ROW_HEIGHT = 68
 
 export function EntryOutcome({
   at,
@@ -42,7 +55,6 @@ export function EntryOutcome({
   entryView,
   task,
   instruments,
-  onCorrect,
 }: {
   at: TaskRoundRef
   groupId: string
@@ -50,8 +62,6 @@ export function EntryOutcome({
   entryView: EntryView | undefined
   task: TaskDefinition
   instruments: readonly Schema<'DeclaredInstrument'>[]
-  /** Opens the correction form for a recorded value; absent, the card is read-only. */
-  onCorrect?: (sequence: number, metric: string, current: MeasuredValue) => void
 }) {
   const result = useGroupResult(at, groupId, entryView !== undefined)
   if (!entryView) return null
@@ -72,11 +82,11 @@ export function EntryOutcome({
   const single = isSingleFlight(task)
 
   return (
-    <Card withBorder padding="sm" role="region" aria-label={chosen ? "SoarScore's result" : 'Recorded'}>
+    <Card withBorder padding="sm" role="region" aria-label={chosen ? 'Results' : 'Recorded'}>
       <Stack gap="xs">
         <Group justify="space-between" wrap="nowrap">
           <Text fw={600}>
-            {chosen ? "SoarScore's result" : 'Recorded'}
+            {chosen ? 'Results' : 'Recorded'}
             {chosen && chosen.role !== 'Original' && ` (${chosen.role.toLowerCase()} entry)`}
           </Text>
           {chosen && (
@@ -90,12 +100,6 @@ export function EntryOutcome({
           <Alert color="yellow" role="group" title="No result to show">
             {explainScoreReadFailure(result.error)}
           </Alert>
-        )}
-        {chosen?.state === 'Valid' && (
-          <Text size="sm">
-            Score <strong>{formatScore(chosen.rawScore)}</strong> · before normalising in the group{' '}
-            <strong>{formatScore(chosen.preNormalisationScore)}</strong>
-          </Text>
         )}
         {chosen?.awaitingCapture.map((pending) => (
           <Text key={`${pending.flightSequence}-${pending.awaitedMetric}`} size="sm" c="orange">
@@ -112,6 +116,7 @@ export function EntryOutcome({
           const flight = chosen?.flights.find((f) => f.sequence === sequence)
           const measurements = entryView.flights.find((f) => f.sequence === sequence)?.measurements ?? []
           const rows = rowsFor(measurements, flight?.terms ?? [], flight?.normalisedTerms ?? [], task, instruments)
+          const notes = notesFor(rows)
           return (
             <Card key={sequence} withBorder padding="xs" role="group" aria-label={`Recorded flight ${sequence}`}>
               <Stack gap="xs">
@@ -121,55 +126,57 @@ export function EntryOutcome({
                     No values recorded yet.
                   </Text>
                 ) : (
-                  <Table fz="sm" verticalSpacing={4} aria-label={`Flight ${sequence} values and points`}>
+                  <Table
+                    fz="sm"
+                    verticalSpacing={4}
+                    horizontalSpacing={6}
+                    aria-label={`Flight ${sequence} values and points`}
+                  >
                     <Table.Thead>
                       <Table.Tr>
                         <Table.Th>Metric</Table.Th>
                         <Table.Th>Recorded</Table.Th>
-                        <Table.Th ta="right">Points</Table.Th>
-                        <Table.Th aria-label="Correct" />
+                        <Table.Th ta="right">Raw</Table.Th>
+                        <Table.Th ta="right">Normalised</Table.Th>
                       </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
                       {rows.map((row) => (
-                        <Table.Tr key={row.key}>
-                          <Table.Td>
+                        // Every row the same height, whatever its label wraps to.
+                        <Table.Tr key={row.key} h={ROW_HEIGHT}>
+                          <Table.Th scope="row" fw={400}>
                             <Text size="sm">{row.label}</Text>
                             {row.kind === 'value' && row.instrument && (
                               <Text size="xs" c="dimmed">
-                                On {row.instrument}
+                                {row.instrument}
                               </Text>
                             )}
-                            {row.kind === 'value' &&
-                              row.measurement.amendments.map((amendment, index) => (
-                                <Text key={index} size="xs" c="dimmed">
-                                  Was {formatValue(originalBefore(row.measurement, index))} — {amendment.reason} by{' '}
-                                  {amendment.by}.
-                                </Text>
-                              ))}
-                          </Table.Td>
+                          </Table.Th>
                           <Table.Td>
-                            <Text size="sm">{row.kind === 'value' ? formatValue(row.measurement.value) : ''}</Text>
+                            <Text size="sm">
+                              {row.kind === 'value' ? formatMeasurement(row.definition, row.measurement.value) : ''}
+                            </Text>
                           </Table.Td>
                           <Table.Td ta="right">
-                            <Text size="sm">{awardsText(row.awards)}</Text>
+                            <Text size="sm" c={row.points.raw.length === 0 ? 'dimmed' : undefined}>
+                              {pointsText(row.points.raw)}
+                            </Text>
                           </Table.Td>
-                          <Table.Td>
-                            {onCorrect && row.kind === 'value' && (
-                              <Button
-                                size="xs"
-                                variant="light"
-                                onClick={() => onCorrect(sequence, row.metric, row.measurement.value)}
-                              >
-                                Correct
-                              </Button>
-                            )}
+                          <Table.Td ta="right">
+                            <Text size="sm" c={row.points.normalised.length === 0 ? 'dimmed' : undefined}>
+                              {pointsText(row.points.normalised)}
+                            </Text>
                           </Table.Td>
                         </Table.Tr>
                       ))}
                     </Table.Tbody>
                   </Table>
                 )}
+                {notes.map((note) => (
+                  <Text key={note.key} size="xs" c="dimmed">
+                    {note.text}
+                  </Text>
+                ))}
               </Stack>
             </Card>
           )
@@ -188,8 +195,8 @@ export function EntryOutcome({
 
 /**
  * The rows for one flight: a recorded value each, then any engine term with no
- * recorded value. A value's awards are the engine's pre-normalisation terms
- * then its post-normalisation ones, each joined by the metric it read.
+ * recorded value. A value's points are the engine's pre-normalisation terms and
+ * its post-normalisation terms, each joined by the metric it read.
  */
 function rowsFor(
   measurements: readonly Measurement[],
@@ -198,12 +205,12 @@ function rowsFor(
   task: TaskDefinition,
   instruments: readonly Schema<'DeclaredInstrument'>[],
 ): Row[] {
-  const awardsFor = (metric: string): Award[] => [
-    ...terms.filter((t) => t.metricRef === metric).map((t): Award => ({ points: t.points, afterNormalising: false })),
-    ...normalisedTerms
-      .filter((t) => t.metricRef === metric)
-      .map((t): Award => ({ points: t.points, afterNormalising: true })),
-  ]
+  const pointsFor = (metric: string): Points => ({
+    raw: terms.filter((t) => t.metricRef === metric).map((t) => t.points),
+    normalised: normalisedTerms.filter((t) => t.metricRef === metric).map((t) => t.points),
+  })
+  const pointsOf = (term: Term, normalised: boolean): Points =>
+    normalised ? { raw: [], normalised: [term.points] } : { raw: [term.points], normalised: [] }
   const values = measurements.map((measurement): Row => {
     const metric = task.metrics.find((m) => m.name === measurement.metric)
     const declared = instruments.find((d) => d.metric === measurement.metric)
@@ -211,15 +218,15 @@ function rowsFor(
     return {
       kind: 'value',
       key: `value-${measurement.metric}`,
-      metric: measurement.metric,
-      label: metric ? metricLabelFor(metric, shown) : measurement.metric,
+      definition: metric,
+      label: metric ? metricLabelForValue(metric, shown) : measurement.metric,
       instrument: measurement.instrument,
       measurement,
-      awards: awardsFor(measurement.metric),
+      points: pointsFor(measurement.metric),
     }
   })
   const used = new Set(measurements.map((m) => m.metric))
-  const extras = (list: readonly Term[], afterNormalising: boolean, keyPrefix: string): Row[] =>
+  const extras = (list: readonly Term[], normalised: boolean, keyPrefix: string): Row[] =>
     list
       .filter((t) => t.metricRef === null || !used.has(t.metricRef))
       .map((t): Row => ({
@@ -227,16 +234,31 @@ function rowsFor(
         key: `${keyPrefix}${t.termIndex}`,
         // eslint-disable-next-line no-restricted-syntax -- law 3: numbers the term's label from 1; not score arithmetic
         label: t.metricRef ? metricName(t.metricRef) : `Term ${t.termIndex + 1}`,
-        awards: [{ points: t.points, afterNormalising }],
+        points: pointsOf(t, normalised),
       }))
   return [...values, ...extras(terms, false, 'term-'), ...extras(normalisedTerms, true, 'normalised-term-')]
 }
 
-/** A value's points as the engine sent them, each marked when it was added after normalising. */
-function awardsText(awards: readonly Award[]): string {
-  return awards
-    .map((award) => `${formatScore(award.points)}${award.afterNormalising ? ' after normalising' : ''}`)
-    .join(' · ')
+/** A value's points as the engine sent them, or a dash where it awarded none on that side. */
+function pointsText(points: readonly number[]): string {
+  return points.length === 0 ? '—' : points.map((p) => formatScore(p)).join(' · ')
+}
+
+/**
+ * The correction detail below the table, so a row holds its label and the tape
+ * it was read on: a correction and its reason.
+ */
+function notesFor(rows: readonly Row[]): { key: string; text: string }[] {
+  return rows.flatMap((row) => {
+    if (row.kind !== 'value') return []
+    return row.measurement.amendments.map((amendment, index) => ({
+      key: `${row.key}-amendment-${index}`,
+      text: `${row.label}: was ${formatMeasurement(
+        row.definition,
+        originalBefore(row.measurement, index),
+      )} — ${amendment.reason} by ${amendment.by}.`,
+    }))
+  })
 }
 
 /** What a measurement held before amendment `index`: the original, then each prior correction. */

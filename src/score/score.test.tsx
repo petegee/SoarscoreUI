@@ -90,10 +90,10 @@ describe('choosing the task-round', () => {
     renderApp({ respond: fake.respond, path: home })
 
     const nav = within(await screen.findByRole('navigation', { name: 'Task-rounds' }))
-    const r1 = await nav.findByRole('link', { name: /Round 1 · Task F5J - Thermal duration/ })
+    const r1 = await nav.findByRole('link', { name: /Round 1 - Thermal duration/ })
     await waitFor(() => expect(r1).toHaveTextContent('3 of 4 not recorded'))
     expect(r1).toHaveTextContent('1 missing values')
-    const r2 = nav.getByRole('link', { name: /Round 2 · Task F5J - Thermal duration/ })
+    const r2 = nav.getByRole('link', { name: /Round 2 - Thermal duration/ })
     expect(r2).toHaveTextContent('Complete')
   })
 
@@ -503,7 +503,8 @@ describe('recording a flight', () => {
     renderApp({ respond: fake.respond, path: tamaR1 })
 
     expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
-    expect(screen.getByText('Round 1, Group 1, Task F5J - Thermal duration')).toBeInTheDocument()
+    expect(screen.getByText('Round 1 - Thermal duration')).toBeInTheDocument()
+    expect(screen.getByText('Group 1')).toBeInTheDocument()
   })
 
   it('hides the flight number and add button for a single-flight task', async () => {
@@ -686,9 +687,9 @@ describe('own-entry-only capture', () => {
     renderApp({ respond: ownEngine().respond, path: home })
 
     const nav = within(await screen.findByRole('navigation', { name: 'Task-rounds' }))
-    const r1 = nav.getByRole('link', { name: /Round 1 · Task F5J - Thermal duration/ })
+    const r1 = nav.getByRole('link', { name: /Round 1 - Thermal duration/ })
     expect(r1).toHaveAttribute('href', tamaR1)
-    expect(nav.getByRole('link', { name: /Round 2 · Task F5J - Thermal duration/ })).toHaveAttribute(
+    expect(nav.getByRole('link', { name: /Round 2 - Thermal duration/ })).toHaveAttribute(
       'href',
       '/competitions/c-1/score/0/2/1/k-tama',
     )

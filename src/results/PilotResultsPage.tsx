@@ -11,7 +11,7 @@ import { Badge, Group, Loader, Stack, Table, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { type ReactNode } from 'react'
 import type { Schema } from '../api/client'
-import { useCompetitionRecord, usePollInterval, useRoster, useStandings } from '../common/queries'
+import { useCompetitionRecord, usePollInterval, useRoster, useStandings, useTaskRoundResults } from '../common/queries'
 import { metricName } from '../common/metricDisplay'
 import { pickResult } from '../common/resultMetrics'
 import { scoreRefusal } from '../common/refusals'
@@ -25,7 +25,6 @@ import { AnchorLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
-import { useTaskRoundResults } from './queries'
 
 type TaskRoundQuery = ReturnType<typeof useTaskRoundResults>[number]
 

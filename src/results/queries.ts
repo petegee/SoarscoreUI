@@ -19,14 +19,6 @@ export function useTeamStandings(competitionId: string, poll: number) {
   return useQuery({ ...reads.teamResult(engine, competitionId), refetchInterval: poll })
 }
 
-/** Every group's results in several task-rounds at once, for the detailed view: polled while provisional, read once when finalised. */
-export function useTaskRoundResults(refs: TaskRoundRef[], poll?: number) {
-  const engine = useEngine()
-  return useQueries({
-    queries: refs.map((r) => ({ ...reads.taskRoundResult(engine, r), refetchInterval: poll })),
-  })
-}
-
 /**
  * Each competitor's cumulative total through every drawn round, for the
  * detailed view's running-total column. Polled when `poll` is given (a

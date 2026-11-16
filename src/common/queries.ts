@@ -280,6 +280,14 @@ export function useTaskRoundResult(r: TaskRoundRef, poll: number, enabled = true
   return useQuery({ ...reads.taskRoundResult(engine, r), refetchInterval: poll, enabled })
 }
 
+/** Every group's results in several task-rounds at once: polled when `poll` is given, read once otherwise. */
+export function useTaskRoundResults(refs: TaskRoundRef[], poll?: number) {
+  const engine = useEngine()
+  return useQueries({
+    queries: refs.map((r) => ({ ...reads.taskRoundResult(engine, r), refetchInterval: poll })),
+  })
+}
+
 /** Every entry opened in one task-round with its flights and measurements, polled when `poll` is given. */
 export function useTaskRoundEntries(r: TaskRoundRef, poll?: number) {
   const engine = useEngine()

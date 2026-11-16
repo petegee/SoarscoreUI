@@ -9,7 +9,7 @@ import { Alert, Button, Group, Stack } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useCompetitionRecord, useTaskRoundLabel } from '../common/queries'
-import { nextOwnTaskRound, ordinal, prevOwnTaskRound, type TaskRoundRef } from '../common/taskRounds'
+import { nextOwnTaskRound, ordinal, prevOwnTaskRound, taskRoundLabelAt, type TaskRoundRef } from '../common/taskRounds'
 import { usePerson } from '../session/person'
 import { competitorEntry } from '../shell/access'
 import { AnchorLink, ButtonLink } from '../shell/links'
@@ -65,8 +65,7 @@ function OwnEntry({ at }: { at: TaskRoundRef }) {
   return (
     <Stack gap="md">
       <EntryHeader
-        at={at}
-        task={data.task}
+        heading={competition ? (taskRoundLabelAt(competition, at) ?? '') : ''}
         group={data.group}
         pilotName={data.pilot.name}
         spot={data.spot}

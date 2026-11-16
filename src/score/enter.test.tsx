@@ -218,7 +218,7 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
     renderApp({ respond: engine().respond, path: ownRound1 })
 
     expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
-    expect(screen.getByText(/Round 1, Group 1, Task F5J/)).toBeInTheDocument()
+    expect(screen.getByText(/Round 1 - Thermal duration/)).toBeInTheDocument()
     // No task summary anywhere (competitor-entries-list-summary.md).
     expect(screen.queryByText(/Working time/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: '← Your entries' })).toHaveAttribute('href', own)
@@ -268,7 +268,7 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/competitions/c-1/enter/0/2/1'))
     // The next round's own form, without the previous entry's saved state.
-    expect(await screen.findByText(/Round 2, Group 1/)).toBeInTheDocument()
+    expect((await screen.findAllByText(/Round 2 - /)).length).toBeGreaterThan(0)
     expect(screen.queryByRole('status', { name: 'Saved' })).not.toBeInTheDocument()
   })
 

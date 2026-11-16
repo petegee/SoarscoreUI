@@ -11,7 +11,7 @@ import { Badge, Card, Group, Loader, Stack, Switch, Table, Text, Title } from '@
 import { useParams } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import type { Schema } from '../api/client'
-import { useCompetitionRecord, usePollInterval, useRoster } from '../common/queries'
+import { useCompetitionRecord, usePollInterval, useRoster, useTaskRoundResults } from '../common/queries'
 import { scoreRefusal } from '../common/refusals'
 import type { TaskRoundRef } from '../common/taskRounds'
 import { usePerson } from '../session/person'
@@ -22,7 +22,6 @@ import { AnchorLink, ButtonLink } from '../shell/links'
 import { LoadFailed, PageLoader, Refused } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { hideCompleted, myDrawRows, type MyDrawRow } from './myDraw'
-import { useTaskRoundResults } from './queries'
 
 type GroupScore = Schema<'GroupScoreView'>
 type RosterEntry = Schema<'CompetitionRosterEntry'>

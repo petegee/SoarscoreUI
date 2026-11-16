@@ -13,7 +13,7 @@ import { useCallback, type ReactNode } from 'react'
 import type { Schema } from '../api/client'
 import { draftOwner } from '../drafts/store'
 import { usePerson } from '../session/person'
-import { taskDisplayName, type TaskDefinition, type TaskRoundRef } from '../common/taskRounds'
+import type { TaskDefinition } from '../common/taskRounds'
 import { AmendForm } from './AmendForm'
 import { CaptureForm } from './CaptureForm'
 import { emptyJournal, type SaveTarget } from './capture'
@@ -25,16 +25,15 @@ import { useDraft } from './useDraft'
 
 /** The header above the form: round, task, group, spot, and the status. */
 export function EntryHeader({
-  at,
-  task,
+  heading,
   group,
   pilotName,
   spot,
   status,
   back,
 }: {
-  at: TaskRoundRef
-  task: TaskDefinition
+  /** The task-round's label, "Round 1 - Duration" (taskRoundLabelAt). */
+  heading: string
   group: Schema<'Group'>
   pilotName?: string
   spot: number | undefined
@@ -57,7 +56,10 @@ export function EntryHeader({
         </Group>
       )}
       <Text size="sm" c="dimmed">
-        Round {at.roundOrdinal}, Group {group.ordinal}, {taskDisplayName(task)}
+        {heading}
+      </Text>
+      <Text size="sm" c="dimmed">
+        Group {group.ordinal}
         {spot !== undefined && ` · Spot ${spot}`}
       </Text>
       {pilotName === undefined && (

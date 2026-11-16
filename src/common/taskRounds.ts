@@ -98,19 +98,44 @@ export function taskDefinition(competition: Competition, taskRef: string): TaskD
   return undefined
 }
 
-/** A task as people read it: its id prefixing its name ("Task D - Duration"). */
-export function taskDisplayName(task: TaskDefinition): string {
-  return `Task ${task.code} - ${task.name}`
+/**
+ * "Round 2 - Duration". Only where two task-rounds of one round fly the same
+ * task is the task-round named too: "Round 2 - Duration (task 2)".
+ */
+export function roundLabel(
+  competition: Competition,
+  roundOrdinal: number,
+  taskRound: Pick<Schema<'TaskRound'>, 'ordinal' | 'taskRef'>,
+  roundTaskRounds: readonly Pick<Schema<'TaskRound'>, 'ordinal' | 'taskRef'>[],
+): string {
+  const task = taskDefinition(competition, taskRound.taskRef)
+  const name = task ? task.name : taskRound.taskRef
+  const clash = roundTaskRounds.some((t) => t.ordinal !== taskRound.ordinal && t.taskRef === taskRound.taskRef)
+  return `Round ${roundOrdinal} - ${name}${clash ? ` (task ${taskRound.ordinal})` : ''}`
 }
 
-/** "Round 2 · Task D - Duration", or "Round 2, task 1 · Task D - Duration" where a round has several. */
+/** The task-rounds of the round a ref names, or none if the draw doesn't have it. */
+function roundTaskRoundsOf(competition: Competition, ref: TaskRoundRef): Schema<'TaskRound'>[] {
+  return (
+    competition.phases.find((p) => p.ordinal === ref.phaseOrdinal)?.rounds.find((r) => r.ordinal === ref.roundOrdinal)
+      ?.taskRounds ?? []
+  )
+}
+
 export function taskRoundLabel(competition: Competition, drawn: DrawnTaskRound): string {
-  const task = taskDefinition(competition, drawn.taskRound.taskRef)
-  const name = task ? taskDisplayName(task) : drawn.taskRound.taskRef
-  const where = drawn.multiTask
-    ? `Round ${drawn.ref.roundOrdinal}, task ${drawn.ref.taskRoundOrdinal}`
-    : `Round ${drawn.ref.roundOrdinal}`
-  return `${where} · ${name}`
+  const siblings = roundTaskRoundsOf(competition, drawn.ref)
+  return roundLabel(
+    competition,
+    drawn.ref.roundOrdinal,
+    drawn.taskRound,
+    siblings.length ? siblings : [drawn.taskRound],
+  )
+}
+
+/** The label of the task-round a ref names in the live draw, or undefined when the draw doesn't have it. */
+export function taskRoundLabelAt(competition: Competition, ref: TaskRoundRef): string | undefined {
+  const drawn = findTaskRound(competition, ref)
+  return drawn ? taskRoundLabel(competition, drawn) : undefined
 }
 
 /** A closed task-round takes no new entries (`openEntry.taskRoundClosed`). */

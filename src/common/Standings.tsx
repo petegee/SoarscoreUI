@@ -9,42 +9,92 @@
 // the rule's `files`. Everything is the engine's: nothing here computes a
 // score.
 
-import { Alert, Badge, Group, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Stack, Table, Text, Title } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
+import { useState } from 'react'
 import { useCompetitionRecord, useRoster } from './queries'
 import { ButtonLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { formatScore } from '../shell/formatScore'
-import { usePendingTieBreaks, useStandings, BIG_SCREEN_POLL_MS } from './queries'
+import { usePendingTieBreaks, useStandings, useTaskRoundResults, BIG_SCREEN_POLL_MS } from './queries'
 import { RefusalNotice } from './RefusalNotice'
 import { scoreRefusal } from './refusals'
-import { declaredText, latestFinalisation, settledBy, standingRows, type StandingRow } from './standings'
+import {
+  declaredText,
+  latestFinalisation,
+  roundScoreOf,
+  settledBy,
+  standingRows,
+  type RoundScore,
+  type StandingRow,
+} from './standings'
+import { drawAccepted, drawnTaskRounds, taskRoundLabel, type DrawnTaskRound } from './taskRounds'
 import { timeOf } from './resultsText'
 
 const NUMBERS = { fontVariantNumeric: 'tabular-nums' } as const
 
-export function Standings({ competitionId, poll }: { competitionId: string; poll: number }) {
+export function Standings({
+  competitionId,
+  poll,
+  showRounds = false,
+}: {
+  competitionId: string
+  poll: number
+  /** The Results page's round columns: each accepted task-round's normalised score per pilot. */
+  showRounds?: boolean
+}) {
   const standings = useStandings(competitionId, poll)
   const ties = usePendingTieBreaks(competitionId, poll)
   const roster = useRoster(competitionId)
   const record = useCompetitionRecord(competitionId)
   const refusal = scoreRefusal(standings.error)
   const finalisation = latestFinalisation(record.data?.competition.finalisations)
+  // Round columns show by default on a laptop or big screen; on a phone they wait for the pilot to ask.
+  const wide = useMediaQuery('(min-width: 48em)')
+  const [roundsOpen, setRoundsOpen] = useState<boolean | null>(null)
+  const roundsWanted = showRounds && (roundsOpen ?? wide)
+  const competition = record.data?.competition
+  const roundsShown =
+    roundsWanted && competition
+      ? drawnTaskRounds(competition).filter((d) => drawAccepted(competition, d.ref.phaseOrdinal))
+      : []
+  const roundReads = useTaskRoundResults(
+    roundsShown.map((d) => d.ref),
+    poll,
+  )
+  const columns: RoundColumn[] = roundsShown.map((drawn, index) => {
+    const read = roundReads[index]
+    return {
+      key: `${drawn.ref.phaseOrdinal}.${drawn.ref.roundOrdinal}.${drawn.ref.taskRoundOrdinal}`,
+      short: competition ? taskRoundLabel(competition, drawn) : `Round ${drawn.ref.roundOrdinal}`,
+      drawn,
+      scores: read?.data,
+      failed: read?.isError ?? false,
+    }
+  })
 
   const heading = (
     <Group justify="space-between" align="center">
       <Title order={2} size="h3">
         Standings
       </Title>
-      {(standings.data?.scores.length ?? 0) > 0 && (
-        <ButtonLink
-          to="/competitions/$competitionId/results/detailed"
-          params={{ competitionId }}
-          variant="default"
-          size="xs"
-        >
-          Detailed view
-        </ButtonLink>
-      )}
+      <Group gap="xs">
+        {showRounds && (
+          <Button variant="default" size="xs" aria-expanded={roundsWanted} onClick={() => setRoundsOpen(!roundsWanted)}>
+            {roundsWanted ? 'Hide round scores' : 'Show round scores'}
+          </Button>
+        )}
+        {(standings.data?.scores.length ?? 0) > 0 && (
+          <ButtonLink
+            to="/competitions/$competitionId/results/detailed"
+            params={{ competitionId }}
+            variant="default"
+            size="xs"
+          >
+            Detailed view
+          </ButtonLink>
+        )}
+      </Group>
     </Group>
   )
   if (refusal) {
@@ -101,19 +151,42 @@ export function Standings({ competitionId, poll }: { competitionId: string; poll
       {standings.data.scores.length === 0 ? (
         <Text c="dimmed">No results yet. Standings appear once scores are entered.</Text>
       ) : (
-        <StandingsTable rows={rows} big={poll === BIG_SCREEN_POLL_MS} />
+        <>
+          {columns.length > 0 && (
+            <Text size="xs" c="dimmed">
+              Each round is the pilot's score there, after normalising within its group. — means not yet recorded or not
+              drawn.
+              {columns.some((c) => c.failed) && " Couldn't load some rounds just now, so they may be out of date."}
+            </Text>
+          )}
+          <StandingsTable rows={rows} big={poll === BIG_SCREEN_POLL_MS} columns={columns} />
+        </>
       )}
     </Stack>
   )
 }
 
-function StandingsTable({ rows, big }: { rows: StandingRow[]; big: boolean }) {
-  return (
+/** One task-round's column: its drawn ref, the engine's group scores for it, and whether its read failed. */
+interface RoundColumn {
+  key: string
+  short: string
+  drawn: DrawnTaskRound
+  scores: Parameters<typeof roundScoreOf>[1]
+  failed: boolean
+}
+
+function StandingsTable({ rows, big, columns }: { rows: StandingRow[]; big: boolean; columns: RoundColumn[] }) {
+  const table = (
     <Table fz={big ? 'lg' : 'sm'} verticalSpacing={big ? 'sm' : 6} aria-label="Standings" style={NUMBERS}>
       <Table.Thead>
         <Table.Tr>
           <Table.Th w="3.5em">Place</Table.Th>
           <Table.Th>Pilot</Table.Th>
+          {columns.map((column) => (
+            <Table.Th key={column.key} ta="right" style={{ whiteSpace: 'nowrap' }}>
+              {column.short}
+            </Table.Th>
+          ))}
           <Table.Th ta="right">Score</Table.Th>
         </Table.Tr>
       </Table.Thead>
@@ -125,6 +198,11 @@ function StandingsTable({ rows, big }: { rows: StandingRow[]; big: boolean }) {
               <Text inherit>{row.pilot}</Text>
               <PilotNotes row={row} />
             </Table.Td>
+            {columns.map((column) => (
+              <Table.Td key={column.key} ta="right">
+                <RoundCell cell={roundScoreOf(column.drawn.taskRound, column.scores, row.competitorId)} />
+              </Table.Td>
+            ))}
             <Table.Td ta="right" fw={row.score === undefined ? undefined : 600}>
               {row.score === undefined ? (
                 <Text inherit c="dimmed">
@@ -138,6 +216,23 @@ function StandingsTable({ rows, big }: { rows: StandingRow[]; big: boolean }) {
         ))}
       </Table.Tbody>
     </Table>
+  )
+  // Round columns can outgrow a phone: scroll inside the table, never the page.
+  return columns.length === 0 ? table : <Table.ScrollContainer minWidth="max-content">{table}</Table.ScrollContainer>
+}
+
+function RoundCell({ cell }: { cell: RoundScore }) {
+  if (cell.state === 'score') return <>{formatScore(cell.score)}</>
+  if (cell.state === 'annulled')
+    return (
+      <Text inherit c="dimmed">
+        Annulled
+      </Text>
+    )
+  return (
+    <Text inherit c="dimmed">
+      —
+    </Text>
   )
 }
 

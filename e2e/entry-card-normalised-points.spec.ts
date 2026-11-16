@@ -62,7 +62,7 @@ test('an ALES landing shows its points after normalising on the entry card', asy
 
   await test.step('a 1 m landing shows its 50 points after normalising', async () => {
     await page.goto(`${competitionPath}/score`)
-    await page.getByRole('link', { name: /^Round 1 · .* 2 of 2 not recorded$/ }).click()
+    await page.getByRole('link', { name: /^Round 1 - .* 2 of 2 not recorded$/ }).click()
     await page.getByRole('navigation', { name: 'Group 1' }).getByRole('link', { name: /Tama/ }).click()
 
     const flight = page.getByRole('group', { name: 'Flight 1' })

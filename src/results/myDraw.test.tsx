@@ -86,8 +86,8 @@ describe('My draw (competitor-draw-and-standings.md WI-3)', () => {
 
     const rows = await screen.findAllByRole('article')
     expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
-      'Round 1 · Task F5J - Thermal duration',
-      'Round 2 · Task F5J - Thermal duration',
+      'Round 1 - Thermal duration',
+      'Round 2 - Thermal duration',
     ])
     expect(within(rows[0]!).getByText('Group 1')).toBeInTheDocument()
     expect(within(rows[0]!).getByText('Aroha (meets once)')).toBeInTheDocument()
@@ -100,13 +100,13 @@ describe('My draw (competitor-draw-and-standings.md WI-3)', () => {
     await userEvent.click(screen.getByLabelText('Hide completed rounds'))
     const rows = screen.getAllByRole('article')
     expect(rows).toHaveLength(1)
-    expect(rows[0]!).toHaveAttribute('aria-label', 'Round 1 · Task F5J - Thermal duration')
+    expect(rows[0]!).toHaveAttribute('aria-label', 'Round 1 - Thermal duration')
   })
 
   it('shows a completed row’s group result, the person highlighted, linking to the round', async () => {
     renderApp({ respond: engine().respond, path: myDraw })
 
-    const row = await screen.findByRole('article', { name: 'Round 2 · Task F5J - Thermal duration' })
+    const row = await screen.findByRole('article', { name: 'Round 2 - Thermal duration' })
     const table = within(row).getByRole('table', { name: /result/ })
     expect(within(table).getByText('Tama (you)')).toBeInTheDocument()
     expect(within(table).getAllByText('1000')).toHaveLength(2)
@@ -120,7 +120,7 @@ describe('My draw (competitor-draw-and-standings.md WI-3)', () => {
   it('shows no result for an open row, and the engine’s state badge', async () => {
     renderApp({ respond: engine().respond, path: myDraw })
 
-    const row = await screen.findByRole('article', { name: 'Round 1 · Task F5J - Thermal duration' })
+    const row = await screen.findByRole('article', { name: 'Round 1 - Thermal duration' })
     expect(within(row).getByText('No result yet.')).toBeInTheDocument()
     expect(within(row).getByText('Drawn')).toBeInTheDocument()
   })
@@ -135,14 +135,14 @@ describe('My draw (competitor-draw-and-standings.md WI-3)', () => {
   it('reads a score read refused by design in plain words, not a broken row', async () => {
     renderApp({ respond: engine({ scoreRefusal: 'score.reflightRequiresRuling' }).respond, path: myDraw })
 
-    const row = await screen.findByRole('article', { name: 'Round 2 · Task F5J - Thermal duration' })
+    const row = await screen.findByRole('article', { name: 'Round 2 - Thermal duration' })
     expect(within(row).getByText(/A pilot has a reflight/)).toBeInTheDocument()
   })
 
   it('reads an auth refusal through the load-failure words', async () => {
     renderApp({ respond: engine({ scoreRefusal: 'auth.notAuthenticated' }).respond, path: myDraw })
 
-    const row = await screen.findByRole('article', { name: 'Round 2 · Task F5J - Thermal duration' })
+    const row = await screen.findByRole('article', { name: 'Round 2 - Thermal duration' })
     expect(within(row).getByText(/Your sign-in has expired/)).toBeInTheDocument()
   })
 })

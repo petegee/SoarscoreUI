@@ -7,6 +7,7 @@ import { Accordion, Alert, Loader, SimpleGrid, Stack, Text, Title } from '@manti
 import type { Schema } from '../api/client'
 import { explainLoadFailure } from '../shell/explainLoad'
 import { matrixForTaskRound, matrixTaskRounds, taskName } from './draw'
+import { roundLabel } from '../common/taskRounds'
 import { MeetingMatrix } from './DrawMatrix'
 import { useDrawDiagnostics, useDrawMatrix } from './queries'
 
@@ -51,14 +52,14 @@ function competitorName(roster: Roster): (id: string | undefined) => string {
   return (id) => byId.get(id)?.name ?? 'Unknown competitor'
 }
 
-/** "Round 1 · Duration", or "Round 1, task 2 · Distance" when the round flies several task-rounds. */
+/** "Round 1 - Duration". */
 function taskRoundHeading(
   competition: Schema<'Competition'>,
   round: number,
   taskRound: Schema<'TaskRound'>,
-  multiTask: boolean,
+  siblings: Schema<'TaskRound'>[],
 ): string {
-  return `Round ${round}${multiTask ? `, task ${taskRound.ordinal}` : ''} · ${taskName(competition, taskRound.taskRef)}`
+  return roundLabel(competition, round, taskRound, siblings)
 }
 
 function Groups({
@@ -74,7 +75,7 @@ function Groups({
     round.taskRounds.map((taskRound) => ({
       round: round.ordinal,
       taskRound,
-      multiTask: round.taskRounds.length > 1,
+      siblings: round.taskRounds,
     })),
   )
   return (
@@ -86,10 +87,10 @@ function Groups({
         multiple
         defaultValue={taskRounds.slice(0, 1).map(({ round, taskRound }) => `${round}-${taskRound.ordinal}`)}
       >
-        {taskRounds.map(({ round, taskRound, multiTask }) => {
+        {taskRounds.map(({ round, taskRound, siblings }) => {
           return (
             <Accordion.Item key={`${round}-${taskRound.ordinal}`} value={`${round}-${taskRound.ordinal}`}>
-              <Accordion.Control>{taskRoundHeading(competition, round, taskRound, multiTask)}</Accordion.Control>
+              <Accordion.Control>{taskRoundHeading(competition, round, taskRound, siblings)}</Accordion.Control>
               <Accordion.Panel>
                 <Stack gap="sm">
                   {taskRound.groups.map((group) => (
@@ -255,7 +256,7 @@ function violationPlace(
   const round = phase.rounds.find((r) => r.ordinal === v.roundOrdinal)
   const taskRound = round?.taskRounds.find((t) => t.ordinal === v.taskRoundOrdinal)
   if (!round || !taskRound || round.taskRounds.length <= 1) return `Round ${v.roundOrdinal}`
-  return taskRoundHeading(competition, round.ordinal, taskRound, true)
+  return taskRoundHeading(competition, round.ordinal, taskRound, round.taskRounds)
 }
 
 function Protection({

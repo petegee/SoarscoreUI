@@ -524,3 +524,24 @@ a story. See `CLAUDE.md`, "House-keeping".
     has separate Raw and Normalised columns, so one cell no longer mixes the
     two; a value scored both ways renders two independent cells. The fake
     still cannot produce such a row and no seeded class needs it.
+- [ ] The Results standings poll one `/task-round-result` per drawn round.
+  - `results-standings-round-scores.md` (built 2026-11-17): with round columns
+    open, `src/common/Standings.tsx` polls every accepted task-round at the
+    standings' interval through the shared `useTaskRoundResults` — 8 reads of
+    about 9.9 kB per poll on a big screen. The same N-read shape as "The
+    competitor's My draw and a pilot's breakdown read one task-round result per
+    round"; a pilot-results (or competition-wide round-results) read in the
+    engine would make it one. Fine at club scale; no `ss_` story raised.
+- [ ] Round columns push the Score column off-screen on a phone.
+  - `results-standings-round-scores.md` (`ui-review`, 2026-11-17): at 375 px the
+    table scrolls inside its own container, so the page does not scroll
+    sideways, but once round columns are open the viewer must scroll right to
+    see the overall Score, and Mantine's scrollbar is a weak affordance. Pin
+    Place/Pilot/Score, or add a "scroll for more" hint, if viewers miss it.
+- [ ] A failed round-column read has no retry or refusal of its own.
+  - `results-standings-round-scores.md` (`ui-review`, 2026-11-17): unlike the
+    detailed view, which shows `LoadFailed` with retry or a `RefusalNotice`, the
+    standings' round columns degrade to dashes plus one dimmed "couldn't load
+    some rounds" line. A `score.*` refusal on one round is not explained there
+    (the standings' own refusal notice covers its own read). Add a per-column
+    retry/refusal line if a competition reports it.

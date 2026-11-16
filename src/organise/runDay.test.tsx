@@ -113,10 +113,10 @@ describe('the master list', () => {
     renderApp({ respond: fake.respond, path: master })
 
     const nav = within(await screen.findByRole('navigation', { name: 'Task-rounds' }))
-    const r1 = nav.getByRole('link', { name: /^Round 1 · Task F5J - Thermal duration/ })
+    const r1 = nav.getByRole('link', { name: /^Round 1 - Thermal duration/ })
     await waitFor(() => expect(r1).toHaveTextContent('4 of 4 still to record'))
     expect(r1).toHaveAttribute('href', detail(1))
-    expect(nav.getByRole('link', { name: /^Round 2 · / })).toHaveAttribute('href', detail(2))
+    expect(nav.getByRole('link', { name: /^Round 2 - / })).toHaveAttribute('href', detail(2))
   })
 
   it('says a task-round whose draw is not accepted, and reads no recording for it', async () => {
@@ -167,7 +167,7 @@ describe('the task-round detail', () => {
     )
     renderApp({ respond: fake.respond, path: detail(1) })
 
-    expect(await screen.findByRole('heading', { name: 'Round 1 · Task F5J - Thermal duration' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Round 1 - Thermal duration' })).toBeInTheDocument()
     expect(screen.getByText('Drawn')).toBeInTheDocument()
     const waiting = await waitingOn()
     const rows = waiting.getAllByRole('listitem').map((row) => row.textContent)
@@ -240,7 +240,7 @@ describe('the task-round detail', () => {
   it('polls its recording and result reads at 30 s, so a lone phone stays live', async () => {
     const fake = engine()
     const { queryClient } = renderApp({ respond: fake.respond, path: detail(1) })
-    await screen.findByRole('heading', { name: 'Round 1 · Task F5J - Thermal duration' })
+    await screen.findByRole('heading', { name: 'Round 1 - Thermal duration' })
 
     const interval = (key: unknown[]) =>
       (queryClient.getQueryCache().find({ queryKey: key })?.options as { refetchInterval?: number })?.refetchInterval
@@ -274,7 +274,7 @@ describe('the task-round detail', () => {
   it('on a phone shows the detail alone, with a way back to the master', async () => {
     renderApp({ respond: engine().respond, path: detail(1) })
 
-    await screen.findByRole('heading', { name: 'Round 1 · Task F5J - Thermal duration' })
+    await screen.findByRole('heading', { name: 'Round 1 - Thermal duration' })
     // jsdom reports a narrow viewport, so the master list is not beside it.
     expect(screen.queryByRole('navigation', { name: 'Task-rounds' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: '← Run the day' })).toHaveAttribute('href', master)
@@ -287,9 +287,7 @@ describe('the task-round lifecycle', () => {
     renderApp({ respond: fake.respond, path: detail(1) })
 
     await userEvent.click(await screen.findByRole('button', { name: 'Complete…' }))
-    expect(
-      await screen.findByRole('group', { name: 'Complete Round 1 · Task F5J - Thermal duration?' }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'Complete Round 1 - Thermal duration?' })).toBeInTheDocument()
     expect(fake.commands).toEqual([])
     await userEvent.click(screen.getByRole('button', { name: 'Yes, complete' }))
 
@@ -308,7 +306,7 @@ describe('the task-round lifecycle', () => {
     renderApp({ respond: fake.respond, path: detail(1) })
 
     expect(screen.queryByRole('button', { name: /Reopen/ })).not.toBeInTheDocument()
-    await userEvent.click(await screen.findByRole('button', { name: 'Annul Round 1 · Task F5J - Thermal duration' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Annul Round 1 - Thermal duration' }))
     await userEvent.click(screen.getByRole('button', { name: 'Yes, annul' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Say why. The reason is kept as the ruling.')
     expect(fake.commands).toEqual([])
@@ -556,10 +554,7 @@ describe('penalties against a pilot', () => {
       'This penalty zeroes a score, so choose the task-round it applies to.',
     )
 
-    await user.selectOptions(
-      section.getByRole('combobox', { name: /Task-round/ }),
-      'Round 2 · Task F5J - Thermal duration',
-    )
+    await user.selectOptions(section.getByRole('combobox', { name: /Task-round/ }), 'Round 2 - Thermal duration')
     await user.click(section.getByRole('button', { name: 'Record ruling' }))
     await waitFor(() => expect(commands(fake)).toHaveLength(2))
     expect(at(commands(fake), 1)).toEqual([

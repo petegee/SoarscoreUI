@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Schema } from '../api/client'
-import { renderApp } from '../test/app'
+import { renderApp, type Respond } from '../test/app'
 import { FakeEngine, DURATION_METRICS, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
 import { at } from '../test/must'
 
@@ -176,6 +176,117 @@ describe('the standings', () => {
           ).refetchInterval,
         ).toBe(5_000),
       )
+    } finally {
+      window.matchMedia = matchMedia
+    }
+  })
+})
+
+describe('round scores on the standings', () => {
+  /** Tama's one recorded flight in round 1, so the fake scores it valid. */
+  function pushTamaRoundOne(fake: FakeEngine) {
+    fake.firstCompetition.entries!.push({
+      id: 'e-1',
+      round: 1,
+      groupId: 'g-1-1',
+      competitorId: 'k-tama',
+      role: 'Original',
+      flights: [
+        {
+          sequence: 1,
+          measurements: {
+            flightTime: { kind: 'Number', number: 400 },
+            landingDistance: { kind: 'Number', number: 2 },
+            touchedByCompetitor: { kind: 'Flag', flag: true },
+          },
+        },
+      ],
+    })
+  }
+
+  async function headers() {
+    const table = await screen.findByRole('table', { name: 'Standings' })
+    return within(table)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent)
+  }
+
+  it('waits on a phone until the pilot asks, then shows each task-round’s normalised score', async () => {
+    const fake = engine()
+    pushTamaRoundOne(fake)
+    renderApp({ respond: fake.respond, path: results })
+
+    expect(await headers()).toEqual(['Place', 'Pilot', 'Score'])
+    const toggle = screen.getByRole('button', { name: 'Show round scores' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.setup().click(toggle)
+
+    expect(await headers()).toEqual([
+      'Place',
+      'Pilot',
+      'Round 1 - Thermal duration',
+      'Round 2 - Thermal duration',
+      'Score',
+    ])
+    expect(await standingsRows()).toEqual([
+      ['1', 'Kiri', '—', '—', '1979.19'],
+      ['=2', 'Tama', '1000', '—', '1000'],
+      ['=2', 'Aroha', '—', '—', '1000'],
+      ['', 'Mere', '—', '—', 'No result yet'],
+    ])
+    expect(screen.getByRole('button', { name: 'Hide round scores' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('shows them by default on a laptop or big screen', async () => {
+    const fake = engine()
+    pushTamaRoundOne(fake)
+    const matchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      ...matchMedia(query),
+      matches: query === '(min-width: 48em)',
+    }))
+    try {
+      renderApp({ respond: fake.respond, path: results })
+      expect(await headers()).toEqual([
+        'Place',
+        'Pilot',
+        'Round 1 - Thermal duration',
+        'Round 2 - Thermal duration',
+        'Score',
+      ])
+    } finally {
+      window.matchMedia = matchMedia
+    }
+  })
+
+  it('says when a round read failed, so its dashes are not read as no score', async () => {
+    const fake = engine()
+    pushTamaRoundOne(fake)
+    // A 400 is a refusal, so the query does not retry: the round columns simply have no answer.
+    const respond: Respond = (request) =>
+      new URL(request.url).pathname === '/task-round-result'
+        ? new Response(JSON.stringify({ title: 'scoreTaskRound.parameterUnbound', status: 400 }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/problem+json' },
+          })
+        : fake.respond(request)
+    const matchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      ...matchMedia(query),
+      matches: query === '(min-width: 48em)',
+    }))
+    try {
+      renderApp({ respond, path: results })
+      expect(await screen.findByText(/Couldn't load some rounds just now/)).toBeInTheDocument()
+      expect(await headers()).toEqual([
+        'Place',
+        'Pilot',
+        'Round 1 - Thermal duration',
+        'Round 2 - Thermal duration',
+        'Score',
+      ])
+      expect((await standingsRows())[1]).toEqual(['=2', 'Tama', '—', '—', '1000'])
     } finally {
       window.matchMedia = matchMedia
     }
@@ -421,10 +532,10 @@ describe('how much is recorded', () => {
     renderApp({ respond: fake.respond, path: results })
 
     const nav = within(await screen.findByRole('navigation', { name: 'Rounds' }))
-    const r1 = nav.getByRole('link', { name: /Round 1 · Task F5J - Thermal duration/ })
+    const r1 = nav.getByRole('link', { name: /Round 1 - Thermal duration/ })
     await waitFor(() => expect(r1).toHaveTextContent('3 of 4 not recorded yet'))
     expect(r1).toHaveAttribute('href', round1)
-    expect(nav.getByRole('link', { name: /Round 2 · Task F5J - Thermal duration/ })).toHaveTextContent('Complete')
+    expect(nav.getByRole('link', { name: /Round 2 - Thermal duration/ })).toHaveTextContent('Complete')
   })
 
   it('says the draw is waiting to be accepted, without reading what is recorded', async () => {
@@ -536,8 +647,8 @@ describe('detailed view', () => {
   }
 
   const detailed = '/competitions/c-1/results/detailed'
-  const round1Label = 'Round 1 · Task F5J - Thermal duration'
-  const round2Label = 'Round 2 · Task F5J - Thermal duration'
+  const round1Label = 'Round 1 - Thermal duration'
+  const round2Label = 'Round 2 - Thermal duration'
 
   /** Each body row as its cell texts. */
   function tableRows(table: HTMLElement) {
@@ -648,9 +759,9 @@ describe('detailed view', () => {
       ['', 'Mere', '—', '—', '—', 'Not recorded', '—', '—', '—'],
     ])
 
-    await userEvent.click(screen.getByRole('button', { name: 'Incidents for Tama in R1 · F5J' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Incidents for Tama in Round 1 - Thermal duration' }))
     const incidents = await screen.findByRole('dialog')
-    expect(incidents).toHaveTextContent('Incidents — Tama, Round 1 · Task F5J - Thermal duration')
+    expect(incidents).toHaveTextContent('Incidents — Tama, Round 1 - Thermal duration')
     expect(incidents).toHaveTextContent('Touched by competitor: yes')
 
     // The recorded values come from one read per task-round, not one per entry.
@@ -757,16 +868,16 @@ describe('detailed view', () => {
       ['', 'Mere', '—', '—', '—', 'Not recorded', '—', '—', '—'],
     ])
 
-    await userEvent.click(screen.getByRole('button', { name: 'Incidents for Tama in R1 · F5J' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Incidents for Tama in Round 1 - Thermal duration' }))
     const tamaIncidents = await screen.findByRole('dialog')
-    expect(tamaIncidents).toHaveTextContent('Incidents — Tama, Round 1 · Task F5J - Thermal duration')
+    expect(tamaIncidents).toHaveTextContent('Incidents — Tama, Round 1 - Thermal duration')
     expect(tamaIncidents).toHaveTextContent('Touched by competitor: yes')
     expect(tamaIncidents).toHaveTextContent('Unsafe flying (−30)')
     expect(tamaIncidents).toHaveTextContent('Entry scope')
     expect(tamaIncidents).toHaveTextContent('recorded by Pete')
     await userEvent.keyboard('{Escape}')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Incidents for Aroha in R2 · F5J' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Incidents for Aroha in Round 2 - Thermal duration' }))
     const arohaIncidents = await screen.findByRole('dialog')
     expect(arohaIncidents).toHaveTextContent('Competition')
     expect(arohaIncidents).toHaveTextContent('Unsafe flying (−30)')
@@ -787,7 +898,9 @@ describe('detailed view', () => {
     ]
     renderApp({ respond: fake.respond, path: detailed })
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Incidents for Tama in R1 · F5J' }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Incidents for Tama in Round 1 - Thermal duration' }),
+    )
     const incidents = await screen.findByRole('dialog')
     expect(incidents).toHaveTextContent('Conduct ruling (−25)')
     expect(incidents).toHaveTextContent('Reason: Flew over the pits')
@@ -861,7 +974,7 @@ describe('a task-round’s results', () => {
     )
     renderApp({ respond: fake.respond, path: round1 })
 
-    expect(await screen.findByRole('heading', { name: 'Round 1 · Task F5J - Thermal duration' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Round 1 - Thermal duration' })).toBeInTheDocument()
     expect(screen.getByText('Provisional')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText('2 of 4 not recorded yet.')).toBeInTheDocument())
 

@@ -106,7 +106,7 @@ test('the organiser runs the day from the director frame and closes it', async (
     await expect(page).toHaveURL(new RegExp(`${competitionPath.replace(/[/.]/g, '\\$&')}/organise/day$`))
 
     const master = page.getByRole('navigation', { name: 'Task-rounds' })
-    await master.getByRole('link', { name: /^Round 1 · / }).click()
+    await master.getByRole('link', { name: /^Round 1 - / }).click()
     await expect(page).toHaveURL(new RegExp(`${competitionPath.replace(/[/.]/g, '\\$&')}/organise/day/0/1/1$`))
     await expect(stillToRecord()).toContainText('2 of 2 not recorded.')
     await expect(stillToRecord().getByRole('listitem')).toHaveText([/^Tama.*Not recorded$/, /^Pete.*Not recorded$/])
@@ -116,7 +116,7 @@ test('the organiser runs the day from the director frame and closes it', async (
   await test.step('a competitor’s capture on her phone leaves the chase list', async () => {
     await onAnotherPhone(browser, testInfo, 'Tama', async (tama) => {
       await tama.goto(`${competitionPath}/score`)
-      await tama.getByRole('link', { name: /^Round 1 · / }).click()
+      await tama.getByRole('link', { name: /^Round 1 - / }).click()
       await tama.getByRole('navigation', { name: 'Group 1' }).getByRole('link', { name: /Tama/ }).click()
       await scoreFlight(tama)
     })
@@ -134,8 +134,9 @@ test('the organiser runs the day from the director frame and closes it', async (
     )
     await page.goto(`${competitionPath}/results`)
     const rows = page.getByRole('table', { name: 'Standings' }).getByRole('row')
-    await expect(rows.filter({ hasText: 'Tama' }).getByRole('cell', { name: '1000', exact: true })).toBeVisible()
-    await expect(rows.filter({ hasText: 'Pete' }).getByRole('cell', { name: '1000', exact: true })).toBeVisible()
+    // The last cell is the overall Score; a round column can also read 1000.
+    await expect(rows.filter({ hasText: 'Tama' }).getByRole('cell').last()).toHaveText('1000')
+    await expect(rows.filter({ hasText: 'Pete' }).getByRole('cell').last()).toHaveText('1000')
   })
 
   await test.step('an entry penalty from the detail changes the engine’s score', async () => {

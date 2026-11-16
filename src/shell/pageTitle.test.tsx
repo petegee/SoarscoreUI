@@ -45,11 +45,8 @@ describe('page titles (engineering-rigour.md WI-8)', () => {
     ['/competitions/c-1/organise/draw', 'Draw · Winter series · SoarScore'],
     ['/competitions/c-1/organise/day', 'Run the day · Winter series · SoarScore'],
     ['/competitions/c-1/organise/close', 'Close · Winter series · SoarScore'],
-    ['/competitions/c-1/score/0/1/1', 'Round 1 · Task F5J - Thermal duration · Score · Winter series · SoarScore'],
-    [
-      '/competitions/c-1/score/0/1/1/k-tama',
-      'Tama · Round 1 · Task F5J - Thermal duration · Winter series · SoarScore',
-    ],
+    ['/competitions/c-1/score/0/1/1', 'Round 1 - Thermal duration · Score · Winter series · SoarScore'],
+    ['/competitions/c-1/score/0/1/1/k-tama', 'Tama · Round 1 - Thermal duration · Winter series · SoarScore'],
     ['/nowhere', 'Page not found · SoarScore'],
   ])('%s is titled "%s"', async (path, title) => {
     renderApp({ respond: engine().respond, path })

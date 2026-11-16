@@ -28,7 +28,7 @@ export function ResultsHome() {
   usePageTitle('Results')
   return (
     <Stack gap="xl">
-      <Standings competitionId={competitionId} poll={poll} />
+      <Standings competitionId={competitionId} poll={poll} showRounds />
       <Teams competitionId={competitionId} poll={poll} />
       <Rounds competitionId={competitionId} poll={poll} />
     </Stack>

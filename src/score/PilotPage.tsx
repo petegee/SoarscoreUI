@@ -142,8 +142,7 @@ function PilotLoaded({ at, competitorId, data }: { at: TaskRoundRef; competitorI
 
   const header = (
     <EntryHeader
-      at={at}
-      task={task}
+      heading={label}
       group={group}
       pilotName={pilot.name}
       spot={spot}

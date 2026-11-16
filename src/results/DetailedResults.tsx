@@ -14,7 +14,7 @@
 import { Button, Modal, Stack, Table, Text, Title } from '@mantine/core'
 import { Fragment, useState } from 'react'
 import type { Schema } from '../api/client'
-import { useCompetitionRecord, useRoster } from '../common/queries'
+import { useCompetitionRecord, useRoster, useTaskRoundResults } from '../common/queries'
 import {
   detailedMetricRefs,
   detailValuesForMetric,
@@ -31,7 +31,7 @@ import { formatScore } from '../shell/formatScore'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { logPenalties, penaltyText, type LoggedPenalty } from './penalties'
 import { useStandings } from '../common/queries'
-import { useCompetitionProgress, useEventLog, useRoundEntries, useTaskRoundResults } from './queries'
+import { useCompetitionProgress, useEventLog, useRoundEntries } from './queries'
 import { RefusalNotice } from '../common/RefusalNotice'
 import { scoreRefusal } from '../common/refusals'
 import { latestFinalisation, standingRows } from '../common/standings'
@@ -170,7 +170,7 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
       columns.push({
         key: `${d.ref.phaseOrdinal}.${d.ref.roundOrdinal}.${d.ref.taskRoundOrdinal}`,
         progressKey: `${d.ref.phaseOrdinal}.${d.ref.roundOrdinal}`,
-        short: task ? `R${d.ref.roundOrdinal} · ${task.code}` : `R${d.ref.roundOrdinal}`,
+        short: taskRoundLabel(competition, d),
         full: taskRoundLabel(competition, d),
         annulled: d.taskRound.state === 'Annulled',
         shaded,

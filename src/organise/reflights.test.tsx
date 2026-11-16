@@ -90,8 +90,8 @@ function engine(competition: Partial<FakeCompetition> = {}) {
 }
 
 const detail = (round: number) => `/competitions/c-1/organise/day/0/${round}/1`
-const round1 = 'Round 1 · Task F5J - Thermal duration'
-const round2 = 'Round 2 · Task F5J - Thermal duration'
+const round1 = 'Round 1 - Thermal duration'
+const round2 = 'Round 2 - Thermal duration'
 
 const commands = (fake: FakeEngine) =>
   fake.calls.filter((c) => c.method === 'POST' && c.path !== '/link-sign-in').map((c) => [c.path, c.body])

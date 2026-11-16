@@ -81,11 +81,11 @@ describe('myDrawRows (competitor-draw-and-standings.md WI-2)', () => {
   it('gives one row per drawn task-round holding the person, in draw order', () => {
     const rows = myDrawRows(twoRounds, pairwise, roster, 'k-tama')
     expect(rows.map((row) => row.ref.roundOrdinal)).toEqual([1, 2])
-    expect(rows.map((row) => row.label)).toEqual(['Round 1 · Task A - Duration', 'Round 2 · Task A - Duration'])
+    expect(rows.map((row) => row.label)).toEqual(['Round 1 - Duration', 'Round 2 - Duration'])
     expect(rows.map((row) => row.closed)).toEqual([false, true])
   })
 
-  it('labels a multi-task round with the task-round ordinal too', () => {
+  it('names the task-round ordinal only where two task-rounds of a round fly the same task', () => {
     const multi = competition([
       round(1, [
         taskRound(1, 'Drawn', [group('g-1-1-1', 1, ['k-tama', 'k-aroha'])]),
@@ -93,10 +93,7 @@ describe('myDrawRows (competitor-draw-and-standings.md WI-2)', () => {
       ]),
     ])
     const rows = myDrawRows(multi, pairwise, roster, 'k-tama')
-    expect(rows.map((row) => row.label)).toEqual([
-      'Round 1, task 1 · Task A - Duration',
-      'Round 1, task 2 · Task A - Duration',
-    ])
+    expect(rows.map((row) => row.label)).toEqual(['Round 1 - Duration (task 1)', 'Round 1 - Duration (task 2)'])
   })
 
   it('names the group-mates and gives each the engine’s meeting count', () => {

@@ -208,10 +208,10 @@ describe('making the draw', () => {
       rounds: 2,
     })
     // Each round reviews its task-rounds separately, in definition order.
-    expect(await screen.findByRole('button', { name: 'Round 1, task 1 · Duration' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Round 1, task 2 · Distance' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Round 1, task 3 · Speed' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Round 2, task 3 · Speed' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Round 1 - Duration' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Round 1 - Distance' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Round 1 - Speed' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Round 2 - Speed' })).toBeInTheDocument()
     // The matrix counts each task-round's groups separately.
     expect(
       await screen.findByText(
@@ -219,7 +219,7 @@ describe('making the draw', () => {
       ),
     ).toBeInTheDocument()
     // Each task-round has its own grouping: task-round 2 pairs Tama's group differently.
-    await userEvent.click(screen.getByRole('button', { name: 'Round 1, task 2 · Distance' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Round 1 - Distance' }))
     let firstGroups: HTMLElement[] = []
     await waitFor(() => {
       firstGroups = screen.getAllByRole('list', { name: 'Round 1, group 1' })
@@ -455,9 +455,9 @@ describe('reviewing the draw', () => {
       path: drawPath,
     })
 
-    expect(await screen.findByRole('button', { name: 'Round 1, task 1 · Duration' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Round 1, task 2 · Distance' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Round 1, task 3 · Speed' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Round 1 - Duration' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Round 1 - Distance' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Round 1 - Speed' })).toBeInTheDocument()
     // The matrix counts a co-location once per task-round.
     expect(
       await screen.findByText(
@@ -465,9 +465,9 @@ describe('reviewing the draw', () => {
       ),
     ).toBeInTheDocument()
     // The same pair in two task-rounds reads as two lines, each named as its Groups heading.
-    expect(await screen.findByText('Round 1, task 1 · Duration, group 2: Kiri and Mere')).toBeInTheDocument()
-    expect(screen.getByText('Round 1, task 3 · Speed, group 1: Kiri and Mere')).toBeInTheDocument()
-    expect(screen.getByText('Round 1, task 2 · Distance, group 1: Aroha and Kiri')).toBeInTheDocument()
+    expect(await screen.findByText('Round 1 - Duration, group 2: Kiri and Mere')).toBeInTheDocument()
+    expect(screen.getByText('Round 1 - Speed, group 1: Kiri and Mere')).toBeInTheDocument()
+    expect(screen.getByText('Round 1 - Distance, group 1: Aroha and Kiri')).toBeInTheDocument()
     expect(screen.getByText('Round 1, group 1: Tama and Mere')).toBeInTheDocument()
     expect(screen.queryByText('Round 1, group 2: Kiri and Mere')).not.toBeInTheDocument()
   })

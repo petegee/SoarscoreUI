@@ -114,7 +114,7 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
   await test.step('a competitor scores her own flight on her phone and sees the engine’s result', async () => {
     await onAnotherPhone(browser, testInfo, 'Tama', async (tama) => {
       await tama.goto(`${competitionPath}/score`)
-      await tama.getByRole('link', { name: /^Round 1 · .* 2 of 2 not recorded$/ }).click()
+      await tama.getByRole('link', { name: /^Round 1 - .* 2 of 2 not recorded$/ }).click()
       await tama.getByRole('navigation', { name: 'Group 1' }).getByRole('link', { name: /Tama/ }).click()
 
       const flight = tama.getByRole('group', { name: 'Flight 1' })
@@ -166,7 +166,7 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
 
   await test.step('the organiser sees her values on the pilot list', async () => {
     await page.goto(`${competitionPath}/score`)
-    await page.getByRole('link', { name: /^Round 1 · .* 1 of 2 not recorded$/ }).click()
+    await page.getByRole('link', { name: /^Round 1 - .* 1 of 2 not recorded$/ }).click()
     const group = page.getByRole('navigation', { name: 'Group 1' })
     await expect(group.getByRole('link', { name: /Tama/ })).toContainText('Flight 1: flight time 8:32')
     await expect(group.getByRole('link', { name: /Pete/ })).toContainText('Not recorded')
@@ -177,7 +177,8 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
     const rows = page.getByRole('table', { name: 'Standings' }).getByRole('row')
     const tama = rows.filter({ hasText: 'Tama' })
     await expect(tama.getByRole('cell').first()).toHaveText('1')
-    await expect(tama.getByRole('cell', { name: '1000', exact: true })).toBeVisible()
+    // The last cell is the overall Score; a round column can also read 1000.
+    await expect(tama.getByRole('cell').last()).toHaveText('1000')
     await expect(rows.filter({ hasText: 'Pete' })).toContainText('No result yet')
   })
 })

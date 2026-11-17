@@ -167,6 +167,31 @@ describe('class parameters', () => {
         roundOrdinal: 1,
       },
     ])
+    expect(await screen.findByText('Saved.')).toBeInTheDocument()
+    // The row settles to the re-read binding, not the draft.
+    await waitFor(() =>
+      expect(within(round1).getByRole('textbox', { name: 'workingTime.B, round 1' })).toHaveValue('450'),
+    )
+    // Bound drafts were cleared, so a second Save sends nothing.
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Saved.')
+    expect(fake.calls.filter((c) => c.path === '/bind-parameter')).toHaveLength(1)
+  })
+
+  it('explains a per-round refusal against that round', async () => {
+    const fake = enginePerRound()
+    renderApp({ respond: fake.respond, path: setupPath })
+    const round1 = await screen.findByRole('group', { name: 'Value workingTime.B, round 1' })
+    const input = within(round1).getByRole('textbox', { name: 'workingTime.B, round 1' })
+    await userEvent.clear(input)
+    await userEvent.type(input, '450')
+    // The round leaves Drawn before Save reaches the engine, which refuses the round-scoped bind.
+    const round = fake.firstCompetition.phase?.rounds[0]
+    if (round) round.state = 'Complete'
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await within(round1).findByRole('alert')).toHaveTextContent(/round is complete or annulled/)
+    expect(screen.queryByText('Saved.')).not.toBeInTheDocument()
   })
 
   it('disables the input for a round that has left Drawn', async () => {

@@ -374,6 +374,11 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Find what makes the first render slow there. Raise the timeout only if
     nothing in the page is at fault. If other files flake the same way,
     consider a suite-wide `asyncUtilTimeout`.
+  - **Another file flaked 2026-11-17** (`per-round-parameters.md` final gates):
+    `src/organise/entryRulings.test.tsx:95` ("sends one annul-entry…") timed
+    out in a run where `npm run build` was competing for CPU; the full suite
+    passed straight after (933/933) and alone. The "other files flake the
+    same way" condition above is now met.
 - [ ] `e2e/competition-day.spec.ts` failed once on the phone project.
   - On 2026-10-27, during `pilot-groups.md`'s final gate run, it failed once
     as the first test of a full `npm run e2e`. It passed alone straight

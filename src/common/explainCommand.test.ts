@@ -34,3 +34,11 @@ describe('explainCommandFailure: per-round parameter refusals', () => {
     expect(explainCommandFailure(error)).toBe("Round 2's task 'A' does not consume 'workingTime'.")
   })
 })
+
+describe('explainCommandFailure: re-finalise (close-re-finalise.md WI-4)', () => {
+  it('says why a second declaration was refused', () => {
+    expect(explainCommandFailure(new ApiError(400, 'finalise.alreadyFinalised'))).toBe(
+      'This competition has already been finalised, and there is no new tie-break outcome to declare since the last finalisation. Look again for the declared results.',
+    )
+  })
+})

@@ -40,7 +40,32 @@ export function pilotName(entry: RosterEntry | undefined): string {
 
 /** The latest competition-scope finalisation, if the competition has been finalised. */
 export function latestFinalisation(finalisations: readonly Finalisation[] | undefined): Finalisation | undefined {
-  return (finalisations ?? []).filter((f) => f.scope === 'Competition').at(-1)
+  // The engine takes MaxBy(At) (Competition.cs:2748), not the last array entry.
+  let latest: Finalisation | undefined
+  for (const f of finalisations ?? []) {
+    if (f.scope === 'Competition' && (!latest || Date.parse(f.at) > Date.parse(latest.at))) latest = f
+  }
+  return latest
+}
+
+/**
+ * Whether the engine would accept another declaration (close-re-finalise.md WI-1).
+ * Its rule: a tie-break outcome strictly newer than the last competition-scope
+ * finalisation. Both timestamps come from `/competition`; this is not score
+ * arithmetic (law 3), and the engine still decides the declaration itself.
+ */
+export function canReFinalise(
+  competition:
+    | {
+        finalisations?: readonly Finalisation[]
+        tieBreakOutcomes?: readonly Schema<'TieBreakOutcome'>[]
+      }
+    | undefined,
+): boolean {
+  const last = latestFinalisation(competition?.finalisations)
+  if (!last) return false
+  const finalisedAt = Date.parse(last.at)
+  return (competition?.tieBreakOutcomes ?? []).some((outcome) => Date.parse(outcome.at) > finalisedAt)
 }
 
 function order(a: number, b: number): number {

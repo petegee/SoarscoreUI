@@ -1,8 +1,8 @@
 // The organiser's act that declares the final results
 // (organiser-day-board.md; moved to Close by director-shell-run-the-day.md
-// WI-9). Shown on Close while the competition is still provisional,
-// organisers only. Confirming sends one command; the standings re-read settles
-// the screen (law 7).
+// WI-9). Shown on Close while the competition is provisional, and again after
+// a new tie-break outcome (close-re-finalise.md WI-3). Organisers only.
+// Confirming sends one command; the standings re-read settles the screen (law 7).
 //
 // When the engine refuses because not enough has been flown yet
 // (`finalise.notEnoughRounds`, `finalise.notEnoughTasks`), the same dialog
@@ -21,9 +21,12 @@ import { useCompleteTaskRound, useFinaliseCompetition } from './queries'
 export function FinaliseCompetition({
   competitionId,
   personName,
+  reFinalise = false,
 }: {
   competitionId: string
   personName: string | null
+  /** A tie-break outcome was recorded after the last declaration (close-re-finalise.md WI-3). */
+  reFinalise?: boolean
 }) {
   const [confirming, setConfirming] = useState(false)
   const [byName, setByName] = useState('')
@@ -38,7 +41,9 @@ export function FinaliseCompetition({
     return (
       <Stack gap="xs" align="flex-start">
         <Text size="sm" c="dimmed">
-          When every round is flown, declare the standings above as the final results.
+          {reFinalise
+            ? 'A tie-break outcome has been recorded since the last declaration. Declare the standings again.'
+            : 'When every round is flown, declare the standings above as the final results.'}
         </Text>
         <Button
           size="xs"
@@ -49,7 +54,7 @@ export function FinaliseCompetition({
             setConfirming(true)
           }}
         >
-          Finalise…
+          {reFinalise ? 'Re-finalise…' : 'Finalise…'}
         </Button>
       </Stack>
     )
@@ -110,13 +115,13 @@ export function FinaliseCompetition({
 
   return (
     <InlineConfirm
-      title="Finalise this competition?"
+      title={reFinalise ? 'Re-finalise this competition?' : 'Finalise this competition?'}
       errors={[
         missingName && 'Give your name so the record shows who did this.',
         finalise.isError && explain(finalise.error),
         completeError != null && explain(completeError),
       ]}
-      confirm={{ label: 'Yes, finalise' }}
+      confirm={{ label: reFinalise ? 'Yes, re-finalise' : 'Yes, finalise' }}
       pending={finalise.isPending && !completing}
       onConfirm={confirm}
       onCancel={() => setConfirming(false)}
@@ -136,8 +141,9 @@ export function FinaliseCompetition({
       }
     >
       <Text size="sm">
-        This declares the current standings as the final results, kept on the record with your name. The standings then
-        show what was declared beside anything that changes after.
+        {reFinalise
+          ? 'This declares the current standings again, so the recorded results include the new tie-break outcome. The earlier declaration stays as a previous revision, kept with your name.'
+          : 'This declares the current standings as the final results, kept on the record with your name. The standings then show what was declared beside anything that changes after.'}
       </Text>
       {personName ? (
         <Text size="sm" c="dimmed">

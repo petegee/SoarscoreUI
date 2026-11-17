@@ -143,6 +143,89 @@ describe('Close', () => {
     expect(screen.queryByRole('button', { name: 'Finalise…' })).not.toBeInTheDocument()
   })
 
+  it('offers Re-finalise after a new tie-break outcome, and declares another revision', async () => {
+    const fake = engine({
+      finalisations: [
+        { scope: 'Competition', revision: 1, by: 'Pete', at: '2026-10-04T05:00:00Z', declaredResults: [] },
+      ],
+      tieBreakOutcomes: [
+        {
+          phaseOrdinal: 0,
+          directive: { $kind: 'tiebreakFlyoff' },
+          placings: [],
+          reason: 'Aroha won the fly-off',
+          by: 'Pete',
+          at: '2026-10-04T06:00:00Z',
+        },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: close })
+
+    expect(await screen.findByText(/^Finalised .* by Pete\.$/)).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Re-finalise…' }))
+    expect(await screen.findByRole('group', { name: 'Re-finalise this competition?' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, re-finalise' }))
+
+    expect(fake.calls.find((c) => c.path === '/finalise-competition')?.body).toEqual({
+      competitionRef: { value: 'c-1' },
+      by: 'Pete',
+    })
+    await waitFor(() => expect(fake.firstCompetition.finalisations).toHaveLength(2))
+    expect(fake.firstCompetition.finalisations?.[1]?.revision).toBe(2)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    // The new declaration is now the latest, so there is nothing left to re-declare.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Re-finalise…' })).not.toBeInTheDocument())
+  })
+
+  it('shows why a re-finalise was refused when the engine has no new outcome', async () => {
+    const fake = engine({
+      finalisations: [
+        { scope: 'Competition', revision: 1, by: 'Pete', at: '2026-10-04T05:00:00Z', declaredResults: [] },
+      ],
+      tieBreakOutcomes: [
+        {
+          phaseOrdinal: 0,
+          directive: { $kind: 'tiebreakFlyoff' },
+          placings: [],
+          reason: 'Aroha won the fly-off',
+          by: 'Pete',
+          at: '2026-10-04T06:00:00Z',
+        },
+      ],
+      finaliseRefusal: 'finalise.alreadyFinalised',
+    })
+    renderApp({ respond: fake.respond, path: close })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Re-finalise…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, re-finalise' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /no new tie-break outcome to declare since the last finalisation/,
+    )
+  })
+
+  it('still hides Finalise when the tie-break outcome predates the declaration', async () => {
+    renderApp({
+      respond: engine({
+        finalisations: [
+          { scope: 'Competition', revision: 1, by: 'Pete', at: '2026-10-04T05:00:00Z', declaredResults: [] },
+        ],
+        tieBreakOutcomes: [
+          {
+            phaseOrdinal: 0,
+            directive: { $kind: 'tiebreakFlyoff' },
+            placings: [],
+            reason: 'Fly-off before the declaration',
+            by: 'Pete',
+            at: '2026-10-04T04:00:00Z',
+          },
+        ],
+      }).respond,
+      path: close,
+    })
+    expect(await screen.findByText(/^Finalised .* by Pete\.$/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /finalise/i })).not.toBeInTheDocument()
+  })
+
   it('offers the ties to settle and records one with the engine’s directive', async () => {
     const fake = engine({
       pendingTies: [{ competitorIds: ['k-tama', 'k-aroha'], sharedPlace: 2, directive: { $kind: 'tiebreakFlyoff' } }],

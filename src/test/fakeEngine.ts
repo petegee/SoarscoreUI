@@ -235,7 +235,7 @@ export interface FakeCompetition {
   /** Reflight rulings as /record-reflight-ruling stored them. */
   reflightRulings?: { taskRound: string; competitorId: string; selection: string; reason: string; by: string | null }[]
   /** Tie-break outcomes, as POST /record-tie-break-outcome stored them; recording one settles its pending tie. */
-  tieBreakOutcomes?: Omit<Schema<'RecordTieBreakOutcome'>, 'competitionRef'>[]
+  tieBreakOutcomes?: Schema<'TieBreakOutcome'>[]
   /** Refuse the next /finalise-competition with this code (test knob). */
   finaliseRefusal?: string
   /** Refuse /finalise-competition while a round is still open, as the engine's MinRounds gate does. */
@@ -1299,6 +1299,7 @@ export class FakeEngine {
       capturePolicy: c.capturePolicy ?? null,
       allowBackToBacks: c.allowBackToBacks ?? false,
       finalisations: c.finalisations ?? [],
+      tieBreakOutcomes: c.tieBreakOutcomes ?? [],
       penalties: c.penalties ?? [],
     }
   }
@@ -2153,17 +2154,28 @@ export class FakeEngine {
   private finalise(c: FakeCompetition, body: CommandBody<'/finalise-competition'>): Response {
     if (c.finaliseRefusal) return refuse(c.finaliseRefusal)
     if (!body.by?.trim()) return refuse('finalise.byRequired')
-    if ((c.finalisations ?? []).length > 0) return refuse('finalise.alreadyFinalised')
+    const finalisations = c.finalisations ?? []
+    const last = finalisations
+      .filter((f) => f.scope === 'Competition')
+      .reduce<Schema<'Finalisation'> | undefined>(
+        (latest, f) => (!latest || Date.parse(f.at) > Date.parse(latest.at) ? f : latest),
+        undefined,
+      )
+    // As the engine does (Competition.cs:2743-2758): a second declaration needs
+    // a tie-break outcome strictly newer than the last one (close-re-finalise.md WI-2).
+    const newerOutcome =
+      last !== undefined && (c.tieBreakOutcomes ?? []).some((outcome) => Date.parse(outcome.at) > Date.parse(last.at))
+    if (last && !newerOutcome) return refuse('finalise.alreadyFinalised')
     if (c.finaliseRequiresComplete && (c.phase?.rounds ?? []).some((r) => r.state !== 'Complete')) {
       return refuse('finalise.notEnoughRounds', 400, 'Phase 0: 0 round(s) flown to a result, but the class requires 4.')
     }
     c.finalisations = [
-      ...(c.finalisations ?? []),
+      ...finalisations,
       {
         scope: 'Competition',
-        revision: 1,
+        revision: finalisations.filter((f) => f.scope === 'Competition').length + 1,
         by: body.by,
-        at: '2026-10-04T05:00:00Z',
+        at: new Date().toISOString(),
         declaredResults: (c.standings ?? []).map((s): Schema<'DeclaredResult'> => ({
           competitorRef: { value: s.competitorId },
           aggregate: s.score,
@@ -2446,6 +2458,7 @@ export class FakeEngine {
         placings: body.placings,
         reason: body.reason,
         by: body.by,
+        at: new Date().toISOString(),
       },
     ]
     c.pendingTies = (c.pendingTies ?? []).filter((tie) => !tie.competitorIds.every((id) => ids.includes(id)))

@@ -3,9 +3,8 @@
 // where the CD declares the results (D7); Results keeps only a read-only
 // "Finalised" banner through the shared Standings component.
 //
-// Re-finalising after a new tie-break outcome is not built here: today's
-// "Finalise while not finalised" moves unchanged, and
-// `close-re-finalise.md` raises the rest.
+// Once finalised, the same act is offered again when a tie-break outcome has
+// been recorded since the declaration (close-re-finalise.md WI-3).
 
 import { Stack, Text, Title } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
@@ -15,7 +14,7 @@ import { isOrganiser } from '../shell/access'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { Standings } from '../common/Standings'
-import { latestFinalisation } from '../common/standings'
+import { canReFinalise, latestFinalisation } from '../common/standings'
 import { usePollInterval, usePendingTieBreaks } from '../common/queries'
 import { FinaliseCompetition } from './FinaliseCompetition'
 import { TieBreakOutcomes } from './TieBreakOutcomes'
@@ -39,6 +38,7 @@ function Close({ competitionId, personName }: { competitionId: string; personNam
   if (record.isPending || roster.isPending) return <PageLoader label="Loading the close…" />
 
   const finalisation = latestFinalisation(record.data.competition.finalisations)
+  const reFinalise = finalisation !== undefined && canReFinalise(record.data.competition)
 
   return (
     <Stack gap="xl">
@@ -54,7 +54,9 @@ function Close({ competitionId, personName }: { competitionId: string; personNam
 
       <Standings competitionId={competitionId} poll={poll} />
 
-      {!finalisation && <FinaliseCompetition competitionId={competitionId} personName={personName} />}
+      {(!finalisation || reFinalise) && (
+        <FinaliseCompetition competitionId={competitionId} personName={personName} reFinalise={reFinalise} />
+      )}
 
       <TieBreakOutcomes
         competitionId={competitionId}

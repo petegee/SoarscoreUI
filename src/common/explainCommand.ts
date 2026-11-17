@@ -216,7 +216,7 @@ export function explainCommandFailure(error: unknown): string {
     case 'finalise.parameterUnbound':
       return `A class value is missing, so the results cannot be declared. ${error.detail ?? ''}`.trim()
     case 'finalise.alreadyFinalised':
-      return 'This competition has already been finalised. Look again for the declared results.'
+      return 'This competition has already been finalised, and there is no new tie-break outcome to declare since the last finalisation. Look again for the declared results.'
     case 'finalise.teamResultsMissing':
     case 'finalise.teamResultsNotPermitted':
       return error.detail ?? `SoarScore refused this (${error.code}).`

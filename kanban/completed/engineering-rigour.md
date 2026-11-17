@@ -1,6 +1,8 @@
 # Story — Engineering rigour (whole app)
 
-**Status:** In progress (WI-1, WI-2, WI-4, WI-6, WI-7, WI-8, WI-9 and WI-10 done; WI-5 done but for TypeScript 7) · **Raised:** 2026-10-22 (owner-requested review of the
+**Status:** Complete, built 2026-11-17 (standing review, 2026-10-22 to
+2026-11-17; WI-1 to WI-11 done except the two P3 items handed to
+`tech-debt.md`) · **Raised:** 2026-10-22 (owner-requested review of the
 repo against usability, security, maintainability, agent guardrails, React,
 TypeScript and testing practice, at `0ca02d2`)
 
@@ -41,6 +43,11 @@ hold:
 - **New scope found while doing an item** becomes its own story, as usual.
 - **Anything under `docs/` needs the owner's OK first** (CLAUDE.md
   "House-keeping").
+
+**End-to-end:** none new — this is a standing hardening story, and the one WI
+that needed a journey (`e2e-against-the-real-engine.md`, WI-6) is its own
+completed story. `npm run e2e` was run at closure because the story touched
+screens the journeys drive.
 
 ## Plan
 
@@ -272,6 +279,8 @@ Built 2026-10-22, each step checked by `ui-reviewer` and its findings fixed.
   - Still waiting (2026-10-23): `typescript-eslint` 8.72.0 (and canary
     8.72.1-alpha.8) needs `typescript >=4.8.4 <6.1.0`; TypeScript 7.0.2 is
     out.
+  - **Handed to `tech-debt.md` 2026-11-17** on closure; revisit there when
+    `typescript-eslint` accepts TypeScript 7.
 
 ### WI-6 — Testing
 
@@ -468,3 +477,30 @@ Closed 2026-10-23 (owner).
   - **Per-entry reads done 2026-10-27** (`ss_batched-entry-read.md`): the
     Score task-round page and the detailed results view read
     `/task-round-entries`. The recording reads still wait.
+  - **Handed to `tech-debt.md` 2026-11-17** on closure: "One recording read per
+    task-round" (and the newer Results round-column reads) stay open there
+    until `ss_competition-recording-read.md` lands.
+
+## Review
+
+Each WI was reviewed as it landed (`ui-reviewer`, as recorded under WI-2, WI-3,
+WI-6, WI-7, WI-8 and WI-9). Its findings were fixed in code or entered in
+`tech-debt.md`, which still carries the ones not taken up. Closure adds no
+code, so there is no new diff to review.
+
+## Verification
+
+- **Gates:** `npm run lint`, `npm run format:check`, `npm run build`, `npm test`
+  (933/933) and `npm run e2e` (16/16, phone and desktop) were green on the tree
+  at closure. `api:check` was not needed: the engine contract did not change.
+- **Viewports:** WI-1 and WI-8 checked every route at 375 px against the local
+  engine, in both colour schemes, with no sideways scroll. Organiser and
+  Contest Director screens were also checked around 1280 px by the stories
+  that touched them (`per-round-parameters.md`,
+  `results-standings-round-scores.md`).
+- **Inventories:** every debt this story discharged is ticked in
+  `tech-debt.md` with a dated note; the two open P3 items are now standing
+  entries there. Its "not now" decisions are already in
+  `deferred-decisions.md` ("One environment, no deploy formality", "No client
+  error reporting", "No bypass of the e2e gate on deploys", "No
+  `exactOptionalPropertyTypes`"); none has been taken up, so none was removed.

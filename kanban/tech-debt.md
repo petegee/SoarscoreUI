@@ -550,3 +550,12 @@ a story. See `CLAUDE.md`, "House-keeping".
     some rounds" line. A `score.*` refusal on one round is not explained there
     (the standings' own refusal notice covers its own read). Add a per-column
     retry/refusal line if a competition reports it.
+- [ ] Try TypeScript 7 once `typescript-eslint` supports it.
+  - `engineering-rigour.md` WI-5 (found 2026-10-23, handed here on closure
+    2026-11-17). At the time `typescript-eslint` 8.72.0 (and canary
+    8.72.1-alpha.8) required `typescript >=4.8.4 <6.1.0`, while TypeScript 7.0.2
+    was out. The rest of WI-5 is done: `noUncheckedIndexedAccess`, type-aware
+    linting, no casts, and the recorded decision against
+    `exactOptionalPropertyTypes` (`deferred-decisions.md`).
+  - Revisit when `typescript-eslint` accepts TypeScript 7: bump the toolchain
+    and fix what `tsc` and lint flag. No UI behaviour depends on it.

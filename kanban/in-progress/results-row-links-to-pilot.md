@@ -1,6 +1,6 @@
 # Story — Results standings rows open a pilot's breakdown (Results)
 
-**Status:** Backlog · **Raised:** 2026-11-11 (split out of
+**Status:** In progress · **Raised:** 2026-11-11 (split out of
 `competitor-draw-and-standings.md` WI-10)
 
 ## What

@@ -13,10 +13,13 @@ import { Alert, Badge, Button, Group, Stack, Table, Text, Title } from '@mantine
 import { useMediaQuery } from '@mantine/hooks'
 import { useState } from 'react'
 import { useCompetitionRecord, useRoster } from './queries'
+import { usePerson } from '../session/person'
+import { isOrganiser } from '../shell/access'
 import { ButtonLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { formatScore } from '../shell/formatScore'
 import { usePendingTieBreaks, useStandings, useTaskRoundResults, BIG_SCREEN_POLL_MS } from './queries'
+import { explainLoadFailure } from '../shell/explainLoad'
 import { RefusalNotice } from './RefusalNotice'
 import { scoreRefusal } from './refusals'
 import {
@@ -33,6 +36,15 @@ import { timeOf } from './resultsText'
 
 const NUMBERS = { fontVariantNumeric: 'tabular-nums' } as const
 
+// Keep the place and the overall Score in view while the round columns scroll
+// inside the table (standings-round-columns-phone.md WI-1).
+const PINNED = { backgroundColor: 'var(--mantine-color-body)', zIndex: 2 } as const
+const PIN_LEFT = { ...PINNED, position: 'sticky', left: 0 } as const
+const PIN_RIGHT = { ...PINNED, position: 'sticky', right: 0 } as const
+// Labels wrap at word boundaries on a phone: narrower than one line, but not
+// a tall stack of broken words (standings-round-columns-phone.md WI-1).
+const ROUND_HEADER_PHONE = { whiteSpace: 'normal' } as const
+
 export function Standings({
   competitionId,
   poll,
@@ -45,6 +57,7 @@ export function Standings({
 }) {
   const standings = useStandings(competitionId, poll)
   const ties = usePendingTieBreaks(competitionId, poll)
+  const organiser = isOrganiser(usePerson())
   const roster = useRoster(competitionId)
   const record = useCompetitionRecord(competitionId)
   const refusal = scoreRefusal(standings.error)
@@ -64,12 +77,24 @@ export function Standings({
   )
   const columns: RoundColumn[] = roundsShown.map((drawn, index) => {
     const read = roundReads[index]
+    const refusal = read?.isError ? scoreRefusal(read.error) : undefined
     return {
       key: `${drawn.ref.phaseOrdinal}.${drawn.ref.roundOrdinal}.${drawn.ref.taskRoundOrdinal}`,
       short: competition ? taskRoundLabel(competition, drawn) : `Round ${drawn.ref.roundOrdinal}`,
       drawn,
       scores: read?.data,
       failed: read?.isError ?? false,
+      // A state-only refusal tells a viewer what is waiting and an organiser
+      // what to fix; other failures (network, auth) can be retried by anyone.
+      failure: read?.isError
+        ? refusal
+          ? organiser
+            ? refusal.fix
+            : refusal.waiting
+          : explainLoadFailure(read.error)
+        : undefined,
+      canRetry: read?.isError ? (refusal ? organiser : true) : false,
+      retry: () => void read?.refetch(),
     }
   })
 
@@ -159,7 +184,32 @@ export function Standings({
               {columns.some((c) => c.failed) && " Couldn't load some rounds just now, so they may be out of date."}
             </Text>
           )}
-          <StandingsTable rows={rows} big={poll === BIG_SCREEN_POLL_MS} columns={columns} />
+          {columns.length > 0 && !wide && (
+            <Text size="xs" c="dimmed">
+              Scroll the table to see each round; the Score column stays in view.
+            </Text>
+          )}
+          <StandingsTable rows={rows} big={poll === BIG_SCREEN_POLL_MS} columns={columns} phone={!wide} />
+          {columns.some((column) => column.failure) && (
+            <Stack gap="xs">
+              {columns
+                .filter((column) => column.failure)
+                .map((column) => (
+                  <Alert key={column.key} color="red" title={column.short} role="group">
+                    <Stack gap={6} align="flex-start">
+                      <Text size="sm" role="alert">
+                        {column.failure}
+                      </Text>
+                      {column.canRetry && (
+                        <Button size="xs" variant="light" color="red" onClick={column.retry}>
+                          {`Try again for ${column.short}`}
+                        </Button>
+                      )}
+                    </Stack>
+                  </Alert>
+                ))}
+            </Stack>
+          )}
         </>
       )}
     </Stack>
@@ -173,27 +223,53 @@ interface RoundColumn {
   drawn: DrawnTaskRound
   scores: Parameters<typeof roundScoreOf>[1]
   failed: boolean
+  /** Plain words for this column's failed read (standings-round-columns-phone.md WI-2). */
+  failure?: string
+  canRetry: boolean
+  retry: () => void
 }
 
-function StandingsTable({ rows, big, columns }: { rows: StandingRow[]; big: boolean; columns: RoundColumn[] }) {
+function StandingsTable({
+  rows,
+  big,
+  columns,
+  phone,
+}: {
+  rows: StandingRow[]
+  big: boolean
+  columns: RoundColumn[]
+  phone: boolean
+}) {
   const table = (
     <Table fz={big ? 'lg' : 'sm'} verticalSpacing={big ? 'sm' : 6} aria-label="Standings" style={NUMBERS}>
       <Table.Thead>
         <Table.Tr>
-          <Table.Th w="3.5em">Place</Table.Th>
+          <Table.Th w="3.5em" style={PIN_LEFT}>
+            Place
+          </Table.Th>
           <Table.Th>Pilot</Table.Th>
           {columns.map((column) => (
-            <Table.Th key={column.key} ta="right" style={{ whiteSpace: 'nowrap' }}>
+            <Table.Th
+              key={column.key}
+              ta="right"
+              w={phone ? 140 : undefined}
+              style={phone ? ROUND_HEADER_PHONE : { whiteSpace: 'nowrap' }}
+              fw={500}
+            >
               {column.short}
             </Table.Th>
           ))}
-          <Table.Th ta="right">Score</Table.Th>
+          <Table.Th ta="right" style={PIN_RIGHT}>
+            Score
+          </Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
         {rows.map((row) => (
           <Table.Tr key={row.competitorId}>
-            <Table.Td fw={600}>{row.place}</Table.Td>
+            <Table.Td fw={600} style={PIN_LEFT}>
+              {row.place}
+            </Table.Td>
             <Table.Td>
               <Text inherit>{row.pilot}</Text>
               <PilotNotes row={row} />
@@ -203,7 +279,7 @@ function StandingsTable({ rows, big, columns }: { rows: StandingRow[]; big: bool
                 <RoundCell cell={roundScoreOf(column.drawn.taskRound, column.scores, row.competitorId)} />
               </Table.Td>
             ))}
-            <Table.Td ta="right" fw={row.score === undefined ? undefined : 600}>
+            <Table.Td ta="right" fw={row.score === undefined ? undefined : 600} style={PIN_RIGHT}>
               {row.score === undefined ? (
                 <Text inherit c="dimmed">
                   {row.withdrawn ? 'Withdrawn' : 'No result yet'}

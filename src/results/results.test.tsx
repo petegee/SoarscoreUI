@@ -236,6 +236,14 @@ describe('round scores on the standings', () => {
       ['', 'Mere', '—', '—', 'No result yet'],
     ])
     expect(screen.getByRole('button', { name: 'Hide round scores' })).toHaveAttribute('aria-expanded', 'true')
+
+    // On a phone the header wraps to save room, and Score stays pinned in view.
+    const table = await screen.findByRole('table', { name: 'Standings' })
+    expect(within(table).getByRole('columnheader', { name: 'Round 1 - Thermal duration' })).toHaveStyle({
+      whiteSpace: 'normal',
+    })
+    expect(within(table).getByRole('columnheader', { name: 'Score' })).toHaveStyle({ position: 'sticky' })
+    expect(screen.getByText('Scroll the table to see each round; the Score column stays in view.')).toBeInTheDocument()
   })
 
   it('shows them by default on a laptop or big screen', async () => {
@@ -255,6 +263,12 @@ describe('round scores on the standings', () => {
         'Round 2 - Thermal duration',
         'Score',
       ])
+      const table = await screen.findByRole('table', { name: 'Standings' })
+      // A big screen keeps one-line headers and needs no scrolling hint.
+      expect(within(table).getByRole('columnheader', { name: 'Round 1 - Thermal duration' })).toHaveStyle({
+        whiteSpace: 'nowrap',
+      })
+      expect(screen.queryByText(/Scroll the table to see each round/)).not.toBeInTheDocument()
     } finally {
       window.matchMedia = matchMedia
     }
@@ -264,13 +278,15 @@ describe('round scores on the standings', () => {
     const fake = engine()
     pushTamaRoundOne(fake)
     // A 400 is a refusal, so the query does not retry: the round columns simply have no answer.
-    const respond: Respond = (request) =>
-      new URL(request.url).pathname === '/task-round-result'
-        ? new Response(JSON.stringify({ title: 'scoreTaskRound.parameterUnbound', status: 400 }), {
-            status: 400,
-            headers: { 'Content-Type': 'application/problem+json' },
-          })
-        : fake.respond(request)
+    const roundReads: string[] = []
+    const respond: Respond = (request) => {
+      if (new URL(request.url).pathname !== '/task-round-result') return fake.respond(request)
+      roundReads.push(request.url)
+      return new Response(JSON.stringify({ title: 'scoreTaskRound.parameterUnbound', status: 400 }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/problem+json' },
+      })
+    }
     const matchMedia = window.matchMedia
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
       ...matchMedia(query),
@@ -287,6 +303,45 @@ describe('round scores on the standings', () => {
         'Score',
       ])
       expect((await standingsRows())[1]).toEqual(['=2', 'Tama', '—', '—', '1000'])
+      // One notice per failed column, each with its own fix and retry.
+      expect(
+        await screen.findAllByText('Bind a value for the missing parameter in Prepare, then results show again.'),
+      ).toHaveLength(2)
+      expect(screen.getAllByRole('button', { name: /^Try again for Round / })).toHaveLength(2)
+      const roundOne = () => roundReads.filter((url) => new URL(url).searchParams.get('RoundOrdinal') === '1').length
+      const before = roundOne()
+      const totalBefore = roundReads.length
+      await userEvent.click(screen.getByRole('button', { name: 'Try again for Round 1 - Thermal duration' }))
+      await waitFor(() => expect(roundOne()).toBe(before + 1))
+      // Only the clicked column was re-read.
+      expect(roundReads).toHaveLength(totalBefore + 1)
+    } finally {
+      window.matchMedia = matchMedia
+    }
+  })
+
+  it('tells a viewer what a failed round waits on, not the organiser’s fix', async () => {
+    const fake = engine({}, tama)
+    const respond: Respond = (request) =>
+      new URL(request.url).pathname === '/task-round-result'
+        ? new Response(JSON.stringify({ title: 'scoreTaskRound.parameterUnbound', status: 400 }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/problem+json' },
+          })
+        : fake.respond(request)
+    const matchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      ...matchMedia(query),
+      matches: query === '(min-width: 48em)',
+    }))
+    try {
+      renderApp({ respond, path: results })
+      expect(
+        await screen.findAllByText(
+          'The competition is not fully set up yet. Results show once the organiser has finished setting it up.',
+        ),
+      ).toHaveLength(2)
+      expect(screen.queryByRole('button', { name: /^Try again for Round / })).not.toBeInTheDocument()
     } finally {
       window.matchMedia = matchMedia
     }

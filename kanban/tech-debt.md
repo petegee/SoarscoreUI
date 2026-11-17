@@ -537,19 +537,25 @@ a story. See `CLAUDE.md`, "House-keeping".
     competitor's My draw and a pilot's breakdown read one task-round result per
     round"; a pilot-results (or competition-wide round-results) read in the
     engine would make it one. Fine at club scale; no `ss_` story raised.
-- [ ] Round columns push the Score column off-screen on a phone.
+- [x] Round columns push the Score column off-screen on a phone.
   - `results-standings-round-scores.md` (`ui-review`, 2026-11-17): at 375 px the
     table scrolls inside its own container, so the page does not scroll
     sideways, but once round columns are open the viewer must scroll right to
     see the overall Score, and Mantine's scrollbar is a weak affordance. Pin
     Place/Pilot/Score, or add a "scroll for more" hint, if viewers miss it.
-- [ ] A failed round-column read has no retry or refusal of its own.
+  - **Discharged 2026-11-17** (`standings-round-columns-phone.md` WI-1): round
+    headers wrap at word boundaries on a phone, Place and Score are pinned to
+    the table's edges, and a one-line hint says the Score stays in view.
+- [x] A failed round-column read has no retry or refusal of its own.
   - `results-standings-round-scores.md` (`ui-review`, 2026-11-17): unlike the
     detailed view, which shows `LoadFailed` with retry or a `RefusalNotice`, the
     standings' round columns degrade to dashes plus one dimmed "couldn't load
     some rounds" line. A `score.*` refusal on one round is not explained there
     (the standings' own refusal notice covers its own read). Add a per-column
     retry/refusal line if a competition reports it.
+  - **Discharged 2026-11-17** (`standings-round-columns-phone.md` WI-2): the
+    column's header now carries its plain-words refusal and a Try again button
+    that retries just that read.
 - [ ] Try TypeScript 7 once `typescript-eslint` supports it.
   - `engineering-rigour.md` WI-5 (found 2026-10-23, handed here on closure
     2026-11-17). At the time `typescript-eslint` 8.72.0 (and canary

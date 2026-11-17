@@ -1,6 +1,6 @@
 # Story — Re-finalise after a tie-break outcome (Close)
 
-**Status:** Backlog · **Raised:** 2026-11-11 (split from
+**Status:** In progress · **Raised:** 2026-11-11 (split from
 `director-shell-run-the-day.md`)
 
 ## What

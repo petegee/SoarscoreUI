@@ -1,6 +1,6 @@
 # Story — Round columns fit on a phone (Results)
 
-**Status:** Backlog · **Raised:** 2026-11-17 (from `tech-debt.md`, both entries
+**Status:** In progress · **Raised:** 2026-11-17 (from `tech-debt.md`, both entries
 split out of `results-standings-round-scores.md`)
 
 ## What

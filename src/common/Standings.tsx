@@ -15,7 +15,7 @@ import { useState } from 'react'
 import { useCompetitionRecord, useRoster } from './queries'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
-import { ButtonLink } from '../shell/links'
+import { AnchorLink, ButtonLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { formatScore } from '../shell/formatScore'
 import { usePendingTieBreaks, useStandings, useTaskRoundResults, BIG_SCREEN_POLL_MS } from './queries'
@@ -49,11 +49,14 @@ export function Standings({
   competitionId,
   poll,
   showRounds = false,
+  linkPilots = false,
 }: {
   competitionId: string
   poll: number
   /** The Results page's round columns: each accepted task-round's normalised score per pilot. */
   showRounds?: boolean
+  /** Results rows open a pilot's breakdown; Close's read-only rows do not (results-row-links-to-pilot.md WI-1). */
+  linkPilots?: boolean
 }) {
   const standings = useStandings(competitionId, poll)
   const ties = usePendingTieBreaks(competitionId, poll)
@@ -189,7 +192,14 @@ export function Standings({
               Scroll the table to see each round; the Score column stays in view.
             </Text>
           )}
-          <StandingsTable rows={rows} big={poll === BIG_SCREEN_POLL_MS} columns={columns} phone={!wide} />
+          <StandingsTable
+            rows={rows}
+            big={poll === BIG_SCREEN_POLL_MS}
+            columns={columns}
+            phone={!wide}
+            competitionId={competitionId}
+            linkPilots={linkPilots}
+          />
           {columns.some((column) => column.failure) && (
             <Stack gap="xs">
               {columns
@@ -234,11 +244,15 @@ function StandingsTable({
   big,
   columns,
   phone,
+  competitionId,
+  linkPilots,
 }: {
   rows: StandingRow[]
   big: boolean
   columns: RoundColumn[]
   phone: boolean
+  competitionId: string
+  linkPilots: boolean
 }) {
   const table = (
     <Table fz={big ? 'lg' : 'sm'} verticalSpacing={big ? 'sm' : 6} aria-label="Standings" style={NUMBERS}>
@@ -271,7 +285,16 @@ function StandingsTable({
               {row.place}
             </Table.Td>
             <Table.Td>
-              <Text inherit>{row.pilot}</Text>
+              {linkPilots ? (
+                <AnchorLink
+                  to="/competitions/$competitionId/results/pilot/$competitorId"
+                  params={{ competitionId, competitorId: row.competitorId }}
+                >
+                  {row.pilot}
+                </AnchorLink>
+              ) : (
+                <Text inherit>{row.pilot}</Text>
+              )}
               <PilotNotes row={row} />
             </Table.Td>
             {columns.map((column) => (

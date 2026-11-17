@@ -89,6 +89,8 @@ describe('Close', () => {
       ['', 'Mere', 'No result yet'],
     ])
     expect(screen.getByText('Provisional')).toBeInTheDocument()
+    // Close's read-only rows do not open a pilot's breakdown.
+    expect(within(screen.getByRole('table', { name: 'Standings' })).queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('offers Finalise while provisional and declares with the organiser’s name', async () => {

@@ -98,6 +98,21 @@ describe('the standings', () => {
     expect(screen.getByText(/^Updated /)).toBeInTheDocument()
   })
 
+  it('links each standings row to the pilot’s round-by-round breakdown', async () => {
+    renderApp({ respond: engine().respond, path: results })
+
+    expect(await screen.findByRole('link', { name: 'Kiri' })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/results/pilot/k-kiri',
+    )
+    expect(screen.getByRole('link', { name: 'Tama' })).toHaveAttribute('href', '/competitions/c-1/results/pilot/k-tama')
+    expect(screen.getByRole('link', { name: 'Aroha' })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/results/pilot/k-aroha',
+    )
+    expect(screen.getByRole('link', { name: 'Mere' })).toHaveAttribute('href', '/competitions/c-1/results/pilot/k-mere')
+  })
+
   it('puts the disqualified after the placed, and says who has withdrawn', async () => {
     const fake = engine({
       standings: [

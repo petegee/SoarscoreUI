@@ -180,14 +180,17 @@ async function openEntry(engine: EngineClient, target: SaveTarget): Promise<stri
 }
 
 /**
- * The competitor's `Original` entry in the task-round: the live one.
+ * The competitor's `Original` entry in the task-round: the live one. With a
+ * `groupId` only that group's entries count: a pilot who also flew a dummy
+ * elsewhere in the task-round has a second `Original` entry there, which is
+ * not their own (fill-open-dummy.md WI-1).
  * `/entries` can't tell a live entry from an annulled one, so where it lists
  * more than one each is read with `/entry` and the one with no annulment is
  * taken. Zero or more than one live entry answers nothing.
  */
 export async function findOriginalEntry(
   engine: EngineClient,
-  target: TaskRoundRef & { competitorId: string },
+  target: TaskRoundRef & { competitorId: string; groupId?: string },
 ): Promise<string | undefined> {
   const entries = await engine.query('/entries', {
     CompetitionRef: target.competitionId,
@@ -196,7 +199,9 @@ export async function findOriginalEntry(
     TaskRoundOrdinal: target.taskRoundOrdinal,
     CompetitorRef: target.competitorId,
   })
-  const originals = entries.filter((entry) => entry.role === 'Original')
+  const originals = entries.filter(
+    (entry) => entry.role === 'Original' && (target.groupId === undefined || entry.groupRef.value === target.groupId),
+  )
   const [only, ...others] = originals
   if (only === undefined) return undefined
   if (others.length === 0) return only.id.value

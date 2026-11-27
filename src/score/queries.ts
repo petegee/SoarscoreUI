@@ -17,11 +17,11 @@ import type { PlannedFlight } from './typed'
 import type { TaskRoundRef } from '../common/taskRounds'
 
 /** The competitor's `Original` entry in the task-round, if there is exactly one. */
-export function useOriginalEntry(r: TaskRoundRef, competitorId: string, enabled: boolean) {
+export function useOriginalEntry(r: TaskRoundRef, competitorId: string, groupId: string, enabled: boolean) {
   const engine = useEngine()
   return useQuery({
-    queryKey: queryKeys.originalEntry(r, competitorId),
-    queryFn: async () => (await findOriginalEntry(engine, { ...r, competitorId })) ?? null,
+    queryKey: queryKeys.originalEntry(r, competitorId, groupId),
+    queryFn: async () => (await findOriginalEntry(engine, { ...r, competitorId, groupId })) ?? null,
     enabled,
   })
 }

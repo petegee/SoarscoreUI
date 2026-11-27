@@ -10,7 +10,15 @@ import { createEngineClient, type EngineClient } from '../api/client'
 import { isApiError } from '../api/errors'
 import type { MeasuredValue } from '../common/metricDisplay'
 import { FakeEngine, type FakeCompetition, type FakeEntry, type FakePerson } from '../test/fakeEngine'
-import { captureKey, emptyJournal, saveFlights, valuesEqual, type Journal, type SaveTarget } from './capture'
+import {
+  captureKey,
+  emptyJournal,
+  findOriginalEntry,
+  saveFlights,
+  valuesEqual,
+  type Journal,
+  type SaveTarget,
+} from './capture'
 import type { PlannedFlight } from './typed'
 import { at } from '../test/must'
 
@@ -265,6 +273,31 @@ describe('adopting a replayed capture', () => {
     expect(already).toHaveLength(1)
     expect(journal.sent['1:flightTime']).toBe(earlier)
     expect(journal.captured['1:flightTime']).toBeUndefined()
+  })
+})
+
+describe('finding the pilot’s own entry', () => {
+  const own: FakeEntry = { id: 'e-own', round: 1, groupId: 'g-1-1', competitorId: 'k-1', role: 'Original', flights: [] }
+  // k-1 also flew a dummy in another group of the same task-round: a second `Original` entry.
+  const dummy: FakeEntry = {
+    id: 'e-dummy',
+    round: 1,
+    groupId: 'g-1-2',
+    competitorId: 'k-1',
+    role: 'Original',
+    flights: [],
+  }
+
+  it('is ambiguous across groups, so a pilot who also flew a dummy has no single entry', async () => {
+    const { engine } = setUp([own, dummy])
+    const anyGroup = { ...target, groupId: undefined }
+    expect(await findOriginalEntry(engine, anyGroup)).toBeUndefined()
+  })
+
+  it('takes only the entry in the pilot’s own group when told the group', async () => {
+    const { engine } = setUp([own, dummy])
+    expect(await findOriginalEntry(engine, { ...target, groupId: 'g-1-1' })).toBe('e-own')
+    expect(await findOriginalEntry(engine, { ...target, groupId: 'g-1-2' })).toBe('e-dummy')
   })
 })
 

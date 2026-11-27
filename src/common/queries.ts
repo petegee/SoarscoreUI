@@ -48,7 +48,10 @@ export const queryKeys = {
   /** Keys no read of its own: the prefix of each competitor's `originalEntry`. */
   entries: (r: TaskRoundRef) => ['entries', ...at(r)] as const,
   /** The competitor's live `Original` entry, found through `/entries` (score/capture.ts `findOriginalEntry`). */
-  originalEntry: (r: TaskRoundRef, competitorId: string) => ['entries', ...at(r), competitorId] as const,
+  originalEntry: (r: TaskRoundRef, competitorId: string, groupId?: string) =>
+    (groupId === undefined
+      ? ['entries', ...at(r), competitorId]
+      : ['entries', ...at(r), competitorId, groupId]) as readonly unknown[],
   entry: (entryId: string) => ['entry', entryId] as const,
   taskRoundEntries: (r: TaskRoundRef) => ['task-round-entries', ...at(r)] as const,
   /** Keys no read of its own: the prefix of every task-round's results in the competition. */

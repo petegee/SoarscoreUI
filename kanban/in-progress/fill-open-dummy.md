@@ -1,6 +1,6 @@
 # Story — Fill an Open dummy (Run the day)
 
-**Status:** Backlog · **Raised:** 2026-11-27 (split from `draw-dummies.md`)
+**Status:** In progress · **Raised:** 2026-11-27 (split from `draw-dummies.md`)
 
 ## What
 

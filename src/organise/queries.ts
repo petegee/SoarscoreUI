@@ -154,11 +154,13 @@ export function useDrawPhase(competitionId: string) {
       taskRefs,
       targetGroupSize,
       targetGroupSizes,
+      dummies,
     }: {
       rounds: number
       taskRefs?: string[]
       targetGroupSize?: number
       targetGroupSizes?: (number | null)[]
+      dummies?: Schema<'DummySetting'>
     }) =>
       engine.command('/draw-phase', {
         competitionId: { value: competitionId },
@@ -166,6 +168,7 @@ export function useDrawPhase(competitionId: string) {
         taskRefs,
         ...(targetGroupSize === undefined ? {} : { targetGroupSize }),
         ...(targetGroupSizes === undefined ? {} : { targetGroupSizes }),
+        ...(dummies === undefined || dummies === 'Off' ? {} : { dummies }),
       }),
     onSuccess: () => refetch(...drawKeys(competitionId)),
   })

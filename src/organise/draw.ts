@@ -233,6 +233,21 @@ export function describeGroupSizes(sizes: number[]): string {
 }
 
 /**
+ * What a size draws with dummies on: full groups of the size, then one short
+ * group made up with dummies to the size (draw-dummies.md WI-2). Preview
+ * only; the engine decides.
+ */
+export function describeDummyGroupSizes(fieldSize: number, size: number): string {
+  const full = Math.floor(fieldSize / size)
+  const short = fieldSize % size
+  const groups = (count: number) => `${count} ${count === 1 ? 'group' : 'groups'} of ${size}`
+  if (short === 0) return `${groups(full)}, so no dummy is needed`
+  const dummies = size - short
+  const madeUp = `1 group of ${short} made up with ${dummies} ${dummies === 1 ? 'dummy' : 'dummies'}`
+  return full === 0 ? madeUp : `${groups(full)}, then ${madeUp}`
+}
+
+/**
  * The nearest smaller size that splits the field into groups no bigger than
  * the requested one — or null where none exists above `minAllowed`. A request
  * is a shaping target, not a cap: 11 pilots at 4 draws 6 + 5, while 3 draws

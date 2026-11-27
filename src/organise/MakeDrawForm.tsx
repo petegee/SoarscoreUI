@@ -8,6 +8,7 @@ import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { AnchorLink } from '../shell/links'
 import {
+  describeDummyGroupSizes,
   describeGroupSizes,
   drawShape,
   groupSizeInfo,
@@ -21,6 +22,12 @@ import { explainCommandFailure } from '../common/explainCommand'
 import { parameterLabel, withParameterLabels } from '../common/parameterLabels'
 import { unboundBeforeFlyingParameters, unboundSetupParameters } from './parameters'
 import { useDrawPhase } from './queries'
+
+const DUMMY_OPTIONS: { value: Schema<'DummySetting'>; label: string }[] = [
+  { value: 'Off', label: 'No dummies' },
+  { value: 'Drawn', label: 'The draw picks who flies each dummy' },
+  { value: 'Open', label: 'The Contest Director fills each dummy on the day' },
+]
 
 export function MakeDrawForm({
   competitionId,
@@ -40,6 +47,7 @@ export function MakeDrawForm({
     (group?.perTask ?? []).map((task) => task.minimum ?? ''),
   )
   const [splitField, setSplitField] = useState(false)
+  const [dummies, setDummies] = useState<Schema<'DummySetting'>>('Off')
   const draw = useDrawPhase(competitionId)
   // An unbound size names its parameter as Class values does, never by its
   // wire name (draw-group-size review, 2026-10-23).
@@ -155,6 +163,7 @@ export function MakeDrawForm({
           taskRefs: shape.chooseTasks ? chosen : undefined,
           targetGroupSize,
           targetGroupSizes,
+          dummies,
         })
       }}
     >
@@ -287,7 +296,12 @@ export function MakeDrawForm({
                 w={160}
                 error={fieldInputError(undefined)}
               />
-              {targetGroupSize !== undefined ? (
+              {targetGroupSize !== undefined && dummies !== 'Off' ? (
+                <Text size="sm" c="dimmed" role="status">
+                  {describeDummyGroupSizes(eligible, targetGroupSize)} from {eligible}{' '}
+                  {eligible === 1 ? 'competitor' : 'competitors'}.
+                </Text>
+              ) : targetGroupSize !== undefined ? (
                 <ShapePreview
                   eligible={eligible}
                   target={targetGroupSize}
@@ -326,7 +340,13 @@ export function MakeDrawForm({
                   w={160}
                   error={fieldInputError(undefined)}
                 />
-                {targetGroupSize !== undefined && (
+                {targetGroupSize !== undefined && dummies !== 'Off' && (
+                  <Text size="sm" c="dimmed" role="status">
+                    {describeDummyGroupSizes(eligible, targetGroupSize)} from {eligible}{' '}
+                    {eligible === 1 ? 'competitor' : 'competitors'}.
+                  </Text>
+                )}
+                {targetGroupSize !== undefined && dummies === 'Off' && (
                   <ShapePreview
                     eligible={eligible}
                     target={targetGroupSize}
@@ -339,6 +359,14 @@ export function MakeDrawForm({
             )}
           </Stack>
         )}
+
+        <NativeSelect
+          label="Dummies"
+          description="A dummy is a placeholder that makes up the one short group so its pilots have someone to be scored against. It is not a competitor and never scores for whoever flies it."
+          data={DUMMY_OPTIONS}
+          value={dummies}
+          onChange={(event) => setDummies(event.currentTarget.value as Schema<'DummySetting'>)}
+        />
 
         {alertText && (
           <Alert color="red" role="alert">

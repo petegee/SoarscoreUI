@@ -207,9 +207,14 @@ export interface FakeCompetition {
   declaredInstruments?: Schema<'DeclaredInstrument'>[]
   /** Refuse the next declare/correct with this code (test knob). */
   declareRefusal?: string
-  /** A score read refused by design, such as `score.reflightRequiresRuling`. */
   /** Warnings the next /draw-phase comes back with. */
   drawWarnings?: Schema<'Advisory'>[]
+  /** The dummy setting the last /draw-phase was sent with (the fake records it, as the engine records the draw). */
+  dummySetting?: Schema<'DummySetting'>
+  /** Test knob: labels of dummy rows every group score read carries, as reference-only results with no competitor. */
+  scoreDummies?: string[]
+  /** Test knob: the dummies the draw adds to the last group of every task-round, when the setting is not Off. */
+  dummySlots?: Schema<'DummySlot'>[]
   /** Refuse /draw-phase as an unbound group-size parameter would. */
   parameterUnbound?: boolean
   /** A score read refused by design, such as `score.reflightRequiresRuling`. */
@@ -1142,6 +1147,7 @@ export class FakeEngine {
           awaitingCapture: awaiting,
           flights: last && awaiting.length === 0 ? [{ sequence: last.sequence, terms, normalisedTerms }] : [],
           warnings: [],
+          referenceOnly: false,
         }
       })
     const winner = results.find((r) => r.state === 'Valid')
@@ -1150,7 +1156,22 @@ export class FakeEngine {
       winnerRef: winner ? winner.competitorRef : null,
       validCount: results.filter((r) => r.state === 'Valid').length,
       isAnnulled: false,
-      results,
+      awaitingDummy: false,
+      results: [
+        ...results,
+        ...(c.scoreDummies ?? []).map((label): Schema<'CompetitorTaskResultView'> => ({
+          competitorRef: {},
+          label,
+          referenceOnly: true,
+          role: 'Original',
+          state: 'Valid',
+          rawScore: 437.5,
+          preNormalisationScore: 7,
+          awaitingCapture: [],
+          flights: [],
+          warnings: [],
+        })),
+      ],
     }
   }
 
@@ -1269,7 +1290,7 @@ export class FakeEngine {
         registeredAt: '2026-10-01T00:00:00Z',
         withdrawnAt: k.withdrawnAt,
       })),
-      phases: c.phase ? [this.phaseRecord(c.phase)] : [],
+      phases: c.phase ? [this.phaseRecord(c.phase, c)] : [],
       adoptedRules: {
         definition: {
           name: ADOPTED_CLASS.name,
@@ -1353,7 +1374,7 @@ export class FakeEngine {
     }
   }
 
-  private phaseRecord(phase: FakePhase): Schema<'Phase'> {
+  private phaseRecord(phase: FakePhase, c: FakeCompetition): Schema<'Phase'> {
     return {
       type: 'Preliminary',
       ordinal: 0,
@@ -1372,6 +1393,9 @@ export class FakeEngine {
               ordinal: g + 1,
               kind: taskRound.reflightGroups?.includes(g + 1) ? 'Reflight' : 'Draw',
               competitorRefs: members.map((value) => ({ value })),
+              ...(c.dummySetting && c.dummySetting !== 'Off' && g === taskRound.groups.length - 1 && c.dummySlots
+                ? { dummies: c.dummySlots }
+                : {}),
               spots: (taskRound.spots?.[id] ?? []).map((s): Schema<'GroupSpot'> => ({
                 competitorRef: { value: s.competitorId },
                 spot: s.spot,
@@ -1392,6 +1416,7 @@ export class FakeEngine {
   // multi-task phases.
   private drawPhase(c: FakeCompetition, body: CommandBody<'/draw-phase'>): Response {
     if (c.phase) return refuse('drawPhase.alreadyDrawn')
+    c.dummySetting = body.dummies ?? 'Off'
     if (c.parameterUnbound) {
       return refuse('drawPhase.parameterUnbound', 400, "Round 1 ('F5J'): parameter 'groupSize' has no value.")
     }

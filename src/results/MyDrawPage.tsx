@@ -222,17 +222,24 @@ function ClosedRowResult({
         <Table.Tbody>
           {scores.results.map((scoreResult) => {
             const id = scoreResult.competitorRef.value ?? ''
+            // A dummy names no pilot: shown by its label, greyed, for reference only.
+            const dummy = scoreResult.referenceOnly
             const entry = byId.get(id)
-            const mine = id === competitorId
-            const winner = scores.winnerRef?.value === id
+            const mine = !dummy && id === competitorId
+            const winner = !dummy && scores.winnerRef?.value === id
             return (
-              <Table.Tr key={id}>
+              <Table.Tr key={dummy ? `dummy-${scoreResult.label}` : id} c={dummy ? 'dimmed' : undefined}>
                 <Table.Td>
                   <Group gap={6} wrap="nowrap">
                     <Text inherit fw={mine ? 700 : undefined}>
-                      {entry?.name ?? 'Unknown competitor'}
+                      {dummy ? (scoreResult.label ?? 'Dummy') : (entry?.name ?? 'Unknown competitor')}
                       {mine && ' (you)'}
                     </Text>
+                    {dummy && (
+                      <Badge color="gray" variant="light" size="sm">
+                        Reference only
+                      </Badge>
+                    )}
                     {winner && (
                       <Badge color="green" variant="light" size="sm">
                         Winner

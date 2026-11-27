@@ -108,6 +108,14 @@ function Groups({
                           {label(ref.value)}
                         </Text>
                       ))}
+                      {(group.dummies ?? []).map((dummy) => (
+                        <Text key={dummy.label} size="sm" c="dimmed" role="listitem">
+                          {dummy.label}
+                          {dummy.flyer?.value
+                            ? `, flown by ${label(dummy.flyer.value)}`
+                            : ', to be filled by the Contest Director on the day'}
+                        </Text>
+                      ))}
                     </Stack>
                   ))}
                 </Stack>

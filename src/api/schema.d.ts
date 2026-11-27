@@ -7548,6 +7548,9 @@ export interface components {
             awaitingCapture: components["schemas"]["PendingFlightDiagnostic"][];
             flights: components["schemas"]["FlightScoreView"][];
             warnings: components["schemas"]["ScoreWarningView"][];
+            label?: null | string;
+            /** @default false */
+            referenceOnly: boolean;
         };
         CompleteTaskRound: {
             competitionRef: components["schemas"]["CompetitionId"];
@@ -7721,6 +7724,7 @@ export interface components {
             /** Format: int32 */
             targetGroupSize?: null | number;
             targetGroupSizes?: null | (null | number)[];
+            dummies?: components["schemas"]["DummySetting"];
         };
         DrawProtectionDiagnosticsView: {
             violations: components["schemas"]["DrawProtectionViolationView"][];
@@ -7748,9 +7752,19 @@ export interface components {
             /** Format: int32 */
             applyWhenResultsAtLeast?: null | number;
             tieBreak?: components["schemas"]["DropTieBreak"];
+            undroppableInfractions?: null | string[];
         };
         /** @enum {unknown} */
         DropTieBreak: "Latest" | "Earliest";
+        /**
+         * @default Off
+         * @enum {unknown}
+         */
+        DummySetting: "Off" | "Drawn" | "Open";
+        DummySlot: {
+            label: string;
+            flyer?: null | components["schemas"]["CompetitorId"];
+        };
         EntryFlightView: {
             /** Format: int32 */
             sequence: number;
@@ -7854,7 +7868,7 @@ export interface components {
             terms: components["schemas"]["ScoreTermView"][];
             normalisedTerms: components["schemas"]["ScoreTermView"][];
         };
-        FlightSelection: components["schemas"]["FlightSelectionLastFlight"] | components["schemas"]["FlightSelectionSingleFlight"] | components["schemas"]["FlightSelectionAllFlights"] | components["schemas"]["FlightSelectionLastNFlights"] | components["schemas"]["FlightSelectionBestNFlights"] | components["schemas"]["FlightSelectionExactlyNInOrder"];
+        FlightSelection: components["schemas"]["FlightSelectionLastFlight"] | components["schemas"]["FlightSelectionSingleFlight"] | components["schemas"]["FlightSelectionAllFlights"] | components["schemas"]["FlightSelectionLastNFlights"] | components["schemas"]["FlightSelectionBestNFlights"] | components["schemas"]["FlightSelectionExactlyNInOrder"] | components["schemas"]["FlightSelectionLadderFlights"];
         FlightSelectionAllFlights: {
             /** @enum {string} */
             $kind?: "all";
@@ -7875,6 +7889,16 @@ export interface components {
             count: number;
             targets?: components["schemas"]["TargetAssignment"];
             targetValues?: number[];
+        };
+        FlightSelectionLadderFlights: {
+            /** @enum {string} */
+            $kind?: "ladder";
+            /** Format: double */
+            startTarget: number;
+            /** Format: double */
+            step: number;
+            /** Format: int32 */
+            count: number;
         };
         FlightSelectionLastFlight: {
             /** @enum {string} */
@@ -7901,6 +7925,7 @@ export interface components {
             kind?: components["schemas"]["GroupKind"];
             competitorRefs: components["schemas"]["CompetitorId"][];
             spots?: components["schemas"]["GroupSpot"][];
+            dummies?: components["schemas"]["DummySlot"][];
         };
         GroupConstraint: {
             minPerGroup: components["schemas"]["NumberOrParam"];
@@ -7932,6 +7957,8 @@ export interface components {
             /** Format: int32 */
             validCount: number;
             isAnnulled: boolean;
+            /** @default false */
+            awaitingDummy: boolean;
         };
         GroupSpot: {
             competitorRef: components["schemas"]["CompetitorId"];
@@ -7979,6 +8006,7 @@ export interface components {
             declaredBeforeLaunch?: boolean;
             precision?: null | components["schemas"]["Rounding"];
             whenNotRecorded?: null | components["schemas"]["MeasuredValue"];
+            duration?: null | boolean;
         };
         /** @enum {unknown} */
         MinEnforcement: "Shall" | "Should" | null;
@@ -8005,6 +8033,7 @@ export interface components {
             /** Format: int32 */
             countsForRoundOrdinal?: null | number;
             reason?: null | string;
+            dummyLabel?: null | string;
         };
         OpenFlight: {
             entryRef: components["schemas"]["EntryId"];
@@ -8172,6 +8201,7 @@ export interface components {
         };
         PrescribedGroup: {
             competitors: components["schemas"]["CompetitorId"][];
+            dummies?: null | components["schemas"]["DummySlot"][];
         };
         PrescribeDraw: {
             competitionId: components["schemas"]["CompetitionId"];

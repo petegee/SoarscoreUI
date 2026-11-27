@@ -117,6 +117,18 @@ describe('My draw (competitor-draw-and-standings.md WI-3)', () => {
     )
   })
 
+  it('shows a dummy in the group by its label, greyed and reference only, never as a pilot', async () => {
+    renderApp({ respond: engine({ scoreDummies: ['Dummy A', 'Dummy B'] }).respond, path: myDraw })
+
+    const row = await screen.findByRole('article', { name: 'Round 2 - Thermal duration' })
+    const table = within(row).getByRole('table', { name: /result/ })
+    expect(within(table).getByText('Dummy A')).toBeInTheDocument()
+    expect(within(table).getByText('Dummy B')).toBeInTheDocument()
+    expect(within(table).getAllByText('Reference only')).toHaveLength(2)
+    expect(within(table).queryByText('Unknown competitor')).not.toBeInTheDocument()
+    expect(within(table).getByText('Tama (you)')).toBeInTheDocument()
+  })
+
   it('shows no result for an open row, and the engine’s state badge', async () => {
     renderApp({ respond: engine().respond, path: myDraw })
 

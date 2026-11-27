@@ -565,3 +565,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     `exactOptionalPropertyTypes` (`deferred-decisions.md`).
   - Revisit when `typescript-eslint` accepts TypeScript 7: bump the toolchain
     and fix what `tsc` and lint flag. No UI behaviour depends on it.
+- [ ] Dummies offered on classes with no group size. `MakeDrawForm.tsx` shows the Dummies select on every class, so a draw on an NZ operational-group class can ask the Contest Director to fly a dummy that changes nobody's score. Waiting on the owner's answer to SoarScore2's `SoarScore2/kanban/backlog/dummies-on-tasks-without-group-size.md`; then hint or hide without branching on class (`draw-dummies.md`).
+- [ ] Metric pickers read dummy flights. `orderedMetricRefs` and `detailedMetricRefs` (`common/resultMetrics.ts`) count a dummy row's flights when choosing columns; harmless while a dummy flies the same task, untested (`draw-dummies.md`).
+- [ ] Multi-task draw preview ignores dummies. With dummies on, `MultiTaskShapePreview` in `MakeDrawForm.tsx` still describes the no-dummy shapes for a phase with a size per task (`draw-dummies.md` WI-4b covered the single size only).
+- [ ] Dummy score rows not seen against a real engine. The browser check drew with dummies but opened no dummy entry, so the real `referenceOnly` rows (empty `competitorRef`) and `awaitingDummy` are only exercised by the fake engine (`draw-dummies.md`).

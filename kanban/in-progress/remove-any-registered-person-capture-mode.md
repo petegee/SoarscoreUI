@@ -46,9 +46,9 @@ an option the engine refuses.
 
 **End-to-end:** none, because the change is panel rendering and the access
 gate, both fully covered by Vitest; it adds no engine-computed value, policy
-refusal, cross-person behaviour or new wire shape. (`e2e/organiser-day.spec.ts`
-and `e2e/competition-day.spec.ts` mention the policy only in comments and
-never set this mode.)
+refusal, cross-person behaviour or new wire shape. The e2e journeys drive this
+screen anyway (organiser-day), so `npm run e2e` ran on this branch on
+2026-12-10: 18 passed.
 
 - **WI-1 — Panel.** Remove the option, label and description from both the
   editable `Radio.Group` and the frozen (`draw accepted`) one. A stored mode of
@@ -72,9 +72,19 @@ never set this mode.)
   Amend LADR-0001 ~line 27 only with the owner's approval; if withheld, record
   it in `deferred-decisions.md`.
 - **WI-6 — Verify and reconcile.** `npm run lint`, `format:check`, `build`,
-  `test`; organiser viewport check at ~1280 px and 375 px; run `ui-reviewer`
-  over the diff; reconcile `tech-debt.md` and `deferred-decisions.md`; then
-  complete the story.
+  `test` (961) green. Viewport: a temporary Playwright run over the local
+  e2e stack drove Prepare · Details & settings at both persona widths
+  (375 px phone, 1280 px desktop), plain and with a competition stored with
+  the removed mode (stored via the engine API, since the UI no longer offers
+  it): no sideways page scroll in any state, the flagged alert and disabled
+  Save rendering as designed; the spec was deleted afterwards. Run
+  `ui-reviewer` over the diff — done, findings closed in `ef5660d` (gate
+  tests, `role="alert"`, e2e pass recorded); nits taken. Reconcile
+  `tech-debt.md` and `deferred-decisions.md` at completion.
+
+**Verification (as run):** lint, format:check, build, `npm test` 961 passed;
+`npm run e2e` 18 passed (2026-12-10); viewport check as in WI-6; ui-review
+over `main...HEAD` clean of blockers and should-fixes.
 
 **Schema note:** `src/api/schema.d.ts` still lists the mode because it is
 generated from the deployed engine and must not be hand-edited. The UI stops

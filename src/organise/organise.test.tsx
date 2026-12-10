@@ -90,25 +90,11 @@ describe('who can enter scores', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(fake.calls.find((c) => c.path === '/configure-capture-policy')).toBeUndefined()
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Anyone registered' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Only competitors in this competition' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Saved.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
-    expect(fake.calls.find((c) => c.path === '/configure-capture-policy')?.body).toEqual({
-      competitionRef: { value: 'c-1' },
-      policy: { mode: 'AnyRegisteredPerson', capturers: [] },
-    })
-  })
-
-  it('saves the competitor modes with an empty capturer list', async () => {
-    const fake = engine()
-    renderApp({ respond: fake.respond, path: setupPath })
-
-    await userEvent.click(await screen.findByRole('radio', { name: 'Only competitors in this competition' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    await screen.findByText('Saved.')
     expect(fake.calls.find((c) => c.path === '/configure-capture-policy')?.body).toEqual({
       competitionRef: { value: 'c-1' },
       policy: { mode: 'CompetitorsOnly', capturers: [] },
@@ -206,7 +192,57 @@ describe('who can enter scores', () => {
     const allowList = screen.getByRole('radio', { name: 'Only the people I list' })
     expect(allowList).toBeChecked()
     expect(allowList).toBeDisabled()
-    expect(screen.getByRole('radio', { name: 'Anyone registered' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Only competitors in this competition' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  it('flags a competition saved with the removed "any registered person" mode, and offers it no more', async () => {
+    // The engine removed AnyRegisteredPerson (the story's premise); a stored
+    // competition still carrying it matches no radio, so it is flagged and the
+    // organiser chooses again. Nothing is sent until a setting changes (law 5).
+    const fake = engine({
+      competitions: [
+        {
+          id: 'c-1',
+          name: 'Club day',
+          capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] } as never,
+        },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: setupPath })
+
+    expect(await screen.findByText('Saved setting no longer offered')).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Anyone registered' })).not.toBeInTheDocument()
+    // The saved mode is not a change, so Save is disabled until a new choice.
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(fake.calls.find((c) => c.path === '/configure-capture-policy')).toBeUndefined()
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Only competitors in this competition' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(fake.calls.find((c) => c.path === '/configure-capture-policy')?.body).toEqual({
+      competitionRef: { value: 'c-1' },
+      policy: { mode: 'CompetitorsOnly', capturers: [] },
+    })
+  })
+
+  it('flags a frozen competition saved with the removed mode, and keeps it locked', async () => {
+    renderApp({
+      respond: engine({
+        competitions: [
+          {
+            id: 'c-1',
+            name: 'Club day',
+            drawAccepted: true,
+            capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] } as never,
+          },
+        ],
+      }).respond,
+      path: setupPath,
+    })
+
+    expect(await screen.findByText('Saved setting no longer offered')).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Anyone registered' })).not.toBeInTheDocument()
+    expect(screen.getByText(/who can enter scores can no longer be changed/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 })
@@ -218,7 +254,7 @@ describe('back-to-back flights', () => {
         {
           id: 'c-1',
           name: 'Club day',
-          capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] },
+          capturePolicy: { mode: 'CompetitorsOnly', capturers: [] },
           competitors: [{ id: 'k-tama', personId: 'p-tama', number: 1, withdrawnAt: null }],
         },
       ],
@@ -248,7 +284,7 @@ describe('back-to-back flights', () => {
             id: 'c-1',
             name: 'Club day',
             allowBackToBacks: true,
-            capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] },
+            capturePolicy: { mode: 'CompetitorsOnly', capturers: [] },
             competitors: [{ id: 'k-tama', personId: 'p-tama', number: 1, withdrawnAt: null }],
           },
         ],
@@ -268,7 +304,7 @@ describe('back-to-back flights', () => {
             id: 'c-1',
             name: 'Club day',
             phase: { status: 'drawn', rounds: [] },
-            capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] },
+            capturePolicy: { mode: 'CompetitorsOnly', capturers: [] },
             competitors: [{ id: 'k-tama', personId: 'p-tama', number: 1, withdrawnAt: null }],
           },
         ],

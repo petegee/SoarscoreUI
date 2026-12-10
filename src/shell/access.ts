@@ -40,7 +40,6 @@ export function canScore(person: Person, competition: CompetitionSummary): boole
   if (!policy || policy.mode === 'OrganisersOnly') return false
   const personId = person.personId?.value?.toLowerCase()
   if (!personId) return false
-  if (policy.mode === 'AnyRegisteredPerson') return true
   if (policy.mode === 'CompetitorsOnly' || policy.mode === 'OwnEntryOnly') return true
   return policy.capturers.some((capturer) => capturer.value?.toLowerCase() === personId)
 }
@@ -74,7 +73,6 @@ export function canScoreRecord(person: Person, competition: CompetitionRecord): 
   if (!policy || policy.mode === 'OrganisersOnly') return false
   const personId = person.personId?.value?.toLowerCase()
   if (!personId) return false
-  if (policy.mode === 'AnyRegisteredPerson') return true
   if (policy.mode === 'CompetitorsOnly' || policy.mode === 'OwnEntryOnly') {
     return isLiveCompetitor(person, competition)
   }
@@ -121,19 +119,15 @@ export function ownFirst(person: Person, competition: CompetitionRecord): boolea
 
 /**
  * Whether the person may score **another** pilot here: the policy admits others
- * (`AnyRegisteredPerson`, `CompetitorsOnly`, an allow-list naming them), or the
- * person is an organiser (who always passes). Under `OwnEntryOnly` a
- * non-organiser may not, so the entries list shows no "score another pilot"
- * link. Shows a link only; the engine still authorises every command
- * (`competitor-shell.md` WI-1).
+ * (`CompetitorsOnly`, or an allow-list naming them), or the person is an
+ * organiser (who always passes). Under `OwnEntryOnly` a non-organiser may not,
+ * so the entries list shows no "score another pilot" link. Shows a link only;
+ * the engine still authorises every command (`competitor-shell.md` WI-1).
  */
 export function canScoreOthers(person: Person, competition: CompetitionRecord): boolean {
   if (isOrganiser(person)) return true
   const mode = competition.capturePolicy?.mode
-  return (
-    canScoreRecord(person, competition) &&
-    (mode === 'AnyRegisteredPerson' || mode === 'CompetitorsOnly' || mode === 'AllowList')
-  )
+  return canScoreRecord(person, competition) && (mode === 'CompetitorsOnly' || mode === 'AllowList')
 }
 
 /** The areas of a competition the person may use, in the order they are shown. */

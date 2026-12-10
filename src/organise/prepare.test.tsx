@@ -89,7 +89,7 @@ describe('the Prepare pages', () => {
 
 describe('the Details & settings one Save (law 5 settings exception)', () => {
   it('sends nothing when nothing changed', async () => {
-    const fake = engine({ parameters: GROUP_SIZE, capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] } })
+    const fake = engine({ parameters: GROUP_SIZE, capturePolicy: { mode: 'CompetitorsOnly', capturers: [] } })
     renderApp({ respond: fake.respond, path: detailsPath })
 
     await screen.findByRole('group', { name: 'Value groupSize' })
@@ -137,7 +137,7 @@ describe('the Details & settings one Save (law 5 settings exception)', () => {
 
   it('shows a refusal against its own setting', async () => {
     // The bind is refused as frozen: the draw was accepted between typing and Save.
-    const fake = engine({ parameters: GROUP_SIZE, capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] } })
+    const fake = engine({ parameters: GROUP_SIZE, capturePolicy: { mode: 'CompetitorsOnly', capturers: [] } })
     renderApp({ respond: fake.respond, path: detailsPath })
 
     const group = await screen.findByRole('group', { name: 'Value groupSize' })

@@ -605,7 +605,7 @@ describe('recording a flight', () => {
   })
 
   it('lets a scorer the capture policy admits record, without the Organiser role', async () => {
-    const fake = engine({ capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] } }, tama)
+    const fake = engine({ capturePolicy: { mode: 'CompetitorsOnly', capturers: [] } }, tama)
     renderApp({ respond: fake.respond, path: '/competitions/c-1/score/0/1/1/k-aroha' })
 
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
@@ -616,7 +616,7 @@ describe('recording a flight', () => {
   })
 
   it("explains the engine's refusal in a scorer's words", async () => {
-    const fake = engine({ capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] } }, tama)
+    const fake = engine({ capturePolicy: { mode: 'CompetitorsOnly', capturers: [] } }, tama)
     renderApp({ respond: fake.respond, path: tamaR1 })
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
     await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')

@@ -806,7 +806,6 @@ export class FakeEngine {
     if (this.me.roles.includes('Organiser')) return true
     const policy = c.capturePolicy
     if (!policy || policy.mode === 'OrganisersOnly') return false
-    if (policy.mode === 'AnyRegisteredPerson') return true
     if (policy.mode === 'CompetitorsOnly' || policy.mode === 'OwnEntryOnly') return this.standing(c) !== undefined
     return policy.capturers.some((p) => p.value === this.me.id)
   }

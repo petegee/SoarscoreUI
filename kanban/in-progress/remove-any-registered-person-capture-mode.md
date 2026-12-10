@@ -5,8 +5,8 @@
 ## What
 
 SoarScore2 is removing the `AnyRegisteredPerson` capture-policy mode
-(`kanban/backlog/remove-any-registered-person-capture-mode.md` in the
-SoarScore2 repo). The UI stops offering and recognising it. Remaining modes:
+(story `remove-any-registered-person-capture-mode.md` in the SoarScore2
+repo). The UI stops offering and recognising it. Remaining modes:
 `OrganisersOnly`, `CompetitorsOnly`, `OwnEntryOnly`, `AllowList`.
 
 - `src/organise/CapturePolicyPanel.tsx` (two places, around lines 61 and 101):

@@ -12,6 +12,14 @@ import { usePersonRecord } from './queries'
 type Mode = Schema<'CapturePolicyMode'>
 type PersonId = Schema<'PersonId'>
 
+/**
+ * The modes the panel offers. A competition stored with any other value (the
+ * engine removed `AnyRegisteredPerson`) matches no radio, so it is flagged
+ * rather than silently rewritten.
+ */
+const OFFERED_MODES: Mode[] = ['CompetitorsOnly', 'OwnEntryOnly', 'AllowList', 'OrganisersOnly']
+const offered = (mode: Mode) => OFFERED_MODES.includes(mode)
+
 export interface Listed {
   id: PersonId
   /** Known when the person came from a search. Otherwise it is looked up. */
@@ -55,14 +63,14 @@ export function CapturePolicyPanel({
             Never chosen: only organisers can enter scores.
           </Text>
         )}
+        {saved !== null && !offered(saved.mode) && (
+          <Alert color="yellow" title="Saved setting no longer offered">
+            This competition is saved with a capture setting SoarScore no longer offers. The draw has been accepted, so
+            it can no longer be changed.
+          </Alert>
+        )}
         <Radio.Group value={saved?.mode ?? ''} aria-label="Who can enter scores">
           <Stack gap="sm">
-            <Radio
-              value="AnyRegisteredPerson"
-              label="Anyone registered"
-              description="Best when competitors score for each other on their own phones."
-              disabled
-            />
             <Radio
               value="CompetitorsOnly"
               label="Only competitors in this competition"
@@ -95,13 +103,14 @@ export function CapturePolicyPanel({
         Who can enter scores
       </Title>
 
+      {!offered(mode) && (
+        <Alert color="yellow" title="Saved setting no longer offered">
+          This competition is saved with a capture setting SoarScore no longer offers. Choose who can enter scores.
+        </Alert>
+      )}
+
       <Radio.Group value={mode} onChange={(value) => onModeChange(value)} aria-label="Who can enter scores">
         <Stack gap="sm">
-          <Radio
-            value="AnyRegisteredPerson"
-            label="Anyone registered"
-            description="Best when competitors score for each other on their own phones."
-          />
           <Radio
             value="CompetitorsOnly"
             label="Only competitors in this competition"

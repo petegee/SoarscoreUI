@@ -50,7 +50,7 @@ const competitions = [
     mode: 'AllowList',
     capturers: [{ value: 'p-tama' }],
   }),
-  competition('c-rangitikei', 'Rangitīkei Open', 0, 0, { mode: 'AnyRegisteredPerson', capturers: [] }),
+  competition('c-rangitikei', 'Rangitīkei Open', 0, 0, { mode: 'AllowList', capturers: [{ value: 'p-tama' }] }),
   competition('c-taupo', 'Taupō Cup', -1, 0, null),
 ]
 
@@ -236,13 +236,13 @@ describe('the competitor capture policies', () => {
 })
 
 describe('filtering the competitions', () => {
-  const anywhere = { mode: 'AnyRegisteredPerson', capturers: [] } as Competition['capturePolicy']
+  const tamaCanScore = { mode: 'AllowList', capturers: [{ value: 'p-tama' }] } as Competition['capturePolicy']
 
   function filtered(overrides: Partial<Competition>[], extra: Competition[] = [], who: typeof pete = tama): Respond {
     const list = [
-      competition('c-waikato', 'Waikato Champs', 7, 8, anywhere),
+      competition('c-waikato', 'Waikato Champs', 7, 8, tamaCanScore),
       ...extra,
-      ...overrides.map((o, i) => competition(`c-${i}`, `Special ${i}`, -10, -9, anywhere, o)),
+      ...overrides.map((o, i) => competition(`c-${i}`, `Special ${i}`, -10, -9, tamaCanScore, o)),
     ]
     return engineAnswering({
       'POST /link-sign-in': () => json({ personId: who.personId }),
@@ -285,7 +285,7 @@ describe('filtering the competitions', () => {
     renderApp({
       respond: filtered(
         [{ className: 'F3K' }, { className: 'F3K' }],
-        [competition('c-f5j', 'An F5J one', 5, 6, anywhere)],
+        [competition('c-f5j', 'An F5J one', 5, 6, tamaCanScore)],
       ),
       path: '/competitions',
     })
@@ -370,10 +370,12 @@ describe('filtering the competitions', () => {
 })
 
 describe('paging the competitions', () => {
-  const anywhere = { mode: 'AnyRegisteredPerson', capturers: [] } as Competition['capturePolicy']
+  const tamaCanScore = { mode: 'AllowList', capturers: [{ value: 'p-tama' }] } as Competition['capturePolicy']
 
   function twelve(): Respond {
-    const list = Array.from({ length: 12 }, (_, i) => competition(`c-${i}`, `Season ${i}`, 100 - i, 100 - i, anywhere))
+    const list = Array.from({ length: 12 }, (_, i) =>
+      competition(`c-${i}`, `Season ${i}`, 100 - i, 100 - i, tamaCanScore),
+    )
     return engineAnswering({
       'POST /link-sign-in': () => json({ personId: tama.personId }),
       'GET /who-am-i': () => json(tama),

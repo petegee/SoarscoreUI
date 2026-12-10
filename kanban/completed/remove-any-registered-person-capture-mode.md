@@ -1,6 +1,6 @@
 # Story — Remove the "any registered person" capture-policy option
 
-**Status:** In progress · **Raised:** 2026-12-07 (SoarScore2 baseline security review; the engine is dropping the `AnyRegisteredPerson` capture-policy mode) · **Started:** 2026-12-10
+**Status:** Complete, built 2026-12-10 · **Raised:** 2026-12-07 (SoarScore2 baseline security review; the engine is dropping the `AnyRegisteredPerson` capture-policy mode) · **Started:** 2026-12-10
 
 ## What
 
@@ -68,9 +68,9 @@ screen anyway (organiser-day), so `npm run e2e` ran on this branch on
   shown, nothing sent until a new mode is chosen) and gate tests: the stored
   mode refuses everyone but an organiser in `canScore`, `canScoreRecord` and
   `canScoreOthers`.
-- **WI-5 — Docs (owner approval).** Update `docs/architecture.md` ~line 117.
-  Amend LADR-0001 ~line 27 only with the owner's approval; if withheld, record
-  it in `deferred-decisions.md`.
+- **WI-5 — Docs (owner approval).** Done: `docs/architecture.md` updated, and
+  LADR-0001 amended 2026-12-10 with the owner's approval, with a note naming
+  the engine's security review and this story.
 - **WI-6 — Verify and reconcile.** `npm run lint`, `format:check`, `build`,
   `test` (961) green. Viewport: a temporary Playwright run over the local
   e2e stack drove Prepare · Details & settings at both persona widths

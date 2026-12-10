@@ -80,6 +80,9 @@ describe('creating a competition', () => {
 })
 
 describe('who can enter scores', () => {
+  // The engine has removed AnyRegisteredPerson; the schema (generated from the
+  // deployed engine) still carries it, so a stored fixture needs this cast.
+  const storedRemoved = { mode: 'AnyRegisteredPerson', capturers: [] } as never
   it('starts on the engine default "Organisers only", and sends nothing while untouched', async () => {
     const fake = engine()
     renderApp({ respond: fake.respond, path: setupPath })
@@ -205,13 +208,13 @@ describe('who can enter scores', () => {
         {
           id: 'c-1',
           name: 'Club day',
-          capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] } as never,
+          capturePolicy: storedRemoved,
         },
       ],
     })
     renderApp({ respond: fake.respond, path: setupPath })
 
-    expect(await screen.findByText('Saved setting no longer offered')).toBeInTheDocument()
+    expect(await screen.findByRole('alert', { name: 'Saved setting no longer offered' })).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: 'Anyone registered' })).not.toBeInTheDocument()
     // The saved mode is not a change, so Save is disabled until a new choice.
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
@@ -233,14 +236,14 @@ describe('who can enter scores', () => {
             id: 'c-1',
             name: 'Club day',
             drawAccepted: true,
-            capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] } as never,
+            capturePolicy: storedRemoved,
           },
         ],
       }).respond,
       path: setupPath,
     })
 
-    expect(await screen.findByText('Saved setting no longer offered')).toBeInTheDocument()
+    expect(await screen.findByRole('alert', { name: 'Saved setting no longer offered' })).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: 'Anyone registered' })).not.toBeInTheDocument()
     expect(screen.getByText(/who can enter scores can no longer be changed/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()

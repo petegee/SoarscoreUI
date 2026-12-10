@@ -52,10 +52,9 @@ never set this mode.)
 
 - **WI-1 — Panel.** Remove the option, label and description from both the
   editable `Radio.Group` and the frozen (`draw accepted`) one. A stored mode of
-  `AnyRegisteredPerson` then matches no radio: show a dimmed note that the
-  saved setting is no longer offered and let the organiser choose again. Do
-  not silently rewrite it, and send no command unless they change a setting
-  (law 5).
+  `AnyRegisteredPerson` then matches no radio: show a yellow `Alert`
+  (`role="alert"`, "Saved setting no longer offered") rather than silently
+  rewriting it, and send no command unless they change a setting (law 5).
 - **WI-2 — Access.** In `src/shell/access.ts`, drop the early returns in
   `canScore` and `canScoreRecord`, drop the mode from `canScoreOthers`, and
   update the comment at ~line 124 that lists who may score another pilot.
@@ -64,9 +63,11 @@ never set this mode.)
 - **WI-4 — Tests.** In `access.test.ts`, `navigation.test.tsx`,
   `organise.test.tsx`, `prepare.test.tsx`, `entryRulings.test.tsx`,
   `classParameters.test.tsx` and `score.test.tsx`, swap the mode for
-  `CompetitorsOnly` or `AllowList` where an open capture list is needed. Add a
-  panel test for a stored `AnyRegisteredPerson`: no option offered, the
-  "no longer offered" note shown, and nothing sent until a new mode is chosen.
+  `CompetitorsOnly` or `AllowList` where an open capture list is needed. Add
+  panel tests for a stored `AnyRegisteredPerson` (no option offered, the alert
+  shown, nothing sent until a new mode is chosen) and gate tests: the stored
+  mode refuses everyone but an organiser in `canScore`, `canScoreRecord` and
+  `canScoreOthers`.
 - **WI-5 — Docs (owner approval).** Update `docs/architecture.md` ~line 117.
   Amend LADR-0001 ~line 27 only with the owner's approval; if withheld, record
   it in `deferred-decisions.md`.

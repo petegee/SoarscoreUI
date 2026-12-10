@@ -15,7 +15,10 @@ type PersonId = Schema<'PersonId'>
 /**
  * The modes the panel offers. A competition stored with any other value (the
  * engine removed `AnyRegisteredPerson`) matches no radio, so it is flagged
- * rather than silently rewritten.
+ * rather than silently rewritten. Hand-maintained on purpose: when the
+ * regenerated schema drops `AnyRegisteredPerson` this compiles unchanged, and
+ * a future engine-added mode would slip into the "no longer offered" alert
+ * instead of failing `tsc` — revisit the list when the schema next changes.
  */
 const OFFERED_MODES: Mode[] = ['CompetitorsOnly', 'OwnEntryOnly', 'AllowList', 'OrganisersOnly']
 const offered = (mode: Mode) => OFFERED_MODES.includes(mode)
@@ -64,7 +67,7 @@ export function CapturePolicyPanel({
           </Text>
         )}
         {saved !== null && !offered(saved.mode) && (
-          <Alert color="yellow" title="Saved setting no longer offered">
+          <Alert color="yellow" role="alert" title="Saved setting no longer offered">
             This competition is saved with a capture setting SoarScore no longer offers. The draw has been accepted, so
             it can no longer be changed.
           </Alert>
@@ -104,7 +107,7 @@ export function CapturePolicyPanel({
       </Title>
 
       {!offered(mode) && (
-        <Alert color="yellow" title="Saved setting no longer offered">
+        <Alert color="yellow" role="alert" title="Saved setting no longer offered">
           This competition is saved with a capture setting SoarScore no longer offers. Choose who can enter scores.
         </Alert>
       )}

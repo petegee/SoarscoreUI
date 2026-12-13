@@ -32,6 +32,8 @@ import { LoadFailed, PageLoader } from '../shell/notices'
 import { logPenalties, penaltyText, type LoggedPenalty } from './penalties'
 import { useStandings } from '../common/queries'
 import { useCompetitionProgress, useEventLog, useRoundEntries } from './queries'
+import { usePerson } from '../session/person'
+import { isOrganiser } from '../shell/access'
 import { RefusalNotice } from '../common/RefusalNotice'
 import { scoreRefusal } from '../common/refusals'
 import { latestFinalisation, standingRows } from '../common/standings'
@@ -91,7 +93,9 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
   const live = finalisation ? undefined : poll
   const rounds = useTaskRoundResults(refs, live)
   const roundEntries = useRoundEntries(refs, live)
-  const eventLog = useEventLog(competitionId, live)
+  // Only an organiser may read the event log (the engine's policy), so
+  // everyone else sees the view without its penalty notes.
+  const eventLog = useEventLog(competitionId, live, isOrganiser(usePerson()))
   const progress = useCompetitionProgress(competitionId, live)
 
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
@@ -105,7 +109,7 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
     !roster.data ||
     !standings.data ||
     !progress.data ||
-    reads.some((read) => !read.data && read.isPending)
+    reads.some((read) => !read.data && read.isPending && read.fetchStatus !== 'idle')
   ) {
     return <PageLoader label="Loading the detailed results…" />
   }

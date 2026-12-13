@@ -44,9 +44,10 @@ export function useRoundEntries(refs: TaskRoundRef[], poll?: number) {
  * penalties off: polled when `poll` is given (a provisional competition gains
  * penalties as the day goes on), read once while finalised. The key carries the
  * payload choice so it never shares a cache entry with the compact history read
- * (organise/queries.ts).
+ * (organise/queries.ts). The engine lets only an organiser read the log, so
+ * `enabled` is false for anyone else, who sees the view without penalties.
  */
-export function useEventLog(competitionId: string, poll?: number) {
+export function useEventLog(competitionId: string, poll?: number, enabled = true) {
   const engine = useEngine()
-  return useQuery({ ...reads.eventLog(engine, competitionId, true), refetchInterval: poll })
+  return useQuery({ ...reads.eventLog(engine, competitionId, true), refetchInterval: poll, enabled })
 }

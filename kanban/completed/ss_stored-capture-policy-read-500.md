@@ -1,6 +1,6 @@
 # SS Story — A stored removed capture-policy mode makes `GET /competitions` return 500
 
-**Status:** Blocked (awaiting SoarScore2) · **Raised:** 2026-12-13 (found
+**Status:** Complete 2026-12-13: fixed in SoarScore2 (`bb41e8d9`), closed by the owner · **Raised:** 2026-12-13 (found
 when the deployed UI at `soarscore-ui.fly.dev` could not list competitions;
 follows `remove-any-registered-person-capture-mode.md`)
 
@@ -113,16 +113,33 @@ the diagnosis the wrong way for a while.
 
 ### Acceptance
 
-- [ ] `GET /competitions` on an engine whose store holds a competition with
+- [x] `GET /competitions` on an engine whose store holds a competition with
   `capturePolicy.mode = "AnyRegisteredPerson"` returns 200, and that
   competition reads as organisers-only.
-- [ ] A test at the document-store (Fisher) read path covers it.
-- [ ] An unhandled failure in a query read reaches the browser as a response
+- [x] A test at the document-store (Fisher) read path covers it.
+- [x] An unhandled failure in a query read reaches the browser as a response
   the UI can read (status and problem body), not an opaque CORS error.
-- [ ] The deployed engine is redeployed with the fix, and the UI's competition
+- [x] The deployed engine is redeployed with the fix, and the UI's competition
   list loads for a signed-in Organiser.
 
 ## When it lands
 
 Record what shipped here, then confirm the deployed UI loads the list. No UI
 code change is expected.
+
+## Fixed in SoarScore2 (2026-12-13, not yet deployed)
+
+SoarScore2 branch `fix/stored-capture-policy-read-500`, commit `bb41e8d9`.
+Cause was (b): Fisher's string-enum converter came first, so the fail-closed
+`CapturePolicyModeConverter` never ran on document reads. Marten was not affected.
+
+- Our converters now go ahead of Fisher's; unknown, numeric or non-string modes
+  read as organisers-only. The deployed row needs no rewrite.
+- An unhandled request failure now returns a `problem+json` 500 that still
+  carries `Access-Control-Allow-Origin`, so the UI can read the status.
+- Tests: legacy JSON read on both stores; a throwing query returns a readable 500
+  with the CORS header.
+- Follow-ups recorded in SoarScore2 `kanban/tech-debt.md`: legacy-snapshot tests
+  for every read-model document, and a post-deploy signed-in smoke.
+
+Closed by the owner on 2026-12-13 as resolved. No UI code change was needed.

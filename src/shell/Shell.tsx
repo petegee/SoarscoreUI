@@ -4,7 +4,7 @@
 // own-first for the competition in the URL gets a phone-first competitor frame
 // — a bottom tab bar and no burger; an organiser inside a competition gets the
 // director frame — a laptop-first left sidebar shaped by the competition's
-// lifecycle, a stage marker in the header, and a compact phone bottom bar; and
+// lifecycle, a stage marker in the header, and, on a phone, the same bottom bar a competitor gets (the burger holds the rest); and
 // everyone else gets the side-navigation frame.
 //
 // One AppShell serves all three, with a stable key on `<AppShell.Main>`:
@@ -19,11 +19,10 @@ import { useCompetitionRecord } from '../common/queries'
 import { countDrafts } from '../drafts/store'
 import { usePerson, useSignOut } from '../session/person'
 import type { Person } from '../session/useSession'
-import { isOrganiser, ownFirst } from './access'
+import { isLiveCompetitor, isOrganiser, ownFirst } from './access'
 import { BUILD, buildLabel } from './buildId'
 import { CompetitorTabs } from './CompetitorTabs'
 import { DIRECTOR_AREAS, DIRECTOR_SECTIONS, GLOBAL_PAGES } from './directorPages'
-import { DirectorTabs } from './DirectorTabs'
 import { AnchorLink, NavLinkLink } from './links'
 import { Logo } from './Logo'
 import { useDocumentTitle } from './pageTitle'
@@ -119,7 +118,10 @@ export function Shell() {
 
       {director && competitionId && (
         <AppShell.Footer key="footer" hiddenFrom="sm">
-          <DirectorTabs competitionId={competitionId} />
+          <CompetitorTabs
+            competitionId={competitionId}
+            hasDraw={competition !== undefined && isLiveCompetitor(person, competition)}
+          />
         </AppShell.Footer>
       )}
 

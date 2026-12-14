@@ -518,23 +518,36 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
   })
 
-  it('gives an organiser the side navigation and no competitor tabs', async () => {
+  it('gives an organiser the side navigation and the competitor tabs', async () => {
     renderApp({ respond: engineWith('c-field', pete, []), path: '/competitions/c-field/enter' })
 
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: 'Competition' })).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Competition' })).toBeInTheDocument()
   })
 
   it("gives an organiser who also competes the organiser frame, with an 'Enter my scores' link", async () => {
     renderApp({ respond: engineWith('c-field', pete, ['p-pete']), path: '/competitions/c-field/enter' })
 
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: 'Competition' })).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Competition' })).toBeInTheDocument()
     const areas = await screen.findByRole('navigation', { name: 'Competition areas' })
     expect(within(areas).getByRole('link', { name: 'Enter my scores' })).toHaveAttribute(
       'href',
       '/competitions/c-field/enter',
     )
+  })
+
+  it('greys out My draw for an organiser who is not competing', async () => {
+    renderApp({ respond: engineWith('c-field', pete, []), path: '/competitions/c-field/organise/day' })
+    const bar = within(await screen.findByRole('navigation', { name: 'Competition' }))
+    expect(await bar.findByRole('button', { name: 'My draw' })).toBeDisabled()
+    expect(bar.queryByRole('link', { name: 'My draw' })).not.toBeInTheDocument()
+  })
+
+  it('keeps My draw a link for an organiser who also competes', async () => {
+    renderApp({ respond: engineWith('c-field', pete, ['p-pete']), path: '/competitions/c-field/enter' })
+    const bar = within(await screen.findByRole('navigation', { name: 'Competition' }))
+    expect(await bar.findByRole('link', { name: 'My draw' })).toBeInTheDocument()
   })
 
   it('hides the area tabs for an own-first competitor', async () => {
@@ -568,8 +581,11 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     expect(main.getByRole('link', { name: 'Close' })).toHaveAttribute('href', '/competitions/c-field/organise/close')
     expect(main.getByRole('link', { name: 'Results' })).toHaveAttribute('href', '/competitions/c-field/results')
 
-    const bar = within(screen.getByRole('navigation', { name: 'Director' }))
-    expect(bar.getByRole('link', { name: 'Run the day' })).toHaveAttribute('href', '/competitions/c-field/organise/day')
+    // The phone bar is the competitor's; Run the day lives in the burger's menu.
+    const bar = within(screen.getByRole('navigation', { name: 'Competition' }))
+    expect(bar.getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-field/enter')
+    expect(bar.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', '/competitions/c-field/results')
+    expect(bar.queryByRole('link', { name: 'Run the day' })).not.toBeInTheDocument()
 
     // The area tabs are hidden for an organiser: the sidebar is the navigation.
     expect(screen.queryByRole('navigation', { name: 'Competition areas' })).not.toBeInTheDocument()
@@ -584,10 +600,9 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     expect(marker.getByText('Close')).not.toHaveAttribute('aria-current')
   })
 
-  it('gives a non-organiser no director phone bar', async () => {
+  it('gives a non-organiser no sidebar', async () => {
     renderApp({ respond: engineWith('c-field', tama, ['p-tama']), path: '/competitions/c-field/enter' })
     await screen.findByRole('heading', { name: 'Your entries' })
-    expect(screen.queryByRole('navigation', { name: 'Director' })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
   })
 })

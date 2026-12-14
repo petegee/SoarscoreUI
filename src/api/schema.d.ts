@@ -7377,7 +7377,7 @@ export interface components {
             capturers: components["schemas"]["PersonId"][];
         };
         /** @enum {unknown} */
-        CapturePolicyMode: "OrganisersOnly" | "AnyRegisteredPerson" | "CompetitorsOnly" | "OwnEntryOnly" | "AllowList";
+        CapturePolicyMode: "OrganisersOnly" | "CompetitorsOnly" | "OwnEntryOnly" | "AllowList";
         ChangePersonClubAffiliation: {
             id: components["schemas"]["PersonId"];
             club: null | components["schemas"]["ClubAffiliation"];
@@ -8275,6 +8275,8 @@ export interface components {
             competitorRef: components["schemas"]["CompetitorId"];
             taskRound: null | components["schemas"]["TaskRoundCoordinate"];
             by: null | string;
+            /** Format: int32 */
+            flightSequence?: null | number;
         };
         RecordDiscretionaryPenalty: {
             competitionRef: components["schemas"]["CompetitionId"];

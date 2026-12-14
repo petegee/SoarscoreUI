@@ -42,7 +42,7 @@ function competition(capturePolicy: CompetitionSummary['capturePolicy']): Compet
 const unset = competition(null)
 const organisersOnly = competition({ mode: 'OrganisersOnly', capturers: [] })
 /** The mode the engine removed: the gate falls through and admits no one but an organiser. */
-const storedRemoved = competition({ mode: 'AnyRegisteredPerson', capturers: [] })
+const storedRemoved = competition({ mode: 'AnyRegisteredPerson' as never, capturers: [] })
 const listsTama = competition({ mode: 'AllowList', capturers: [{ value: 'P-TAMA' }] })
 const listsOthers = competition({ mode: 'AllowList', capturers: [{ value: 'p-aroha' }] })
 const competitorsOnly = competition({ mode: 'CompetitorsOnly', capturers: [] })
@@ -130,7 +130,7 @@ describe('canScoreRecord, precisely against the full record', () => {
     expect(canScoreRecord(tama, record({ mode: 'OrganisersOnly', capturers: [] }))).toBe(false)
     // A competition stored with the removed mode falls through to the
     // allow-list check, so it admits no one but an organiser.
-    expect(canScoreRecord(tama, record({ mode: 'AnyRegisteredPerson', capturers: [] }))).toBe(false)
+    expect(canScoreRecord(tama, record({ mode: 'AnyRegisteredPerson' as never, capturers: [] }))).toBe(false)
     expect(canScoreRecord(tama, record({ mode: 'AllowList', capturers: [{ value: 'p-tama' }] }))).toBe(true)
     expect(canScoreRecord(tama, record({ mode: 'AllowList', capturers: [{ value: 'p-aroha' }] }))).toBe(false)
   })
@@ -233,7 +233,7 @@ describe('canEnterOwnScores, ownFirst and canScoreOthers (competitor-shell.md WI
     expect(canScoreOthers(tama, allowOtherRecord)).toBe(false)
     expect(canScoreOthers(tama, organisersOnlyRecord)).toBe(false)
     // The removed mode is not in the set that admits others.
-    expect(canScoreOthers(tama, record({ mode: 'AnyRegisteredPerson', capturers: [] }))).toBe(false)
+    expect(canScoreOthers(tama, record({ mode: 'AnyRegisteredPerson' as never, capturers: [] }))).toBe(false)
   })
 
   it('always lets an organiser score another pilot', () => {

@@ -21,7 +21,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { captureKey, type AlreadyRecorded, type SaveTarget } from './capture'
 import {
@@ -397,6 +397,12 @@ function FlightCard({
   )
 }
 
+/** The unit tag sits inside the box: tapping it enters the box like tapping anywhere else in it. */
+function focusSiblingInput(event: MouseEvent<HTMLElement>) {
+  // Text → the section → the box that holds the section and the input.
+  event.currentTarget.parentElement?.parentElement?.querySelector('input')?.focus()
+}
+
 export function MetricInput({
   metric,
   instrument,
@@ -418,6 +424,7 @@ export function MetricInput({
   /** Enter moves to the next field rather than saving: a field must follow. */
   enterNext?: boolean
 }) {
+  const minutesId = useId()
   // Enter on a value saves the form, unless another field must follow.
   const enter = enterNext ? { enterKeyHint: 'next' as const, onKeyDown: nextOnEnter } : { enterKeyHint: 'go' as const }
   const text = label ?? metricLabelFor(metric, instrument)
@@ -464,9 +471,10 @@ export function MetricInput({
     const base = label ?? metricName(metric.name)
     const parts = splitDuration(value)
     return (
-      <Input.Wrapper label={base} description={description}>
+      <Input.Wrapper label={base} description={description} labelProps={{ htmlFor: minutesId }}>
         <Group gap="xs" align="flex-start" wrap="nowrap" mt={4}>
           <TextInput
+            id={minutesId}
             aria-label={`${base} (min)`}
             inputMode="numeric"
             enterKeyHint="next"
@@ -475,8 +483,9 @@ export function MetricInput({
             flex="1 1 0"
             miw={0}
             rightSectionWidth={44}
+            rightSectionPointerEvents="all"
             rightSection={
-              <Text size="sm" c="dimmed">
+              <Text size="sm" c="dimmed" onClick={focusSiblingInput} style={{ cursor: 'text' }}>
                 min
               </Text>
             }
@@ -496,8 +505,9 @@ export function MetricInput({
             flex="1 1 0"
             miw={0}
             rightSectionWidth={44}
+            rightSectionPointerEvents="all"
             rightSection={
-              <Text size="sm" c="dimmed">
+              <Text size="sm" c="dimmed" onClick={focusSiblingInput} style={{ cursor: 'text' }}>
                 sec
               </Text>
             }

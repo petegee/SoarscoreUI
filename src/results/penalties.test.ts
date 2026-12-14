@@ -1,54 +1,57 @@
 import { describe, expect, it } from 'vitest'
 import type { Schema } from '../api/client'
-import { logPenalties, penaltyText } from './penalties'
+import { placePenalties, penaltyText } from './penalties'
 
-// The payload as the real engine wrote it (checked 2026-11-11 against a local
-// engine): a discretionary penalty has no infractionType, and its points are a
-// decimal string (discretionary-penalties.md WI-4).
-const log = {
-  streams: [
-    {
-      streamId: 'c-1',
-      kind: 'competition',
-      label: null,
-      events: [
-        {
-          version: 1,
-          name: 'penaltyRecorded',
-          summary: '',
-          actor: null,
-          recordedAt: '2026-11-11T00:00:00Z',
-          payload: {
-            $kind: 'penaltyRecorded',
-            penalty: {
-              scope: 'Competition',
-              discretionary: { effect: 'DeductPoints', points: '25' },
-              reason: 'Flew over the pits',
-              by: 'Pete',
-              competitorRef: { value: 'k-1' },
-            },
-          },
-        },
-      ],
-    },
-  ],
-} as unknown as Schema<'CompetitionEventLogView'>
+const list: Schema<'CompetitionPenaltyView'>[] = [
+  {
+    competitorRef: { value: 'k-1' },
+    competitor: 'Kiri (#1)',
+    scope: 'Competition',
+    flightSequence: null,
+    infractionType: null,
+    effect: 'DeductPoints',
+    amount: 25,
+    reason: 'Flew over the pits',
+    by: 'Pete',
+    taskRound: null,
+  },
+  {
+    competitorRef: { value: 'k-2' },
+    competitor: 'Tama (#2)',
+    scope: 'Entry',
+    flightSequence: null,
+    infractionType: 'Unsafe flying',
+    effect: null,
+    amount: null,
+    reason: null,
+    by: null,
+    taskRound: { phaseOrdinal: 0, roundOrdinal: 3, taskRoundOrdinal: 1 },
+  },
+]
 
-describe('logPenalties', () => {
-  it('reads a discretionary penalty with its effect, decimal-string points and reason', () => {
-    expect(logPenalties(log)).toEqual([
+describe('placePenalties', () => {
+  it('places each penalty by competitor id and task-round, with a discretionary effect, points and reason', () => {
+    expect(placePenalties(list)).toEqual([
       expect.objectContaining({
         competitorId: 'k-1',
         infractionType: null,
         discretionary: { effect: 'DeductPoints', points: 25 },
         reason: 'Flew over the pits',
         by: 'Pete',
+        atRound: false,
+      }),
+      expect.objectContaining({
+        competitorId: 'k-2',
+        infractionType: 'Unsafe flying',
+        atRound: true,
+        roundOrdinal: 3,
+        taskRoundOrdinal: 1,
       }),
     ])
   })
 
   it('says a discretionary penalty is a conduct ruling, with the effect chosen', () => {
-    const [penalty] = logPenalties(log)
+    const [penalty] = placePenalties(list)
     expect(penaltyText(penalty!, new Map())).toBe('Conduct ruling (−25)')
   })
 })

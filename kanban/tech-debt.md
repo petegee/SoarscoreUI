@@ -166,11 +166,11 @@ a story. See `CLAUDE.md`, "House-keeping".
 - [ ] Entry penalties aren't shown on the pilot's Score page.
   - The Entry rulings section records a penalty against an entry
     (`src/organise/EntryRulings.tsx`), but `/entry` and `/task-round-entries`
-    carry no penalties. Only the event log does, which the detailed results
-    read (`src/results/penalties.ts` `logPenalties`). An organiser can't see
-    there what's already been recorded, so could record it twice.
-  - Either read the log there too, or raise an `ss_` story for penalties
-    on the entry view (`organiser-day-board.md`).
+    carry no penalties. `/competition-penalties` does (placed by competitor and
+    task-round since `ss_penalty-placement-read.md`; the detailed results read
+    it through `placePenalties` in `src/results/penalties.ts`). An organiser
+    can't see there what's already been recorded, so could record it twice.
+  - Read that list there too (`organiser-day-board.md`).
 - [ ] The Score area knows the metric named `flightTime` (law 4).
   - The UI treats a metric named `flightTime` as a duration, typed as
     minutes and seconds and shown as M:SS (`readsAsDuration` and

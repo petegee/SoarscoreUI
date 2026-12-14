@@ -7457,7 +7457,8 @@ export interface components {
             value?: string;
         };
         CompetitionPenaltyView: {
-            competitor: null | string;
+            competitorRef: components["schemas"]["CompetitorId"];
+            competitor: string;
             scope: components["schemas"]["PenaltyScope"];
             /** Format: int32 */
             flightSequence: null | number;
@@ -7467,6 +7468,7 @@ export interface components {
             amount: null | number;
             reason: null | string;
             by: null | string;
+            taskRound: null | components["schemas"]["TaskRoundCoordinate"];
         };
         CompetitionProgressView: {
             competitors: components["schemas"]["CompetitorProgressView"][];

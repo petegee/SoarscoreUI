@@ -1,6 +1,6 @@
 # Story — ss: place each penalty on its competitor and task-round in `/competition-penalties` (Results)
 
-**Status:** Blocked (awaiting SoarScore2) · **Raised:** 2026-12-13 (from a
+**Status:** Complete, built 2026-12-15 · **Raised:** 2026-12-13 (from a
 bug: the detailed results link failed with `auth.forbidden` for everyone but
 the organiser)
 
@@ -21,7 +21,29 @@ Penalties change scores. A viewer who sees a competitor's low round with no
 reason has to ask the organiser. Without this read, the UI can only show the
 reason to organisers.
 
-## Before starting
+## What shipped
+
+SoarScore2 story `penalty-list-shows-task-round` (branch
+`story/penalty-list-shows-task-round`). `CompetitionPenaltyView` now carries:
+
+- `competitorRef`: the competitor id, non-null (`competitor` stays the display
+  label, now non-null too);
+- `taskRound`: one nested `TaskRoundCoordinate` (phase, round, task-round
+  ordinals), null when a competition-scoped penalty names none.
+
+The read's policy is unchanged (any signed-in caller).
+
+UI side, built 2026-12-15: `schema.d.ts` regenerated from a local build of that
+branch (the deployed engine did not have it yet); the detailed results view
+reads `/competition-penalties` for everyone, polled while provisional
+(`src/results/penalties.ts` `placePenalties`); the event-log read and its
+parser are gone from the Results area. The organiser-only gating from the
+earlier fix is no longer needed.
+
+**End-to-end:** none, because Vitest covers the placement and the fake engine
+mirrors the new shape.
+
+## Before starting (as raised)
 
 Wait for the engine change. Then: read `/competition-penalties` in
 `DetailedResults` for everyone, drop `useEventLog` and `logPenalties`

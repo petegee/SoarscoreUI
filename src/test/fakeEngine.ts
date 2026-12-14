@@ -2431,8 +2431,10 @@ export class FakeEngine {
       const found = roster.find((e) => e.competitorRef.value === competitorId)
       return found ? `${found.name} (#${found.competitorNumber})` : null
     }
-    const rows = (c.penalties ?? []).map((p) => ({
-      competitor: label(p.competitorRef?.value),
+    const rows: Schema<'CompetitionPenaltyView'>[] = (c.penalties ?? []).map((p) => ({
+      competitorRef: { value: p.competitorRef?.value },
+      taskRound: p.taskRound ?? null,
+      competitor: label(p.competitorRef?.value) ?? '',
       scope: p.scope,
       flightSequence: null,
       infractionType: p.infractionType ?? null,
@@ -2444,7 +2446,9 @@ export class FakeEngine {
     for (const entry of c.entries!) {
       for (const p of entry.penalties ?? []) {
         rows.push({
-          competitor: label(entry.competitorId),
+          competitorRef: { value: entry.competitorId },
+          taskRound: { phaseOrdinal: 0, roundOrdinal: entry.round, taskRoundOrdinal: entry.taskRound ?? 1 },
+          competitor: label(entry.competitorId) ?? '',
           scope: p.scope,
           flightSequence: null,
           infractionType: p.infractionType,

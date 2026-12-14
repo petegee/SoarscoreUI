@@ -223,9 +223,9 @@ export function useRoster(competitionId: string) {
 }
 
 /** The competition's recorded penalties (discretionary-penalties.md WI-3). */
-export function useCompetitionPenalties(competitionId: string) {
+export function useCompetitionPenalties(competitionId: string, poll?: number) {
   const engine = useEngine()
-  return useQuery(reads.competitionPenalties(engine, competitionId))
+  return useQuery({ ...reads.competitionPenalties(engine, competitionId), refetchInterval: poll })
 }
 
 /** The active class definitions. */

@@ -5,6 +5,9 @@
 dist/
 coverage/
 
+# Other checkouts of this repo that the app makes for parallel sessions.
+.claude/worktrees/
+
 # Generated from the engine's OpenAPI document; never edited (CLAUDE.md).
 src/api/schema.d.ts
 

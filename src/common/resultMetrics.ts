@@ -175,7 +175,7 @@ export function normalisedPointsForMetric(
 }
 
 /** The metric a post-normalisation term reads, named through the class's own scoring when the ref is off. */
-function normalisedTermMetric(task: TaskDefinition | undefined, term: Schema<'ScoreTermView'>): string | null {
+export function normalisedTermMetric(task: TaskDefinition | undefined, term: Schema<'ScoreTermView'>): string | null {
   if (term.metricRef) return term.metricRef
   if (!task) return null
   return specMetric(task.scoreNormalised?.[term.termIndex])

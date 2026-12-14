@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Schema } from '../api/client'
-import { renderApp, type Respond } from '../test/app'
+import { renderApp } from '../test/app'
 import { FakeEngine, DURATION_METRICS, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
 import { at } from '../test/must'
 
@@ -83,6 +83,42 @@ async function standingsRows() {
         .map((cell) => cell.textContent),
     )
 }
+
+describe('the standings, for a signed-in competitor', () => {
+  it('highlights their own row and no one else’s', async () => {
+    renderApp({ respond: engine({}, tama).respond, path: results })
+
+    const table = await screen.findByRole('table', { name: 'Standings' })
+    expect(within(table).getByText('Tama (you)')).toBeInTheDocument()
+    expect(within(table).queryByText('Kiri (you)')).not.toBeInTheDocument()
+  })
+
+  it('shows no "(you)" to someone not in the field', async () => {
+    renderApp({ respond: engine().respond, path: results })
+
+    await screen.findByRole('table', { name: 'Standings' })
+    expect(screen.queryByText(/\(you\)/)).not.toBeInTheDocument()
+  })
+})
+
+describe('the provisional note', () => {
+  const note = 'As recorded so far. Places change as scores come in.'
+
+  it('is shown while some drawn round is still open', async () => {
+    renderApp({ respond: engine().respond, path: results })
+
+    expect(await screen.findByText(note)).toBeInTheDocument()
+  })
+
+  it('is hidden once every drawn round is closed, the badge staying until finalised', async () => {
+    const closed = accepted()
+    closed.rounds = closed.rounds.map((round) => ({ ...round, state: 'Complete' as const }))
+    renderApp({ respond: engine({ phase: closed }).respond, path: results })
+
+    expect(await screen.findByText('Provisional')).toBeInTheDocument()
+    expect(screen.queryByText(note)).not.toBeInTheDocument()
+  })
+})
 
 describe('the standings', () => {
   it('lists pilots in the engine’s placing order, shared places marked, scores shown to 2 decimals', async () => {
@@ -191,172 +227,6 @@ describe('the standings', () => {
           ).refetchInterval,
         ).toBe(5_000),
       )
-    } finally {
-      window.matchMedia = matchMedia
-    }
-  })
-})
-
-describe('round scores on the standings', () => {
-  /** Tama's one recorded flight in round 1, so the fake scores it valid. */
-  function pushTamaRoundOne(fake: FakeEngine) {
-    fake.firstCompetition.entries!.push({
-      id: 'e-1',
-      round: 1,
-      groupId: 'g-1-1',
-      competitorId: 'k-tama',
-      role: 'Original',
-      flights: [
-        {
-          sequence: 1,
-          measurements: {
-            flightTime: { kind: 'Number', number: 400 },
-            landingDistance: { kind: 'Number', number: 2 },
-            touchedByCompetitor: { kind: 'Flag', flag: true },
-          },
-        },
-      ],
-    })
-  }
-
-  async function headers() {
-    const table = await screen.findByRole('table', { name: 'Standings' })
-    return within(table)
-      .getAllByRole('columnheader')
-      .map((header) => header.textContent)
-  }
-
-  it('waits on a phone until the pilot asks, then shows each task-round’s normalised score', async () => {
-    const fake = engine()
-    pushTamaRoundOne(fake)
-    renderApp({ respond: fake.respond, path: results })
-
-    expect(await headers()).toEqual(['Place', 'Pilot', 'Score'])
-    const toggle = screen.getByRole('button', { name: 'Show round scores' })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-
-    await userEvent.setup().click(toggle)
-
-    expect(await headers()).toEqual([
-      'Place',
-      'Pilot',
-      'Round 1 - Thermal duration',
-      'Round 2 - Thermal duration',
-      'Score',
-    ])
-    expect(await standingsRows()).toEqual([
-      ['1', 'Kiri', '—', '—', '1979.19'],
-      ['=2', 'Tama', '1000', '—', '1000'],
-      ['=2', 'Aroha', '—', '—', '1000'],
-      ['', 'Mere', '—', '—', 'No result yet'],
-    ])
-    expect(screen.getByRole('button', { name: 'Hide round scores' })).toHaveAttribute('aria-expanded', 'true')
-
-    // On a phone the header wraps to save room, and Score stays pinned in view.
-    const table = await screen.findByRole('table', { name: 'Standings' })
-    expect(within(table).getByRole('columnheader', { name: 'Round 1 - Thermal duration' })).toHaveStyle({
-      whiteSpace: 'normal',
-    })
-    expect(within(table).getByRole('columnheader', { name: 'Score' })).toHaveStyle({ position: 'sticky' })
-    expect(screen.getByText('Scroll the table to see each round; the Score column stays in view.')).toBeInTheDocument()
-  })
-
-  it('shows them by default on a laptop or big screen', async () => {
-    const fake = engine()
-    pushTamaRoundOne(fake)
-    const matchMedia = window.matchMedia
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      ...matchMedia(query),
-      matches: query === '(min-width: 48em)',
-    }))
-    try {
-      renderApp({ respond: fake.respond, path: results })
-      expect(await headers()).toEqual([
-        'Place',
-        'Pilot',
-        'Round 1 - Thermal duration',
-        'Round 2 - Thermal duration',
-        'Score',
-      ])
-      const table = await screen.findByRole('table', { name: 'Standings' })
-      // A big screen keeps one-line headers and needs no scrolling hint.
-      expect(within(table).getByRole('columnheader', { name: 'Round 1 - Thermal duration' })).toHaveStyle({
-        whiteSpace: 'nowrap',
-      })
-      expect(screen.queryByText(/Scroll the table to see each round/)).not.toBeInTheDocument()
-    } finally {
-      window.matchMedia = matchMedia
-    }
-  })
-
-  it('says when a round read failed, so its dashes are not read as no score', async () => {
-    const fake = engine()
-    pushTamaRoundOne(fake)
-    // A 400 is a refusal, so the query does not retry: the round columns simply have no answer.
-    const roundReads: string[] = []
-    const respond: Respond = (request) => {
-      if (new URL(request.url).pathname !== '/task-round-result') return fake.respond(request)
-      roundReads.push(request.url)
-      return new Response(JSON.stringify({ title: 'scoreTaskRound.parameterUnbound', status: 400 }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/problem+json' },
-      })
-    }
-    const matchMedia = window.matchMedia
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      ...matchMedia(query),
-      matches: query === '(min-width: 48em)',
-    }))
-    try {
-      renderApp({ respond, path: results })
-      expect(await screen.findByText(/Couldn't load some rounds just now/)).toBeInTheDocument()
-      expect(await headers()).toEqual([
-        'Place',
-        'Pilot',
-        'Round 1 - Thermal duration',
-        'Round 2 - Thermal duration',
-        'Score',
-      ])
-      expect((await standingsRows())[1]).toEqual(['=2', 'Tama', '—', '—', '1000'])
-      // One notice per failed column, each with its own fix and retry.
-      expect(
-        await screen.findAllByText('Bind a value for the missing parameter in Prepare, then results show again.'),
-      ).toHaveLength(2)
-      expect(screen.getAllByRole('button', { name: /^Try again for Round / })).toHaveLength(2)
-      const roundOne = () => roundReads.filter((url) => new URL(url).searchParams.get('RoundOrdinal') === '1').length
-      const before = roundOne()
-      const totalBefore = roundReads.length
-      await userEvent.click(screen.getByRole('button', { name: 'Try again for Round 1 - Thermal duration' }))
-      await waitFor(() => expect(roundOne()).toBe(before + 1))
-      // Only the clicked column was re-read.
-      expect(roundReads).toHaveLength(totalBefore + 1)
-    } finally {
-      window.matchMedia = matchMedia
-    }
-  })
-
-  it('tells a viewer what a failed round waits on, not the organiser’s fix', async () => {
-    const fake = engine({}, tama)
-    const respond: Respond = (request) =>
-      new URL(request.url).pathname === '/task-round-result'
-        ? new Response(JSON.stringify({ title: 'scoreTaskRound.parameterUnbound', status: 400 }), {
-            status: 400,
-            headers: { 'Content-Type': 'application/problem+json' },
-          })
-        : fake.respond(request)
-    const matchMedia = window.matchMedia
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      ...matchMedia(query),
-      matches: query === '(min-width: 48em)',
-    }))
-    try {
-      renderApp({ respond, path: results })
-      expect(
-        await screen.findAllByText(
-          'The competition is not fully set up yet. Results show once the organiser has finished setting it up.',
-        ),
-      ).toHaveLength(2)
-      expect(screen.queryByRole('button', { name: /^Try again for Round / })).not.toBeInTheDocument()
     } finally {
       window.matchMedia = matchMedia
     }

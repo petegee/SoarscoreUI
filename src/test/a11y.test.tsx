@@ -191,7 +191,7 @@ describe('accessibility of the key screens (axe, contrast excepted)', () => {
         },
       ],
     })
-    renderApp({ respond: fake.respond, path: '/competitions/c-1/standings' })
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/results' })
     await screen.findByRole('table', { name: 'Standings' })
 
     expect(await violations()).toEqual([])

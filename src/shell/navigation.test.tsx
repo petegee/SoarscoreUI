@@ -490,11 +490,10 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     const tabs = await screen.findByRole('navigation', { name: 'Competition' })
     expect(within(tabs).getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-field/enter')
     expect(within(tabs).getByRole('link', { name: 'My draw' })).toHaveAttribute('href', '/competitions/c-field/my-draw')
-    // Standings opens the competitor's own view, not the shared Results area
-    // (competitor-draw-and-standings.md WI-8).
+    // Standings is the Results page.
     expect(within(tabs).getByRole('link', { name: 'Standings' })).toHaveAttribute(
       'href',
-      '/competitions/c-field/standings',
+      '/competitions/c-field/results',
     )
     expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
@@ -510,8 +509,9 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     expect(router.state.location.pathname).toBe('/competitions/c-field/my-draw')
     cleanup()
 
-    renderApp({ respond: engine(), path: '/competitions/c-field/standings' })
+    const standings = renderApp({ respond: engine(), path: '/competitions/c-field/standings' })
     expect(await screen.findByRole('heading', { name: 'Standings' })).toBeInTheDocument()
+    expect(standings.router.state.location.pathname).toBe('/competitions/c-field/results')
     cleanup()
 
     renderApp({ respond: engine(), path: '/competitions/c-field/results/pilot/k-0' })

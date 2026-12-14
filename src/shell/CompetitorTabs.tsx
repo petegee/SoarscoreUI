@@ -2,8 +2,7 @@
 // WI-4; competitor-draw-and-standings.md WI-8): the phone-first navigation
 // replacing the side menu. Large, high-contrast targets for a phone outdoors
 // (docs/jobs-to-be-done.md, Competitor: 375 px, in sun and wind). **Standings**
-// opens the competitor's own Standings (`/standings`, centred on them), and
-// **My draw** their draw; the shared Results area stays one tap away on each.
+// opens the Results page (`/results`), and **My draw** their draw.
 
 import { Group } from '@mantine/core'
 import { ButtonLink } from '../shell/links'
@@ -34,7 +33,7 @@ export function CompetitorTabs({ competitionId }: { competitionId: string }) {
         My draw
       </ButtonLink>
       <ButtonLink
-        to="/competitions/$competitionId/standings"
+        to="/competitions/$competitionId/results"
         params={{ competitionId }}
         size="md"
         px={4}

@@ -18,7 +18,7 @@ import { usePerson } from '../session/person'
 import { competitorEntry, isLiveCompetitor } from '../shell/access'
 import { explainLoadFailure } from '../shell/explainLoad'
 import { formatScore } from '../shell/formatScore'
-import { AnchorLink, ButtonLink } from '../shell/links'
+import { AnchorLink } from '../shell/links'
 import { LoadFailed, PageLoader, Refused } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { hideCompleted, myDrawRows, type MyDrawRow } from './myDraw'
@@ -78,14 +78,9 @@ export function MyDrawPage() {
 
   return (
     <Stack gap="md">
-      <Group justify="space-between" align="center">
-        <Title order={2} size="h3">
-          My draw
-        </Title>
-        <ButtonLink to="/competitions/$competitionId/results" params={{ competitionId }} variant="default" size="xs">
-          Full results
-        </ButtonLink>
-      </Group>
+      <Title order={2} size="h3">
+        My draw
+      </Title>
       {rows.length === 0 ? (
         <Text c="dimmed">You aren't drawn in any task-round yet. The draw appears here once it's accepted.</Text>
       ) : (

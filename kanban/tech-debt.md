@@ -529,7 +529,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     has separate Raw and Normalised columns, so one cell no longer mixes the
     two; a value scored both ways renders two independent cells. The fake
     still cannot produce such a row and no seeded class needs it.
-- [ ] The Results standings poll one `/task-round-result` per drawn round.
+- [x] The Results standings poll one `/task-round-result` per drawn round.
   - `results-standings-round-scores.md` (built 2026-11-17): with round columns
     open, `src/common/Standings.tsx` polls every accepted task-round at the
     standings' interval through the shared `useTaskRoundResults` — 8 reads of
@@ -537,6 +537,9 @@ a story. See `CLAUDE.md`, "House-keeping".
     competitor's My draw and a pilot's breakdown read one task-round result per
     round"; a pilot-results (or competition-wide round-results) read in the
     engine would make it one. Fine at club scale; no `ss_` story raised.
+  - **Discharged 2026-12-14** (owner request): the standings' round columns and
+    their "Show round scores" toggle were removed, so `Standings.tsx` makes no
+    task-round reads; the Detailed view carries round scores.
 - [x] Round columns push the Score column off-screen on a phone.
   - `results-standings-round-scores.md` (`ui-review`, 2026-11-17): at 375 px the
     table scrolls inside its own container, so the page does not scroll

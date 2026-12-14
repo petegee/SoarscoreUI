@@ -202,3 +202,19 @@ and delete it from here, carrying the reasoning across.
     way.
   - Reopen if the libraries' types add `| undefined` to their optional props,
     or if a bug turns up that the setting would have caught.
+
+## Results
+
+- **No round-score columns on the Results standings, and no separate competitor
+  standings page.** **Decided 2026-12-14** (owner).
+  - The Standings tab opens the Results page; `/standings` redirects there.
+    Round scores are read in the Detailed view only.
+  - This supersedes `results-standings-round-scores.md` and
+    `standings-round-columns-phone.md` (completed; left as history) and the
+    competitor's pinned-bar standings page of
+    `competitor-draw-and-standings.md`.
+  - Competitors lose, with the page: the pinned "You: 3rd of 12 · total" bar,
+    the jump to their own row on opening, and the Individual/Teams toggle for
+    their own team. Results now opens at the top of the field, with their row
+    highlighted and "(you)" marked; the Teams table is still on the page.
+  - Reopen if viewers ask for round scores without leaving the standings.

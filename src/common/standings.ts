@@ -7,12 +7,8 @@
 
 import type { Schema } from '../api/client'
 import { formatScore } from '../shell/formatScore'
-import { pickResult } from './resultMetrics'
-import { groupOf } from './taskRounds'
 
 type Score = Schema<'CompetitorFinalScoreView'>
-type GroupScore = Schema<'GroupScoreView'>
-type TaskRound = Schema<'TaskRound'>
 type RosterEntry = Schema<'CompetitionRosterEntry'>
 type Tie = Schema<'PendingTieBreakView'>
 type Finalisation = Schema<'Finalisation'>
@@ -133,28 +129,6 @@ export function standingRows(
   return keyed
     .sort((a, b) => order(a.section, b.section) || order(a.placing, b.placing) || order(a.number, b.number))
     .map(({ row }) => row)
-}
-
-/** One pilot's place in one task-round, as the standings' round columns show it. */
-export type RoundScore =
-  { state: 'score'; score: number } | { state: 'pending' } | { state: 'undrawn' } | { state: 'annulled' }
-
-/**
- * A pilot's normalised score in one task-round: the engine's `rawScore` for
- * their counted result, which is after normalising within the group (the
- * detailed view's "Norm"). Read, never computed (law 3).
- */
-export function roundScoreOf(
-  taskRound: TaskRound,
-  groupScores: readonly GroupScore[] | undefined,
-  competitorId: string,
-): RoundScore {
-  const group = groupOf(taskRound, competitorId)
-  if (!group) return { state: 'undrawn' }
-  if (taskRound.state === 'Annulled') return { state: 'annulled' }
-  const scored = groupScores?.find((g) => g.groupRef.value === group.id.value)
-  const result = pickResult(scored?.results.filter((r) => r.competitorRef.value === competitorId))
-  return result?.state === 'Valid' ? { state: 'score', score: result.rawScore } : { state: 'pending' }
 }
 
 /** Teams as the standings show them, with the declared result where it differs. */

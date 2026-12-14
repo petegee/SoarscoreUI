@@ -111,7 +111,7 @@ const resultsPilotRoute = createRoute({
   component: lazyRouteComponent(() => import('./results/PilotResultsPage'), 'PilotResultsPage'),
 })
 
-// The competitor's own draw and standing, centred on the person
+// The competitor's own draw, centred on the person
 // (competitor-draw-and-standings.md WI-1).
 const competitionMyDrawRoute = createRoute({
   getParentRoute: () => competitionRoute,
@@ -119,10 +119,13 @@ const competitionMyDrawRoute = createRoute({
   component: lazyRouteComponent(() => import('./results/MyDrawPage'), 'MyDrawPage'),
 })
 
+// Standings is the Results page: an old /standings link lands there.
 const competitionStandingsRoute = createRoute({
   getParentRoute: () => competitionRoute,
   path: 'standings',
-  component: lazyRouteComponent(() => import('./results/CompetitorStandingsPage'), 'CompetitorStandingsPage'),
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: '/competitions/$competitionId/results', params, replace: true })
+  },
 })
 
 // The organiser's screens load on first use: most people never need them

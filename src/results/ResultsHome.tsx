@@ -28,7 +28,7 @@ export function ResultsHome() {
   usePageTitle('Results')
   return (
     <Stack gap="xl">
-      <Standings competitionId={competitionId} poll={poll} showRounds linkPilots />
+      <Standings competitionId={competitionId} poll={poll} linkPilots />
       <Teams competitionId={competitionId} poll={poll} />
       <Rounds competitionId={competitionId} poll={poll} />
     </Stack>
@@ -109,9 +109,6 @@ function Rounds({ competitionId, poll }: { competitionId: string; poll: number }
         <Text c="dimmed">No draw yet. Rounds appear once an organiser has made the draw.</Text>
       ) : (
         <>
-          <Text size="sm" c="dimmed">
-            How much of each round is recorded. Open one for its results.
-          </Text>
           <Stack gap={0} component="nav" aria-label="Rounds">
             {drawn.map((d, index) => {
               const label = taskRoundLabel(competition, d)

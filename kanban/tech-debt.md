@@ -573,3 +573,10 @@ a story. See `CLAUDE.md`, "House-keeping".
 - [ ] Multi-task draw preview ignores dummies. With dummies on, `MultiTaskShapePreview` in `MakeDrawForm.tsx` still describes the no-dummy shapes for a phase with a size per task (`draw-dummies.md` WI-4b covered the single size only).
 - [ ] Dummy score rows not seen against a real engine. The browser check drew with dummies but opened no dummy entry, so the real `referenceOnly` rows (empty `competitorRef`) and `awaitingDummy` are only exercised by the fake engine (`draw-dummies.md`).
 - [ ] The capture-policy panel's offered-modes list has no exhaustiveness guard. `OFFERED_MODES` (`src/organise/CapturePolicyPanel.tsx`) is a hand-maintained subset of `Schema<'CapturePolicyMode'>`. When the regenerated schema drops `AnyRegisteredPerson` the list compiles unchanged, but a future engine-added mode would silently render the "no longer offered" alert instead of failing `tsc` (`remove-any-registered-person-capture-mode.md` review, 2026-12-10). Add a compile-time exhaustiveness check when the schema next changes.
+
+- [ ] The detailed results page waits on the penalties read.
+  - `penaltyList` in `src/results/DetailedResults.tsx` sits with the reads that
+    replace the page with an error when one fails and has no data. Penalty
+    notes are secondary, so a failed `/competition-penalties` could show the
+    matrix with a warning instead (raised by the `ui-reviewer` run over
+    `ss_penalty-placement-read.md`).

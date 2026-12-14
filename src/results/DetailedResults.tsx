@@ -14,7 +14,13 @@
 import { Button, Modal, Stack, Table, Text, Title } from '@mantine/core'
 import { Fragment, useState } from 'react'
 import type { Schema } from '../api/client'
-import { useCompetitionPenalties, useCompetitionRecord, useRoster, useTaskRoundResults } from '../common/queries'
+import {
+  useCompetitionPenalties,
+  useCompetitionRecord,
+  useRoster,
+  useStandings,
+  useTaskRoundResults,
+} from '../common/queries'
 import {
   detailedMetricRefs,
   detailValuesForMetric,
@@ -30,7 +36,6 @@ import { timeOf } from '../common/resultsText'
 import { formatScore } from '../shell/formatScore'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { placePenalties, penaltyText, type LoggedPenalty } from './penalties'
-import { useStandings } from '../common/queries'
 import { useCompetitionProgress, useRoundEntries } from './queries'
 import { RefusalNotice } from '../common/RefusalNotice'
 import { scoreRefusal } from '../common/refusals'

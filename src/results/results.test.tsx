@@ -555,30 +555,33 @@ describe('detailed view', () => {
   }
 
   /** A class scoring the landing through a lookup table, with a penalty definition, and recorded penalties. */
-  function finalisedWithLookupAndPenalties() {
-    const fake = engine({
-      classPhase: {
-        tasks: [{ code: 'F5J', name: 'Thermal duration', metrics: DURATION_METRICS, lookups: ['landingDistance'] }],
-        rounds: { kind: 'FixedSequence', maxRounds: 20 },
-        penalties: [{ infractionType: 'Unsafe flying', effects: [{ effect: 'DeductPoints', points: 30 }] }],
-      },
-      finalisations: [
-        finalisation([
-          { competitorId: 'k-kiri', aggregate: 1979.1873141724479, placing: 1 },
-          { competitorId: 'k-tama', aggregate: 1000, placing: 2 },
-          { competitorId: 'k-aroha', aggregate: 1000, placing: 2 },
-        ]),
-      ],
-      penalties: [
-        {
-          infractionType: 'Unsafe flying',
-          scope: 'Competition',
-          by: 'Pete',
-          competitorRef: { value: 'k-aroha' },
-          taskRound: null,
+  function finalisedWithLookupAndPenalties(me: FakePerson = pete) {
+    const fake = engine(
+      {
+        classPhase: {
+          tasks: [{ code: 'F5J', name: 'Thermal duration', metrics: DURATION_METRICS, lookups: ['landingDistance'] }],
+          rounds: { kind: 'FixedSequence', maxRounds: 20 },
+          penalties: [{ infractionType: 'Unsafe flying', effects: [{ effect: 'DeductPoints', points: 30 }] }],
         },
-      ],
-    })
+        finalisations: [
+          finalisation([
+            { competitorId: 'k-kiri', aggregate: 1979.1873141724479, placing: 1 },
+            { competitorId: 'k-tama', aggregate: 1000, placing: 2 },
+            { competitorId: 'k-aroha', aggregate: 1000, placing: 2 },
+          ]),
+        ],
+        penalties: [
+          {
+            infractionType: 'Unsafe flying',
+            scope: 'Competition',
+            by: 'Pete',
+            competitorRef: { value: 'k-aroha' },
+            taskRound: null,
+          },
+        ],
+      },
+      me,
+    )
     pushRoundOneEntries(fake)
     fake.firstCompetition.entries!.find((e) => e.id === 'e-1')!.penalties = [
       { infractionType: 'Unsafe flying', scope: 'Entry', by: 'Pete' },
@@ -821,6 +824,17 @@ describe('detailed view', () => {
     const arohaIncidents = await screen.findByRole('dialog')
     expect(arohaIncidents).toHaveTextContent('Competition')
     expect(arohaIncidents).toHaveTextContent('Unsafe flying (−30)')
+  })
+
+  it('shows penalty notes to someone who is not an organiser', async () => {
+    renderApp({ respond: finalisedWithLookupAndPenalties(aroha).respond, path: detailed })
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Incidents for Tama in Round 1 - Thermal duration' }),
+    )
+    const incidents = await screen.findByRole('dialog')
+    expect(incidents).toHaveTextContent('Unsafe flying (−30)')
+    expect(incidents).toHaveTextContent('Entry scope')
   })
 
   it('shows a conduct ruling with the effect the Contest Director chose and their reason', async () => {

@@ -222,7 +222,7 @@ export function useRoster(competitionId: string) {
   return useQuery(reads.roster(engine, competitionId))
 }
 
-/** The competition's recorded penalties (discretionary-penalties.md WI-3). */
+/** The competition's recorded penalties (discretionary-penalties.md WI-3); polled when `poll` (ms) is given, as the detailed results do. */
 export function useCompetitionPenalties(competitionId: string, poll?: number) {
   const engine = useEngine()
   return useQuery({ ...reads.competitionPenalties(engine, competitionId), refetchInterval: poll })

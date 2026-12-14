@@ -50,6 +50,16 @@ describe('placePenalties', () => {
     ])
   })
 
+  it('lists nothing for no list, and skips a penalty that names no competitor', () => {
+    expect(placePenalties(undefined)).toEqual([])
+    expect(placePenalties([{ ...list[0]!, competitorRef: {} }])).toEqual([])
+  })
+
+  it('keeps a discretionary effect that carries no amount', () => {
+    const [penalty] = placePenalties([{ ...list[0]!, effect: 'ZeroRound', amount: null }])
+    expect(penalty?.discretionary).toEqual({ effect: 'ZeroRound', points: null })
+  })
+
   it('says a discretionary penalty is a conduct ruling, with the effect chosen', () => {
     const [penalty] = placePenalties(list)
     expect(penaltyText(penalty!, new Map())).toBe('Conduct ruling (−25)')

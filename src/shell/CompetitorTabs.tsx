@@ -10,11 +10,13 @@ import { ButtonLink } from '../shell/links'
 
 export function CompetitorTabs({ competitionId }: { competitionId: string }) {
   return (
-    <Group component="nav" aria-label="Competition" grow gap={0} h="100%">
+    <Group component="nav" aria-label="Competition" grow gap={0} wrap="nowrap" h="100%">
       <ButtonLink
         to="/competitions/$competitionId/enter"
         params={{ competitionId }}
         size="md"
+        px={4}
+        styles={{ label: { overflow: 'visible' } }}
         variant="subtle"
         activeProps={{ variant: 'light' }}
       >
@@ -24,6 +26,8 @@ export function CompetitorTabs({ competitionId }: { competitionId: string }) {
         to="/competitions/$competitionId/my-draw"
         params={{ competitionId }}
         size="md"
+        px={4}
+        styles={{ label: { overflow: 'visible' } }}
         variant="subtle"
         activeProps={{ variant: 'light' }}
       >
@@ -33,6 +37,8 @@ export function CompetitorTabs({ competitionId }: { competitionId: string }) {
         to="/competitions/$competitionId/standings"
         params={{ competitionId }}
         size="md"
+        px={4}
+        styles={{ label: { overflow: 'visible' } }}
         variant="subtle"
         activeProps={{ variant: 'light' }}
       >

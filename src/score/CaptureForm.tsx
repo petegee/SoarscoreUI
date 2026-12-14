@@ -464,40 +464,52 @@ export function MetricInput({
     const base = label ?? metricName(metric.name)
     const parts = splitDuration(value)
     return (
-      <Group gap="xs" align="flex-start" wrap="nowrap">
-        <TextInput
-          label={`${base} (min)`}
-          description={description}
-          inputMode="numeric"
-          enterKeyHint="next"
-          onKeyDown={nextOnEnter}
-          autoComplete="off"
-          w={110}
-          // The message sits under the seconds, where the hint is; the
-          // minutes are marked too, since either half can be the wrong one.
-          // A failed save focuses the seconds, which carry the reason.
-          error={error !== undefined}
-          value={parts.minutes}
-          onChange={(event) => onChange(joinDuration(event.currentTarget.value, parts.seconds))}
-        />
-        <Stack gap={2}>
+      <Input.Wrapper label={base} description={description}>
+        <Group gap="xs" align="flex-start" wrap="nowrap" mt={4}>
           <TextInput
-            label={`${base} (sec)`}
-            description={description}
+            aria-label={`${base} (min)`}
+            inputMode="numeric"
+            enterKeyHint="next"
+            onKeyDown={nextOnEnter}
+            autoComplete="off"
+            flex="1 1 0"
+            miw={0}
+            rightSectionWidth={44}
+            rightSection={
+              <Text size="sm" c="dimmed">
+                min
+              </Text>
+            }
+            // The message sits under both boxes; the minutes are marked too,
+            // since either half can be the wrong one. A failed save focuses
+            // the seconds, which carry the reason.
+            error={error !== undefined}
+            value={parts.minutes}
+            onChange={(event) => onChange(joinDuration(event.currentTarget.value, parts.seconds))}
+          />
+          <TextInput
+            aria-label={`${base} (sec)`}
             inputMode="decimal"
             {...enter}
             autoComplete="off"
             placeholder={!required && assumed !== undefined ? `Blank counts as ${assumed}` : undefined}
-            w={150}
+            flex="1 1 0"
+            miw={0}
+            rightSectionWidth={44}
+            rightSection={
+              <Text size="sm" c="dimmed">
+                sec
+              </Text>
+            }
             error={error}
             value={parts.seconds}
             onChange={(event) => onChange(joinDuration(parts.minutes, event.currentTarget.value))}
           />
-          <Text size="xs" c="dimmed">
-            Seconds and decimals, under 60
-          </Text>
-        </Stack>
-      </Group>
+        </Group>
+        <Text size="xs" c="dimmed" mt={2}>
+          Seconds and decimals, under 60
+        </Text>
+      </Input.Wrapper>
     )
   }
   return (

@@ -159,6 +159,15 @@ test('the organiser runs the day from the director frame and closes it', async (
     await expect(rows.filter({ hasText: 'Tama' }).getByRole('cell').first()).toHaveText('1')
   })
 
+  await test.step('a competitor sees the entry penalty on the detailed results', async () => {
+    await onAnotherPhone(browser, testInfo, 'Tama', async (tama) => {
+      await tama.goto(`${competitionPath}/results/detailed`)
+      await tama.getByRole('button', { name: /^Incidents for Pete in Round 1/ }).click()
+      await expect(tama.getByRole('dialog')).toContainText('Wrong launch direction')
+      await expect(tama.getByRole('dialog')).toContainText('Entry scope')
+    })
+  })
+
   await test.step('annulling an entry from the detail changes the standings', async () => {
     await page.goto(detail())
     const rulings = page.getByRole('region', { name: 'Entry rulings' })

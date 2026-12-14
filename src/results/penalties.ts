@@ -1,14 +1,12 @@
-// Penalties for the detailed view, read off the competition's event log: the
-// only read that names Entry/Flight-scoped penalties (they live on entry
-// streams, and no entry read projects them). Aggregate penalties ride the
-// competition stream with their competitor and task-round. Display only:
-// nothing here derives a score (law 3; the lint rule in eslint.config.js
+// Penalties for the detailed view, placed on their competitor and task-round
+// by `/competition-penalties`, which any signed-in person may read. Display
+// only: nothing here derives a score (law 3; the lint rule in eslint.config.js
 // holds this folder to it).
 
 import type { Schema } from '../api/client'
 import { effectText, penaltyName } from '../common/penalties'
 
-type EventLog = Schema<'CompetitionEventLogView'>
+type PenaltyView = Schema<'CompetitionPenaltyView'>
 type PenaltyDefinition = Schema<'PenaltyDefinition'>
 
 export interface LoggedPenalty {
@@ -28,105 +26,32 @@ export interface LoggedPenalty {
 }
 
 /**
- * Every recorded penalty placed at its competitor and round: entry-stream
- * penalties take the stream's entry, competition-stream ones name their own.
- * An unplaceable recording is left out rather than guessed at.
+ * Every recorded penalty placed at its competitor and round. One with no
+ * competitor id is left out rather than guessed at.
  */
-export function logPenalties(log: EventLog | undefined): LoggedPenalty[] {
+export function placePenalties(penalties: readonly PenaltyView[] | undefined): LoggedPenalty[] {
   const out: LoggedPenalty[] = []
-  for (const stream of log?.streams ?? []) {
-    const opened = streamOpened(stream)
-    for (const event of stream.events) {
-      if (event.name !== 'penaltyRecorded') continue
-      const penalty = penaltyBody(event.payload)
-      if (!penalty) continue
-      const competitor = str(nestedField(penalty, 'competitorRef', 'value')) ?? opened?.competitor ?? null
-      const at = taskCoordinate(penalty) ?? opened?.at ?? null
-      const infraction = str(penalty['infractionType'])
-      const discretionary = discretionaryOf(penalty['discretionary'])
-      if (competitor === null || (infraction === null && discretionary === null)) continue
-      out.push({
-        competitorId: competitor,
-        phaseOrdinal: at?.phaseOrdinal ?? 0,
-        roundOrdinal: at?.roundOrdinal ?? 0,
-        taskRoundOrdinal: at?.taskRoundOrdinal ?? 0,
-        atRound: at !== null,
-        infractionType: infraction,
-        discretionary,
-        reason: str(penalty['reason']),
-        scope: str(penalty['scope']) ?? '',
-        by: str(penalty['by']),
-      })
-    }
+  for (const penalty of penalties ?? []) {
+    const competitorId = penalty.competitorRef.value
+    if (!competitorId) continue
+    // Neither a class infraction nor a discretionary effect: nothing to say.
+    if (penalty.infractionType === null && !penalty.effect) continue
+    const at = penalty.taskRound
+    out.push({
+      competitorId,
+      phaseOrdinal: at?.phaseOrdinal ?? 0,
+      roundOrdinal: at?.roundOrdinal ?? 0,
+      taskRoundOrdinal: at?.taskRoundOrdinal ?? 0,
+      atRound: at !== null,
+      infractionType: penalty.infractionType,
+      discretionary:
+        penalty.infractionType === null && penalty.effect ? { effect: penalty.effect, points: penalty.amount } : null,
+      reason: penalty.reason,
+      scope: penalty.scope,
+      by: penalty.by,
+    })
   }
   return out
-}
-
-interface StreamOpening {
-  competitor: string
-  at: { phaseOrdinal: number; roundOrdinal: number; taskRoundOrdinal: number }
-}
-
-/** An entry stream's entry: who opened it, and for which task-round. */
-function streamOpened(stream: EventLog['streams'][number]): StreamOpening | null {
-  for (const event of stream.events) {
-    if (event.name !== 'entryOpened') continue
-    const opened = obj(event.payload)
-    const competitor = str(nestedField(opened, 'competitorRef', 'value'))
-    const at = flatCoordinate(opened)
-    if (competitor !== null && at !== null) return { competitor, at }
-  }
-  return null
-}
-
-function penaltyBody(payload: unknown): Record<string, unknown> | null {
-  const event = obj(payload)
-  if (!event) return null
-  return obj(event['penalty']) ?? event
-}
-
-function nestedField(penalty: Record<string, unknown> | null, key: string, field: string): unknown {
-  if (!penalty) return null
-  return obj(penalty[key])?.[field] ?? null
-}
-
-function taskCoordinate(penalty: Record<string, unknown> | null): StreamOpening['at'] | null {
-  return flatCoordinate(obj(penalty?.['taskRound']))
-}
-
-/** Ordinals as the engine writes them flat: a penalty's task-round, or an entry opening. */
-function flatCoordinate(source: Record<string, unknown> | null): StreamOpening['at'] | null {
-  if (!source) return null
-  const phaseOrdinal = source['phaseOrdinal']
-  const roundOrdinal = source['roundOrdinal']
-  const taskRoundOrdinal = source['taskRoundOrdinal']
-  if (typeof phaseOrdinal !== 'number' || typeof roundOrdinal !== 'number' || typeof taskRoundOrdinal !== 'number') {
-    return null
-  }
-  return { phaseOrdinal, roundOrdinal, taskRoundOrdinal }
-}
-
-const EFFECTS: readonly string[] = ['DeductPoints', 'ZeroFlight', 'ZeroRound', 'ZeroTask', 'Disqualify']
-
-/** A discretionary effect from an event payload, where the engine writes decimals as JSON strings. */
-function discretionaryOf(value: unknown): LoggedPenalty['discretionary'] {
-  const spec = obj(value)
-  const effect = str(spec?.['effect'])
-  if (!spec || effect === null || !EFFECTS.includes(effect)) return null
-  const raw = spec['points']
-  const points = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : null
-  return {
-    effect: effect as Schema<'PenaltyEffect'>,
-    points: points !== null && Number.isFinite(points) ? points : null,
-  }
-}
-
-function obj(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null
-}
-
-function str(value: unknown): string | null {
-  return typeof value === 'string' ? value : null
 }
 
 /**

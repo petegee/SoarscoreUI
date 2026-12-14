@@ -1,6 +1,6 @@
 # Story — ss: place each penalty on its competitor and task-round in `/competition-penalties` (Results)
 
-**Status:** Blocked (awaiting SoarScore2) · **Raised:** 2026-12-13 (from a
+**Status:** Completed 2026-12-15 (engine change landed and deployed) · **Raised:** 2026-12-13 (from a
 bug: the detailed results link failed with `auth.forbidden` for everyone but
 the organiser)
 
@@ -27,6 +27,35 @@ Wait for the engine change. Then: read `/competition-penalties` in
 `DetailedResults` for everyone, drop `useEventLog` and `logPenalties`
 (`src/results/penalties.ts`) if nothing else needs them, and run
 `npm run api:generate`.
+
+## What shipped (engine, observed 2026-12-15)
+
+`CompetitionPenaltyView` now carries `competitorRef` (a `CompetitorId`) and
+`taskRound` (null, or a `TaskRoundCoordinate` with `phaseOrdinal`,
+`roundOrdinal`, `taskRoundOrdinal`); `competitor` is now non-null. The
+coordinate is one nested object, as the design question asked. Observed on a
+local engine at `:5000`; the deployed Fly spec lacked it when this started.
+
+## Plan
+
+- [x] **WI-1** Regenerate `src/api/schema.d.ts` from the engine.
+- [x] **WI-2** `DetailedResults` reads `/competition-penalties` for everyone,
+  polled while provisional (`useCompetitionPenalties(id, poll)` in
+  `src/common/queries.ts`), and `placePenalties` (`src/results/penalties.ts`)
+  maps it to the grid. `useEventLog` and `logPenalties`, and their event-payload
+  parsing, are gone.
+- [x] **WI-3** The fake engine's penalty read returns the new fields, and its
+  event log is organiser-only like the engine's, so a non-organiser test can't
+  pass by reading the log.
+- [x] **WI-4** Test: a pilot who isn't an organiser sees the incident notes
+  (`src/results/results.test.tsx`).
+
+**End-to-end:** none; the unit and component tests cover it.
+
+**Verification:** lint, format check, build and tests green; `api:check` passes
+against the deployed engine; `ui-reviewer` run, findings fixed. The 375 px
+browser check was skipped by the owner (2026-12-15): only the data source
+behind the incidents dialog changed, not its layout.
 
 ## Hand-over to SoarScore2
 

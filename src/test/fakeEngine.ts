@@ -731,6 +731,9 @@ export class FakeEngine {
         )
       case 'GET /competition-event-log': {
         const q = params<'/competition-event-log'>()
+        // OrganiserPolicy in the engine (CommandPolicyTable.cs).
+        const forbidden = this.organiserOnly()
+        if (forbidden) return forbidden
         return this.withCompetition(q.Id, (c) =>
           ok('GET /competition-event-log', this.eventLog(c, q.IncludePayload === 'true')),
         )
@@ -2429,10 +2432,18 @@ export class FakeEngine {
     const roster = this.roster(c).entries
     const label = (competitorId: string | null | undefined) => {
       const found = roster.find((e) => e.competitorRef.value === competitorId)
-      return found ? `${found.name} (#${found.competitorNumber})` : null
+      return found ? `${found.name} (#${found.competitorNumber})` : 'Unknown competitor'
     }
-    const rows = (c.penalties ?? []).map((p) => ({
+    const rows: Schema<'CompetitionPenaltyView'>[] = (c.penalties ?? []).map((p) => ({
+      competitorRef: { value: p.competitorRef?.value },
       competitor: label(p.competitorRef?.value),
+      taskRound: p.taskRound
+        ? {
+            phaseOrdinal: p.taskRound.phaseOrdinal,
+            roundOrdinal: p.taskRound.roundOrdinal,
+            taskRoundOrdinal: p.taskRound.taskRoundOrdinal,
+          }
+        : null,
       scope: p.scope,
       flightSequence: null,
       infractionType: p.infractionType ?? null,
@@ -2444,7 +2455,9 @@ export class FakeEngine {
     for (const entry of c.entries!) {
       for (const p of entry.penalties ?? []) {
         rows.push({
+          competitorRef: { value: entry.competitorId },
           competitor: label(entry.competitorId),
+          taskRound: { phaseOrdinal: 0, roundOrdinal: entry.round, taskRoundOrdinal: entry.taskRound ?? 1 },
           scope: p.scope,
           flightSequence: null,
           infractionType: p.infractionType,

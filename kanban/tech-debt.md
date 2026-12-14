@@ -166,11 +166,14 @@ a story. See `CLAUDE.md`, "House-keeping".
 - [ ] Entry penalties aren't shown on the pilot's Score page.
   - The Entry rulings section records a penalty against an entry
     (`src/organise/EntryRulings.tsx`), but `/entry` and `/task-round-entries`
-    carry no penalties. Only the event log does, which the detailed results
-    read (`src/results/penalties.ts` `logPenalties`). An organiser can't see
-    there what's already been recorded, so could record it twice.
-  - Either read the log there too, or raise an `ss_` story for penalties
-    on the entry view (`organiser-day-board.md`).
+    carry no penalties. `/competition-penalties` does, now placing each on its
+    competitor and task-round (`ss_penalty-placement-read.md`; the detailed
+    results read it through `placePenalties` in `src/results/penalties.ts`).
+    An organiser can't see there what's already been recorded, so could record
+    it twice.
+  - Read `/competition-penalties` there too and filter to the entry's
+    competitor and task-round (`organiser-day-board.md`). No engine change
+    needed any more.
 - [ ] The Score area knows the metric named `flightTime` (law 4).
   - The UI treats a metric named `flightTime` as a duration, typed as
     minutes and seconds and shown as M:SS (`readsAsDuration` and
@@ -422,13 +425,12 @@ a story. See `CLAUDE.md`, "House-keeping".
     `error`. It adds to "The rulings' missing-input messages sit apart from
     their fields" (`discretionary-penalties.md` WI-2); fix them together.
 - [ ] The penalty list can't name a task-round.
-  - It reads `/competition-penalties`, whose `CompetitionPenaltyView` carries
-    no task-round or competitor id, so a task-round penalty shows its scope
-    only (it used to name the round). Results still shows the round, from the
-    event log. The list moved with `director-shell-run-the-day.md` WI-6
-    (`src/organise/CompetitionPenalties.tsx`).
-  - If the organiser needs it, raise an `ss_` story for the coordinate on the
-    view (`discretionary-penalties.md` WI-3).
+  - It reads `/competition-penalties`, so a task-round penalty shows its
+    scope only (it used to name the round). The list moved with
+    `director-shell-run-the-day.md` WI-6 (`src/organise/CompetitionPenalties.tsx`).
+  - The engine's `CompetitionPenaltyView` now carries `taskRound` and
+    `competitorRef` (`ss_penalty-placement-read.md`), so the list can name the
+    round; no engine change needed any more.
 - [ ] "Zero the task" and "Zero the round" don't prompt for a task-round.
   - The task-round is optional in the form; the engine's
     `zeroEffectRequiresTaskRound` refusal is explained after the fact

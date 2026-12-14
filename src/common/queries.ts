@@ -67,7 +67,8 @@ export const queryKeys = {
 /**
  * Every read a ruling can change the results of (organiser-day-board.md): the
  * standings, team standings and pending ties, every task-round's results, and
- * the event log the detailed view reads penalties from. A command that
+ * the penalties the detailed view shows, and the event log the organiser's
+ * history reads. A command that
  * changes what the engine computes re-reads all of them (law 7).
  */
 export function resultKeys(competitionId: string) {
@@ -223,9 +224,9 @@ export function useRoster(competitionId: string) {
 }
 
 /** The competition's recorded penalties (discretionary-penalties.md WI-3). */
-export function useCompetitionPenalties(competitionId: string) {
+export function useCompetitionPenalties(competitionId: string, poll?: number) {
   const engine = useEngine()
-  return useQuery(reads.competitionPenalties(engine, competitionId))
+  return useQuery({ ...reads.competitionPenalties(engine, competitionId), refetchInterval: poll })
 }
 
 /** The active class definitions. */

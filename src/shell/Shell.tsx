@@ -162,7 +162,8 @@ function CompetitionDirectorNav({
         : pathname === base + path
   return (
     <>
-      <NavLink label={name ?? 'This competition'} defaultOpened childrenOffset="sm">
+      {/* A disclosure, not a link: Mantine 9.9 gives a NavLink with children aria-expanded, which an href-less <a> may not carry. */}
+      <NavLink component="button" label={name ?? 'This competition'} defaultOpened childrenOffset="sm">
         {DIRECTOR_SECTIONS.map((section) => (
           <NavLinkLink
             key={section.to}

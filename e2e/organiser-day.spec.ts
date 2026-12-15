@@ -283,7 +283,8 @@ test('a late tie-break outcome lets the organiser declare the results again', as
     await completeAll.waitFor({ state: 'visible', timeout: 10000 })
     await completeAll.click()
     await expect(page.getByText(/^Finalised .* by Pete\.$/)).toBeVisible()
-    await expect(page.getByRole('button', { name: /finalise/i })).toHaveCount(0)
+    // Scoped to the page: the nav's competition button is named "E2E re-finalise …".
+    await expect(page.getByRole('main').getByRole('button', { name: /finalise/i })).toHaveCount(0)
   })
 
   await test.step('a tie-break outcome recorded after the declaration offers Re-finalise', async () => {
@@ -318,6 +319,6 @@ test('a late tie-break outcome lets the organiser declare the results again', as
     await expect(page.getByText(/^Finalised .* by Pete\.$/)).toBeVisible()
     await expectNoSidewaysScroll(page)
     // A new declaration is now the latest, so there is nothing to re-declare.
-    await expect(page.getByRole('button', { name: /finalise/i })).toHaveCount(0)
+    await expect(page.getByRole('main').getByRole('button', { name: /finalise/i })).toHaveCount(0)
   })
 })

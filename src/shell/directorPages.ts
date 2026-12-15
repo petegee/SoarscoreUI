@@ -8,6 +8,7 @@ export const DIRECTOR_SECTIONS = [
   { to: '/competitions/$competitionId/organise', path: 'organise', label: 'Prepare' },
   { to: '/competitions/$competitionId/organise/draw', path: 'organise/draw', label: 'Draw' },
   { to: '/competitions/$competitionId/organise/day', path: 'organise/day', label: 'Run the day' },
+  { to: '/competitions/$competitionId/organise/cards', path: 'organise/cards', label: 'Score cards' },
   { to: '/competitions/$competitionId/organise/close', path: 'organise/close', label: 'Close' },
   { to: '/competitions/$competitionId/organise/history', path: 'organise/history', label: 'History' },
 ] as const

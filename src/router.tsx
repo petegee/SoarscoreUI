@@ -179,6 +179,13 @@ const competitionDayTaskRoundRoute = createRoute({
   component: lazyRouteComponent(() => import('./organise/RunDayPage'), 'RunDayPage'),
 })
 
+// Printed score cards, one per pilot per task-round (score-cards-print.md WI-3).
+const competitionCardsRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'organise/cards',
+  component: lazyRouteComponent(() => import('./organise/ScoreCardsPage'), 'ScoreCardsPage'),
+})
+
 // Close: the final standings, the pending ties and Finalise
 // (director-shell-run-the-day.md WI-5, WI-9).
 const competitionCloseRoute = createRoute({
@@ -245,6 +252,7 @@ const routeTree = rootRoute.addChildren([
     competitionDrawRoute,
     competitionDayRoute,
     competitionDayTaskRoundRoute,
+    competitionCardsRoute,
     competitionCloseRoute,
     competitionHistoryRoute,
   ]),

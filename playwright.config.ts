@@ -15,6 +15,11 @@ export default defineConfig({
   // run one file at a time so none reads another's half-made state.
   fullyParallel: false,
   workers: 1,
+  // The day journeys run a dozen steps against a real engine: about 22 s on a
+  // laptop and past Playwright's 30 s default on a CI runner, which then cut
+  // the test off at whatever step it had reached. Each assertion keeps its own
+  // 5 s, so a real hang still fails fast.
+  timeout: 90_000,
   forbidOnly: CI,
   retries: 0,
   reporter: CI ? [['list'], ['html', { open: 'never' }]] : 'list',

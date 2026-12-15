@@ -167,7 +167,12 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
   })
 
   await test.step('the standings show her result, and no result is not zero', async () => {
-    await page.getByRole('link', { name: 'Results' }).last().click()
+    // On a phone the organiser's bottom bar (the competitor bar) has Standings, which opens Results.
+    const results =
+      testInfo.project.name === 'phone'
+        ? page.getByRole('navigation', { name: 'Competition' }).getByRole('link', { name: 'Standings' })
+        : page.getByRole('link', { name: 'Results' }).last()
+    await results.click()
     const rows = page.getByRole('table', { name: 'Standings' }).getByRole('row')
     const tama = rows.filter({ hasText: 'Tama' })
     await expect(tama.getByRole('cell').first()).toHaveText('1')

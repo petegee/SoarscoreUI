@@ -100,10 +100,9 @@ test('the organiser runs the day from the director frame and closes it', async (
   const stillToRecord = () => page.getByRole('region', { name: 'Still to record' })
 
   await test.step('the director sidebar opens Run the day, and the master opens the task-round detail', async () => {
-    const runDay =
-      testInfo.project.name === 'phone'
-        ? page.getByRole('navigation', { name: 'Director' }).getByRole('link', { name: 'Run the day' })
-        : page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Run the day' })
+    // On a phone the sidebar is behind the burger.
+    if (testInfo.project.name === 'phone') await page.getByRole('button', { name: 'Open navigation' }).click()
+    const runDay = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Run the day' })
     await runDay.click()
     await expect(page).toHaveURL(new RegExp(`${competitionPath.replace(/[/.]/g, '\\$&')}/organise/day$`))
 

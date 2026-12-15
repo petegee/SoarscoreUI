@@ -44,7 +44,7 @@ function engine(competition: Partial<FakeCompetition> = {}, me: FakePerson = pet
           tasks: [{ code: 'F5J', name: 'Thermal duration', metrics: DURATION_METRICS }],
           penalties: PENALTIES,
         },
-        capturePolicy: { mode: 'AnyRegisteredPerson', capturers: [] },
+        capturePolicy: { mode: 'CompetitorsOnly', capturers: [] },
         entries: [
           {
             id: 'e-tama',

@@ -1,0 +1,236 @@
+/* Paper score cards (score-cards-print.md WI-4). A card is paper: black on
+   white in either colour scheme. A sheet is A4 landscape; the cards' dashed
+   edges are the cut lines. */
+
+.score-sheets {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* On screen, sheets keep their true size and scroll sideways inside their own box. */
+.score-sheets-scroll {
+  overflow-x: auto;
+}
+
+.score-sheet {
+  --cols: 2;
+  --fs: 9pt;
+  /* Room for the flight rows in a card; rows shrink from --row-max to fit however many the task has. */
+  --row-max: 7mm;
+  --avail: 31mm;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  width: 281mm;
+  height: 194mm;
+  flex: none;
+  background: #fff;
+  color: #000;
+  font-size: var(--fs);
+  line-height: 1.25;
+  break-after: page;
+  border: 1px solid #bbb;
+  /* Browsers drop background colours when printing unless told otherwise, which
+     would leave the white-on-black number and tags as white on white. */
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.score-sheet--eight {
+  --cols: 4;
+  --fs: 7pt;
+  --row-max: 6mm;
+  --avail: 31mm;
+}
+
+.score-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5mm;
+  min-width: 0;
+  padding: 3mm;
+  overflow: hidden;
+  border: 0.3mm dashed #777;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.score-card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 2mm;
+  padding-bottom: 1mm;
+  border-bottom: 0.3mm solid #000;
+}
+
+.score-card__comp {
+  font-size: 0.8em;
+  color: #333;
+}
+
+.score-card__pilot {
+  font-size: 1.6em;
+  font-weight: 700;
+}
+
+.score-card__number {
+  flex: none;
+  align-self: flex-start;
+  padding: 0.5mm 1.5mm;
+  background: #000;
+  color: #fff;
+  font-weight: 700;
+}
+
+.score-card__mid {
+  display: flex;
+  gap: 2mm;
+  align-items: flex-start;
+}
+
+.score-card__task {
+  flex: 1;
+  min-width: 0;
+}
+
+.score-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm;
+  margin-bottom: 1mm;
+}
+
+.score-card__tag {
+  padding: 0 1.5mm;
+  border: 0.3mm solid #000;
+}
+
+.score-card__tag--solid {
+  background: #000;
+  color: #fff;
+}
+
+.score-card__task-name {
+  font-size: 1.2em;
+  font-weight: 700;
+}
+
+.score-card__qr {
+  flex: none;
+  width: 22mm;
+  height: 22mm;
+}
+
+.score-sheet--eight .score-card__qr {
+  width: 17mm;
+  height: 17mm;
+}
+
+.score-card__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.score-card__table th,
+.score-card__table td {
+  height: min(var(--row-max), calc(var(--avail) / var(--n, 1)));
+  line-height: 1;
+  padding: 0 1mm;
+  border: 0.3mm solid #444;
+  text-align: center;
+  font-weight: 400;
+  color: #000;
+}
+
+.score-card__table th {
+  height: auto;
+  min-height: 7mm;
+  vertical-align: bottom;
+  background: #eee;
+  font-size: 0.9em;
+}
+
+.score-card__flight {
+  width: 7mm;
+}
+
+.score-card__target {
+  width: 11mm;
+  color: #444;
+}
+
+.score-card__yn {
+  width: 11mm;
+  color: #666;
+  letter-spacing: 0.1em;
+  font-size: 0.9em;
+}
+
+.score-card__foot {
+  display: flex;
+  gap: 3mm;
+  margin-top: auto;
+  font-size: 0.8em;
+  color: #444;
+}
+
+.score-card__line {
+  flex: 1;
+  height: 5mm;
+  border-bottom: 0.3mm solid #444;
+  white-space: nowrap;
+}
+
+.score-card__line--wide {
+  flex: 2;
+}
+
+@page {
+  size: A4 landscape;
+  margin: 8mm;
+}
+
+@media print {
+  /* Take the app's own chrome out of the layout, so it can't add pages. */
+  .mantine-AppShell-header,
+  .mantine-AppShell-navbar,
+  .mantine-AppShell-footer {
+    display: none !important;
+  }
+
+  .mantine-AppShell-main {
+    padding: 0 !important;
+  }
+
+  /* Show only the sheets: hide the rest of the page around them. */
+  body * {
+    visibility: hidden;
+  }
+
+  .score-sheets,
+  .score-sheets * {
+    visibility: visible;
+  }
+
+  .score-sheets {
+    position: absolute;
+    top: 0;
+    left: 0;
+    gap: 0;
+  }
+
+  .score-sheet {
+    border: none;
+  }
+
+  .score-sheet:last-child {
+    break-after: auto;
+  }
+
+  .score-sheets-scroll {
+    overflow: visible;
+  }
+}

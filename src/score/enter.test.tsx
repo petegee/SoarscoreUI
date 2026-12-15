@@ -362,3 +362,64 @@ describe('the own-entry form (competitor-shell.md WI-7)', () => {
     expect(last.getByRole('button', { name: /Next round/ })).toBeDisabled()
   })
 })
+
+describe("an organiser who also competes: the 'Enter my scores' link", () => {
+  const petePhase = (): FakePhase => ({
+    status: 'accepted',
+    rounds: [
+      {
+        taskRef: 'F5J',
+        groups: [['k-pete', 'k-aroha']],
+        taskRounds: [
+          {
+            taskRef: 'F5J',
+            groups: [['k-pete', 'k-aroha']],
+            spots: {
+              'g-1-1': [
+                { competitorId: 'k-pete', spot: 1 },
+                { competitorId: 'k-aroha', spot: 2 },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  })
+  const petesField = () => [
+    { id: 'k-pete', personId: pete.id, number: 1, withdrawnAt: null as string | null },
+    { id: 'k-aroha', personId: aroha.id, number: 2, withdrawnAt: null as string | null },
+  ]
+  const recorded: FakeEntry = {
+    id: 'e-pete-r1',
+    round: 1,
+    groupId: 'g-1-1',
+    competitorId: 'k-pete',
+    role: 'Original',
+    flights: [
+      {
+        sequence: 1,
+        measurements: {
+          flightTime: { kind: 'Number', number: 400 },
+          landingDistance: { kind: 'Number', number: 5 },
+        },
+      },
+    ],
+  }
+
+  it('is offered while an own entry is still unrecorded', async () => {
+    const fake = engine({ competitors: petesField(), phase: petePhase(), entries: [] }, pete)
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/organise/day' })
+
+    const areas = await screen.findByRole('navigation', { name: 'Competition areas' })
+    expect(within(areas).getByRole('link', { name: 'Enter my scores' })).toBeInTheDocument()
+  })
+
+  it('goes once every own entry is recorded', async () => {
+    const fake = engine({ competitors: petesField(), phase: petePhase(), entries: [recorded] }, pete)
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/organise/day' })
+
+    // The link shows until the recordings say every own entry is in, then goes.
+    await screen.findByRole('link', { name: 'Enter my scores' })
+    await waitFor(() => expect(screen.queryByRole('navigation', { name: 'Competition areas' })).not.toBeInTheDocument())
+  })
+})

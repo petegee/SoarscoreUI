@@ -24,7 +24,10 @@ SoarScore2 `843ef25`):
   - The engine resolves `PersonId` and roles server-side on every request via
     `GET /who-am-i`; roles never live in tokens.
   - Who may enter scores is per-competition **capture policy**: organisers
-    only (the default), any registered person, or an allow-list.
+    only (the default), competitors of the competition, own entry only, or an
+    allow-list. (Amended 2026-12-10: "any registered person" was removed by
+    the engine's baseline security review — see
+    `remove-any-registered-person-capture-mode.md`.)
 - **Capture order is never imposed (NFR-4).** Scores may arrive in any order,
   at any time. Results always derive from what is present.
 - **There is no push channel.** The guide says "poll, don't push", and the

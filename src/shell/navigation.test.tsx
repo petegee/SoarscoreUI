@@ -50,7 +50,7 @@ const competitions = [
     mode: 'AllowList',
     capturers: [{ value: 'p-tama' }],
   }),
-  competition('c-rangitikei', 'Rangitīkei Open', 0, 0, { mode: 'AnyRegisteredPerson', capturers: [] }),
+  competition('c-rangitikei', 'Rangitīkei Open', 0, 0, { mode: 'AllowList', capturers: [{ value: 'p-tama' }] }),
   competition('c-taupo', 'Taupō Cup', -1, 0, null),
 ]
 
@@ -236,13 +236,13 @@ describe('the competitor capture policies', () => {
 })
 
 describe('filtering the competitions', () => {
-  const anywhere = { mode: 'AnyRegisteredPerson', capturers: [] } as Competition['capturePolicy']
+  const tamaCanScore = { mode: 'AllowList', capturers: [{ value: 'p-tama' }] } as Competition['capturePolicy']
 
   function filtered(overrides: Partial<Competition>[], extra: Competition[] = [], who: typeof pete = tama): Respond {
     const list = [
-      competition('c-waikato', 'Waikato Champs', 7, 8, anywhere),
+      competition('c-waikato', 'Waikato Champs', 7, 8, tamaCanScore),
       ...extra,
-      ...overrides.map((o, i) => competition(`c-${i}`, `Special ${i}`, -10, -9, anywhere, o)),
+      ...overrides.map((o, i) => competition(`c-${i}`, `Special ${i}`, -10, -9, tamaCanScore, o)),
     ]
     return engineAnswering({
       'POST /link-sign-in': () => json({ personId: who.personId }),
@@ -285,7 +285,7 @@ describe('filtering the competitions', () => {
     renderApp({
       respond: filtered(
         [{ className: 'F3K' }, { className: 'F3K' }],
-        [competition('c-f5j', 'An F5J one', 5, 6, anywhere)],
+        [competition('c-f5j', 'An F5J one', 5, 6, tamaCanScore)],
       ),
       path: '/competitions',
     })
@@ -370,10 +370,12 @@ describe('filtering the competitions', () => {
 })
 
 describe('paging the competitions', () => {
-  const anywhere = { mode: 'AnyRegisteredPerson', capturers: [] } as Competition['capturePolicy']
+  const tamaCanScore = { mode: 'AllowList', capturers: [{ value: 'p-tama' }] } as Competition['capturePolicy']
 
   function twelve(): Respond {
-    const list = Array.from({ length: 12 }, (_, i) => competition(`c-${i}`, `Season ${i}`, 100 - i, 100 - i, anywhere))
+    const list = Array.from({ length: 12 }, (_, i) =>
+      competition(`c-${i}`, `Season ${i}`, 100 - i, 100 - i, tamaCanScore),
+    )
     return engineAnswering({
       'POST /link-sign-in': () => json({ personId: tama.personId }),
       'GET /who-am-i': () => json(tama),
@@ -488,11 +490,10 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     const tabs = await screen.findByRole('navigation', { name: 'Competition' })
     expect(within(tabs).getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-field/enter')
     expect(within(tabs).getByRole('link', { name: 'My draw' })).toHaveAttribute('href', '/competitions/c-field/my-draw')
-    // Standings opens the competitor's own view, not the shared Results area
-    // (competitor-draw-and-standings.md WI-8).
+    // Standings is the Results page.
     expect(within(tabs).getByRole('link', { name: 'Standings' })).toHaveAttribute(
       'href',
-      '/competitions/c-field/standings',
+      '/competitions/c-field/results',
     )
     expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
@@ -508,31 +509,45 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     expect(router.state.location.pathname).toBe('/competitions/c-field/my-draw')
     cleanup()
 
-    renderApp({ respond: engine(), path: '/competitions/c-field/standings' })
+    const standings = renderApp({ respond: engine(), path: '/competitions/c-field/standings' })
     expect(await screen.findByRole('heading', { name: 'Standings' })).toBeInTheDocument()
+    expect(standings.router.state.location.pathname).toBe('/competitions/c-field/results')
     cleanup()
 
     renderApp({ respond: engine(), path: '/competitions/c-field/results/pilot/k-0' })
     expect(await screen.findByRole('heading', { name: 'Tama' })).toBeInTheDocument()
   })
 
-  it('gives an organiser the side navigation and no competitor tabs', async () => {
+  it('gives an organiser the side navigation and the competitor tabs', async () => {
     renderApp({ respond: engineWith('c-field', pete, []), path: '/competitions/c-field/enter' })
 
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: 'Competition' })).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Competition' })).toBeInTheDocument()
   })
 
   it("gives an organiser who also competes the organiser frame, with an 'Enter my scores' link", async () => {
     renderApp({ respond: engineWith('c-field', pete, ['p-pete']), path: '/competitions/c-field/enter' })
 
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: 'Competition' })).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Competition' })).toBeInTheDocument()
     const areas = await screen.findByRole('navigation', { name: 'Competition areas' })
     expect(within(areas).getByRole('link', { name: 'Enter my scores' })).toHaveAttribute(
       'href',
       '/competitions/c-field/enter',
     )
+  })
+
+  it('greys out My draw for an organiser who is not competing', async () => {
+    renderApp({ respond: engineWith('c-field', pete, []), path: '/competitions/c-field/organise/day' })
+    const bar = within(await screen.findByRole('navigation', { name: 'Competition' }))
+    expect(await bar.findByRole('button', { name: 'My draw' })).toBeDisabled()
+    expect(bar.queryByRole('link', { name: 'My draw' })).not.toBeInTheDocument()
+  })
+
+  it('keeps My draw a link for an organiser who also competes', async () => {
+    renderApp({ respond: engineWith('c-field', pete, ['p-pete']), path: '/competitions/c-field/enter' })
+    const bar = within(await screen.findByRole('navigation', { name: 'Competition' }))
+    expect(await bar.findByRole('link', { name: 'My draw' })).toBeInTheDocument()
   })
 
   it('hides the area tabs for an own-first competitor', async () => {
@@ -566,8 +581,11 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     expect(main.getByRole('link', { name: 'Close' })).toHaveAttribute('href', '/competitions/c-field/organise/close')
     expect(main.getByRole('link', { name: 'Results' })).toHaveAttribute('href', '/competitions/c-field/results')
 
-    const bar = within(screen.getByRole('navigation', { name: 'Director' }))
-    expect(bar.getByRole('link', { name: 'Run the day' })).toHaveAttribute('href', '/competitions/c-field/organise/day')
+    // The phone bar is the competitor's; Run the day lives in the burger's menu.
+    const bar = within(screen.getByRole('navigation', { name: 'Competition' }))
+    expect(bar.getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-field/enter')
+    expect(bar.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', '/competitions/c-field/results')
+    expect(bar.queryByRole('link', { name: 'Run the day' })).not.toBeInTheDocument()
 
     // The area tabs are hidden for an organiser: the sidebar is the navigation.
     expect(screen.queryByRole('navigation', { name: 'Competition areas' })).not.toBeInTheDocument()
@@ -582,10 +600,9 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     expect(marker.getByText('Close')).not.toHaveAttribute('aria-current')
   })
 
-  it('gives a non-organiser no director phone bar', async () => {
+  it('gives a non-organiser no sidebar', async () => {
     renderApp({ respond: engineWith('c-field', tama, ['p-tama']), path: '/competitions/c-field/enter' })
     await screen.findByRole('heading', { name: 'Your entries' })
-    expect(screen.queryByRole('navigation', { name: 'Director' })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
   })
 })

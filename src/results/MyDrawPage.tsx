@@ -18,7 +18,7 @@ import { usePerson } from '../session/person'
 import { competitorEntry, isLiveCompetitor } from '../shell/access'
 import { explainLoadFailure } from '../shell/explainLoad'
 import { formatScore } from '../shell/formatScore'
-import { AnchorLink, ButtonLink } from '../shell/links'
+import { AnchorLink } from '../shell/links'
 import { LoadFailed, PageLoader, Refused } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { hideCompleted, myDrawRows, type MyDrawRow } from './myDraw'
@@ -78,14 +78,9 @@ export function MyDrawPage() {
 
   return (
     <Stack gap="md">
-      <Group justify="space-between" align="center">
-        <Title order={2} size="h3">
-          My draw
-        </Title>
-        <ButtonLink to="/competitions/$competitionId/results" params={{ competitionId }} variant="default" size="xs">
-          Full results
-        </ButtonLink>
-      </Group>
+      <Title order={2} size="h3">
+        My draw
+      </Title>
       {rows.length === 0 ? (
         <Text c="dimmed">You aren't drawn in any task-round yet. The draw appears here once it's accepted.</Text>
       ) : (
@@ -222,17 +217,24 @@ function ClosedRowResult({
         <Table.Tbody>
           {scores.results.map((scoreResult) => {
             const id = scoreResult.competitorRef.value ?? ''
+            // A dummy names no pilot: shown by its label, greyed, for reference only.
+            const dummy = scoreResult.referenceOnly
             const entry = byId.get(id)
-            const mine = id === competitorId
-            const winner = scores.winnerRef?.value === id
+            const mine = !dummy && id === competitorId
+            const winner = !dummy && scores.winnerRef?.value === id
             return (
-              <Table.Tr key={id}>
+              <Table.Tr key={dummy ? `dummy-${scoreResult.label}` : id} c={dummy ? 'dimmed' : undefined}>
                 <Table.Td>
                   <Group gap={6} wrap="nowrap">
                     <Text inherit fw={mine ? 700 : undefined}>
-                      {entry?.name ?? 'Unknown competitor'}
+                      {dummy ? (scoreResult.label ?? 'Dummy') : (entry?.name ?? 'Unknown competitor')}
                       {mine && ' (you)'}
                     </Text>
+                    {dummy && (
+                      <Badge color="gray" variant="light" size="sm">
+                        Reference only
+                      </Badge>
+                    )}
                     {winner && (
                       <Badge color="green" variant="light" size="sm">
                         Winner

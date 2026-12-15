@@ -256,10 +256,11 @@ function RoundNav({
     taskRound: String(ref.taskRoundOrdinal),
   })
   return (
-    <Group justify="space-between" component="nav" aria-label="Rounds">
+    <Group grow gap="xs" wrap="nowrap" component="nav" aria-label="Rounds">
       {previous ? (
         <ButtonLink
           size="sm"
+          px="xs"
           variant="light"
           to="/competitions/$competitionId/score/$phase/$round/$taskRound"
           params={params(previous.ref)}
@@ -267,13 +268,14 @@ function RoundNav({
           ← Previous round
         </ButtonLink>
       ) : (
-        <Button size="sm" variant="light" disabled>
+        <Button size="sm" px="xs" variant="light" disabled>
           ← Previous round
         </Button>
       )}
       {next ? (
         <ButtonLink
           size="sm"
+          px="xs"
           variant="light"
           to="/competitions/$competitionId/score/$phase/$round/$taskRound"
           params={params(next.ref)}
@@ -281,7 +283,7 @@ function RoundNav({
           Next round →
         </ButtonLink>
       ) : (
-        <Button size="sm" variant="light" disabled>
+        <Button size="sm" px="xs" variant="light" disabled>
           Next round →
         </Button>
       )}

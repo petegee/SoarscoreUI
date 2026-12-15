@@ -166,11 +166,11 @@ a story. See `CLAUDE.md`, "House-keeping".
 - [ ] Entry penalties aren't shown on the pilot's Score page.
   - The Entry rulings section records a penalty against an entry
     (`src/organise/EntryRulings.tsx`), but `/entry` and `/task-round-entries`
-    carry no penalties. Only the event log does, which the detailed results
-    read (`src/results/penalties.ts` `logPenalties`). An organiser can't see
-    there what's already been recorded, so could record it twice.
-  - Either read the log there too, or raise an `ss_` story for penalties
-    on the entry view (`organiser-day-board.md`).
+    carry no penalties. `/competition-penalties` does (placed by competitor and
+    task-round since `ss_penalty-placement-read.md`; the detailed results read
+    it through `placePenalties` in `src/results/penalties.ts`). An organiser
+    can't see there what's already been recorded, so could record it twice.
+  - Read that list there too (`organiser-day-board.md`).
 - [ ] The Score area knows the metric named `flightTime` (law 4).
   - The UI treats a metric named `flightTime` as a duration, typed as
     minutes and seconds and shown as M:SS (`readsAsDuration` and
@@ -529,7 +529,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     has separate Raw and Normalised columns, so one cell no longer mixes the
     two; a value scored both ways renders two independent cells. The fake
     still cannot produce such a row and no seeded class needs it.
-- [ ] The Results standings poll one `/task-round-result` per drawn round.
+- [x] The Results standings poll one `/task-round-result` per drawn round.
   - `results-standings-round-scores.md` (built 2026-11-17): with round columns
     open, `src/common/Standings.tsx` polls every accepted task-round at the
     standings' interval through the shared `useTaskRoundResults` — 8 reads of
@@ -537,6 +537,9 @@ a story. See `CLAUDE.md`, "House-keeping".
     competitor's My draw and a pilot's breakdown read one task-round result per
     round"; a pilot-results (or competition-wide round-results) read in the
     engine would make it one. Fine at club scale; no `ss_` story raised.
+  - **Discharged 2026-12-14** (owner request): the standings' round columns and
+    their "Show round scores" toggle were removed, so `Standings.tsx` makes no
+    task-round reads; the Detailed view carries round scores.
 - [x] Round columns push the Score column off-screen on a phone.
   - `results-standings-round-scores.md` (`ui-review`, 2026-11-17): at 375 px the
     table scrolls inside its own container, so the page does not scroll
@@ -565,3 +568,15 @@ a story. See `CLAUDE.md`, "House-keeping".
     `exactOptionalPropertyTypes` (`deferred-decisions.md`).
   - Revisit when `typescript-eslint` accepts TypeScript 7: bump the toolchain
     and fix what `tsc` and lint flag. No UI behaviour depends on it.
+- [ ] Dummies offered on classes with no group size. `MakeDrawForm.tsx` shows the Dummies select on every class, so a draw on an NZ operational-group class can ask the Contest Director to fly a dummy that changes nobody's score. Waiting on the owner's answer to SoarScore2's `SoarScore2/kanban/backlog/dummies-on-tasks-without-group-size.md`; then hint or hide without branching on class (`draw-dummies.md`).
+- [ ] Metric pickers read dummy flights. `orderedMetricRefs` and `detailedMetricRefs` (`common/resultMetrics.ts`) count a dummy row's flights when choosing columns; harmless while a dummy flies the same task, untested (`draw-dummies.md`).
+- [ ] Multi-task draw preview ignores dummies. With dummies on, `MultiTaskShapePreview` in `MakeDrawForm.tsx` still describes the no-dummy shapes for a phase with a size per task (`draw-dummies.md` WI-4b covered the single size only).
+- [ ] Dummy score rows not seen against a real engine. The browser check drew with dummies but opened no dummy entry, so the real `referenceOnly` rows (empty `competitorRef`) and `awaitingDummy` are only exercised by the fake engine (`draw-dummies.md`).
+- [ ] The capture-policy panel's offered-modes list has no exhaustiveness guard. `OFFERED_MODES` (`src/organise/CapturePolicyPanel.tsx`) is a hand-maintained subset of `Schema<'CapturePolicyMode'>`. When the regenerated schema drops `AnyRegisteredPerson` the list compiles unchanged, but a future engine-added mode would silently render the "no longer offered" alert instead of failing `tsc` (`remove-any-registered-person-capture-mode.md` review, 2026-12-10). Add a compile-time exhaustiveness check when the schema next changes.
+
+- [ ] The detailed results page waits on the penalties read.
+  - `penaltyList` in `src/results/DetailedResults.tsx` sits with the reads that
+    replace the page with an error when one fails and has no data. Penalty
+    notes are secondary, so a failed `/competition-penalties` could show the
+    matrix with a warning instead (raised by the `ui-reviewer` run over
+    `ss_penalty-placement-read.md`).

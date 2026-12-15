@@ -46,7 +46,7 @@ createRoot(root).render(
 // Fail fast, but visibly: a blank page hides the problem.
 function showConfigError(container: HTMLElement, error: unknown) {
   const heading = document.createElement('h1')
-  heading.textContent = 'SoarscoreUI: configuration error'
+  heading.textContent = 'Soarscore: configuration error'
   const detail = document.createElement('pre')
   detail.className = 'config-error'
   detail.textContent = error instanceof Error ? error.message : String(error)

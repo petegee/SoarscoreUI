@@ -2,37 +2,52 @@
 // WI-4; competitor-draw-and-standings.md WI-8): the phone-first navigation
 // replacing the side menu. Large, high-contrast targets for a phone outdoors
 // (docs/jobs-to-be-done.md, Competitor: 375 px, in sun and wind). **Standings**
-// opens the competitor's own Standings (`/standings`, centred on them), and
-// **My draw** their draw; the shared Results area stays one tap away on each.
+// opens the Results page (`/results`), and **My draw** their draw.
 
-import { Group } from '@mantine/core'
+import { Button, Group } from '@mantine/core'
 import { ButtonLink } from '../shell/links'
 
-export function CompetitorTabs({ competitionId }: { competitionId: string }) {
+/**
+ * `hasDraw` is false for an organiser who isn't a live competitor here: they
+ * have no draw of their own, so My draw is shown greyed out, not a link.
+ */
+export function CompetitorTabs({ competitionId, hasDraw = true }: { competitionId: string; hasDraw?: boolean }) {
   return (
-    <Group component="nav" aria-label="Competition" grow gap={0} h="100%">
+    <Group component="nav" aria-label="Competition" grow gap={0} wrap="nowrap" h="100%">
       <ButtonLink
         to="/competitions/$competitionId/enter"
         params={{ competitionId }}
         size="md"
+        px={4}
+        styles={{ label: { overflow: 'visible' } }}
         variant="subtle"
         activeProps={{ variant: 'light' }}
       >
         Enter
       </ButtonLink>
+      {hasDraw ? (
+        <ButtonLink
+          to="/competitions/$competitionId/my-draw"
+          params={{ competitionId }}
+          size="md"
+          px={4}
+          styles={{ label: { overflow: 'visible' } }}
+          variant="subtle"
+          activeProps={{ variant: 'light' }}
+        >
+          My draw
+        </ButtonLink>
+      ) : (
+        <Button size="md" px={4} variant="subtle" disabled styles={{ label: { overflow: 'visible' } }}>
+          My draw
+        </Button>
+      )}
       <ButtonLink
-        to="/competitions/$competitionId/my-draw"
+        to="/competitions/$competitionId/results"
         params={{ competitionId }}
         size="md"
-        variant="subtle"
-        activeProps={{ variant: 'light' }}
-      >
-        My draw
-      </ButtonLink>
-      <ButtonLink
-        to="/competitions/$competitionId/standings"
-        params={{ competitionId }}
-        size="md"
+        px={4}
+        styles={{ label: { overflow: 'visible' } }}
         variant="subtle"
         activeProps={{ variant: 'light' }}
       >

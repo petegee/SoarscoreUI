@@ -10,6 +10,7 @@ import {
   type FakePerson,
 } from '../test/fakeEngine'
 import {
+  describeDummyGroupSizes,
   describeGroupSizes,
   localGroupFieldErrors,
   offendingGroupField,
@@ -73,6 +74,15 @@ const F3B_PHASE: FakeClassPhase = {
 
 const drawPath = '/competitions/c-1/organise/draw'
 
+describe('previewing a draw with dummies', () => {
+  it('says what the short group is made up with', () => {
+    expect(describeDummyGroupSizes(11, 2)).toBe('5 groups of 2, then 1 group of 1 made up with 1 dummy')
+    expect(describeDummyGroupSizes(10, 3)).toBe('3 groups of 3, then 1 group of 1 made up with 2 dummies')
+    expect(describeDummyGroupSizes(8, 2)).toBe('4 groups of 2, so no dummy is needed')
+    expect(describeDummyGroupSizes(1, 3)).toBe('1 group of 1 made up with 2 dummies')
+  })
+})
+
 describe('making the draw', () => {
   it('draws a fixed-task class in one command, with no task choices', async () => {
     const fake = engine()
@@ -89,6 +99,48 @@ describe('making the draw', () => {
       rounds: 3,
     })
     expect(screen.getByRole('list', { name: 'Round 1, group 1' })).toHaveTextContent('TamaAroha')
+  })
+
+  it('sends the dummy setting the organiser chose, and nothing when it is Off', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: drawPath })
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Rounds' }), '1')
+    expect(screen.getByRole('combobox', { name: 'Dummies' })).toHaveValue('Off')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Dummies' }), 'Drawn')
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+
+    await screen.findByText('Waiting for your decision')
+    expect(fake.calls.find((c) => c.path === '/draw-phase')?.body).toEqual({
+      competitionId: { value: 'c-1' },
+      rounds: 1,
+      dummies: 'Drawn',
+    })
+  })
+
+  it('previews the shape with dummies once they are asked for', async () => {
+    renderApp({ respond: engine({ classPhase: SHALL_THREE }).respond, path: drawPath })
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Rounds' }), '1')
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Group size' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Group size' }), '3')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Dummies' }), 'Drawn')
+
+    expect(
+      screen.getByText(/1 group of 3, then 1 group of 1 made up with 2 dummies from 4 competitors/),
+    ).toBeInTheDocument()
+  })
+
+  it('sends Open when the Contest Director will fill the dummies', async () => {
+    const fake = engine()
+    renderApp({ respond: fake.respond, path: drawPath })
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Rounds' }), '1')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Dummies' }), 'Open')
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+
+    await screen.findByText('Waiting for your decision')
+    expect(fake.calls.find((c) => c.path === '/draw-phase')?.body).toMatchObject({ dummies: 'Open' })
   })
 
   it('asks for a task each round where the class leaves the choice open', async () => {
@@ -329,6 +381,28 @@ describe('making the draw', () => {
 })
 
 describe('reviewing the draw', () => {
+  const withDummies: FakeCompetition['phase'] = {
+    status: 'drawn',
+    rounds: [{ taskRef: 'F5J', groups: [['k-tama', 'k-aroha', 'k-kiri'], ['k-mere']] }],
+  }
+  const drawnWith = (slots: NonNullable<FakeCompetition['dummySlots']>) =>
+    engine({ phase: withDummies, dummySetting: 'Drawn', dummySlots: slots })
+
+  it('shows a drawn dummy in its group, with who flies it', async () => {
+    renderApp({ respond: drawnWith([{ label: 'Dummy A', flyer: { value: 'k-tama' } }]).respond, path: drawPath })
+    expect(await screen.findByRole('list', { name: 'Round 1, group 2' })).toHaveTextContent(
+      'MereDummy A, flown by Tama',
+    )
+    expect(screen.getByRole('list', { name: 'Round 1, group 1' })).not.toHaveTextContent('Dummy')
+  })
+
+  it('shows an open dummy as waiting for the Contest Director', async () => {
+    renderApp({ respond: drawnWith([{ label: 'Dummy A' }]).respond, path: drawPath })
+    expect(await screen.findByRole('list', { name: 'Round 1, group 2' })).toHaveTextContent(
+      'MereDummy A, to be filled by the Contest Director on the day',
+    )
+  })
+
   it('shows how evenly pairs meet, from the draw matrix', async () => {
     renderApp({ respond: engine({ phase: drawn }).respond, path: drawPath })
 

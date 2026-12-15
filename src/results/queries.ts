@@ -38,15 +38,3 @@ export function useRoundEntries(refs: TaskRoundRef[], poll?: number) {
     queries: refs.map((r) => ({ ...reads.taskRoundEntries(engine, r), refetchInterval: poll })),
   })
 }
-
-/**
- * The competition's event log with payloads, for the detailed view to read
- * penalties off: polled when `poll` is given (a provisional competition gains
- * penalties as the day goes on), read once while finalised. The key carries the
- * payload choice so it never shares a cache entry with the compact history read
- * (organise/queries.ts).
- */
-export function useEventLog(competitionId: string, poll?: number) {
-  const engine = useEngine()
-  return useQuery({ ...reads.eventLog(engine, competitionId, true), refetchInterval: poll })
-}

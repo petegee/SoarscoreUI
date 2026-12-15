@@ -100,10 +100,9 @@ test('the organiser runs the day from the director frame and closes it', async (
   const stillToRecord = () => page.getByRole('region', { name: 'Still to record' })
 
   await test.step('the director sidebar opens Run the day, and the master opens the task-round detail', async () => {
-    const runDay =
-      testInfo.project.name === 'phone'
-        ? page.getByRole('navigation', { name: 'Director' }).getByRole('link', { name: 'Run the day' })
-        : page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Run the day' })
+    // On a phone the sidebar is behind the burger.
+    if (testInfo.project.name === 'phone') await page.getByRole('button', { name: 'Open navigation' }).click()
+    const runDay = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Run the day' })
     await runDay.click()
     await expect(page).toHaveURL(new RegExp(`${competitionPath.replace(/[/.]/g, '\\$&')}/organise/day$`))
 
@@ -157,6 +156,15 @@ test('the organiser runs the day from the director frame and closes it', async (
     // the engine's sum (law 3), so the test asserts the placing, not a number.
     await expect(rows.filter({ hasText: 'Pete' }).getByRole('cell').first()).toHaveText('2')
     await expect(rows.filter({ hasText: 'Tama' }).getByRole('cell').first()).toHaveText('1')
+  })
+
+  await test.step('a competitor sees the entry penalty on the detailed results', async () => {
+    await onAnotherPhone(browser, testInfo, 'Tama', async (tama) => {
+      await tama.goto(`${competitionPath}/results/detailed`)
+      await tama.getByRole('button', { name: /^Incidents for Pete in Round 1/ }).click()
+      await expect(tama.getByRole('dialog')).toContainText('Wrong launch direction')
+      await expect(tama.getByRole('dialog')).toContainText('Entry scope')
+    })
   })
 
   await test.step('annulling an entry from the detail changes the standings', async () => {

@@ -136,10 +136,11 @@ function OwnRoundNav({
     taskRound: String(ref.taskRoundOrdinal),
   })
   return (
-    <Group justify="space-between" component="nav" aria-label="Your rounds">
+    <Group grow gap="xs" wrap="nowrap" component="nav" aria-label="Your rounds">
       {prev ? (
         <ButtonLink
           size="sm"
+          px="xs"
           variant="light"
           to="/competitions/$competitionId/enter/$phase/$round/$taskRound"
           params={params(prev)}
@@ -147,13 +148,14 @@ function OwnRoundNav({
           ← Previous round
         </ButtonLink>
       ) : (
-        <Button size="sm" variant="light" disabled>
+        <Button size="sm" px="xs" variant="light" disabled>
           ← Previous round
         </Button>
       )}
       {next ? (
         <ButtonLink
           size="sm"
+          px="xs"
           variant="light"
           to="/competitions/$competitionId/enter/$phase/$round/$taskRound"
           params={params(next)}
@@ -161,7 +163,7 @@ function OwnRoundNav({
           Next round →
         </ButtonLink>
       ) : (
-        <Button size="sm" variant="light" disabled>
+        <Button size="sm" px="xs" variant="light" disabled>
           Next round →
         </Button>
       )}

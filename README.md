@@ -126,12 +126,14 @@ The engine's build, database and log go to `~/.cache/soarscore-e2e`, never
 into the SoarScore2 tree.
 
 ```sh
-npm run e2e:engine                  # build the engine from ~/Source/SoarScore2 (again when it moves on)
+npm run e2e:engine                  # build the engine from your SoarScore2 checkout (again when it moves on)
 npx playwright install chromium     # once
 npm run e2e
 ```
 
-`SOARSCORE2_DIR` and `E2E_DIR` override the two paths.
+The checkout is found at `~/Source/SoarScore2`, `~/source/SoarScore2` or
+`~/source/Soarscore2`. If yours is elsewhere, set `SOARSCORE2_DIR` in `.env`
+(or the environment); `E2E_DIR` overrides the build, database and log folder.
 
 The mock signing key in `e2e/appsettings.E2E.json` is public on purpose: it
 signs persona tokens only for the throwaway e2e engine, and the engine

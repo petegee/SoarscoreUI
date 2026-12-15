@@ -111,7 +111,7 @@ const resultsPilotRoute = createRoute({
   component: lazyRouteComponent(() => import('./results/PilotResultsPage'), 'PilotResultsPage'),
 })
 
-// The competitor's own draw and standing, centred on the person
+// The competitor's own draw, centred on the person
 // (competitor-draw-and-standings.md WI-1).
 const competitionMyDrawRoute = createRoute({
   getParentRoute: () => competitionRoute,
@@ -119,10 +119,13 @@ const competitionMyDrawRoute = createRoute({
   component: lazyRouteComponent(() => import('./results/MyDrawPage'), 'MyDrawPage'),
 })
 
+// Standings is the Results page: an old /standings link lands there.
 const competitionStandingsRoute = createRoute({
   getParentRoute: () => competitionRoute,
   path: 'standings',
-  component: lazyRouteComponent(() => import('./results/CompetitorStandingsPage'), 'CompetitorStandingsPage'),
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: '/competitions/$competitionId/results', params, replace: true })
+  },
 })
 
 // The organiser's screens load on first use: most people never need them
@@ -174,6 +177,13 @@ const competitionDayTaskRoundRoute = createRoute({
   getParentRoute: () => competitionRoute,
   path: 'organise/day/$phase/$round/$taskRound',
   component: lazyRouteComponent(() => import('./organise/RunDayPage'), 'RunDayPage'),
+})
+
+// Printed score cards, one per pilot per task-round (score-cards-print.md WI-3).
+const competitionCardsRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'organise/cards',
+  component: lazyRouteComponent(() => import('./organise/ScoreCardsPage'), 'ScoreCardsPage'),
 })
 
 // Close: the final standings, the pending ties and Finalise
@@ -242,6 +252,7 @@ const routeTree = rootRoute.addChildren([
     competitionDrawRoute,
     competitionDayRoute,
     competitionDayTaskRoundRoute,
+    competitionCardsRoute,
     competitionCloseRoute,
     competitionHistoryRoute,
   ]),

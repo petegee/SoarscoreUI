@@ -5,7 +5,8 @@
 import { Group, Stack, Text, Title } from '@mantine/core'
 import { Outlet, useParams } from '@tanstack/react-router'
 import { usePerson } from '../session/person'
-import { AREA_LABEL, areasFor, canEnterOwnScores, isOrganiser, ownFirst } from '../shell/access'
+import { AREA_LABEL, areasFor, canEnterOwnScores, competitorEntry, isOrganiser, ownFirst } from '../shell/access'
+import { enterRows, ownDrawnTaskRounds } from '../score/enterRows'
 import { ButtonLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader } from '../shell/notices'
@@ -13,7 +14,7 @@ import { TitleScope } from '../shell/pageTitle'
 import { formatDates } from './dates'
 import { AREA_PATH, competitionClassLabel } from './labels'
 import { useCompetition } from './useCompetitions'
-import { useClassDefinitions, useCompetitionRecord } from '../common/queries'
+import { useClassDefinitions, useCompetitionRecord, useRecordings } from '../common/queries'
 
 export function CompetitionLayout() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId' })
@@ -24,6 +25,14 @@ export function CompetitionLayout() {
   // reads (competitor-shell.md WI-5).
   const record = useCompetitionRecord(competitionId)
   const classes = useClassDefinitions({ enabled: competition !== undefined })
+  // An organiser who also competes: the link goes once every own entry is recorded.
+  const own = record.data?.competition
+  const ownId = own ? competitorEntry(person, own)?.id.value : undefined
+  const ownDrawn = own && ownId && isOrganiser(person) ? ownDrawnTaskRounds(own, ownId) : []
+  const recordings = useRecordings(
+    ownDrawn.map((d) => d.drawn.ref),
+    30_000,
+  )
 
   if (isPending) return <PageLoader label="Loading the competition…" />
   if (isError) return <LoadFailed error={error} onRetry={() => void refetch()} />
@@ -34,7 +43,17 @@ export function CompetitionLayout() {
   const organiser = isOrganiser(person)
   // A live competitor the policy admits who is also an organiser keeps the
   // organiser frame (so not own-first) and reaches their own entries here.
-  const enterOwn = full !== undefined && organiser && canEnterOwnScores(person, full)
+  const allRecorded =
+    full !== undefined &&
+    ownId !== undefined &&
+    ownDrawn.length > 0 &&
+    recordings.every((r) => r.data !== undefined) &&
+    enterRows(
+      full,
+      ownId,
+      recordings.map((r) => r.data),
+    ).pending.length === 0
+  const enterOwn = full !== undefined && organiser && canEnterOwnScores(person, full) && !allRecorded
 
   return (
     <Stack gap="md">

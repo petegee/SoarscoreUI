@@ -14,7 +14,13 @@
 import { Button, Modal, Stack, Table, Text, Title } from '@mantine/core'
 import { Fragment, useState } from 'react'
 import type { Schema } from '../api/client'
-import { useCompetitionRecord, useRoster, useTaskRoundResults } from '../common/queries'
+import {
+  useCompetitionPenalties,
+  useCompetitionRecord,
+  useRoster,
+  useStandings,
+  useTaskRoundResults,
+} from '../common/queries'
 import {
   detailedMetricRefs,
   detailValuesForMetric,
@@ -29,9 +35,8 @@ import { formatConsumed, formatMeasurement, metricName } from '../common/metricD
 import { timeOf } from '../common/resultsText'
 import { formatScore } from '../shell/formatScore'
 import { LoadFailed, PageLoader } from '../shell/notices'
-import { logPenalties, penaltyText, type LoggedPenalty } from './penalties'
-import { useStandings } from '../common/queries'
-import { useCompetitionProgress, useEventLog, useRoundEntries } from './queries'
+import { placePenalties, penaltyText, type LoggedPenalty } from './penalties'
+import { useCompetitionProgress, useRoundEntries } from './queries'
 import { RefusalNotice } from '../common/RefusalNotice'
 import { scoreRefusal } from '../common/refusals'
 import { latestFinalisation, standingRows } from '../common/standings'
@@ -91,7 +96,7 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
   const live = finalisation ? undefined : poll
   const rounds = useTaskRoundResults(refs, live)
   const roundEntries = useRoundEntries(refs, live)
-  const eventLog = useEventLog(competitionId, live)
+  const penaltyList = useCompetitionPenalties(competitionId, live)
   const progress = useCompetitionProgress(competitionId, live)
 
   if (record.isError) return <LoadFailed error={record.error} onRetry={() => void record.refetch()} />
@@ -99,13 +104,13 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
   if (standings.isError && !standings.data) {
     return <LoadFailed error={standings.error} onRetry={() => void standings.refetch()} />
   }
-  const reads = [...rounds, ...roundEntries, eventLog, progress]
+  const reads = [...rounds, ...roundEntries, penaltyList, progress]
   if (
     !competition ||
     !roster.data ||
     !standings.data ||
     !progress.data ||
-    reads.some((read) => !read.data && read.isPending)
+    reads.some((read) => !read.data && read.isPending && read.fetchStatus !== 'idle')
   ) {
     return <PageLoader label="Loading the detailed results…" />
   }
@@ -149,7 +154,7 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
       (definition) => [definition.infractionType, definition] as const,
     ),
   )
-  const logged = logPenalties(eventLog.data)
+  const logged = placePenalties(penaltyList.data)
   const roundLabel = (at: { phaseOrdinal: number; roundOrdinal: number; taskRoundOrdinal: number }): string => {
     const found = drawn.find(
       (d) =>

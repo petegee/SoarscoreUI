@@ -36,7 +36,10 @@ export function GroupResults({
   metrics: MetricDefinition[]
   metricRefs: string[]
 }) {
-  const results = scores?.results ?? []
+  const allResults = scores?.results ?? []
+  // A dummy is a placeholder, not a pilot: shown last, greyed, for reference only.
+  const dummyResults = allResults.filter((r) => r.referenceOnly)
+  const results = allResults.filter((r) => !r.referenceOnly)
   const resultsOf = (id: string) => results.filter((r) => r.competitorRef.value === id)
   // Anyone the engine scored here who isn't drawn in the group (a filler), after the drawn pilots.
   const others = [...new Set(results.map((r) => r.competitorRef.value ?? ''))].filter((id) => !members.includes(id))
@@ -52,6 +55,11 @@ export function GroupResults({
         {scores?.isAnnulled && (
           <Badge color="gray" variant="light" size="sm">
             Annulled
+          </Badge>
+        )}
+        {scores?.awaitingDummy && (
+          <Badge color="orange" variant="light" size="sm">
+            Waiting for the dummy's flight
           </Badge>
         )}
       </Group>
@@ -104,6 +112,17 @@ export function GroupResults({
                 />
               ))
             })}
+            {dummyResults.map((r, i) => (
+              <ResultRow
+                key={`dummy-${r.label ?? i}`}
+                result={r}
+                pilot={r.label ?? 'Dummy'}
+                winner={false}
+                task={task}
+                metricRefs={metricRefs}
+                byName={byName}
+              />
+            ))}
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
@@ -129,13 +148,18 @@ function ResultRow({
   const valid = result.state === 'Valid'
   const multiFlight = result.flights.length > 1
   return (
-    <Table.Tr>
+    <Table.Tr c={result.referenceOnly ? 'dimmed' : undefined}>
       <Table.Td>
         <Group gap={6} wrap="nowrap">
           <Text inherit>
             {pilot}
-            {result.role !== 'Original' && ` (${result.role.toLowerCase()} entry)`}
+            {!result.referenceOnly && result.role !== 'Original' && ` (${result.role.toLowerCase()} entry)`}
           </Text>
+          {result.referenceOnly && (
+            <Badge color="gray" variant="light" size="sm">
+              Reference only
+            </Badge>
+          )}
           {winner && (
             <Badge color="green" variant="light" size="sm">
               Winner

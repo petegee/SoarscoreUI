@@ -85,7 +85,12 @@ export function useEntryReads(at: TaskRoundRef, competitorId: string): EntryRead
   const gaps = found ? gapsOf(found.recording, competitorId) : []
   const entryFromGaps = gaps.length === 1 ? gaps[0]?.entryRef.value : undefined
   const mayHaveEntry = status !== undefined && status.kind !== 'notRecorded'
-  const entry = useOriginalEntry(at, competitorId, found !== undefined && mayHaveEntry && !entryFromGaps)
+  const entry = useOriginalEntry(
+    at,
+    competitorId,
+    group?.id.value ?? '',
+    found !== undefined && mayHaveEntry && !entryFromGaps,
+  )
   const entryId = entryFromGaps ?? (mayHaveEntry ? (entry.data ?? undefined) : undefined)
   const entryView = useEntryView(entryId, entryId !== undefined)
   const result = useGroupResult(at, found?.group.id.value ?? '', found !== undefined && entryId !== undefined)

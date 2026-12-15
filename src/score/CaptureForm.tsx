@@ -21,7 +21,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { captureKey, type AlreadyRecorded, type SaveTarget } from './capture'
 import {
@@ -397,6 +397,12 @@ function FlightCard({
   )
 }
 
+/** The unit tag sits inside the box: tapping it enters the box like tapping anywhere else in it. */
+function focusSiblingInput(event: MouseEvent<HTMLElement>) {
+  // Text → the section → the box that holds the section and the input.
+  event.currentTarget.parentElement?.parentElement?.querySelector('input')?.focus()
+}
+
 export function MetricInput({
   metric,
   instrument,
@@ -418,6 +424,7 @@ export function MetricInput({
   /** Enter moves to the next field rather than saving: a field must follow. */
   enterNext?: boolean
 }) {
+  const minutesId = useId()
   // Enter on a value saves the form, unless another field must follow.
   const enter = enterNext ? { enterKeyHint: 'next' as const, onKeyDown: nextOnEnter } : { enterKeyHint: 'go' as const }
   const text = label ?? metricLabelFor(metric, instrument)
@@ -464,40 +471,55 @@ export function MetricInput({
     const base = label ?? metricName(metric.name)
     const parts = splitDuration(value)
     return (
-      <Group gap="xs" align="flex-start" wrap="nowrap">
-        <TextInput
-          label={`${base} (min)`}
-          description={description}
-          inputMode="numeric"
-          enterKeyHint="next"
-          onKeyDown={nextOnEnter}
-          autoComplete="off"
-          w={110}
-          // The message sits under the seconds, where the hint is; the
-          // minutes are marked too, since either half can be the wrong one.
-          // A failed save focuses the seconds, which carry the reason.
-          error={error !== undefined}
-          value={parts.minutes}
-          onChange={(event) => onChange(joinDuration(event.currentTarget.value, parts.seconds))}
-        />
-        <Stack gap={2}>
+      <Input.Wrapper label={base} description={description} labelProps={{ htmlFor: minutesId }}>
+        <Group gap="xs" align="flex-start" wrap="nowrap" mt={4}>
           <TextInput
-            label={`${base} (sec)`}
-            description={description}
+            id={minutesId}
+            aria-label={`${base} (min)`}
+            inputMode="numeric"
+            enterKeyHint="next"
+            onKeyDown={nextOnEnter}
+            autoComplete="off"
+            flex="1 1 0"
+            miw={0}
+            rightSectionWidth={44}
+            rightSectionPointerEvents="all"
+            rightSection={
+              <Text size="sm" c="dimmed" onClick={focusSiblingInput} style={{ cursor: 'text' }}>
+                min
+              </Text>
+            }
+            // The message sits under both boxes; the minutes are marked too,
+            // since either half can be the wrong one. A failed save focuses
+            // the seconds, which carry the reason.
+            error={error !== undefined}
+            value={parts.minutes}
+            onChange={(event) => onChange(joinDuration(event.currentTarget.value, parts.seconds))}
+          />
+          <TextInput
+            aria-label={`${base} (sec)`}
             inputMode="decimal"
             {...enter}
             autoComplete="off"
             placeholder={!required && assumed !== undefined ? `Blank counts as ${assumed}` : undefined}
-            w={150}
+            flex="1 1 0"
+            miw={0}
+            rightSectionWidth={44}
+            rightSectionPointerEvents="all"
+            rightSection={
+              <Text size="sm" c="dimmed" onClick={focusSiblingInput} style={{ cursor: 'text' }}>
+                sec
+              </Text>
+            }
             error={error}
             value={parts.seconds}
             onChange={(event) => onChange(joinDuration(parts.minutes, event.currentTarget.value))}
           />
-          <Text size="xs" c="dimmed">
-            Seconds and decimals, under 60
-          </Text>
-        </Stack>
-      </Group>
+        </Group>
+        <Text size="xs" c="dimmed" mt={2}>
+          Seconds and decimals, under 60
+        </Text>
+      </Input.Wrapper>
     )
   }
   return (

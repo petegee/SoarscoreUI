@@ -95,15 +95,11 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
       await tama.goto(`${competitionPath}/enter`)
       await expect(tama.getByRole('heading', { name: 'Your entries' })).toBeVisible()
       // The competitor's bottom tabs replace the side menu on a phone (WI-4);
-      // Standings opens the competitor's own view, and My draw her draw
-      // (competitor-draw-and-standings.md WI-8).
+      // Standings is the Results page, and My draw opens her draw.
       const tabs = tama.getByRole('navigation', { name: 'Competition' })
       await expect(tabs.getByRole('link', { name: 'Enter' })).toBeVisible()
       await expect(tabs.getByRole('link', { name: 'My draw' })).toHaveAttribute('href', `${competitionPath}/my-draw`)
-      await expect(tabs.getByRole('link', { name: 'Standings' })).toHaveAttribute(
-        'href',
-        `${competitionPath}/standings`,
-      )
+      await expect(tabs.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', `${competitionPath}/results`)
       const pending = tama.getByRole('navigation', { name: 'Not recorded yet' })
       const round1 = pending.getByRole('link', { name: /Round 1/ })
       await expect(round1).toContainText('Not recorded')
@@ -148,11 +144,9 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
       await expect(row).toContainText('Pete (meets once)')
       await expect(row).toContainText('No result yet.')
 
-      await tama.goto(`${competitionPath}/standings`)
+      await tama.goto(`${competitionPath}/results`)
       await expect(tama.getByRole('heading', { name: 'Standings' })).toBeVisible()
-      // The pinned bar keeps her place, the live field size and her total in
-      // view (C6); the engine puts her first with 1000, Pete has no result.
-      await expect(tama.getByRole('button', { name: /You: 1st of 2 · 1000/ })).toBeVisible()
+      // Her own row is marked (C6); the engine puts her first with 1000.
       await expect(tama.getByRole('link', { name: 'Tama (you)' })).toBeVisible()
     })
   })
@@ -173,7 +167,12 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
   })
 
   await test.step('the standings show her result, and no result is not zero', async () => {
-    await page.getByRole('link', { name: 'Results' }).last().click()
+    // On a phone the organiser's bottom bar (the competitor bar) has Standings, which opens Results.
+    const results =
+      testInfo.project.name === 'phone'
+        ? page.getByRole('navigation', { name: 'Competition' }).getByRole('link', { name: 'Standings' })
+        : page.getByRole('link', { name: 'Results' }).last()
+    await results.click()
     const rows = page.getByRole('table', { name: 'Standings' }).getByRole('row')
     const tama = rows.filter({ hasText: 'Tama' })
     await expect(tama.getByRole('cell').first()).toHaveText('1')

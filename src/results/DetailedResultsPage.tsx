@@ -10,6 +10,7 @@ import { LoadFailed, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { usePollInterval } from '../common/queries'
 import { DetailedResults } from './DetailedResults'
+import { allRoundsClosed } from '../common/taskRounds'
 import { latestFinalisation } from '../common/standings'
 
 export function DetailedResultsPage() {
@@ -22,6 +23,7 @@ export function DetailedResultsPage() {
   if (!record.data) return <PageLoader label="Loading the detailed results…" />
 
   const finalisation = latestFinalisation(record.data.competition.finalisations)
+  const allClosed = allRoundsClosed(record.data.competition)
   return (
     <Stack gap="md">
       <AnchorLink to="/competitions/$competitionId/results" params={{ competitionId }} size="sm">
@@ -32,7 +34,7 @@ export function DetailedResultsPage() {
           <Badge color="orange" variant="light">
             Provisional
           </Badge>
-          <Text size="sm">As recorded so far. Results change as scores come in.</Text>
+          {!allClosed && <Text size="sm">As recorded so far. Results change as scores come in.</Text>}
         </Group>
       )}
       <DetailedResults competitionId={competitionId} poll={poll} />

@@ -143,6 +143,12 @@ export function isClosed(taskRound: Schema<'TaskRound'>): boolean {
   return taskRound.state === 'Complete' || taskRound.state === 'Annulled'
 }
 
+/** Every drawn task-round is closed (complete or annulled): nothing more is expected. */
+export function allRoundsClosed(competition: Competition): boolean {
+  const drawn = drawnTaskRounds(competition)
+  return drawn.length > 0 && drawn.every((d) => isClosed(d.taskRound))
+}
+
 /** The drawn group the competitor flies in, if any. */
 export function groupOf(taskRound: Schema<'TaskRound'>, competitorId: string): Schema<'Group'> | undefined {
   return taskRound.groups.find((group) => group.competitorRefs.some((ref) => ref.value === competitorId))

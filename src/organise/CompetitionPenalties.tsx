@@ -64,7 +64,7 @@ export function CompetitionPenalties({
         <Stack gap={4} component="ul" aria-label="Recorded penalties" style={{ paddingLeft: '1.2em', margin: 0 }}>
           {recorded.map((penalty, index) => (
             <Text component="li" size="sm" key={index}>
-              {`${penalty.competitor ?? 'Unknown competitor'}: ${recordedPenaltyText(penalty)}, ${scopeText(penalty.scope)}`}
+              {`${penalty.competitor}: ${recordedPenaltyText(penalty)}, ${scopeText(penalty.scope)}`}
               {penalty.flightSequence !== null && ` (flight ${penalty.flightSequence})`}
               {penalty.by && ` (by ${penalty.by})`}
               {penalty.reason && (

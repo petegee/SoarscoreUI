@@ -15,6 +15,7 @@ import {
   type MeasuredValue,
   type MetricDefinition,
 } from '../common/metricDisplay'
+import { normalisedTermMetric, termMetric } from '../common/resultMetrics'
 import type { TaskDefinition, TaskRoundRef } from '../common/taskRounds'
 import { formatScore } from '../shell/formatScore'
 import { explainScoreReadFailure } from './explainCapture'
@@ -206,8 +207,8 @@ function rowsFor(
   instruments: readonly Schema<'DeclaredInstrument'>[],
 ): Row[] {
   const pointsFor = (metric: string): Points => ({
-    raw: terms.filter((t) => t.metricRef === metric).map((t) => t.points),
-    normalised: normalisedTerms.filter((t) => t.metricRef === metric).map((t) => t.points),
+    raw: terms.filter((t) => termMetric(task, t) === metric).map((t) => t.points),
+    normalised: normalisedTerms.filter((t) => normalisedTermMetric(task, t) === metric).map((t) => t.points),
   })
   const pointsOf = (term: Term, normalised: boolean): Points =>
     normalised ? { raw: [], normalised: [term.points] } : { raw: [term.points], normalised: [] }
@@ -225,17 +226,24 @@ function rowsFor(
       points: pointsFor(measurement.metric),
     }
   })
+  const metricOf = (t: Term, normalised: boolean) => (normalised ? normalisedTermMetric(task, t) : termMetric(task, t))
   const used = new Set(measurements.map((m) => m.metric))
   const extras = (list: readonly Term[], normalised: boolean, keyPrefix: string): Row[] =>
     list
-      .filter((t) => t.metricRef === null || !used.has(t.metricRef))
-      .map((t): Row => ({
-        kind: 'term',
-        key: `${keyPrefix}${t.termIndex}`,
-        // eslint-disable-next-line no-restricted-syntax -- law 3: numbers the term's label from 1; not score arithmetic
-        label: t.metricRef ? metricName(t.metricRef) : `Term ${t.termIndex + 1}`,
-        points: pointsOf(t, normalised),
-      }))
+      .filter((t) => {
+        const ref = metricOf(t, normalised)
+        return ref === null || !used.has(ref)
+      })
+      .map((t): Row => {
+        const ref = metricOf(t, normalised)
+        return {
+          kind: 'term',
+          key: `${keyPrefix}${t.termIndex}`,
+          // eslint-disable-next-line no-restricted-syntax -- law 3: numbers the term's label from 1; not score arithmetic
+          label: ref ? metricName(ref) : `Term ${t.termIndex + 1}`,
+          points: pointsOf(t, normalised),
+        }
+      })
   return [...values, ...extras(terms, false, 'term-'), ...extras(normalisedTerms, true, 'normalised-term-')]
 }
 

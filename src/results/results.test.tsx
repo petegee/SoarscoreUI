@@ -110,12 +110,13 @@ describe('the provisional note', () => {
     expect(await screen.findByText(note)).toBeInTheDocument()
   })
 
-  it('is hidden once every drawn round is closed, the badge staying until finalised', async () => {
+  it('says all scores are entered once every drawn round is closed, the badge staying until finalised', async () => {
     const closed = accepted()
     closed.rounds = closed.rounds.map((round) => ({ ...round, state: 'Complete' as const }))
     renderApp({ respond: engine({ phase: closed }).respond, path: results })
 
     expect(await screen.findByText('Provisional')).toBeInTheDocument()
+    expect(screen.getByText('All scores entered. Results not yet finalised.')).toBeInTheDocument()
     expect(screen.queryByText(note)).not.toBeInTheDocument()
   })
 })

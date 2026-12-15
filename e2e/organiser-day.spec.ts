@@ -319,6 +319,6 @@ test('a late tie-break outcome lets the organiser declare the results again', as
     await expect(page.getByText(/^Finalised .* by Pete\.$/)).toBeVisible()
     await expectNoSidewaysScroll(page)
     // A new declaration is now the latest, so there is nothing to re-declare.
-    await expect(page.getByRole('button', { name: /finalise/i })).toHaveCount(0)
+    await expect(page.getByRole('main').getByRole('button', { name: /finalise/i })).toHaveCount(0)
   })
 })

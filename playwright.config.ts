@@ -22,7 +22,9 @@ export default defineConfig({
   timeout: 90_000,
   forbidOnly: CI,
   retries: 0,
-  reporter: CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  reporter: CI
+    ? [['list'], ['html', { open: 'never' }], ['./e2e/coverage-reporter.ts']]
+    : [['list'], ['./e2e/coverage-reporter.ts']],
   use: {
     baseURL: `http://localhost:${UI_PORT}`,
     trace: 'retain-on-failure',

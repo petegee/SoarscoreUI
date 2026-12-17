@@ -1,0 +1,59 @@
+# Story — E2E foundations: seeding fixture, parallel runs and suite-wide guards (Tooling)
+
+**Status:** Backlog · **Raised:** 2026-12-18 (Playwright coverage review)
+
+## What
+
+Make an e2e test cheap to write and have every journey check more than its
+own assertions.
+
+- **A seeding fixture.** `e2e/fixtures.ts` extends `test` with something
+  like `drawnCompetition({ classCode, pilots, policy })`. It sends the setup
+  commands straight to the engine with the persona's token: create, enter
+  the field, set the capture policy, bind the class's CD-chosen values, draw
+  and accept. It returns the competition's path. Today every spec repeats
+  that sequence through the UI (about 40 lines each, five times).
+  `e2e/competition-day.spec.ts` keeps setting up through the UI, so the
+  Prepare and Draw screens stay covered.
+- **Shared helpers:** `openNav(page, testInfo)` for the phone burger, and
+  one helper for "save, wait for `Saved.`, then read back". That wait was
+  the fix for the phone flake in `tech-debt.md`.
+- **Parallel runs.** Each test already makes its own competition. Find what
+  stops `fullyParallel` with more than one worker (the landing's "entered in
+  more than one today" branch in `competition-day.spec.ts` is the first
+  suspect), fix it, then raise `workers`.
+- **Guards in the fixture, for every test:**
+  - fail on `pageerror`, `console.error`, and any engine 5xx;
+  - fail on an engine 4xx the test didn't declare it expects (a small
+    `expectRefusal(code)` helper);
+  - run `axe-core` (already a dev dependency) on each page a journey reaches,
+    and fail on serious and critical violations.
+- **A coverage report.** Record every engine path the run calls and every
+  route it visits. After the run, list the commands and queries `src/` uses
+  that the run never called, and the routes in `src/router.tsx` it never
+  visited. Report only to begin with. Deciding whether to fail on a gap
+  waits until the journeys in the other `e2e-` stories are in.
+
+## Why it matters
+
+Each journey is the only check that a screen works against the real engine,
+not `src/test/fakeEngine.ts`'s imitation of it. Most of the jobs have no
+journey yet (C2, C3, C5, C7, C8, S3, D2, D8, R2, R3) because adding one
+means copying the whole setup sequence first. The guards and the report
+apply to every job a journey already drives (O1, O2, O4, O6, O7, C1, C4,
+C6, D1, D3, D5, D7, R1), with no new test.
+
+## Before starting
+
+- **Read** `playwright.config.ts`, `e2e/personas.ts`, and the five specs.
+- **Cross-check:** seeding through the API happens in the test harness only.
+  The app is still a pure client (law 2), and every screen under test still
+  sends one intent per action (law 5). Confirm the owner agrees.
+- **Decide** how the fixture finds which values a class leaves to the CD:
+  read `/class-definition` generically (law 4 applies to test code too, so
+  `e2e-every-class.md` can reuse it), not a per-class table.
+- **Decide** whether the axe check runs at both projects' widths or only
+  the phone's.
+- **End-to-end:** this story is e2e tooling; all existing specs must pass on
+  the phone and desktop projects with the guards on, and run at least as
+  fast as before.

@@ -1,6 +1,6 @@
 # Story — E2E foundations: seeding fixture, parallel runs and suite-wide guards (Tooling)
 
-**Status:** In progress · **Raised:** 2026-12-18 (Playwright coverage review)
+**Status:** In progress (WI-1 to WI-6 built; awaiting review) · **Raised:** 2026-12-18 (Playwright coverage review)
 
 ## What
 
@@ -55,7 +55,40 @@ the guards on, and the suite runs at least as fast as before.
 code only is approved: the app stays a pure client (law 2) and every screen
 under test still sends one intent per action (law 5).
 
-**Baseline (before this story, one worker):** 18 passed in 2m00s wall.
+**Timings** (this machine, 18 tests: five spec files on phone and desktop):
+
+| | wall |
+|---|---|
+| Before: one worker, no guards | 2m00s |
+| Fixture and guards, one worker | 1m42s to 2m08s |
+| Fixture and guards, `fullyParallel`, four workers | 35s (five runs in a row, 18 of 18 each) |
+
+**Decisions recorded**
+
+- **axe runs at both widths.** Both projects run every guard. The phone and
+  desktop layouts differ (burger, bottom bar, table scroll), so a violation
+  can exist at one width only, and a scan costs well under a second. A scan
+  runs when the route has stopped changing for 700 ms and once more on each
+  page's final state, and a violation is reported once per route and rule.
+- **Known violations are skipped by route and rule** (`KNOWN_AXE` in
+  `e2e/guards.ts`), each tracked in `tech-debt.md` ("e2e guards: known axe
+  violations"). A scan sees a page at the moment it settles, so a known
+  defect is skipped, never required.
+- **Seeding is not coverage.** The fixture's calls come from Node, not the
+  browser, so the coverage report counts only what the app itself sent.
+  `/bind-parameter` now shows as never called: the ALES and RES journeys no
+  longer bind class values through the screen. `ParametersPanel` stays
+  covered by Vitest; a journey that binds through it belongs in an `e2e-`
+  story.
+- **What blocked parallel runs.** Only the landing branch in
+  `competition-day.spec.ts`: with several competitions today it assumed one.
+  It now takes whichever of "Your entries" or the list appears, and finds its
+  own card in the list. Tests already made their own competition and groups.
+  Four workers is where the longest journey (about 20 s) sets the wall time.
+- **`ERR_NETWORK_CHANGED`.** Once in about ten parallel runs, Chromium
+  aborted module requests on the first load because the host's network
+  changed under it, leaving the app unrendered. `signIn` now reloads once if
+  the sign-in field doesn't appear in 15 s.
 
 - **WI-1 Seeding fixture** (`e2e/fixtures.ts`, `e2e/engine-api.ts`).
   `drawnCompetition({ classCode, pilots, policy, parameters, rounds })` sends
@@ -68,9 +101,10 @@ under test still sends one intent per action (law 5).
 - **WI-2 Helpers** (`e2e/helpers.ts`). `openNav(page, testInfo)` and
   `saveAndWait(page)`.
 - **WI-3 Move specs onto the fixture.** `entry-card-normalised-points`,
-  `organiser-day` (both journeys), `pilot-groups` (its competition) and
-  `competition-day` for the later steps only where it already holds; the
-  competition-day journey keeps its UI setup.
+  `organiser-day` (both journeys) and `pilot-groups` (its competition, made
+  with `draw: false`). `competition-day` keeps its UI setup. The setup pages
+  `organiser-day` used to pass through are still visited, for its
+  no-sideways-scroll checks.
 - **WI-4 Parallel runs.** Find what blocks `fullyParallel`, fix it, raise
   `workers` if repeated runs are stable.
 - **WI-5 Guards** (`e2e/guards.ts`, applied by an automatic fixture and by

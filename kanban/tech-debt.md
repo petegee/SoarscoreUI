@@ -580,3 +580,22 @@ a story. See `CLAUDE.md`, "House-keeping".
     notes are secondary, so a failed `/competition-penalties` could show the
     matrix with a warning instead (raised by the `ui-reviewer` run over
     `ss_penalty-placement-read.md`).
+- [ ] e2e guards: known axe violations.
+  - **Found** when the guards first ran over the e2e journeys
+    (`e2e-foundations.md` WI-5, 2026-12-18), at serious or critical impact.
+    `KNOWN_AXE` in `e2e/guards.ts` skips each by route and rule; fixing one
+    means deleting its line there.
+  - **`color-contrast`**: link text in the Standings table (`/competitions/:id/results`),
+    dimmed text on the landing and the competitions list, and the incidents
+    dialog on `/competitions/:id/results/detailed`.
+  - **`aria-required-children`** on a Mantine combobox dropdown with no
+    options, on `/` and `/competitions`.
+  - **`scrollable-region-focusable`**: the horizontally scrolling tables on
+    `/competitions/:id/results/detailed` and the task-round detail
+    (`/competitions/:id/organise/day/0/1/1`) can't be reached by keyboard.
+  - **`label-content-name-mismatch`**: the "Annul entry…" button's
+    `aria-label` is "Annul this entry" (`src/organise/EntryRulings.tsx`), so
+    the visible words aren't in its name. Changing it means changing the
+    Vitest and e2e queries that find it.
+  - **Fixed in the story:** the incidents dialog's close button had no name
+    (`button-name`, critical); it is now "Close".

@@ -43,6 +43,44 @@ means copying the whole setup sequence first. The guards and the report
 apply to every job a journey already drives (O1, O2, O4, O6, O7, C1, C4,
 C6, D1, D3, D5, D7, R1), with no new test.
 
+## Plan
+
+**End-to-end:** this story is e2e tooling. It extends every existing spec
+(`e2e/*.spec.ts`) with the guards and moves four of them onto the seeding
+fixture; `e2e/competition-day.spec.ts` keeps its UI setup. Done when all 18
+tests (five spec files, on the phone and desktop projects) pass with
+the guards on, and the suite runs at least as fast as before.
+
+**Owner decisions (2026-12-18):** go ahead. Seeding through the API in test
+code only is approved: the app stays a pure client (law 2) and every screen
+under test still sends one intent per action (law 5).
+
+**Baseline (before this story, one worker):** 18 passed in 2m00s wall.
+
+- **WI-1 Seeding fixture** (`e2e/fixtures.ts`, `e2e/engine-api.ts`).
+  `drawnCompetition({ classCode, pilots, policy, parameters, rounds })` sends
+  `create-competition`, `register-competitor`, `configure-capture-policy`,
+  `bind-parameter`, `draw-phase` and `accept-draw` with the persona token and
+  returns the competition's path. The class is found in `/class-definitions`
+  by its designation, and the values the CD must choose are read generically
+  from `/class-definition` (`parameters`, `boundAt` and `defaultValue`): no
+  class code is branched on (law 4).
+- **WI-2 Helpers** (`e2e/helpers.ts`). `openNav(page, testInfo)` and
+  `saveAndWait(page)`.
+- **WI-3 Move specs onto the fixture.** `entry-card-normalised-points`,
+  `organiser-day` (both journeys), `pilot-groups` (its competition) and
+  `competition-day` for the later steps only where it already holds; the
+  competition-day journey keeps its UI setup.
+- **WI-4 Parallel runs.** Find what blocks `fullyParallel`, fix it, raise
+  `workers` if repeated runs are stable.
+- **WI-5 Guards** (`e2e/guards.ts`, applied by an automatic fixture and by
+  `onAnotherPhone`). Fail on `pageerror`, `console.error`, an engine 5xx, an
+  engine 4xx not declared with `expectRefusal(code)`, and serious or critical
+  `axe-core` violations.
+- **WI-6 Coverage report** (`e2e/coverage-reporter.ts`). Records engine paths
+  called and routes visited; after the run lists what `src/` uses that the
+  run never reached. Report only.
+
 ## Before starting
 
 - **Read** `playwright.config.ts`, `e2e/personas.ts`, and the five specs.

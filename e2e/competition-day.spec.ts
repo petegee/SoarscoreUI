@@ -3,7 +3,8 @@
 // flight and sees the engine's result, someone not entered is kept out, and
 // the standings show the result.
 
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
+import { openNav, saveAndWait } from './helpers'
 import { onAnotherPhone, signIn } from './personas'
 
 test('an organiser sets up and draws, a competitor scores a flight, and the standings show it', async ({
@@ -40,10 +41,9 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
     // The capture policy is a setting, on Prepare · Details & settings.
     await page.getByRole('link', { name: 'Details & settings' }).click()
     await page.getByRole('radio', { name: 'Only competitors in this competition' }).check()
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
     // Wait for the save to reach the engine before reloading: the reload reads
     // the policy back, and a reload racing the in-flight command is flaky.
-    await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
+    await saveAndWait(page)
     // Read back from the engine, not from the radio just clicked.
     await page.reload()
     await expect(page.getByRole('radio', { name: 'Only competitors in this competition' })).toBeChecked()
@@ -57,10 +57,7 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
   await test.step('the organiser draws one round and accepts it', async () => {
     // Draw is a sidebar section now, not a link off the settings page. On a
     // phone the sidebar is behind the burger; the Director bar has no Draw.
-    if (testInfo.project.name === 'phone') {
-      await page.getByRole('button', { name: 'Open navigation' }).click()
-    }
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Draw' }).click()
+    await (await openNav(page, testInfo)).getByRole('link', { name: 'Draw' }).click()
     await page.getByRole('textbox', { name: 'Rounds' }).fill('1')
     await page.getByRole('button', { name: 'Draw' }).click()
     // Two pilots are fewer than the class's advisory group size: the engine

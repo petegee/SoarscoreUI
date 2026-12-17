@@ -3,62 +3,15 @@
 // (entry-card-normalised-points.md). The fake can only imitate the
 // `normalisedTerms` wire shape, so this runs the class the change is about.
 
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { signIn } from './personas'
 
-test('an ALES landing shows its points after normalising on the entry card', async ({ page }, testInfo) => {
-  const name = `E2E ALES (${testInfo.project.name})`
-  let competitionPath = ''
-
-  await test.step('the organiser creates an ALES 200 competition', async () => {
-    await signIn(page, 'Pete')
-    await page.goto('/organise/new-competition')
-    await page.getByRole('textbox', { name: 'Name' }).fill(name)
-    await page.getByRole('textbox', { name: 'Location' }).fill('Taupō')
-    await page.getByRole('combobox', { name: /^Class/ }).click()
-    await page.getByRole('option', { name: 'ALES 200 (Altitude Limited Electric Soaring)', exact: true }).click()
-    await page.getByRole('button', { name: 'Create' }).click()
-    await expect(page).toHaveURL(/\/competitions\/[^/]+\/organise$/)
-    competitionPath = new URL(page.url()).pathname.replace(/\/organise$/, '')
-  })
-
-  await test.step('the organiser enters two competitors and binds the setup values', async () => {
-    await page.getByRole('link', { name: 'Field' }).click()
-    const competitors = page.getByRole('table', { name: 'Competitors' })
-    for (const person of ['Tama', 'Pete']) {
-      await page.getByRole('textbox', { name: 'Enter someone' }).fill(person)
-      await page.getByRole('button', { name: 'Search' }).click()
-      await page.getByRole('button', { name: `Enter ${person}` }).click()
-      await expect(competitors.getByRole('cell', { name: person, exact: true })).toBeVisible()
-    }
-    // ALES 200 leaves its group size, minimum rounds and re-flight group
-    // minimum to the CD, so the draw waits until they are chosen (Class values,
-    // on Details & settings).
-    await page.getByRole('link', { name: 'Details & settings' }).click()
-    await page.getByRole('textbox', { name: 'Group size' }).fill('2')
-    await page.getByRole('textbox', { name: 'Minimum rounds' }).fill('1')
-    await page.getByRole('textbox', { name: 'Re-flight group minimum' }).fill('2')
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
-    // Read the values back from the engine before drawing: the draw page reads
-    // them, and a read racing the in-flight command is flaky.
-    await page.reload()
-    await expect(page.getByRole('textbox', { name: 'Group size' })).toHaveValue('2')
-  })
-
-  await test.step('the organiser draws one round and accepts it', async () => {
-    if (testInfo.project.name === 'phone') {
-      await page.getByRole('button', { name: 'Open navigation' }).click()
-    }
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Draw' }).click()
-    await page.getByRole('textbox', { name: 'Rounds' }).fill('1')
-    // The group size prefills from the bound value; the draw page reads it.
-    await expect(page.getByRole('textbox', { name: 'Group size' })).toHaveValue('2')
-    await page.getByRole('button', { name: 'Draw' }).click()
-    await page.getByRole('button', { name: 'Accept…' }).click()
-    await page.getByRole('group', { name: 'Accept this draw?' }).getByRole('button', { name: 'Yes, accept' }).click()
-    await expect(page.getByText('Accepted', { exact: true })).toBeVisible()
-  })
+test('an ALES landing shows its points after normalising on the entry card', async ({ page, drawnCompetition }) => {
+  // ALES 200 leaves its group size, minimum rounds and re-flight group minimum
+  // to the CD: the fixture binds them from the class definition before the
+  // draw (e2e-foundations.md WI-1). Setup through the UI is competition-day's.
+  const { path: competitionPath } = await drawnCompetition({ classCode: 'ALES', pilots: ['Tama', 'Pete'] })
+  await signIn(page, 'Pete')
 
   await test.step('a 1 m landing shows its 50 points after normalising', async () => {
     await page.goto(`${competitionPath}/score`)

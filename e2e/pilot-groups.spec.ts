@@ -4,12 +4,14 @@
 // token and refuses another organiser's group), so it is checked here, not
 // only against the fake.
 
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { onAnotherPhone, signIn } from './personas'
 
 test('an organiser keeps a pilot group, enters a competitor from it, and no other organiser sees it', async ({
   page,
   browser,
+  drawnCompetition,
+  expectRefusal,
 }, testInfo) => {
   // Each project makes its own group and competition in the run's one database.
   const groupName = `Regulars (${testInfo.project.name})`
@@ -34,17 +36,16 @@ test('an organiser keeps a pilot group, enters a competitor from it, and no othe
   })
 
   await test.step('the organiser enters her from the group on a new competition', async () => {
-    await page.goto('/organise/new-competition')
-    await page.getByRole('textbox', { name: 'Name' }).fill(`E2E pilot groups (${testInfo.project.name})`)
-    await page.getByRole('textbox', { name: 'Location' }).fill('Taupō')
-    await page.getByRole('combobox', { name: /^Class/ }).click()
-    await page.getByRole('option', { name: 'F5J · RC Electric Powered Thermal Duration Gliders', exact: true }).click()
-    await page.getByRole('button', { name: 'Create' }).click()
-    await expect(page).toHaveURL(/\/competitions\/[^/]+\/organise$/)
+    // An empty competition, made through the API: the pilot-group picker is what this step is about.
+    const { path: competitionPath } = await drawnCompetition({
+      classCode: 'F5J',
+      pilots: [],
+      draw: false,
+      name: `E2E pilot groups (${testInfo.project.name})`,
+    })
+    await page.goto(`${competitionPath}/organise/field`)
 
     // The pilot-group picker lives on Prepare · Field.
-    await page.getByRole('link', { name: 'Field' }).click()
-    await expect(page).toHaveURL(/\/organise\/field$/)
     await page.getByRole('combobox', { name: 'Enter from a pilot group' }).selectOption({ label: groupName })
     await page
       .getByRole('list', { name: `Members of ${groupName}` })
@@ -57,6 +58,8 @@ test('an organiser keeps a pilot group, enters a competitor from it, and no othe
   })
 
   await test.step('another organiser neither lists the group nor opens it', async () => {
+    // The engine refuses another organiser's group, and the page says so.
+    expectRefusal('auth.forbidden')
     await onAnotherPhone(browser, testInfo, 'Mere', async (mere) => {
       await mere.goto('/organise/pilot-groups')
       await expect(mere.getByRole('button', { name: 'Create pilot group' })).toBeVisible()

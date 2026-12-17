@@ -11,9 +11,11 @@
 // on phase 0, so the journey uses RES, whose phase 0 states a ruling; the
 // engine records an outcome even with no pending tie.
 
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
 import type { QueryResult } from '../src/api/client'
 import { ENGINE_PORT } from './engine.mjs'
+import { expect, test } from './fixtures'
+import { openNav } from './helpers'
 import { onAnotherPhone, signIn, tokenFor } from './personas'
 
 /** Fills and saves one flight on a pilot's Score page, with the seeded F5J class's fields. */
@@ -36,73 +38,43 @@ async function expectNoSidewaysScroll(page: Page) {
   expect(scrolls, 'the page should not scroll sideways').toBe(false)
 }
 
-test('the organiser runs the day from the director frame and closes it', async ({ page, browser }, testInfo) => {
-  const name = `E2E day (${testInfo.project.name})`
-  let competitionPath = ''
+test('the organiser runs the day from the director frame and closes it', async ({
+  page,
+  browser,
+  drawnCompetition,
+  expectRefusal,
+}, testInfo) => {
+  // Set up and drawn through the API (e2e-foundations.md WI-1): two
+  // competitors, only competitors may score, a four-round draw accepted.
+  // competition-day.spec.ts drives the same setup through the screens.
+  const { path: competitionPath } = await drawnCompetition({
+    classCode: 'F5J',
+    pilots: ['Tama', 'Pete'],
+    policy: 'CompetitorsOnly',
+    rounds: 4,
+  })
 
-  await test.step('the organiser sets up, enters two competitors and accepts a four-round draw', async () => {
+  await test.step('the setup pages hold at a phone’s width', async () => {
     await signIn(page, 'Pete')
-    await page.goto('/organise/new-competition')
-    await page.getByRole('textbox', { name: 'Name' }).fill(name)
-    await page.getByRole('textbox', { name: 'Location' }).fill('Taupō')
-    await page.getByRole('combobox', { name: /^Class/ }).click()
-    await page.getByRole('option', { name: 'F5J · RC Electric Powered Thermal Duration Gliders', exact: true }).click()
-    await page.getByRole('button', { name: 'Create' }).click()
-    await expect(page).toHaveURL(/\/competitions\/[^/]+\/organise$/)
-    competitionPath = new URL(page.url()).pathname.replace(/\/organise$/, '')
-
-    // Entering the field lives on Prepare · Field.
-    await page.getByRole('link', { name: 'Field' }).click()
-    await expect(page).toHaveURL(/\/organise\/field$/)
-    const competitors = page.getByRole('table', { name: 'Competitors' })
-    for (const person of ['Tama', 'Pete']) {
-      await page.getByRole('textbox', { name: 'Enter someone' }).fill(person)
-      await page.getByRole('button', { name: 'Search' }).click()
-      await page.getByRole('button', { name: `Enter ${person}` }).click()
-      await expect(competitors.getByRole('cell', { name: person, exact: true })).toBeVisible()
+    // The persona-viewport rule: the field table, teams, settings and the wide
+    // Draw never scroll the page sideways.
+    for (const [section, heading] of [
+      ['field', 'Field'],
+      ['teams', 'Scoring teams'],
+      ['', 'Details & settings'],
+      ['draw', 'Draw'],
+    ] as const) {
+      await page.goto(`${competitionPath}/organise${section && `/${section}`}`)
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
+      await expectNoSidewaysScroll(page)
     }
-    // The persona-viewport rule: the field table never scrolls the page sideways.
-    await expectNoSidewaysScroll(page)
-
-    // Teams & protection groups is its own Prepare page.
-    await page.getByRole('link', { name: 'Teams & protection groups' }).click()
-    await expect(page).toHaveURL(/\/organise\/teams$/)
-    await expect(page.getByRole('heading', { name: 'Scoring teams' })).toBeVisible()
-    await expectNoSidewaysScroll(page)
-
-    // The capture policy is a setting, on Prepare · Details & settings.
-    await page.getByRole('link', { name: 'Details & settings' }).click()
-    await expectNoSidewaysScroll(page)
-    await page.getByRole('radio', { name: 'Only competitors in this competition' }).check()
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByText('Saved.')).toBeVisible()
-    await page.reload()
-    await expect(page.getByRole('radio', { name: 'Only competitors in this competition' })).toBeChecked()
-
-    // Draw is a sidebar section now, not a link off the settings page. On a
-    // phone the sidebar is behind the burger; the Director bar has no Draw.
-    if (testInfo.project.name === 'phone') {
-      await page.getByRole('button', { name: 'Open navigation' }).click()
-    }
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Draw' }).click()
-    await expect(page).toHaveURL(new RegExp(`${competitionPath.replace(/[/.]/g, '\\$&')}/organise/draw$`))
-    await page.getByRole('textbox', { name: 'Rounds' }).fill('4')
-    await page.getByRole('button', { name: 'Draw' }).click()
-    await expect(page.getByRole('list', { name: 'Round 1, group 1' }).getByRole('listitem')).toHaveCount(2)
-    // The wide Draw: the decision rail and the evidence, both reachable.
-    await expectNoSidewaysScroll(page)
-    await page.getByRole('button', { name: 'Accept…' }).click()
-    await page.getByRole('group', { name: 'Accept this draw?' }).getByRole('button', { name: 'Yes, accept' }).click()
-    await expect(page.getByText('Accepted', { exact: true })).toBeVisible()
   })
 
   const detail = () => `${competitionPath}/organise/day/0/1/1`
   const stillToRecord = () => page.getByRole('region', { name: 'Still to record' })
 
   await test.step('the director sidebar opens Run the day, and the master opens the task-round detail', async () => {
-    // On a phone the sidebar is behind the burger.
-    if (testInfo.project.name === 'phone') await page.getByRole('button', { name: 'Open navigation' }).click()
-    const runDay = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Run the day' })
+    const runDay = (await openNav(page, testInfo)).getByRole('link', { name: 'Run the day' })
     await runDay.click()
     await expect(page).toHaveURL(new RegExp(`${competitionPath.replace(/[/.]/g, '\\$&')}/organise/day$`))
 
@@ -200,6 +172,9 @@ test('the organiser runs the day from the director frame and closes it', async (
     await page.goto(`${competitionPath}/organise/close`)
     await expect(page.getByRole('table', { name: 'Standings' })).toBeVisible()
     await expectNoSidewaysScroll(page)
+    // The engine refuses until the rounds are complete, and the dialog offers
+    // to complete them.
+    expectRefusal('finalise.notEnoughRounds')
     await page.getByRole('button', { name: 'Finalise…' }).click()
     await page.getByRole('button', { name: 'Yes, finalise' }).click()
 
@@ -217,46 +192,19 @@ test('the organiser runs the day from the director frame and closes it', async (
   })
 })
 
-test('a late tie-break outcome lets the organiser declare the results again', async ({ page }, testInfo) => {
-  const name = `E2E re-finalise (${testInfo.project.name})`
+test('a late tie-break outcome lets the organiser declare the results again', async ({
+  page,
+  drawnCompetition,
+  expectRefusal,
+}) => {
+  // RES leaves four setup values to the CD; the fixture binds them from the
+  // class definition, and draws and accepts four rounds.
+  const { path: competitionPath, id } = await drawnCompetition({
+    classCode: 'F5L',
+    pilots: ['Tama', 'Pete'],
+    rounds: 4,
+  })
   await signIn(page, 'Pete')
-  await page.goto('/organise/new-competition')
-  await page.getByRole('textbox', { name: 'Name' }).fill(name)
-  await page.getByRole('textbox', { name: 'Location' }).fill('Taupō')
-  await page.getByRole('combobox', { name: /^Class/ }).click()
-  await page.getByRole('option', { name: 'F5L · RC Electric Thermal Gliders, RES', exact: true }).click()
-  await page.getByRole('button', { name: 'Create' }).click()
-  await expect(page).toHaveURL(/\/competitions\/[^/]+\/organise$/)
-  const competitionPath = new URL(page.url()).pathname.replace(/\/organise$/, '')
-  const id = competitionPath.split('/').at(-1) ?? ''
-
-  await page.getByRole('link', { name: 'Field' }).click()
-  const competitors = page.getByRole('table', { name: 'Competitors' })
-  for (const person of ['Tama', 'Pete']) {
-    await page.getByRole('textbox', { name: 'Enter someone' }).fill(person)
-    await page.getByRole('button', { name: 'Search' }).click()
-    await page.getByRole('button', { name: `Enter ${person}` }).click()
-    await expect(competitors.getByRole('cell', { name: person, exact: true })).toBeVisible()
-  }
-
-  // RES leaves four setup values to the CD; the draw waits until they are bound.
-  await page.getByRole('link', { name: 'Details & settings' }).click()
-  await page.getByRole('textbox', { name: 'Group size' }).fill('2')
-  await page.getByRole('textbox', { name: 'Fly-off size' }).fill('2')
-  await page.getByRole('combobox', { name: 'Carry penalties to fly-off' }).selectOption('no')
-  await page.getByRole('textbox', { name: 'Re-flight group minimum' }).fill('2')
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
-  await page.reload()
-  await expect(page.getByRole('textbox', { name: 'Group size' })).toHaveValue('2')
-
-  if (testInfo.project.name === 'phone') await page.getByRole('button', { name: 'Open navigation' }).click()
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Draw' }).click()
-  await page.getByRole('textbox', { name: 'Rounds' }).fill('4')
-  await page.getByRole('button', { name: 'Draw' }).click()
-  await page.getByRole('button', { name: 'Accept…' }).click()
-  await page.getByRole('group', { name: 'Accept this draw?' }).getByRole('button', { name: 'Yes, accept' }).click()
-  await expect(page.getByText('Accepted', { exact: true })).toBeVisible()
 
   await test.step('one flight is scored, so there is a result to declare', async () => {
     await page.goto(`${competitionPath}/score`)
@@ -275,6 +223,7 @@ test('a late tie-break outcome lets the organiser declare the results again', as
     await page.goto(`${competitionPath}/organise/close`)
     await expect(page.getByRole('heading', { name: 'Close' })).toBeVisible()
     await expectNoSidewaysScroll(page)
+    expectRefusal('finalise.notEnoughRounds')
     await page.getByRole('button', { name: 'Finalise…' }).click()
     await page.getByRole('button', { name: 'Yes, finalise' }).click()
     // RES needs four complete rounds, so the engine refuses and the dialog

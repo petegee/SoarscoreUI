@@ -995,7 +995,8 @@ describe('problems at the field', () => {
 
     const message = 'Flight time must be minutes and seconds (seconds under 60).'
     await waitFor(() => expect(seconds).toHaveAttribute('aria-invalid', 'true'))
-    expect(seconds).toHaveAccessibleDescription(expect.stringContaining(message))
+    // jest-dom 8 takes a string (exact) or a RegExp, not an asymmetric matcher.
+    expect(seconds).toHaveAccessibleDescription(/Flight time must be minutes and seconds \(seconds under 60\)\./)
     expect(minutes).toHaveAttribute('aria-invalid', 'true')
     expect(landing).not.toHaveAttribute('aria-invalid', 'true')
     // Focus goes to the half that says why, not the minutes marked beside it.

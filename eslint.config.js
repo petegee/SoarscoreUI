@@ -143,7 +143,7 @@ const banIn = (files, ignores, ...bans) => ({
 
 export default tseslint.config([
   // The generated schema (npm run api:generate) isn't ours to lint.
-  globalIgnores(['dist', 'coverage', 'src/api/schema.d.ts']),
+  globalIgnores(['dist', 'coverage', 'src/api/schema.d.ts', '.claude/worktrees']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

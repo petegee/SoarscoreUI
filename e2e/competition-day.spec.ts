@@ -76,14 +76,15 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
     await onAnotherPhone(browser, testInfo, 'Tama', async (tama) => {
       // The landing goes to today's own-first competition: her entries, or the
       // competitions list — defaulted to My competitions — when she is entered
-      // in more than one today (the run has several specs, each with a
-      // competition today) (competitor-refinements.md WI-2).
-      await expect(tama.getByRole('heading', { name: /Your entries|^Competitions$/ })).toBeVisible({
-        timeout: 15_000,
-      })
-      const card = tama.getByRole('article', { name })
-      if (await card.count()) {
+      // in more than one today (competitor-refinements.md WI-2). Tests run in
+      // parallel and each makes a competition today, so either can be what she
+      // sees: take whichever it is, and in the list find this test's card.
+      const landed = tama.getByRole('heading', { name: /Your entries|^Competitions$/ })
+      await expect(landed).toBeVisible({ timeout: 15_000 })
+      if ((await landed.textContent()) === 'Competitions') {
         await expect(tama.getByRole('switch', { name: 'Show all competitions' })).not.toBeChecked()
+        const card = tama.getByRole('article', { name })
+        await expect(card).toBeVisible()
         await card.getByRole('link', { name: 'Enter' }).click()
       }
 

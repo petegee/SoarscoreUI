@@ -33,7 +33,16 @@ export async function signIn(page: Page, persona: Persona): Promise<void> {
 /** Pastes any token into the development sign-in. */
 export async function signInWith(page: Page, token: string): Promise<void> {
   await page.goto('/')
-  await page.getByLabel('Persona token').fill(token)
+  const field = page.getByLabel('Persona token')
+  // A first load can be cut short by the host's network changing under
+  // Chromium (net::ERR_NETWORK_CHANGED on a module request), which leaves the
+  // app unrendered. That is the machine, not the app: load once more.
+  const rendered = await field.waitFor({ timeout: 15_000 }).then(
+    () => true,
+    () => false,
+  )
+  if (!rendered) await page.reload()
+  await field.fill(token)
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 

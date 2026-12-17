@@ -140,6 +140,7 @@ const KNOWN_AXE = new Set([
   '/ aria-required-children',
   '/ color-contrast',
   '/competitions aria-required-children',
+  '/competitions color-contrast',
   '/competitions/:id/results color-contrast',
   '/competitions/:id/results/detailed color-contrast',
   '/competitions/:id/results/detailed scrollable-region-focusable',

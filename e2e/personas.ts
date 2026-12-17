@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Browser, type Page, type TestInfo } from '@playwright/test'
 import { ENGINE_LOG } from './engine.mjs'
+import { attachGuards, guardsOf, scanNow } from './guards'
 
 /** The personas in e2e/appsettings.E2E.json. */
 export type Persona = 'Pete' | 'Tama' | 'Mere' | 'FieldRig'
@@ -48,10 +49,13 @@ export async function onAnotherPhone(
   act: (page: Page) => Promise<void>,
 ): Promise<void> {
   const context = await browser.newContext({ ...testInfo.project.use })
+  const guards = guardsOf(testInfo)
+  if (guards) attachGuards(context, guards)
   try {
     const page = await context.newPage()
     await signIn(page, persona)
     await act(page)
+    await scanNow(page, testInfo)
   } finally {
     await context.close()
   }

@@ -352,6 +352,7 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
       <Modal
         opened={incidents !== null}
         onClose={() => setIncidents(null)}
+        closeButtonProps={{ 'aria-label': 'Close' }}
         title={incidents ? `Incidents — ${incidents.pilot}, ${incidents.roundLabel}` : 'Incidents'}
       >
         <Stack gap="xs">

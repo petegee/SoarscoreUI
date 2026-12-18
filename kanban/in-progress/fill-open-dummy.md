@@ -59,6 +59,8 @@ and the `awaitingDummy` flag clearing are exactly what the fake can't prove.
   `{ groupKey, groupOrdinal, label, flyer }` per unflown slot.
 - **WI-3 Run the day lists them.** A "Dummies to fly" section in
   `TaskRoundDetail.tsx`: group, label, and for a Drawn dummy its flyer.
+  *Done* (`runDay.test.tsx`, "dummies to fly"): shown once the score read has
+  loaded, so a slot never flashes as unflown; hidden when none are left.
 - **WI-4 Record a dummy's flight.** One screen: the existing capture form, for
   the flyer in the dummy's group. `SaveTarget` gains `dummyLabel`; the journal
   and entry lookup key on it; the composite stays `open-entry` (with

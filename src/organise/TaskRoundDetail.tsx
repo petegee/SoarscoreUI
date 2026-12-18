@@ -14,6 +14,7 @@ import { orderedMetricRefs } from '../common/resultMetrics'
 import { AnchorLink } from '../shell/links'
 import { GroupResults } from '../common/GroupResults'
 import { groupsInDrawOrder } from '../common/groupResults'
+import { dummiesToFly, type DummyToFly } from '../common/dummies'
 import { useTaskRoundResult } from '../common/queries'
 import { CompleteTaskRound } from './CompleteTaskRound'
 import { outstanding, stateText, type Outstanding } from './day'
@@ -93,6 +94,8 @@ export function TaskRoundDetail({
             )}
           </Stack>
 
+          {result.data && <DummiesToFly roster={roster} dummies={dummiesToFly(drawn.taskRound.groups, result.data)} />}
+
           <Stack gap="sm" component="section" aria-labelledby="task-round-results">
             <Title order={3} size="h4" id="task-round-results">
               Results
@@ -131,6 +134,33 @@ export function TaskRoundDetail({
           <EntryRulings at={at} roster={roster} penalties={competition.adoptedRules.definition.penalties ?? []} />
         </>
       )}
+    </Stack>
+  )
+}
+
+/** The groups' dummy slots nobody has flown yet; a Drawn dummy names its flyer, an Open one waits for the Contest Director to choose (fill-open-dummy.md WI-3). */
+function DummiesToFly({ roster, dummies }: { roster: Roster; dummies: DummyToFly[] }) {
+  if (dummies.length === 0) return null
+  const names = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry.name]))
+  return (
+    <Stack gap="sm" component="section" aria-labelledby="dummies-to-fly">
+      <Title order={3} size="h4" id="dummies-to-fly">
+        Dummies to fly
+      </Title>
+      <Stack gap={4} component="ul" aria-label="Dummies to fly" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+        {dummies.map((dummy) => (
+          <li key={`${dummy.groupKey}/${dummy.label}`}>
+            <Group gap={6} wrap="wrap">
+              <Text size="sm">{`Group ${dummy.groupOrdinal} · ${dummy.label}`}</Text>
+              <Text size="sm" c="dimmed">
+                {dummy.flyer === undefined
+                  ? 'Open: anyone free can fly it'
+                  : `${names.get(dummy.flyer) ?? 'Unknown competitor'} to fly`}
+              </Text>
+            </Group>
+          </li>
+        ))}
+      </Stack>
     </Stack>
   )
 }

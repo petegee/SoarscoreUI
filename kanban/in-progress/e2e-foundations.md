@@ -63,6 +63,8 @@ under test still sends one intent per action (law 5).
 | Fixture and guards, one worker | 1m42s to 2m08s |
 | Fixture and guards, `fullyParallel`, four workers | 35s (five runs in a row, 18 of 18 each) |
 
+The 35 s is for four workers only. CI runs two workers, which is unmeasured.
+
 **Decisions recorded**
 
 - **axe runs at both widths.** Both projects run every guard. The phone and
@@ -114,8 +116,10 @@ under test still sends one intent per action (law 5).
   with `draw: false`). `competition-day` keeps its UI setup. The setup pages
   `organiser-day` used to pass through are still visited, for its
   no-sideways-scroll checks.
-- **WI-4 Parallel runs.** Find what blocks `fullyParallel`, fix it, raise
-  `workers` if repeated runs are stable.
+- **WI-4 Parallel runs** (`playwright.config.ts`, `e2e/competition-day.spec.ts`).
+  `fullyParallel` with four workers locally and two on CI. The one blocker
+  was the landing branch in `competition-day.spec.ts` (see "What blocked
+  parallel runs"), now fixed. Four workers was stable over five runs in a row.
 - **WI-5 Guards** (`e2e/guards.ts`, applied by an automatic fixture and by
   `onAnotherPhone`). Fail on `pageerror`, `console.error`, an engine 5xx, an
   engine 4xx not declared with `expectRefusal(code)`, and serious or critical
@@ -135,6 +139,4 @@ under test still sends one intent per action (law 5).
   `e2e-every-class.md` can reuse it), not a per-class table.
 - **Decide** whether the axe check runs at both projects' widths or only
   the phone's.
-- **End-to-end:** this story is e2e tooling; all existing specs must pass on
-  the phone and desktop projects with the guards on, and run at least as
-  fast as before.
+- **End-to-end:** see the Plan's **End-to-end** line.

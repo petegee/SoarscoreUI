@@ -580,6 +580,37 @@ a story. See `CLAUDE.md`, "House-keeping".
     notes are secondary, so a failed `/competition-penalties` could show the
     matrix with a warning instead (raised by the `ui-reviewer` run over
     `ss_penalty-placement-read.md`).
+- [ ] e2e guards: console filter drops every failed resource.
+  `onConsole` in `e2e/guards.ts` ignores any `console.error` that starts with
+  "Failed to load resource", so a failed asset load (script, font, image) is
+  never reported: only engine-origin responses are judged (`onResponse`).
+  Judge failed non-engine requests too, or narrow the filter to engine URLs
+  (raised by the `ui-reviewer` run over `e2e-foundations.md`).
+- [ ] e2e coverage report: a filtered run looks like the whole suite.
+  `e2e/coverage-reporter.ts` prints "never called" lists from only the tests
+  that ran, so `npm run e2e -- sign-in` shows a long list as if it were the
+  suite's. Label it "this run's tests" (`e2e-foundations.md`).
+- [ ] e2e fixtures: `no-empty-pattern` disable has no reason.
+  The `eslint-disable-next-line no-empty-pattern` above `drawnCompetition`
+  in `e2e/fixtures.ts` needs a reason comment (Playwright requires the
+  destructuring pattern even when no fixture is used) (`e2e-foundations.md`).
+- [ ] e2e competition-day: the landing branch doesn't check it landed on this
+  test's competition. In `e2e/competition-day.spec.ts`, the "Your entries"
+  branch asserts nothing about which competition it shows (only the list
+  branch finds the card by `name`), because Tama may be entered in another
+  parallel test's competition. The later `goto(competitionPath)` pins the
+  status assertions, so only the landing step is loose. Assert `name` on both
+  branches, or say why not (`e2e-foundations.md`).
+- [ ] e2e coverage: `/bind-parameter` is no longer called by any journey.
+  The fixture seeds class values from Node, which the coverage report doesn't
+  count, and no journey binds through `ParametersPanel` (Vitest covers it).
+  Add a journey that binds a value through the screen in an `e2e-` story
+  (`e2e-foundations.md` decisions).
+- [ ] e2e: wall time far above the reporter's.
+  Two final `npm run e2e` runs of `e2e-foundations.md` took over 180 s to
+  return while the reporter showed about 40 s. Not investigated (engine or
+  dev-server start and stop, report writing, or the coverage reporter are
+  suspects). Time the phases before trusting the run length.
 - [ ] e2e guards: known axe violations.
   - **Found** when the guards first ran over the e2e journeys
     (`e2e-foundations.md` WI-5, 2026-12-18), at serious or critical impact.
@@ -598,8 +629,9 @@ a story. See `CLAUDE.md`, "House-keeping".
     `/organise/new-competition` (seen intermittently) can't be reached by
     keyboard.
   - **`label-content-name-mismatch`**: the "Annul entry…" button's
-    `aria-label` is "Annul this entry" (`src/organise/EntryRulings.tsx`), so
-    the visible words aren't in its name. Changing it means changing the
+    `aria-label` is "Annul <entry label>" (built as `Annul ${label}` in
+    `src/organise/EntryRulings.tsx`), so the visible words ("Annul entry…")
+    aren't in its name. `KNOWN_AXE` matches the target selector, not the label. Changing it means changing the
     Vitest and e2e queries that find it.
   - **`aria-prohibited-attr`**: a Mantine `Loader` (`.m_b34414df`) on the
     task-round detail (`/competitions/:id/organise/day/0/1/1`), seen only

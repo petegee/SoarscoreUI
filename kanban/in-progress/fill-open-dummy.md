@@ -55,6 +55,8 @@ and the `awaitingDummy` flag clearing are exactly what the fake can't prove.
   dummy keeps a working capture page. *Done* (`capture.test.ts`).
 - **WI-2 Dummies still to fly.** Derive each group's unflown slots from the
   draw sheet and the score reads (`common/dummies.ts`, with unit tests).
+  *Done* (`dummies.test.ts`): `dummiesToFly(groups, scored)` returns
+  `{ groupKey, groupOrdinal, label, flyer }` per unflown slot.
 - **WI-3 Run the day lists them.** A "Dummies to fly" section in
   `TaskRoundDetail.tsx`: group, label, and for a Drawn dummy its flyer.
 - **WI-4 Record a dummy's flight.** One screen: the existing capture form, for

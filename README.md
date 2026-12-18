@@ -135,6 +135,58 @@ The checkout is found at `~/Source/SoarScore2`, `~/source/SoarScore2` or
 `~/source/Soarscore2`. If yours is elsewhere, set `SOARSCORE2_DIR` in `.env`
 (or the environment); `E2E_DIR` overrides the build, database and log folder.
 
+Specs import `test` and `expect` from `e2e/fixtures.ts`, not from
+`@playwright/test`. That `test` adds:
+
+- **`drawnCompetition`** seeds a competition to an accepted draw by sending
+  engine commands from Node as a persona (`e2e/engine-api.ts`), so a journey
+  that is about something else starts where it needs to:
+
+  ```ts
+  test('...', async ({ page, drawnCompetition }) => {
+    const { path, name } = await drawnCompetition({
+      classCode: 'F5J', // as the class list names it, looked up, never branched on
+      pilots: ['Tama', 'Pete'], // by name; the field
+      policy: 'CompetitorsOnly', // optional: the capture policy
+    })
+    await page.goto(`${path}/enter`)
+  })
+  ```
+
+  Optional: `rounds` (default 1), `parameters` (values for the class's
+  CD-chosen parameters, by name; any others are bound generically from
+  `/class-definition`), `name`, `as` (default Pete) and `draw: false` to stop
+  before the draw. `competition-day.spec.ts` sets up through the screens
+  instead, so Prepare and Draw stay covered.
+- **Helpers** (`e2e/helpers.ts`): `openNav(page, testInfo)` opens the main
+  navigation (the burger on the phone project) and returns it, and
+  `saveAndWait(page)` presses Save and waits for "Saved." before the next
+  step reads back.
+- **Guards**, on for every test (`e2e/guards.ts`). A test fails on a page
+  error, a `console.error`, an engine 5xx, an engine 4xx it did not declare,
+  and a serious or critical axe-core violation on a page it reached. They
+  follow every page, including `onAnotherPhone`'s, and report all problems
+  together when the test ends. To expect a refusal, call
+  `expectRefusal('the.error.code')`; a declared refusal that never happens
+  fails too.
+
+  Accessibility defects found when the guards first ran are skipped, not
+  fixed, by `KNOWN_AXE` in `e2e/guards.ts`. An entry matches a route pattern,
+  a rule and the violating node's target, so a new node or the same rule on
+  another route still fails. Each is recorded in `kanban/tech-debt.md`, and
+  fixing one means deleting its entry.
+
+After a run, the **coverage report** prints the engine commands and queries
+`src/` uses that no test called, and the routes in `src/router.tsx` no test
+visited. It is report only and never fails the run. It reflects only the
+tests that ran, so a filtered run (`npm run e2e -- sign-in`) lists far more
+as never called. Fixture seeding runs from Node, not the browser, so it isn't
+counted: `/bind-parameter`, for one, shows as never called.
+
+Tests run in parallel, on four workers locally and two on CI, against the one
+engine and database. Each test makes its own competition, so write specs that
+read only their own.
+
 The mock signing key in `e2e/appsettings.E2E.json` is public on purpose: it
 signs persona tokens only for the throwaway e2e engine, and the engine
 refuses mock auth in Production. Never configure it on a real engine.

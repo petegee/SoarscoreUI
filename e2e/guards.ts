@@ -34,7 +34,7 @@ export interface GuardState {
   calls: Set<string>
   /** Each page path visited, as the browser had it (coverage). */
   routes: Set<string>
-  /** Scans in flight, awaited when the test ends. */
+  /** Scans and response classifications in flight, awaited when the test ends. */
   pending: Set<Promise<void>>
   /** Rule ids already reported for a route, so one defect is one problem. */
   reported: Set<string>
@@ -72,7 +72,7 @@ const SETTLE_MS = 700
 function watchPage(page: Page, state: GuardState): void {
   page.on('pageerror', (error) => state.problems.push(`page error: ${error.message}`))
   page.on('console', (message) => onConsole(message, state))
-  page.on('response', (response) => void onResponse(response, state))
+  page.on('response', (response) => track(state, onResponse(response, state)))
   let timer: NodeJS.Timeout | undefined
   page.on('framenavigated', (frame) => {
     if (frame !== page.mainFrame()) return
@@ -132,26 +132,74 @@ interface AxeViolation {
 /**
  * Accessibility defects the guards found when they first ran, each tracked in
  * kanban/tech-debt.md ("e2e guards: known axe violations"). Keyed by route
- * and rule, so the same rule on any other route still fails the test, and a
- * fix is a deletion here. A scan sees a page at whatever moment it settles,
- * so a known defect is skipped, not required.
+ * pattern, rule and the violating node's target selector, so only the known
+ * nodes are skipped: a new node of the same rule on the same route, or the
+ * same rule on any other route, still fails the test. A fix is a deletion
+ * here. A scan sees a page at whatever moment it settles, so a known defect
+ * is skipped, not required. Generated Mantine ids (`#mantine-xxxx-...`) change
+ * on every load, so they match as a pattern.
  */
-const KNOWN_AXE = new Set([
-  '/ aria-required-children',
-  '/ color-contrast',
-  '/competitions aria-required-children',
-  '/competitions color-contrast',
-  '/competitions/:id/results color-contrast',
-  '/competitions/:id/results/detailed color-contrast',
-  '/competitions/:id/results/detailed scrollable-region-focusable',
-  '/competitions/:id/organise/day/0/1/1 label-content-name-mismatch',
-  '/competitions/:id/organise/day/0/1/1 scrollable-region-focusable',
-])
+interface KnownAxe {
+  route: RegExp
+  rule: string
+  target: RegExp
+}
+
+const KNOWN_AXE: KnownAxe[] = [
+  { route: /^\/$/, rule: 'aria-required-children', target: /^#mantine-\w+-dropdown$/ },
+  { route: /^\/$/, rule: 'color-contrast', target: /^\.m_9bfac126$|^\.m_5476e0d3$|^div\[data-size="xs"\]$/ },
+  {
+    route: /^\/competitions$/,
+    rule: 'color-contrast',
+    target: /^\.m_9bfac126$|^\.m_5476e0d3$|^div\[data-size="xs"\]$/,
+  },
+  { route: /^\/competitions$/, rule: 'aria-required-children', target: /^#mantine-\w+-dropdown$/ },
+  {
+    route: /^\/competitions\/:id\/results$/,
+    rule: 'color-contrast',
+    target: /^tr:nth-child\(\d+\) > td:nth-child\(2\) > \.m_849cf0da\.mantine-Anchor-root\[data-underline="hover"\]$/,
+  },
+  {
+    route: /^\/competitions\/:id\/results\/detailed$/,
+    rule: 'color-contrast',
+    target: /^#mantine-\w+-(title|body > .+ > p\[data-size="(sm|xs)"\])$/,
+  },
+  {
+    route: /^\/competitions\/:id\/results\/detailed$/,
+    rule: 'scrollable-region-focusable',
+    target:
+      /^\.m_6d731127\.mantine-Stack-root:nth-child\(\d+\) > \.m_a100c15\.mantine-TableScrollContainer-scrollContainer\.m_d57069b5 > \.m_c0783ff9\.mantine-ScrollArea-viewport\[data-offset-scrollbars="x"\]$/,
+  },
+  {
+    route: /^\/competitions\/:id\/organise\/day\/\d+\/\d+\/\d+$/,
+    rule: 'label-content-name-mismatch',
+    target: /(^|> )button\[aria-label="Annul this entry"\]$/,
+  },
+  { route: /^\/organise\/new-competition$/, rule: 'scrollable-region-focusable', target: /^\.m_c0783ff9$/ },
+  {
+    route: /^\/competitions\/:id\/organise\/day\/\d+\/\d+\/\d+$/,
+    rule: 'aria-prohibited-attr',
+    target: /^\.m_b34414df$/,
+  },
+  {
+    route: /^\/competitions\/:id\/organise\/day\/\d+\/\d+\/\d+$/,
+    rule: 'scrollable-region-focusable',
+    target: /^\.m_c0783ff9$/,
+  },
+]
+
+function isKnown(route: string, rule: string, target: string): boolean {
+  return KNOWN_AXE.some((known) => known.rule === rule && known.route.test(route) && known.target.test(target))
+}
 
 /** Dynamic parts of a path, so a route is one route whatever its ids. */
 function shape(pathname: string): string {
   return pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ':id')
 }
+
+/** The page went away or changed under a scan or a read. */
+const NAVIGATED_AWAY =
+  /Execution context was destroyed|Target (page, context or browser )?has been closed|Target closed|navigat|frame was detached/i
 
 function track(state: GuardState, work: Promise<void>): void {
   state.pending.add(work)
@@ -163,34 +211,53 @@ function track(state: GuardState, work: Promise<void>): void {
  * critical violation not already reported on this route. A page that has gone
  * (closed, or navigated mid-scan) is skipped: a scan is a check, not a wait.
  */
-export async function scan(page: Page, state: GuardState): Promise<void> {
+export function scan(page: Page, state: GuardState): Promise<void> {
+  // axe refuses a second run on a page while one is in flight, so a page's
+  // scans queue behind each other.
+  const run = (scanning.get(page) ?? Promise.resolve()).then(() => scanOnce(page, state))
+  scanning.set(page, run)
+  return run
+}
+
+const scanning = new WeakMap<Page, Promise<void>>()
+
+async function scanOnce(page: Page, state: GuardState): Promise<void> {
   if (page.isClosed()) return
+  let violations: AxeViolation[]
   try {
-    const violations = await page.evaluate(async (source) => {
+    violations = await page.evaluate(async (source) => {
       const w = window as unknown as {
         axe?: { run: (context: Document, options: object) => Promise<{ violations: AxeViolation[] }> }
       }
       if (!w.axe) (0, eval)(source)
-      const result = await w.axe?.run(document, {
+      if (!w.axe) throw new Error('axe-core did not load into the page')
+      const result = await w.axe.run(document, {
         runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
         resultTypes: ['violations'],
       })
-      return result?.violations ?? []
+      return result.violations
     }, AXE_SOURCE)
-    const route = shape(new URL(page.url()).pathname)
-    for (const violation of violations) {
-      if (violation.impact !== 'serious' && violation.impact !== 'critical') continue
-      const key = `${route} ${violation.id}`
-      if (state.reported.has(key) || KNOWN_AXE.has(key)) continue
-      state.reported.add(key)
-      const where = violation.nodes
-        .slice(0, 3)
-        .map((node) => node.target.join(' '))
-        .join(' | ')
-      state.problems.push(`axe ${violation.impact} "${violation.id}" on ${route}: ${violation.help} (${where})`)
-    }
-  } catch {
-    // The page navigated or closed under the scan.
+  } catch (error) {
+    // Only a page that went away under the scan is skipped; anything else
+    // (axe missing, axe throwing) is a defect in the guard and fails the test.
+    const message = error instanceof Error ? error.message : String(error)
+    if (page.isClosed() || NAVIGATED_AWAY.test(message)) return
+    state.problems.push(`axe scan failed on ${page.url()}: ${message}`)
+    return
+  }
+  const route = shape(new URL(page.url()).pathname)
+  for (const violation of violations) {
+    if (violation.impact !== 'serious' && violation.impact !== 'critical') continue
+    const unknown = violation.nodes.filter((node) => !isKnown(route, violation.id, node.target.join(' ')))
+    if (unknown.length === 0) continue
+    const key = `${route} ${violation.id} ${unknown.map((node) => node.target.join(' ')).join('|')}`
+    if (state.reported.has(key)) continue
+    state.reported.add(key)
+    const where = unknown
+      .slice(0, 3)
+      .map((node) => node.target.join(' '))
+      .join(' | ')
+    state.problems.push(`axe ${violation.impact} "${violation.id}" on ${route}: ${violation.help} (${where})`)
   }
 }
 

@@ -4,8 +4,9 @@
 // only covers the log stream's flush.
 
 import { readFileSync } from 'node:fs'
-import { expect, type Browser, type Page, type TestInfo } from '@playwright/test'
+import { expect, type Browser, type Page, type Request, type TestInfo } from '@playwright/test'
 import { ENGINE_LOG } from './engine.mjs'
+import { attachGuards, guardsOf, scanNow } from './guards'
 
 /** The personas in e2e/appsettings.E2E.json. */
 export type Persona = 'Pete' | 'Tama' | 'Mere' | 'FieldRig'
@@ -31,8 +32,37 @@ export async function signIn(page: Page, persona: Persona): Promise<void> {
 
 /** Pastes any token into the development sign-in. */
 export async function signInWith(page: Page, token: string): Promise<void> {
-  await page.goto('/')
-  await page.getByLabel('Persona token').fill(token)
+  // A first load can be cut short by the host's network changing under
+  // Chromium (net::ERR_NETWORK_CHANGED on a request), which leaves the app
+  // unrendered. That is the machine, not the app: load once more, and only
+  // when a request on this load failed that way. Any other failure fails.
+  const networkChanged = { hit: false }
+  const onFailed = (request: Request): void => {
+    if (request.failure()?.errorText.includes('ERR_NETWORK_CHANGED')) networkChanged.hit = true
+  }
+  page.on('requestfailed', onFailed)
+  try {
+    await page.goto('/').catch(async (error: unknown) => {
+      if (!networkChanged.hit) throw error
+      console.warn('[e2e] sign-in page load hit net::ERR_NETWORK_CHANGED; loading again')
+      networkChanged.hit = false
+      await page.goto('/')
+    })
+    const field = page.getByLabel('Persona token')
+    const rendered = await field.waitFor({ timeout: 15_000 }).then(
+      () => true,
+      () => false,
+    )
+    if (!rendered && networkChanged.hit) {
+      console.warn('[e2e] sign-in page load hit net::ERR_NETWORK_CHANGED; reloading once')
+      await page.reload()
+    }
+  } finally {
+    page.off('requestfailed', onFailed)
+  }
+  const field = page.getByLabel('Persona token')
+  await field.waitFor()
+  await field.fill(token)
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
@@ -48,10 +78,13 @@ export async function onAnotherPhone(
   act: (page: Page) => Promise<void>,
 ): Promise<void> {
   const context = await browser.newContext({ ...testInfo.project.use })
+  const guards = guardsOf(testInfo)
+  if (guards) attachGuards(context, guards)
   try {
     const page = await context.newPage()
     await signIn(page, persona)
     await act(page)
+    await scanNow(page, testInfo)
   } finally {
     await context.close()
   }

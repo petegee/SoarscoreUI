@@ -11,10 +11,12 @@ const CI = Boolean(process.env.CI)
 
 export default defineConfig({
   testDir: 'e2e',
-  // One engine and one database for the run: tests make their own data, and
-  // run one file at a time so none reads another's half-made state.
-  fullyParallel: false,
-  workers: 1,
+  // One engine and one database for the run, shared by parallel tests: each
+  // test makes its own competition and reads only that (e2e-foundations.md
+  // WI-4). Four workers is about where the longest journey, not the count of
+  // tests, sets the run's length.
+  fullyParallel: true,
+  workers: CI ? 2 : 4,
   // The day journeys run a dozen steps against a real engine: about 22 s on a
   // laptop and past Playwright's 30 s default on a CI runner, which then cut
   // the test off at whatever step it had reached. Each assertion keeps its own
@@ -22,7 +24,9 @@ export default defineConfig({
   timeout: 90_000,
   forbidOnly: CI,
   retries: 0,
-  reporter: CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  reporter: CI
+    ? [['list'], ['html', { open: 'never' }], ['./e2e/coverage-reporter.ts']]
+    : [['list'], ['./e2e/coverage-reporter.ts']],
   use: {
     baseURL: `http://localhost:${UI_PORT}`,
     trace: 'retain-on-failure',

@@ -70,8 +70,9 @@ under test still sends one intent per action (law 5).
   can exist at one width only, and a scan costs well under a second. A scan
   runs when the route has stopped changing for 700 ms and once more on each
   page's final state, and a violation is reported once per route and rule.
-- **Known violations are skipped by route and rule** (`KNOWN_AXE` in
-  `e2e/guards.ts`), each tracked in `tech-debt.md` ("e2e guards: known axe
+- **Known violations are skipped by route pattern, rule and node target**
+  (`KNOWN_AXE` in `e2e/guards.ts`; generated Mantine ids match as a pattern,
+  and the task-round route matches any `day/:n/:n/:n`), each tracked in `tech-debt.md` ("e2e guards: known axe
   violations"). A scan sees a page at the moment it settles, so a known
   defect is skipped, never required.
 - **Seeding is not coverage.** The fixture's calls come from Node, not the
@@ -87,8 +88,16 @@ under test still sends one intent per action (law 5).
   Four workers is where the longest journey (about 20 s) sets the wall time.
 - **`ERR_NETWORK_CHANGED`.** Once in about ten parallel runs, Chromium
   aborted module requests on the first load because the host's network
-  changed under it, leaving the app unrendered. `signIn` now reloads once if
-  the sign-in field doesn't appear in 15 s.
+  changed under it, leaving the app unrendered. `signInWith` listens for
+  `requestfailed` and loads again once, with a `console.warn`, only when a
+  request on that load failed with `ERR_NETWORK_CHANGED` (the `goto` itself or
+  the sign-in field not appearing in 15 s); any other failure fails.
+- **Guard review fixes (ui-reviewer P2s, 2026-12-18).** `scan` rethrows
+  nothing silently: only a closed or navigated-away page is skipped, a missing
+  `axe` or any other error becomes a guard problem, and a page's scans are
+  queued because axe refuses a concurrent run. Response classification is
+  tracked in `state.pending` and awaited before judging, so a late 4xx is
+  neither missed nor a declared refusal reported as never happened.
 
 - **WI-1 Seeding fixture** (`e2e/fixtures.ts`, `e2e/engine-api.ts`).
   `drawnCompetition({ classCode, pilots, policy, parameters, rounds })` sends

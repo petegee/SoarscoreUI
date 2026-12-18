@@ -633,6 +633,10 @@ describe('dummies to fly', () => {
     const items = list.getAllByRole('listitem')
     expect(items[0]).toHaveTextContent('Group 2 · Dummy 1')
     expect(items[0]).toHaveTextContent('Open')
+    expect(within(items[0]!).getByRole('link', { name: 'Group 2 · Dummy 1' })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/score/0/1/1/dummy/g-1-2/Dummy%201',
+    )
     expect(items[1]).toHaveTextContent('Group 2 · Dummy 2')
     expect(items[1]).toHaveTextContent('Tama to fly')
   })

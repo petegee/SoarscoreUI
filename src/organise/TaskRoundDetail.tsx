@@ -9,7 +9,13 @@ import type { Schema } from '../api/client'
 import { metricLabel, metricName } from '../common/metricDisplay'
 import { useRecording } from '../common/queries'
 import { notRecordedCount } from '../common/recording'
-import { drawAccepted, taskDefinition, taskRoundLabel, type DrawnTaskRound } from '../common/taskRounds'
+import {
+  drawAccepted,
+  taskDefinition,
+  taskRoundLabel,
+  type DrawnTaskRound,
+  type TaskRoundRef,
+} from '../common/taskRounds'
 import { orderedMetricRefs } from '../common/resultMetrics'
 import { AnchorLink } from '../shell/links'
 import { GroupResults } from '../common/GroupResults'
@@ -94,7 +100,9 @@ export function TaskRoundDetail({
             )}
           </Stack>
 
-          {result.data && <DummiesToFly roster={roster} dummies={dummiesToFly(drawn.taskRound.groups, result.data)} />}
+          {result.data && (
+            <DummiesToFly at={at} roster={roster} dummies={dummiesToFly(drawn.taskRound.groups, result.data)} />
+          )}
 
           <Stack gap="sm" component="section" aria-labelledby="task-round-results">
             <Title order={3} size="h4" id="task-round-results">
@@ -139,7 +147,7 @@ export function TaskRoundDetail({
 }
 
 /** The groups' dummy slots nobody has flown yet; a Drawn dummy names its flyer, an Open one waits for the Contest Director to choose (fill-open-dummy.md WI-3). */
-function DummiesToFly({ roster, dummies }: { roster: Roster; dummies: DummyToFly[] }) {
+function DummiesToFly({ at, roster, dummies }: { at: TaskRoundRef; roster: Roster; dummies: DummyToFly[] }) {
   if (dummies.length === 0) return null
   const names = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry.name]))
   return (
@@ -151,7 +159,20 @@ function DummiesToFly({ roster, dummies }: { roster: Roster; dummies: DummyToFly
         {dummies.map((dummy) => (
           <li key={`${dummy.groupKey}/${dummy.label}`}>
             <Group gap={6} wrap="wrap">
-              <Text size="sm">{`Group ${dummy.groupOrdinal} · ${dummy.label}`}</Text>
+              <AnchorLink
+                to="/competitions/$competitionId/score/$phase/$round/$taskRound/dummy/$groupId/$label"
+                params={{
+                  competitionId: at.competitionId,
+                  phase: String(at.phaseOrdinal),
+                  round: String(at.roundOrdinal),
+                  taskRound: String(at.taskRoundOrdinal),
+                  groupId: dummy.groupKey,
+                  label: dummy.label,
+                }}
+                size="sm"
+              >
+                {`Group ${dummy.groupOrdinal} · ${dummy.label}`}
+              </AnchorLink>
               <Text size="sm" c="dimmed">
                 {dummy.flyer === undefined
                   ? 'Open: anyone free can fly it'

@@ -58,6 +58,8 @@ export interface SaveTarget extends TaskRoundRef {
   competitorId: string
   /** The live entry the reads already know, if any. */
   entryId?: string
+  /** Set when the entry is a flight of one of the group's dummy slots (fill-open-dummy.md WI-4): the competitor is its flyer, from outside the group. */
+  dummyLabel?: string
 }
 
 /**
@@ -168,10 +170,12 @@ async function openEntry(engine: EngineClient, target: SaveTarget): Promise<stri
       taskRoundOrdinal: target.taskRoundOrdinal,
       groupRef: { value: target.groupId },
       competitorRef: { value: target.competitorId },
+      ...(target.dummyLabel ? { dummyLabel: target.dummyLabel } : {}),
     })
     return value.value ?? ''
   } catch (error) {
-    if (!isApiError(error, 'openEntry.alreadyOpen')) throw error
+    // A dummy slot is flown once: its refusals (`openEntry.dummyAlreadyFlown`) are shown, never adopted.
+    if (target.dummyLabel || !isApiError(error, 'openEntry.alreadyOpen')) throw error
     // The refusal names no entry, so find the live one.
     const existing = await findOriginalEntry(engine, target)
     if (!existing) throw error

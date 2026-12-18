@@ -68,6 +68,11 @@ and the `awaitingDummy` flag clearing are exactly what the fake can't prove.
   asks the Contest Director to name the flyer first, from field pilots not in
   that group; a Drawn dummy's flyer is fixed. Engine refusals are shown as
   `explainCommandFailure` words. Offered whenever structurally possible (law 6).
+  *Done* (`dummy.test.tsx`, `runDay.test.tsx`): route
+  `score/$phase/$round/$taskRound/dummy/$groupId/$label` (`DummyPage.tsx`),
+  linked from each "Dummies to fly" row. The flyer's entry in the dummy's
+  group is found with the per-group lookup (WI-1), so a half-saved dummy
+  resumes on any device once the flyer is chosen.
 - **WI-5 Gate.** Viewport (1280 px Run the day, 375 px both), e2e,
   `ui-reviewer`, board reconcile.
 

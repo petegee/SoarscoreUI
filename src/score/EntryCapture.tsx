@@ -101,7 +101,7 @@ export function EntryCaptureForm({
     (): Draft => ({ rows: initialRows(task, entered, gaps), journal: emptyJournal() }),
     [task, entered, gaps],
   )
-  const key = draftKey(target, target.competitorId, draftEntryId)
+  const key = draftKey(target, target.competitorId, draftEntryId, target.dummyLabel)
   const { draft, restored, update, discard } = useDraft(key, draftOwner(person), initial)
 
   return (

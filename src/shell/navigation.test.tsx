@@ -418,6 +418,9 @@ describe('paging the competitions', () => {
   })
 })
 
+// jsdom (31+) applies @media rules at its fixed 1024 px viewport, so the
+// organiser's phone bar (`hiddenFrom="sm"`) is rendered but display:none here.
+// Queries for it and its contents pass `hidden: true`.
 describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
   const policy: Competition['capturePolicy'] = { mode: 'CompetitorsOnly', capturers: [] }
 
@@ -522,14 +525,14 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     renderApp({ respond: engineWith('c-field', pete, []), path: '/competitions/c-field/enter' })
 
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'Competition' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Competition', hidden: true })).toBeInTheDocument()
   })
 
   it("gives an organiser who also competes the organiser frame, with an 'Enter my scores' link", async () => {
     renderApp({ respond: engineWith('c-field', pete, ['p-pete']), path: '/competitions/c-field/enter' })
 
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'Competition' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Competition', hidden: true })).toBeInTheDocument()
     const areas = await screen.findByRole('navigation', { name: 'Competition areas' })
     expect(within(areas).getByRole('link', { name: 'Enter my scores' })).toHaveAttribute(
       'href',
@@ -539,15 +542,15 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
 
   it('greys out My draw for an organiser who is not competing', async () => {
     renderApp({ respond: engineWith('c-field', pete, []), path: '/competitions/c-field/organise/day' })
-    const bar = within(await screen.findByRole('navigation', { name: 'Competition' }))
-    expect(await bar.findByRole('button', { name: 'My draw' })).toBeDisabled()
-    expect(bar.queryByRole('link', { name: 'My draw' })).not.toBeInTheDocument()
+    const bar = within(await screen.findByRole('navigation', { name: 'Competition', hidden: true }))
+    expect(await bar.findByRole('button', { name: 'My draw', hidden: true })).toBeDisabled()
+    expect(bar.queryByRole('link', { name: 'My draw', hidden: true })).not.toBeInTheDocument()
   })
 
   it('keeps My draw a link for an organiser who also competes', async () => {
     renderApp({ respond: engineWith('c-field', pete, ['p-pete']), path: '/competitions/c-field/enter' })
-    const bar = within(await screen.findByRole('navigation', { name: 'Competition' }))
-    expect(await bar.findByRole('link', { name: 'My draw' })).toBeInTheDocument()
+    const bar = within(await screen.findByRole('navigation', { name: 'Competition', hidden: true }))
+    expect(await bar.findByRole('link', { name: 'My draw', hidden: true })).toBeInTheDocument()
   })
 
   it('hides the area tabs for an own-first competitor', async () => {
@@ -582,10 +585,16 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     expect(main.getByRole('link', { name: 'Results' })).toHaveAttribute('href', '/competitions/c-field/results')
 
     // The phone bar is the competitor's; Run the day lives in the burger's menu.
-    const bar = within(screen.getByRole('navigation', { name: 'Competition' }))
-    expect(bar.getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-field/enter')
-    expect(bar.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', '/competitions/c-field/results')
-    expect(bar.queryByRole('link', { name: 'Run the day' })).not.toBeInTheDocument()
+    const bar = within(screen.getByRole('navigation', { name: 'Competition', hidden: true }))
+    expect(bar.getByRole('link', { name: 'Enter', hidden: true })).toHaveAttribute(
+      'href',
+      '/competitions/c-field/enter',
+    )
+    expect(bar.getByRole('link', { name: 'Standings', hidden: true })).toHaveAttribute(
+      'href',
+      '/competitions/c-field/results',
+    )
+    expect(bar.queryByRole('link', { name: 'Run the day', hidden: true })).not.toBeInTheDocument()
 
     // The area tabs are hidden for an organiser: the sidebar is the navigation.
     expect(screen.queryByRole('navigation', { name: 'Competition areas' })).not.toBeInTheDocument()

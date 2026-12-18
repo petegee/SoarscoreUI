@@ -182,6 +182,15 @@ and delete it from here, carrying the reasoning across.
   - Reopen when a red engine `master` first holds up a UI fix that couldn't
     wait. Options then: a dispatch input that skips e2e, or pinning the engine
     commit for the e2e job.
+- **The e2e coverage report doesn't fail the run on a gap.** **Decided
+  2026-12-18** (`e2e-foundations.md` WI-6).
+  - It lists the engine paths `src/` uses and the routes in `src/router.tsx`
+    that the run never reached, and only prints them. Most of the list is
+    jobs with no journey yet (the `e2e-` backlog stories), so failing on it
+    now would be red from the first run.
+  - Reopen once those journeys are in: a command or route that no journey
+    reaches could then fail the run, with an allow-list for the few that
+    can't be driven.
 
 ## Code
 

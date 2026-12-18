@@ -1,6 +1,6 @@
 # Story — E2E foundations: seeding fixture, parallel runs and suite-wide guards (Tooling)
 
-**Status:** In progress (WI-1 to WI-6 built; awaiting review) · **Raised:** 2026-12-18 (Playwright coverage review)
+**Status:** Complete, built 2026-12-18 · **Raised:** 2026-12-18 (Playwright coverage review)
 
 ## What
 
@@ -127,6 +127,19 @@ The 35 s is for four workers only. CI runs two workers, which is unmeasured.
 - **WI-6 Coverage report** (`e2e/coverage-reporter.ts`). Records engine paths
   called and routes visited; after the run lists what `src/` uses that the
   run never reached. Report only.
+
+## Verification
+
+- **Gates:** `npm run lint`, `format:check`, `build` and `npm test` green;
+  `npm run e2e` 18 of 18 on the phone and desktop projects, three runs in a
+  row after the review fixes.
+- **Review:** `ui-reviewer` found no law break. Its four P2s are fixed
+  ("Guard review fixes" above); its P3s are in `tech-debt.md`.
+- **Viewport (2026-12-18):** the only app change is the incidents dialog's
+  close button name on Detailed results. Checked at 375 px and 1280 px, with
+  the dialog closed and open: no sideways page scroll (`scrollWidth` equals
+  `clientWidth` in all four), the dialog reads cleanly, and on the phone the
+  results table scrolls inside its own region.
 
 ## Before starting
 

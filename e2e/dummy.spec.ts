@@ -29,7 +29,7 @@ async function scoreFlight(page: Page) {
 test('the Contest Director fills an Open dummy, and the engine refuses a second flight of it', async ({
   page,
 }, testInfo) => {
-  const name = `E2E dummy (${testInfo.project.name})`
+  const name = `E2E dummy (${testInfo.project.name} ${testInfo.repeatEachIndex})`
   let competitionPath = ''
   const detail = () => `${competitionPath}/organise/day/0/1/1`
   const dummies = () => page.getByRole('region', { name: 'Dummies to fly' })

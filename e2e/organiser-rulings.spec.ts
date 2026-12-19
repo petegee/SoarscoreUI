@@ -243,7 +243,7 @@ test('the organiser sets a per-round value for a round that has not started', as
     classCode: chosen.hash,
     // Named here: the default name would carry the class's content hash, one
     // unbroken word that widens the phone's navigation drawer past the screen.
-    name: `E2E per-round values (${testInfo.project.name})`,
+    name: `E2E per-round values (${testInfo.project.name} ${testInfo.repeatEachIndex})`,
     pilots: ['Tama', 'Pete', ...extras],
     policy: 'CompetitorsOnly',
     rounds: 2,

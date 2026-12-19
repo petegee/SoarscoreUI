@@ -1,6 +1,6 @@
 # Story — E2E journey: the rest of the organiser's day (Organise)
 
-**Status:** Backlog · **Raised:** 2026-12-18 (Playwright coverage review)
+**Status:** In progress · **Raised:** 2026-12-18 (Playwright coverage review)
 
 ## What
 

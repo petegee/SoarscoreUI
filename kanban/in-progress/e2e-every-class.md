@@ -1,6 +1,6 @@
 # Story — E2E journey: every seeded class can be drawn, captured and scored (Score)
 
-**Status:** Backlog · **Raised:** 2026-12-18 (Playwright coverage review)
+**Status:** In progress · **Raised:** 2026-12-18 (Playwright coverage review)
 
 ## What
 

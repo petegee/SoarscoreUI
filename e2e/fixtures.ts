@@ -26,6 +26,12 @@ export interface DrawnCompetitionOptions {
    * (law 4).
    */
   classCode: string
+  /**
+   * The class's content hash, to pick one exactly where several classes share
+   * a designation or a name prefix. Wins over `classCode`'s lookup
+   * (e2e-every-class.md WI-1).
+   */
+  classContentHash?: string
   /** The people to enter, by name as the people search finds them. */
   pilots: string[]
   /** Who may capture. Unset leaves the engine's default (organisers only). */
@@ -109,9 +115,10 @@ export const test = base.extend<Fixtures>({
         options.name ?? `E2E ${options.classCode} (${testInfo.project.name}, ${testInfo.title})`.slice(0, 120)
 
       const classes = await engine.query('/class-definitions', { ActiveOnly: true })
-      const summary =
-        classes.find((c) => c.faiDesignation === options.classCode) ??
-        classes.find((c) => c.name.startsWith(options.classCode))
+      const summary = options.classContentHash
+        ? classes.find((c) => c.contentHash === options.classContentHash)
+        : (classes.find((c) => c.faiDesignation === options.classCode) ??
+          classes.find((c) => c.name.startsWith(options.classCode)))
       if (!summary) throw new Error(`no class "${options.classCode}" in the engine's class list`)
       const definition = await engine.query('/class-definition', { ContentHash: summary.contentHash })
 
@@ -155,9 +162,18 @@ export const test = base.extend<Fixtures>({
 
       if (options.draw === false) return { path: `/competitions/${id}`, id, name }
 
+      // A phase whose rounds are chosen from a catalogue needs a task named
+      // for every round: the definition's first task each time, a generic
+      // choice that is valid for any such phase.
+      const rounds = options.rounds ?? 1
+      const catalogue = definition.phases[0]?.rounds?.kind === 'ChooseFromCatalogue'
+      const taskRefs = catalogue
+        ? Array.from({ length: rounds }, () => definition.phases[0]?.tasks[0]?.code ?? '')
+        : undefined
       await engine.command('/draw-phase', {
         competitionId: competitionRef,
-        rounds: options.rounds ?? 1,
+        rounds,
+        taskRefs,
         targetGroupSize: options.pilots.length,
       })
       await engine.command('/accept-draw', { competitionId: competitionRef })

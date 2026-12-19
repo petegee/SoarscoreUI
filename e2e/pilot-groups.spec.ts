@@ -14,7 +14,7 @@ test('an organiser keeps a pilot group, enters a competitor from it, and no othe
   expectRefusal,
 }, testInfo) => {
   // Each project makes its own group and competition in the run's one database.
-  const groupName = `Regulars (${testInfo.project.name})`
+  const groupName = `Regulars (${testInfo.project.name} ${testInfo.repeatEachIndex})`
   let groupPath = ''
 
   await test.step('the organiser creates a group and adds a competitor to it', async () => {
@@ -41,7 +41,7 @@ test('an organiser keeps a pilot group, enters a competitor from it, and no othe
       classCode: 'F5J',
       pilots: [],
       draw: false,
-      name: `E2E pilot groups (${testInfo.project.name})`,
+      name: `E2E pilot groups (${testInfo.project.name} ${testInfo.repeatEachIndex})`,
     })
     await page.goto(`${competitionPath}/organise/field`)
 

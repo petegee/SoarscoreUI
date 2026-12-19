@@ -706,3 +706,7 @@ a story. See `CLAUDE.md`, "House-keeping".
 - [ ] A reflight's "Saved" notice never clears. It stays after later edits, as
   the Original's does on the pilot page (`reflight-entry-capture.md`, review
   2026-12-19). Clear it when the form is next edited.
+- [x] `competition-day.spec.ts` and `pilot-groups.spec.ts` fail on the second repeat of `--repeat-each`.
+  - **Discharged 2026-12-20** (`e2e-flake-watch.md`): both now put `testInfo.repeatEachIndex` beside the project name in the competition and pilot-group names, as `reflights.spec.ts` does. `npx playwright test --repeat-each=5` passes clean (385 passed, 115 skipped, 0 failed, 11.5 min locally).
+  - Found 2026-12-19: not a flake, a fixed name. `competition-day.spec.ts` created "E2E open (<project>)", so the repeat's competition was a second card of that name (strict-mode violation); `pilot-groups.spec.ts` got `pilotGroup.nameTaken` (409) on `POST /create-pilot-group`.
+- [ ] The `e2e-flake-watch` job has never run. Dispatch it once (`workflow_dispatch`, default 5) and check the secret, the engine checkout, the real duration against the 60-minute timeout, and the artifact upload (`e2e-flake-watch.md`, 2026-12-20). Its setup is also a copy of the `e2e` job's; fold the two into a reusable workflow if they drift.

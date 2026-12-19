@@ -651,7 +651,8 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **Fixed in the story:** the incidents dialog's close button had no name
     (`button-name`, critical); it is now "Close".
 - [ ] E2E for an organiser's correction (D4) and amend refusals. `e2e-score-corrections.md` covers competitor and scorer corrections only; an organiser amending under a restrictive capture policy, and the engine refusing an amender the policy bars, have no real-engine journey.
-- [ ] A fresh reflight entry looks recorded, and gives no notice when saved. Found by `e2e-reflights.md` (2026-12-19).
+- [x] A fresh reflight entry looks recorded, and gives no notice when saved.
+  - **Discharged 2026-12-20** (`reflight-entry-capture.md`, PR #30): the form opens directly and a save shows "Saved"; `e2e/reflights.spec.ts` `recordReflight` drives it that way. Found by `e2e-reflights.md` (2026-12-19). Found by `e2e-reflights.md` (2026-12-19).
   - **What a competitor sees** on her pilot page, once the organiser has opened her `Entitled` or `Filler` entry: the entry's form is the closed "Additional flights or metrics" disclosure with "Nothing is missing", and a "Correct a recorded value…" button over a result that reads "No result". Nothing says a flight is expected. She has to open the disclosure and press "Add a flight". For a single-flight class the form says "Nothing is missing." and offers no way to add one at all (`isSingleFlight`, `src/score/CaptureForm.tsx` `addFlight`), so such a reflight can't be recorded from here. That last case is not covered by a test.
   - **Cause:** `ReflightEntry` in `src/score/PilotPage.tsx` passes `entered` always true, and `CaptureForm` closes its form for any `target.entryId`, which is right for an entry that already holds flights and wrong for one that holds none.
   - **No notice:** unlike the Original, a reflight's save sets no "Saved. SoarScore has it." (`onSaved` only remounts the form), so the e2e journey waits for the entry's result instead.

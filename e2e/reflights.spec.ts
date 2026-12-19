@@ -41,14 +41,9 @@ async function expectSaved(page: Page): Promise<void> {
 async function recordReflight(page: Page, minutes: string): Promise<void> {
   const entry = page.getByRole('region', { name: 'Reflight entry: Entitled to re-fly' })
   await expect(entry).toBeVisible()
-  // A fresh reflight entry holds no flight, so the form is the closed
-  // "Additional flights or metrics" disclosure with "Add a flight" in it
-  // (tech-debt.md: "A fresh reflight entry looks recorded").
-  await entry.getByRole('button', { name: 'Additional flights or metrics' }).click()
-  await entry.getByRole('button', { name: 'Add a flight' }).click()
+  // A fresh reflight entry offers its form directly, like a first entry.
   await record(entry, minutes)
-  // A reflight's save shows no notice of its own: the engine's result for the
-  // entry is what says it arrived.
+  await expect(entry.getByRole('status', { name: 'Saved' })).toContainText('SoarScore has it.')
   await expect(entry.getByRole('region', { name: 'Results' })).toContainText(`${minutes}:00`)
 }
 

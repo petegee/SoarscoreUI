@@ -173,7 +173,7 @@ const KNOWN_AXE: KnownAxe[] = [
   {
     route: /^\/competitions\/:id\/organise\/day\/\d+\/\d+\/\d+$/,
     rule: 'label-content-name-mismatch',
-    target: /(^|> )button\[aria-label="Annul this entry"\]$/,
+    target: /(^|> )button\[aria-label="Annul this entry"\](\[[^\]]*\])*$/,
   },
   { route: /^\/organise\/new-competition$/, rule: 'scrollable-region-focusable', target: /^\.m_c0783ff9$/ },
   {

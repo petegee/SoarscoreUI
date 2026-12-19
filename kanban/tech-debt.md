@@ -651,6 +651,37 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **Fixed in the story:** the incidents dialog's close button had no name
     (`button-name`, critical); it is now "Close".
 - [ ] E2E for an organiser's correction (D4) and amend refusals. `e2e-score-corrections.md` covers competitor and scorer corrections only; an organiser amending under a restrictive capture policy, and the engine refusing an amender the policy bars, have no real-engine journey.
+- [ ] The per-round penalty form's Task-round hint understates when one is needed.
+  - `src/organise/CompetitionPenalties.tsx` says the field is optional and
+    "A penalty that zeroes a score needs one", but the engine also refuses a
+    points deduction without a task-round
+    (`recordPenalty.deductionRequiresTaskRound`, seen by
+    `e2e-organiser-rulings-and-history.md`). The refusal is explained after the
+    fact. Ask for one when the chosen penalty deducts, or fix the hint.
+- [ ] Per-round values are offered for rounds whose task does not use them.
+  - Details & settings (`src/organise/ParametersPanel.tsx`) lists every
+    per-round parameter in every round. The engine refuses one the round's
+    task doesn't use (`competition.parameter.notConsumedByTask`). Show only the
+    parameters the round's task uses (`e2e-organiser-rulings-and-history.md`).
+- [ ] A competition name with no spaces widens the phone's navigation drawer.
+  - A 64-character unbroken name (an e2e run named a competition after a class
+    content hash) made the phone layout 922 px wide, so the whole page shrank
+    to fit and header, footer and buttons mis-hit. Real names have spaces, so
+    it is rare; wrap or truncate the name in the shell's navigation
+    (`e2e-organiser-rulings-and-history.md`).
+- [ ] The e2e journeys for the rest of the organiser's day don't cover everything.
+  - `e2e-organiser-rulings-and-history.md` doesn't drive the penalty on one
+    entry (the flight-scope defect above), "Zero the task" and the other
+    non-points effects, tie-break rulings, correcting a tape after the draw, or
+    a per-round value used by a capture. Score cards are `e2e-score-cards.md`.
+- [ ] The per-round e2e test depends on the engine's seeded classes.
+  - `e2e/organiser-rulings.spec.ts` finds its class from the definitions and
+    skips itself if none leaves a per-round value to a task that uses it, so
+    that coverage could vanish silently if the seed changes. Its task lookup
+    string-searches the definition for the parameter name, and several
+    selections go by option index (`e2e-organiser-rulings-and-history.md`).
+    The `KNOWN_AXE` "Annul this entry" selector now tolerates trailing
+    attributes (phone and desktop name the node differently).
 - [ ] Shared e2e steps duplicated. `e2e/results-drill-down.spec.ts` and `e2e/score-corrections.spec.ts` each carry their own copy of the "open an entry, record a flight" steps (F5J field labels); hoist into `e2e/helpers.ts` once the open e2e stories have merged (`e2e-results-drill-down.md`, 2026-12-19).
 - [ ] Flaky `sign-in.spec.ts` on desktop. One of five full `npm run e2e` runs failed `an organiser signs in, sees the globals and their role, and signs out` on desktop with a guard problem; the next four runs passed. Cause not found (`e2e-results-drill-down.md`, 2026-12-19).
 - [ ] e2e guard known-violation selectors depend on the page's state. `e2e-live-views.md` WI-2 widened two `KNOWN_AXE` entries in `e2e/guards.ts` for the same defects listed under "e2e guards: known axe violations": axe adds `[data-variant="light"]` to the "Annul this entry" button's target when two entries are listed, and names the detailed results' table scroller as `.m_c0783ff9` when it is the page's only one. Fixing the defects (not the matching) retires both.

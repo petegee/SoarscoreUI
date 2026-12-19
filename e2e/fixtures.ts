@@ -22,8 +22,8 @@ type CapturePolicyMode = Schema<'CapturePolicyMode'>
 export interface DrawnCompetitionOptions {
   /**
    * The class, as the engine's class list names it: matched against the
-   * FAI designation, else the start of the name. Looked up, never branched on
-   * (law 4).
+   * FAI designation, else the start of the name, else the content hash.
+   * Looked up, never branched on (law 4).
    */
   classCode: string
   /**
@@ -43,6 +43,11 @@ export interface DrawnCompetitionOptions {
    * parameter not named here is bound generically (see `valueFor`).
    */
   parameters?: Record<string, number | boolean>
+  /**
+   * The task for each round, by task code, for a class whose rounds are chosen
+   * from a catalogue. Default: the catalogue in order.
+   */
+  taskRefs?: string[]
   /** The competition's name. Default: the class code and the project. */
   name?: string
   /** Who seeds it. Default Pete, the organiser. */
@@ -115,9 +120,12 @@ export const test = base.extend<Fixtures>({
         options.name ?? `E2E ${options.classCode} (${testInfo.project.name}, ${testInfo.title})`.slice(0, 120)
 
       const classes = await engine.query('/class-definitions', { ActiveOnly: true })
+      // An explicit `classContentHash` wins; otherwise `classCode` may itself be
+      // a content hash, a designation or a name prefix.
       const summary = options.classContentHash
         ? classes.find((c) => c.contentHash === options.classContentHash)
-        : (classes.find((c) => c.faiDesignation === options.classCode) ??
+        : (classes.find((c) => c.contentHash === options.classCode) ??
+          classes.find((c) => c.faiDesignation === options.classCode) ??
           classes.find((c) => c.name.startsWith(options.classCode)))
       if (!summary) throw new Error(`no class "${options.classCode}" in the engine's class list`)
       const definition = await engine.query('/class-definition', { ContentHash: summary.contentHash })
@@ -162,14 +170,17 @@ export const test = base.extend<Fixtures>({
 
       if (options.draw === false) return { path: `/competitions/${id}`, id, name }
 
-      // A phase whose rounds are chosen from a catalogue needs a task named
-      // for every round: the definition's first task each time, a generic
-      // choice that is valid for any such phase.
+      // A class whose rounds are chosen from a catalogue needs a task named for
+      // every round: the catalogue in order, one per round, which also meets a
+      // rule that tasks be distinct. Read from the definition (law 4).
       const rounds = options.rounds ?? 1
-      const catalogue = definition.phases[0]?.rounds?.kind === 'ChooseFromCatalogue'
-      const taskRefs = catalogue
-        ? Array.from({ length: rounds }, () => definition.phases[0]?.tasks[0]?.code ?? '')
-        : undefined
+      const phase = definition.phases[0]
+      const catalogue = phase?.rounds?.kind === 'ChooseFromCatalogue' ? phase.tasks : []
+      const taskRefs =
+        options.taskRefs ??
+        (catalogue.length > 0
+          ? Array.from({ length: rounds }, (_, i) => catalogue[i % catalogue.length]?.code ?? '')
+          : undefined)
       await engine.command('/draw-phase', {
         competitionId: competitionRef,
         rounds,

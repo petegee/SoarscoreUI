@@ -647,3 +647,5 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **Fixed in the story:** the incidents dialog's close button had no name
     (`button-name`, critical); it is now "Close".
 - [ ] E2E for an organiser's correction (D4) and amend refusals. `e2e-score-corrections.md` covers competitor and scorer corrections only; an organiser amending under a restrictive capture policy, and the engine refusing an amender the policy bars, have no real-engine journey.
+- [ ] Shared e2e steps duplicated. `e2e/results-drill-down.spec.ts` and `e2e/score-corrections.spec.ts` each carry their own copy of the "open an entry, record a flight" steps (F5J field labels); hoist into `e2e/helpers.ts` once the open e2e stories have merged (`e2e-results-drill-down.md`, 2026-12-19).
+- [ ] Flaky `sign-in.spec.ts` on desktop. One of five full `npm run e2e` runs failed `an organiser signs in, sees the globals and their role, and signs out` on desktop with a guard problem; the next four runs passed. Cause not found (`e2e-results-drill-down.md`, 2026-12-19).

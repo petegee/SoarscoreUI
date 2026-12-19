@@ -1,6 +1,6 @@
 # Story — Find e2e flakes on a schedule (Tooling)
 
-**Status:** Backlog · **Raised:** 2026-12-18 (Playwright coverage review)
+**Status:** In progress · **Raised:** 2026-12-18 (Playwright coverage review)
 
 ## What
 

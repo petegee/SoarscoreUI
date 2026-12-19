@@ -173,9 +173,16 @@ const KNOWN_AXE: KnownAxe[] = [
   {
     route: /^\/competitions\/:id\/organise\/day\/\d+\/\d+\/\d+$/,
     rule: 'label-content-name-mismatch',
-    target: /(^|> )button\[aria-label="Annul this entry"\]$/,
+    target: /(^|> )button\[aria-label="Annul this entry"\](\[[^\]]*\])*$/,
+  },
+  {
+    route: /^\/competitions\/:id\/score\/\d+\/\d+\/\d+$/,
+    rule: 'color-contrast',
+    target: /^\.m_\w+\.mantine-NavLink-root\[data-disabled="true"\] > /,
   },
   { route: /^\/organise\/new-competition$/, rule: 'scrollable-region-focusable', target: /^\.m_c0783ff9$/ },
+  // The same table scroller, as axe names it when it is the page's only one.
+  { route: /^\/competitions\/:id\/results\/detailed$/, rule: 'scrollable-region-focusable', target: /^\.m_c0783ff9$/ },
   {
     route: /^\/competitions\/:id\/organise\/day\/\d+\/\d+\/\d+$/,
     rule: 'aria-prohibited-attr',

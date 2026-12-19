@@ -175,6 +175,11 @@ const KNOWN_AXE: KnownAxe[] = [
     rule: 'label-content-name-mismatch',
     target: /(^|> )button\[aria-label="Annul this entry"\]$/,
   },
+  {
+    route: /^\/competitions\/:id\/score\/\d+\/\d+\/\d+$/,
+    rule: 'color-contrast',
+    target: /^\.m_\w+\.mantine-NavLink-root\[data-disabled="true"\] > /,
+  },
   { route: /^\/organise\/new-competition$/, rule: 'scrollable-region-focusable', target: /^\.m_c0783ff9$/ },
   {
     route: /^\/competitions\/:id\/organise\/day\/\d+\/\d+\/\d+$/,

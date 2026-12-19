@@ -1,6 +1,6 @@
 # Story — Find e2e flakes on a schedule (Tooling)
 
-**Status:** In progress · **Raised:** 2026-12-18 (Playwright coverage review)
+**Status:** Complete, built 2026-12-20 · **Raised:** 2026-12-18 (Playwright coverage review)
 
 ## What
 
@@ -44,15 +44,16 @@ project"). As more journeys are added, that gets worse.
   `with: token`, never an `env:` of any other step.
 - **WI-2 (done): repeat count.** `npx playwright test --repeat-each="$REPEAT_EACH"`,
   5 by default. `workflow_dispatch` takes a `repeat_each` input; it reaches the
-  shell only through an env var and the step rejects anything but 1 to 99.
+  shell only through an env var and the step rejects anything but 1 to 8 (what the timeout holds).
   `retries: 0` is untouched in `playwright.config.ts`.
-- **WI-3 (done): timeout.** Measured locally: one pass of the 7 specs (44 test
-  runs across the two projects) is 53 s on 4 workers, 24 cores. CI has 2 workers
-  and slower cores, and the day journey already runs about twice as long there,
-  so assume about 4 min a pass: 5 passes is about 20 min, plus about 8 min
-  of setup. Job timeout 60 minutes. **CI timing is unmeasured**; the first
-  dispatch run is the measure, and the number should be revisited with it. No
-  sharding: it isn't needed at this size.
+- **WI-3 (done): timeout.** Measured locally 2026-12-20: `--repeat-each=5`
+  over today's suite (13 specs; 100 test runs a repeat, 23 of them the
+  deliberately skipped desktop copies of the every-class spec) took 11.5 min on
+  4 workers, 24 cores. CI has 2 slower workers, so expect 25 to 35 min of
+  tests plus about 8 of setup. Job timeout 60 minutes: holds the default 5 and
+  a dispatch of up to about 8. **CI timing is unmeasured**; the first dispatch
+  run is the measure, and the timeout should be revisited with it. No
+  sharding.
 - **WI-4 (done): keep what a failure leaves.** The report, `test-results/`
   (traces, retained on failure; each repeat in its own `-repeatN` folder) and
   the engine log upload as `e2e-flake-watch-report`, 30 days.
@@ -62,19 +63,25 @@ project"). As more journeys are added, that gets worse.
   trace (the artifact expires after 30 days, so quote the failing step and
   error in the entry), or a fix.
 
-## Finding while proving it (WI-3)
+## Finding while proving it (WI-3), and the fix (WI-6, done)
 
-`npx playwright test --repeat-each=2` fails 4 of 44: the second repeat of
-`competition-day.spec.ts` and `pilot-groups.spec.ts`, on both projects. That is
-not a flake. Each makes a competition or pilot group under a fixed name, so a
-second run against the same database collides. Raised in `tech-debt.md`. Until
-those two specs are made repeat-safe the nightly job would be red every night,
-so the story is **held in-progress, not completed**, and not pushed.
+`--repeat-each=2` failed the second repeat of `competition-day.spec.ts` and
+`pilot-groups.spec.ts`: each made a competition or pilot group under a fixed
+name, which a repeat against the same database collides with. Not a flake.
+**WI-6:** both now derive their names from `testInfo.project.name` and
+`testInfo.repeatEachIndex` (as `reflights.spec.ts` already did). No other spec
+failed a repeat.
 
-## Remaining
+## Verification
 
-- Make the two specs repeat-safe (a `repeatEachIndex` suffix in the names),
-  then run `npx playwright test --repeat-each=5` clean locally.
-- Complete: Verification section, tick the tech-debt entry, move to `completed/`.
-- The workflow can be proven only by a real scheduled or dispatched CI run,
-  which has not happened.
+- `npx playwright test --repeat-each=5` locally: 385 passed, 115 skipped,
+  0 failed, 11.5 min wall (4 workers). The skips are the desktop copies of the
+  every-class spec. An earlier `--repeat-each=2` showed only the two specs
+  above failing.
+- `npm run lint`, `format:check`, `build`, `test` and a normal `npm run e2e`
+  pass; the workflow is prettier-clean and parses as YAML.
+- **Not proven:** the workflow itself. Only a real dispatched or scheduled CI
+  run proves it (the secret, the engine checkout, the timing, the artifact
+  upload), and none has happened. The first dispatch is the first real proof;
+  `sign-in.spec.ts` on desktop is a known flake (`tech-debt.md`) that a repeat
+  run may well hit.

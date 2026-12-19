@@ -12,7 +12,7 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
   browser,
 }, testInfo) => {
   // Each project makes its own competition in the run's one database.
-  const name = `E2E open (${testInfo.project.name})`
+  const name = `E2E open (${testInfo.project.name} ${testInfo.repeatEachIndex})`
   let competitionPath = ''
 
   await test.step('the organiser creates the competition', async () => {

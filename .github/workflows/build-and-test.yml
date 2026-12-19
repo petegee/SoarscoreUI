@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       repeat_each:
-        description: 'Times the flake watch runs every e2e test (1 to 99)'
+        description: 'Times the flake watch runs every e2e test (1 to 8)'
         required: false
         default: '5'
         type: string
@@ -164,9 +164,9 @@ jobs:
     name: End-to-end flake watch
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
-    # Unmeasured on CI. Locally one pass takes about 53 s on 4 workers; CI has
-    # 2 slower ones, so allow ~4 min a pass: 5 passes is ~20 min, plus ~8 min
-    # of setup. 60 minutes leaves room for a dispatch of up to about 10.
+    # Unmeasured on CI. Locally five repeats took 11.5 minutes on 4 workers;
+    # CI has 2 slower ones, so expect 25 to 35 minutes of tests plus about 8 of
+    # setup. 60 minutes holds the default of 5 and the largest dispatch the step accepts, 8.
     timeout-minutes: 60
     env:
       SOARSCORE2_DIR: ${{ github.workspace }}/soarscore2
@@ -233,8 +233,8 @@ jobs:
       - name: End-to-end tests, repeated
         if: steps.token.outputs.set == 'true'
         run: |
-          if ! [[ "$REPEAT_EACH" =~ ^[1-9][0-9]?$ ]]; then
-            echo "::error::repeat_each must be a whole number from 1 to 99, got '$REPEAT_EACH'."
+          if ! [[ "$REPEAT_EACH" =~ ^[1-8]$ ]]; then
+            echo "::error::repeat_each must be a whole number from 1 to 8 (the 60-minute timeout), got '$REPEAT_EACH'."
             exit 1
           fi
           npx playwright test --repeat-each="$REPEAT_EACH"

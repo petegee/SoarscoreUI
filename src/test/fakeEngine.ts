@@ -108,6 +108,8 @@ export interface FakeEntry {
   taskRound?: number
   groupId: string
   competitorId: string
+  /** The dummy slot this entry flies, when it is a dummy's flight (its competitor is the flyer, outside the group). */
+  dummyLabel?: string
   role: Schema<'ReflightRole'>
   annulled?: boolean
   /** A reflight's counts-for round, as /open-entry stored it (null or absent: its own round). */
@@ -858,7 +860,16 @@ export class FakeEngine {
     const group = drawn?.groups[g]
     if (!group) return refuse('openEntry.groupNotFound')
     if (round.state === 'Complete' || round.state === 'Annulled') return refuse('openEntry.taskRoundClosed')
-    if (!group.includes(competitorId)) return refuse('openEntry.competitorNotDrawn')
+    const dummyLabel = body.dummyLabel ?? undefined
+    if (dummyLabel !== undefined) {
+      const slots =
+        g === drawn.groups.length - 1 && c.dummySetting && c.dummySetting !== 'Off' ? (c.dummySlots ?? []) : []
+      if (!slots.some((s) => s.label === dummyLabel)) return refuse('openEntry.dummyNotInGroup')
+      if (group.includes(competitorId)) return refuse('openEntry.dummyFlownByGroupMember')
+      if (c.entries!.some((e) => e.groupId === idOf(body.groupRef) && e.dummyLabel === dummyLabel && !e.annulled)) {
+        return refuse('openEntry.dummyAlreadyFlown')
+      }
+    } else if (!group.includes(competitorId)) return refuse('openEntry.competitorNotDrawn')
     if (c.competitors!.find((k) => k.id === competitorId)?.withdrawnAt) {
       return refuse('openEntry.competitorWithdrawn')
     }
@@ -881,7 +892,7 @@ export class FakeEngine {
         !e.annulled,
     )
     // An Original blocks on any live entry; a reflight blocks only on one for the same destination.
-    if (role === 'Original' && live.length > 0) {
+    if (role === 'Original' && dummyLabel === undefined && live.length > 0) {
       return refuse('openEntry.alreadyOpen', 400, 'An entry is already open for this competitor in this task-round.')
     }
     if (
@@ -898,6 +909,7 @@ export class FakeEngine {
       taskRound: taskRoundOrdinal,
       groupId: idOf(body.groupRef),
       competitorId,
+      ...(dummyLabel === undefined ? {} : { dummyLabel }),
       role,
       countsForRoundOrdinal: countsFor,
       reason: body.reason ?? null,
@@ -1139,6 +1151,7 @@ export class FakeEngine {
         const raw = terms.reduce((sum, term) => sum + (term.points ?? 0), 0)
         return {
           competitorRef: { value: e.competitorId },
+          ...(e.dummyLabel === undefined ? {} : { label: e.dummyLabel }),
           role: e.role,
           state: last && awaiting.length === 0 ? 'Valid' : 'NoResult',
           rawScore: awaiting.length === 0 ? 1000 : 0,

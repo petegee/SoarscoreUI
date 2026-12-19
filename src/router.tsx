@@ -68,6 +68,13 @@ const scorePilotRoute = createRoute({
   component: lazyRouteComponent(() => import('./score/PilotPage'), 'PilotPage'),
 })
 
+// Recording a dummy's flight (fill-open-dummy.md WI-4).
+const scoreDummyRoute = createRoute({
+  getParentRoute: () => competitionRoute,
+  path: 'score/$phase/$round/$taskRound/dummy/$groupId/$label',
+  component: lazyRouteComponent(() => import('./score/DummyPage'), 'DummyPage'),
+})
+
 // The competitor's own entries and own-entry form (competitor-shell.md WI-6,
 // WI-7): the phone-first path straight to the person's own, unrecorded entries.
 const enterRoute = createRoute({
@@ -240,6 +247,7 @@ const routeTree = rootRoute.addChildren([
     scoreRoute,
     scoreTaskRoundRoute,
     scorePilotRoute,
+    scoreDummyRoute,
     enterRoute,
     ownEntryRoute,
     resultsRoute,

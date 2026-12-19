@@ -621,3 +621,38 @@ describe('penalties against a pilot', () => {
     expect(section.getByRole('button', { name: 'Record a conduct ruling…' })).toBeInTheDocument()
   })
 })
+
+describe('dummies to fly', () => {
+  const slots = [{ label: 'Dummy 1' }, { label: 'Dummy 2', flyer: { value: 'k-tama' } }]
+
+  it('lists the unflown dummies, an Open one open and a Drawn one with its flyer', async () => {
+    const fake = engine({ dummySetting: 'Drawn', dummySlots: slots })
+    renderApp({ respond: fake.respond, path: detail(1) })
+
+    const list = within(await screen.findByRole('list', { name: 'Dummies to fly' }))
+    const items = list.getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('Group 2 · Dummy 1')
+    expect(items[0]).toHaveTextContent('Open')
+    expect(within(items[0]!).getByRole('link', { name: 'Group 2 · Dummy 1' })).toHaveAttribute(
+      'href',
+      '/competitions/c-1/score/0/1/1/dummy/g-1-2/Dummy%201',
+    )
+    expect(items[1]).toHaveTextContent('Group 2 · Dummy 2')
+    expect(items[1]).toHaveTextContent('Tama to fly')
+  })
+
+  it('drops a dummy once its flight is scored, and the section with the last one', async () => {
+    const fake = engine({ dummySetting: 'Drawn', dummySlots: slots, scoreDummies: ['Dummy 1', 'Dummy 2'] })
+    renderApp({ respond: fake.respond, path: detail(1) })
+
+    await screen.findByRole('list', { name: 'Waiting on' })
+    await waitFor(() => expect(reads(fake, '/task-round-result')).toBeGreaterThan(0))
+    expect(screen.queryByRole('heading', { name: 'Dummies to fly' })).not.toBeInTheDocument()
+  })
+
+  it('shows no section when the draw has no dummies', async () => {
+    renderApp({ respond: engine().respond, path: detail(1) })
+    await screen.findByRole('list', { name: 'Waiting on' })
+    expect(screen.queryByRole('heading', { name: 'Dummies to fly' })).not.toBeInTheDocument()
+  })
+})

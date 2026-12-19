@@ -41,7 +41,7 @@ export interface Draft {
  * named by its entry id, so the pilot's Original form and a reflight form on
  * the same page never share one (reflights.md WI-4).
  */
-export function draftKey(ref: TaskRoundRef, competitorId: string, entryId?: string): string {
+export function draftKey(ref: TaskRoundRef, competitorId: string, entryId?: string, dummyLabel?: string): string {
   return [
     DRAFT_PREFIX,
     ref.competitionId,
@@ -50,6 +50,7 @@ export function draftKey(ref: TaskRoundRef, competitorId: string, entryId?: stri
     ref.taskRoundOrdinal,
     competitorId,
     ...(entryId ? [entryId] : []),
+    ...(dummyLabel ? [`dummy=${dummyLabel}`] : []),
   ].join(':')
 }
 

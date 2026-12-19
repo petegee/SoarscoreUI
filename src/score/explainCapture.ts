@@ -26,6 +26,12 @@ export function explainCaptureFailure(error: unknown): string {
       return 'This pilot has withdrawn, so no new entry can be opened for them.'
     case 'openEntry.competitorNotDrawn':
       return "This pilot isn't drawn in this group."
+    case 'openEntry.dummyFlownByGroupMember':
+      return "A pilot drawn in this group can't fly its dummy. Choose someone from outside the group."
+    case 'openEntry.dummyAlreadyFlown':
+      return 'This dummy has already been flown. Each dummy is flown once.'
+    case 'openEntry.dummyNotInGroup':
+      return 'This group has no dummy with that name.'
     case 'openEntry.alreadyOpen':
       return "This pilot already has an entry here, but SoarScore can't tell which one. Ask an organiser to look at it."
     case 'openEntry.parameterUnbound':

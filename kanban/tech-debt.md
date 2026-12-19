@@ -643,6 +643,12 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **`aria-prohibited-attr`**: a Mantine `Loader` (`.m_b34414df`) on the
     task-round detail (`/competitions/:id/organise/day/0/1/1`), seen only
     when a scan catches the page loading.
+  - **`color-contrast`, withdrawn pilot's row** on the task-round pilot list
+    (`/competitions/:id/score/0/1/1`): the disabled `NavLink` Mantine dims
+    (label and "Withdrawn") falls under the threshold. Seen by
+    `e2e/capture-refusals.spec.ts` (`e2e-capture-refusals.md`).
   - **Fixed in the story:** the incidents dialog's close button had no name
     (`button-name`, critical); it is now "Close".
 - [ ] E2E for an organiser's correction (D4) and amend refusals. `e2e-score-corrections.md` covers competitor and scorer corrections only; an organiser amending under a restrictive capture policy, and the engine refusing an amender the policy bars, have no real-engine journey.
+- [ ] e2e competition-day: landing card may be on a later page. `e2e/competition-day.spec.ts` clicks its competition's card on the "My competitions" list only when it is on the first page (the list pages at ten, and the parallel journeys enter Tama in many competitions today). The list-card click is therefore no longer guaranteed; give the card a deterministic route (a search box or a page-aware find) (`e2e-capture-refusals.md`).
+- [ ] e2e capture refusals: texts for `auth.capturePolicy.notOwnEntry`, `openEntry.competitorWithdrawn` and `openEntry.taskRoundClosed` are not driven through the screen. `e2e/capture-refusals.spec.ts` checks the engine's code for each with a direct call and what the screen offers, but the UI refuses these before sending (law 6 and the mirror in `src/shell/access.ts`), so only `auth.capturePolicy.denied` (a policy changed under an open form) is read back as screen text. The texts for the other codes stay in Vitest (`explainCaptureFailure`) (`e2e-capture-refusals.md`).

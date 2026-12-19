@@ -77,6 +77,7 @@ export function EntryCaptureForm({
   task,
   instruments,
   entered,
+  fresh = false,
   draftEntryId,
   gaps,
   knownSequences,
@@ -88,6 +89,12 @@ export function EntryCaptureForm({
   instruments: Schema<'DeclaredInstrument'>[]
   /** Whether the engine already holds an entry for the pilot. */
   entered: boolean
+  /**
+   * The entry exists but holds no flights yet (a reflight the organiser
+   * granted): the form is the job itself, as for a first entry
+   * (reflight-entry-capture.md WI-2).
+   */
+  fresh?: boolean
   /** The entry this form is for, when it isn't the pilot's Original (its draft is its own). */
   draftEntryId?: string
   gaps: Schema<'EntryGapsView'>[]
@@ -98,8 +105,8 @@ export function EntryCaptureForm({
   const person = usePerson()
   // Read once, when the draft is made: the form is remounted after each save.
   const initial = useCallback(
-    (): Draft => ({ rows: initialRows(task, entered, gaps), journal: emptyJournal() }),
-    [task, entered, gaps],
+    (): Draft => ({ rows: initialRows(task, entered && !fresh, gaps), journal: emptyJournal() }),
+    [task, entered, fresh, gaps],
   )
   const key = draftKey(target, target.competitorId, draftEntryId, target.dummyLabel)
   const { draft, restored, update, discard } = useDraft(key, draftOwner(person), initial)
@@ -114,7 +121,7 @@ export function EntryCaptureForm({
         task={task}
         instruments={instruments}
       />
-      {target.entryId && (
+      {target.entryId && !fresh && (
         <>
           {/* Directly below the recorded values card and above the Add missing
               values box (entry-correction-placement.md WI-1); its own button
@@ -135,6 +142,7 @@ export function EntryCaptureForm({
         task={task}
         target={target}
         draft={draft}
+        fresh={fresh}
         restored={restored}
         update={update}
         discard={discard}

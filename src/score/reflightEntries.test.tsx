@@ -6,7 +6,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
-import { FakeEngine, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
+import { DURATION_METRICS, FakeEngine, type FakeCompetition, type FakePerson, type FakePhase } from '../test/fakeEngine'
 import { draftKey } from './draft'
 
 const pete: FakePerson = { id: 'p-pete', name: 'Pete', email: 'pete@example.org', roles: ['Organiser'] }
@@ -117,4 +117,81 @@ describe('a pilot’s reflight entries', () => {
     await screen.findByRole('group', { name: 'Flight 1' })
     expect(screen.queryByRole('region', { name: reflight })).not.toBeInTheDocument()
   })
+})
+
+describe('a fresh reflight entry (reflight-entry-capture.md WI-1)', () => {
+  /** The organiser's grant opens the reflight entry; it holds no flights yet. */
+  function freshEngine(competition: Partial<FakeCompetition> = {}) {
+    const fake = engine(competition)
+    fake.firstCompetition.entries!.find((e) => e.id === 'e-refl')!.flights = []
+    return fake
+  }
+  const single = {
+    classPhase: {
+      tasks: [
+        {
+          code: 'S',
+          name: 'Single flight',
+          metrics: DURATION_METRICS,
+          flights: { $kind: 'single' as const },
+          maxLaunches: 1,
+        },
+      ],
+    },
+    phase: {
+      status: 'accepted' as const,
+      rounds: [
+        {
+          taskRef: 'S',
+          groups: [
+            ['k-tama', 'k-aroha'],
+            ['k-kiri', 'k-mere'],
+            ['k-tama', 'k-mere'],
+          ],
+        },
+      ],
+    },
+  }
+
+  it('offers the form directly, not a closed disclosure saying nothing is missing', async () => {
+    renderApp({ respond: freshEngine().respond, path: tamaR1 })
+
+    const section = within(await screen.findByRole('region', { name: reflight }))
+    expect(await section.findByRole('group', { name: 'Flight 1' })).toBeVisible()
+    expect(section.getByRole('heading', { name: 'Record flights' })).toBeInTheDocument()
+    expect(section.queryByRole('button', { name: /^Additional / })).not.toBeInTheDocument()
+    expect(section.queryByText(/Nothing is missing/)).not.toBeInTheDocument()
+    // An entry with no flights has no value to correct.
+    expect(section.queryByRole('button', { name: /^Correct a recorded value/ })).not.toBeInTheDocument()
+  }, 20_000)
+
+  it('saves a multi-flight class’s first flight with a Saved notice', async () => {
+    const user = userEvent.setup()
+    const fake = freshEngine()
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const section = within(await screen.findByRole('region', { name: reflight }))
+    const flight = within(await section.findByRole('group', { name: 'Flight 1' }))
+    await user.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '0')
+    await user.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '30{Enter}')
+
+    await waitFor(() => expect(fake.measurement('e-refl', 1, 'flightTime')).toEqual({ kind: 'Number', number: 30 }))
+    expect(await section.findByRole('status')).toHaveTextContent('Saved')
+  }, 20_000)
+
+  it('offers a single-flight class’s one flight, and saves it with a Saved notice', async () => {
+    const user = userEvent.setup()
+    const fake = freshEngine(single)
+    renderApp({ respond: fake.respond, path: tamaR1 })
+
+    const section = within(await screen.findByRole('region', { name: reflight }))
+    const flight = within(await section.findByRole('group', { name: 'Flight 1' }))
+    expect(section.queryByRole('button', { name: /^Additional / })).not.toBeInTheDocument()
+    await user.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '0')
+    await user.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '45{Enter}')
+
+    await waitFor(() => expect(fake.measurement('e-refl', 1, 'flightTime')).toEqual({ kind: 'Number', number: 45 }))
+    expect(fake.measurement('e-orig', 1, 'flightTime')).toBeUndefined()
+    expect(await section.findByRole('status')).toHaveTextContent('Saved')
+  }, 20_000)
 })

@@ -653,3 +653,7 @@ a story. See `CLAUDE.md`, "House-keeping".
 - [ ] E2E for an organiser's correction (D4) and amend refusals. `e2e-score-corrections.md` covers competitor and scorer corrections only; an organiser amending under a restrictive capture policy, and the engine refusing an amender the policy bars, have no real-engine journey.
 - [ ] e2e competition-day: landing card may be on a later page. `e2e/competition-day.spec.ts` clicks its competition's card on the "My competitions" list only when it is on the first page (the list pages at ten, and the parallel journeys enter Tama in many competitions today). The list-card click is therefore no longer guaranteed; give the card a deterministic route (a search box or a page-aware find) (`e2e-capture-refusals.md`).
 - [ ] e2e capture refusals: texts for `auth.capturePolicy.notOwnEntry`, `openEntry.competitorWithdrawn` and `openEntry.taskRoundClosed` are not driven through the screen. `e2e/capture-refusals.spec.ts` checks the engine's code for each with a direct call and what the screen offers, but the UI refuses these before sending (law 6 and the mirror in `src/shell/access.ts`), so only `auth.capturePolicy.denied` (a policy changed under an open form) is read back as screen text. The texts for the other codes stay in Vitest (`explainCaptureFailure`) (`e2e-capture-refusals.md`).
+
+- [ ] A reflight's "Saved" notice never clears. It stays after later edits, as
+  the Original's does on the pilot page (`reflight-entry-capture.md`, review
+  2026-12-19). Clear it when the form is next edited.

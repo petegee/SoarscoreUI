@@ -10,6 +10,12 @@ on:
   schedule:
     - cron: '17 18 * * *'
   workflow_dispatch:
+    inputs:
+      repeat_each:
+        description: 'Times the flake watch runs every e2e test (1 to 99)'
+        required: false
+        default: '5'
+        type: string
 
 # Read-only token: no job writes to the repository. The deploy authenticates to
 # Fly with its own secret, not this token.
@@ -146,6 +152,107 @@ jobs:
             test-results/
             ${{ runner.temp }}/soarscore-e2e/engine.log
           retention-days: 7
+
+  # Flake watch (e2e-flake-watch.md): every e2e test, repeated, with retries
+  # off (playwright.config.ts), so a test that passes some of the time fails
+  # here instead of being hidden. A separate job that only the daily run and a
+  # manual dispatch start: a push or PR never waits on it, and `deploy` does
+  # not need it, so the e2e gate above is as fast and as strict as before. It
+  # repeats the e2e job's setup because jobs share no runner. The same
+  # token rule applies: SOARSCORE2_READ_TOKEN goes only to the engine checkout.
+  e2e-flake-watch:
+    name: End-to-end flake watch
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-26.04
+    # Unmeasured on CI. Locally one pass takes about 53 s on 4 workers; CI has
+    # 2 slower ones, so allow ~4 min a pass: 5 passes is ~20 min, plus ~8 min
+    # of setup. 60 minutes leaves room for a dispatch of up to about 10.
+    timeout-minutes: 60
+    env:
+      SOARSCORE2_DIR: ${{ github.workspace }}/soarscore2
+      # An input is untrusted text: it reaches the shell only through this
+      # variable, and the run step checks it is a small whole number.
+      REPEAT_EACH: ${{ inputs.repeat_each || '5' }}
+    steps:
+      - name: E2E directory
+        run: echo "E2E_DIR=$RUNNER_TEMP/soarscore-e2e" >> "$GITHUB_ENV"
+
+      - name: Engine token configured?
+        id: token
+        run: echo "set=${{ secrets.SOARSCORE2_READ_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Engine token not configured
+        if: steps.token.outputs.set != 'true'
+        run: echo "::notice title=Flake watch skipped::SOARSCORE2_READ_TOKEN is not set — see README 'End-to-end tests'."
+
+      - name: Checkout
+        if: steps.token.outputs.set == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checkout the engine (master HEAD, read only)
+        id: engine
+        if: steps.token.outputs.set == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: petegee/Soarscore2
+          ref: master
+          path: soarscore2
+          token: ${{ secrets.SOARSCORE2_READ_TOKEN }}
+          persist-credentials: false
+
+      - name: Engine commit
+        if: steps.token.outputs.set == 'true'
+        run: echo "Engine at petegee/Soarscore2@${{ steps.engine.outputs.commit }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Setup .NET
+        if: steps.token.outputs.set == 'true'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup Node
+        if: steps.token.outputs.set == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Restore
+        if: steps.token.outputs.set == 'true'
+        run: npm ci
+
+      - name: Build the engine
+        if: steps.token.outputs.set == 'true'
+        run: npm run e2e:engine
+
+      - name: Install Chromium
+        if: steps.token.outputs.set == 'true'
+        run: npx playwright install --with-deps chromium
+
+      # `retries: 0` stays: the failing repeat is the finding.
+      - name: End-to-end tests, repeated
+        if: steps.token.outputs.set == 'true'
+        run: |
+          if ! [[ "$REPEAT_EACH" =~ ^[1-9][0-9]?$ ]]; then
+            echo "::error::repeat_each must be a whole number from 1 to 99, got '$REPEAT_EACH'."
+            exit 1
+          fi
+          npx playwright test --repeat-each="$REPEAT_EACH"
+
+      # Kept longer than the gate's report: a flake may be read days later. A
+      # failed repeat's directory in test-results/ ends "-repeatN" and holds
+      # its trace; the engine log has the run's persona tokens, which die with
+      # this run's throwaway engine.
+      - name: Upload the report
+        if: failure() && steps.token.outputs.set == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-flake-watch-report
+          path: |
+            playwright-report/
+            test-results/
+            ${{ runner.temp }}/soarscore-e2e/engine.log
+          retention-days: 30
 
   deploy:
     name: Deploy app

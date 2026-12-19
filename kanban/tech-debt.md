@@ -706,3 +706,14 @@ a story. See `CLAUDE.md`, "House-keeping".
 - [ ] A reflight's "Saved" notice never clears. It stays after later edits, as
   the Original's does on the pilot page (`reflight-entry-capture.md`, review
   2026-12-19). Clear it when the form is next edited.
+- [ ] `competition-day.spec.ts` and `pilot-groups.spec.ts` fail on the second repeat of `--repeat-each`.
+  - Found 2026-12-19 by `e2e-flake-watch.md` WI-3: not a flake, a fixed name.
+    `competition-day.spec.ts` creates "E2E open (<project>)", so the repeat's
+    competition is a second card of that name and Tama's `getByRole('article',
+    { name })` hits a strict-mode violation; `pilot-groups.spec.ts` gets
+    `pilotGroup.nameTaken` (409) on `POST /create-pilot-group`. Both pass
+    on the first repeat (`--repeat-each=2`: 4 failed, 40 passed).
+  - Until fixed, the nightly `e2e-flake-watch` job is red every night. Fix: add
+    `testInfo.repeatEachIndex` to those names, beside the project name.
+    Deferred only because the story was told to leave the e2e specs alone while
+    other e2e PRs were open; the repeat count of 5 is otherwise unchanged.

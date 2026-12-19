@@ -187,6 +187,21 @@ Tests run in parallel, on four workers locally and two on CI, against the one
 engine and database. Each test makes its own competition, so write specs that
 read only their own.
 
+To look for flaky tests, repeat every test (retries stay off, so a flake
+fails instead of hiding):
+
+```sh
+npx playwright test --repeat-each=5
+```
+
+CI does this in the `e2e-flake-watch` job, on the daily run and on a manual
+dispatch (`repeat_each` input, default 5), never on a push or PR, and a deploy
+doesn't wait on it. A failed repeat's trace is in the `e2e-flake-watch-report`
+artifact, in the `test-results/` folder whose name ends `-repeatN`, kept for
+30 days. A found flake becomes a `kanban/tech-debt.md` entry that cites the
+trace, or is fixed. Every test must be safe to run twice against the one
+engine: a fixed name for something the test creates fails the second repeat.
+
 The mock signing key in `e2e/appsettings.E2E.json` is public on purpose: it
 signs persona tokens only for the throwaway e2e engine, and the engine
 refuses mock auth in Production. Never configure it on a real engine.
@@ -200,7 +215,8 @@ set, the job skips with a notice.
 ## Deploy
 
 GitHub Actions (`.github/workflows/build-and-test.yml`) runs lint, the format
-check, build, test and the API drift check on every push and PR to `main`, and once a day.
+check, build, test and the API drift check on every push and PR to `main`, and once a day. The
+daily run also repeats the e2e suite to look for flakes.
 
 Pushes then deploy to Fly.io with `flyctl deploy --remote-only`. The image is
 built with `fly.toml`'s `[build.args]`: the engine's URL and the Auth0 SPA

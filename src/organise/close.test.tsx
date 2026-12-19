@@ -130,6 +130,21 @@ describe('Close', () => {
     ])
   })
 
+  it('shows the engine’s count when the class needs more rounds than are flown, with nothing to complete', async () => {
+    const fake = engine({
+      finaliseNeedsMoreRounds: true,
+      phase: { status: 'accepted', rounds: [{ taskRef: 'F5J', groups: [['k-tama', 'k-aroha']], state: 'Complete' }] },
+    })
+    renderApp({ respond: fake.respond, path: close })
+
+    await standingsRows()
+    await userEvent.click(await screen.findByRole('button', { name: 'Finalise…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, finalise' }))
+
+    expect(await screen.findByText(/3 round\(s\) flown to a result, but the class requires 4/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Complete all rounds' })).not.toBeInTheDocument()
+  })
+
   it('shows no Finalise once the competition is finalised', async () => {
     const finalisation: Schema<'Finalisation'> = {
       scope: 'Competition',

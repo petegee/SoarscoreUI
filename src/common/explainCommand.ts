@@ -210,9 +210,10 @@ export function explainCommandFailure(error: unknown): string {
     case 'finalise.noResults':
       return 'There are no results to declare yet. Enter scores before finalising.'
     case 'finalise.notEnoughRounds':
-      return 'Rounds have not all been marked Complete, so the results cannot be declared yet.'
+      // The engine's detail says how many rounds were flown and how many the class needs.
+      return error.detail ?? 'Rounds have not all been marked Complete, so the results cannot be declared yet.'
     case 'finalise.notEnoughTasks':
-      return 'Not enough different tasks have been flown, so the results cannot be declared yet.'
+      return error.detail ?? 'Not enough different tasks have been flown, so the results cannot be declared yet.'
     case 'finalise.parameterUnbound':
       return `A class value is missing, so the results cannot be declared. ${error.detail ?? ''}`.trim()
     case 'finalise.alreadyFinalised':

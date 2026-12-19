@@ -50,6 +50,7 @@ export function CaptureForm({
   task,
   target,
   draft,
+  fresh = false,
   restored,
   update,
   discard,
@@ -61,6 +62,8 @@ export function CaptureForm({
   task: TaskDefinition
   target: SaveTarget
   draft: Draft
+  /** An entry with no flights yet is filled in like a first entry (reflight-entry-capture.md WI-2). */
+  fresh?: boolean
   restored: boolean
   update: (change: (draft: Draft) => Draft) => void
   discard: () => void
@@ -84,7 +87,8 @@ export function CaptureForm({
   const rows = draft.rows
   const max = maxLaunches(task)
   const single = isSingleFlight(task)
-  const atMax = !target.entryId && max !== undefined && rows.length >= max
+  const recorded = target.entryId !== undefined && !fresh
+  const atMax = !recorded && max !== undefined && rows.length >= max
 
   const setRow = (key: string, change: (row: FlightRow) => FlightRow) =>
     update((d) => ({ ...d, rows: d.rows.map((row) => (row.key === key ? change(row) : row)) }))
@@ -177,7 +181,7 @@ export function CaptureForm({
   // A recorded entry's form adds what is still missing, so it stays closed
   // until the scorer asks for it (owner, 2026-11-13). A new entry's form is
   // the job itself and is always open.
-  const heading = target.entryId
+  const heading = recorded
     ? single
       ? 'Additional Metrics'
       : 'Additional flights or metrics'
@@ -291,7 +295,7 @@ export function CaptureForm({
       }}
     >
       <Stack gap="sm">
-        {target.entryId ? (
+        {recorded ? (
           <>
             {restoredAlert}
             {/* The recorded entry's remaining values: closed until asked for. */}

@@ -330,6 +330,7 @@ function ReflightEntry({
   recording: Schema<'TaskRoundRecordingView'>
 }) {
   const [generation, setGeneration] = useState(0)
+  const [saved, setSaved] = useState(false)
   const entryId = entry.id.value ?? ''
   const target = { ...at, groupId: entry.groupRef.value ?? '', competitorId, entryId }
   const gaps = recording.groups.flatMap((g) => g.metricGaps).filter((g) => g.entryRef.value === entryId)
@@ -346,17 +347,28 @@ function ReflightEntry({
           </Text>
         )}
       </Stack>
+      {saved && (
+        <Alert color="green" role="status" title="Saved">
+          <Text size="sm">SoarScore has it. Its result is below.</Text>
+        </Alert>
+      )}
       <EntryCaptureForm
         key={generation}
         target={target}
         task={task}
         instruments={instruments}
         entered
+        // A reflight the organiser just granted holds no flights: offer the form
+        // as for a first entry (reflight-entry-capture.md WI-2).
+        fresh={entry.flights.length === 0}
         draftEntryId={entryId}
         gaps={gaps}
         knownSequences={entry.flights.map((f) => f.sequence)}
         entryView={entry}
-        onSaved={() => setGeneration((g) => g + 1)}
+        onSaved={() => {
+          setSaved(true)
+          setGeneration((g) => g + 1)
+        }}
       />
     </Stack>
   )

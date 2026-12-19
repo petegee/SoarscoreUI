@@ -193,6 +193,23 @@ const KNOWN_AXE: KnownAxe[] = [
     rule: 'scrollable-region-focusable',
     target: /^\.m_c0783ff9$/,
   },
+  // e2e-reflights.md: the reflights section on the task-round detail.
+  {
+    route: /^\/competitions\/:id\/organise\/day\/\d+\/\d+\/\d+$/,
+    rule: 'label-content-name-mismatch',
+    target: /(^|> )button(\[aria-label="[^"]+"\])?(\[data-variant="light"\])?(\[data-size="xs"\])?$/,
+  },
+  {
+    route: /^\/competitions\/:id\/organise\/day\/\d+\/\d+\/\d+$/,
+    rule: 'scrollable-region-focusable',
+    target:
+      /^\.m_6d731127\.mantine-Stack-root:nth-child\(\d+\) > \.m_a100c15\.mantine-TableScrollContainer-scrollContainer\.m_d57069b5 > \.m_c0783ff9\.mantine-ScrollArea-viewport\[data-offset-scrollbars="x"\]$/,
+  },
+  {
+    route: /^\/competitions\/:id\/results$/,
+    rule: 'color-contrast',
+    target: /^tr:nth-child\(\d+\) > td:nth-child\(2\) > p\[data-size="xs"\]$/,
+  },
 ]
 
 function isKnown(route: string, rule: string, target: string): boolean {

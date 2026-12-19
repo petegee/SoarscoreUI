@@ -651,6 +651,17 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **Fixed in the story:** the incidents dialog's close button had no name
     (`button-name`, critical); it is now "Close".
 - [ ] E2E for an organiser's correction (D4) and amend refusals. `e2e-score-corrections.md` covers competitor and scorer corrections only; an organiser amending under a restrictive capture policy, and the engine refusing an amender the policy bars, have no real-engine journey.
+- [ ] A fresh reflight entry looks recorded, and gives no notice when saved. Found by `e2e-reflights.md` (2026-12-19).
+  - **What a competitor sees** on her pilot page, once the organiser has opened her `Entitled` or `Filler` entry: the entry's form is the closed "Additional flights or metrics" disclosure with "Nothing is missing", and a "Correct a recorded value…" button over a result that reads "No result". Nothing says a flight is expected. She has to open the disclosure and press "Add a flight". For a single-flight class the form says "Nothing is missing." and offers no way to add one at all (`isSingleFlight`, `src/score/CaptureForm.tsx` `addFlight`), so such a reflight can't be recorded from here. That last case is not covered by a test.
+  - **Cause:** `ReflightEntry` in `src/score/PilotPage.tsx` passes `entered` always true, and `CaptureForm` closes its form for any `target.entryId`, which is right for an entry that already holds flights and wrong for one that holds none.
+  - **No notice:** unlike the Original, a reflight's save sets no "Saved. SoarScore has it." (`onSaved` only remounts the form), so the e2e journey waits for the entry's result instead.
+  - **Fix shape:** an entry with no flights opens its form like a new one (rows from `initialFlightCount`, "Record flight(s)" heading), keeping its `entryId`. Vitest in `src/score/reflightEntries.test.tsx`. Not done in the e2e story: it changes the shared capture form.
+  - The journey drives today's screen (`e2e/reflights.spec.ts`, `recordReflight`); change it with the fix.
+- [ ] e2e guards: known axe violations from `e2e-reflights.md` (2026-12-19). `KNOWN_AXE` skips them; fixing one means deleting its entry.
+  - **`label-content-name-mismatch`** on the task-round detail (`/competitions/:id/organise/day/0/1/1`): the reflight section's buttons ("Add reflight group…", "Assign spots…", "Open entry for …", "Record reflight ruling…", "Annul this reflight entry") carry `aria-label`s longer than their visible words, which drop the words' ellipsis and add the round. Same cause as the "Annul entry…" item above; one change to the labels fixes both.
+  - **`scrollable-region-focusable`** on the same route: the result tables of a task-round with a reflight group scroll sideways and can't be reached by keyboard (as on the detailed results).
+  - **`color-contrast`** on `/competitions/:id/results`: small dimmed text under a pilot's name in the Standings table once a result is tied (`=1`).
+  - The reflight-button and Standings entries in `KNOWN_AXE` match any small light button on the day detail and any small dimmed text in the Standings' second column, so they would also hide a new defect of that shape. Narrow them when the labels are fixed.
 - [ ] The per-round penalty form's Task-round hint understates when one is needed.
   - `src/organise/CompetitionPenalties.tsx` says the field is optional and
     "A penalty that zeroes a score needs one", but the engine also refuses a

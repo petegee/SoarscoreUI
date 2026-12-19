@@ -247,6 +247,8 @@ export interface FakeCompetition {
   finaliseRefusal?: string
   /** Refuse /finalise-competition while a round is still open, as the engine's MinRounds gate does. */
   finaliseRequiresComplete?: boolean
+  /** Finalise refuses with `finalise.notEnoughRounds` however the rounds stand: the class wants more rounds than are drawn. */
+  finaliseNeedsMoreRounds?: boolean
   /** Scores exist against the draw, so /reject-draw is refused. */
   entriesExist?: boolean
   /** The stored team link rides on the group, as GET /competition emits it. */
@@ -2203,6 +2205,9 @@ export class FakeEngine {
     const newerOutcome =
       last !== undefined && (c.tieBreakOutcomes ?? []).some((outcome) => Date.parse(outcome.at) > Date.parse(last.at))
     if (last && !newerOutcome) return refuse('finalise.alreadyFinalised')
+    if (c.finaliseNeedsMoreRounds) {
+      return refuse('finalise.notEnoughRounds', 400, 'Phase 0: 3 round(s) flown to a result, but the class requires 4.')
+    }
     if (c.finaliseRequiresComplete && (c.phase?.rounds ?? []).some((r) => r.state !== 'Complete')) {
       return refuse('finalise.notEnoughRounds', 400, 'Phase 0: 0 round(s) flown to a result, but the class requires 4.')
     }

@@ -1,6 +1,6 @@
 # Story — A fresh reflight entry offers the capture form (Score)
 
-**Status:** In progress · **Raised:** 2026-12-19 (found by the e2e-reflights journey)
+**Status:** Complete, built 2026-12-19 · **Raised:** 2026-12-19 (found by the e2e-reflights journey)
 
 ## What
 
@@ -38,3 +38,15 @@ reflight is flown and recorded like any flight, and must not need hidden steps.
 
 **End-to-end:** extends the reflights journey (`e2e-reflights.md`, PR #29) once
 on main; otherwise none, because Vitest covers the form logic.
+
+## As built
+
+- `EntryCaptureForm`/`CaptureForm` take `fresh`: an entry holding no flights is
+  filled in like a first entry (usual flight rows, open form headed "Record
+  flight(s)", no correct-a-value box, add-a-flight limit as for a new entry).
+  `ReflightEntry` passes `entry.flights.length === 0` and shows the Saved notice.
+- Verified: lint, format, build, `npm test` (1004), `npm run e2e` (38 passed,
+  before PR #29's reflights journey is on main, so that journey is not yet
+  covered), ui-reviewer run (findings fixed; stale Saved notice in tech-debt).
+- 375 px: the form is the already-checked first-entry form in the same
+  section; no new layout, and no separate browser pass was made.

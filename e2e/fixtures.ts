@@ -26,6 +26,12 @@ export interface DrawnCompetitionOptions {
    * Looked up, never branched on (law 4).
    */
   classCode: string
+  /**
+   * The class's content hash, to pick one exactly where several classes share
+   * a designation or a name prefix. Wins over `classCode`'s lookup
+   * (e2e-every-class.md WI-1).
+   */
+  classContentHash?: string
   /** The people to enter, by name as the people search finds them. */
   pilots: string[]
   /** Who may capture. Unset leaves the engine's default (organisers only). */
@@ -114,10 +120,13 @@ export const test = base.extend<Fixtures>({
         options.name ?? `E2E ${options.classCode} (${testInfo.project.name}, ${testInfo.title})`.slice(0, 120)
 
       const classes = await engine.query('/class-definitions', { ActiveOnly: true })
-      const summary =
-        classes.find((c) => c.contentHash === options.classCode) ??
-        classes.find((c) => c.faiDesignation === options.classCode) ??
-        classes.find((c) => c.name.startsWith(options.classCode))
+      // An explicit `classContentHash` wins; otherwise `classCode` may itself be
+      // a content hash, a designation or a name prefix.
+      const summary = options.classContentHash
+        ? classes.find((c) => c.contentHash === options.classContentHash)
+        : (classes.find((c) => c.contentHash === options.classCode) ??
+          classes.find((c) => c.faiDesignation === options.classCode) ??
+          classes.find((c) => c.name.startsWith(options.classCode)))
       if (!summary) throw new Error(`no class "${options.classCode}" in the engine's class list`)
       const definition = await engine.query('/class-definition', { ContentHash: summary.contentHash })
 

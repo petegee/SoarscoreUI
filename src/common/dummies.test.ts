@@ -9,10 +9,10 @@ const group = (id: string, ordinal: number, dummies?: Schema<'DummySlot'>[]): Sc
   dummies,
 })
 
-const result = (label?: string): Schema<'CompetitorTaskResultView'> => ({
+const result = (label?: string, state: Schema<'TaskResultState'> = 'Valid'): Schema<'CompetitorTaskResultView'> => ({
   competitorRef: { value: 'c1' },
   role: 'Original',
-  state: 'Valid',
+  state,
   rawScore: 0,
   preNormalisationScore: 0,
   awaitingCapture: [],
@@ -46,6 +46,11 @@ describe('dummiesToFly', () => {
   it('drops a slot once the group has a score row with its label', () => {
     const groups = [group('g1', 1, [{ label: 'Dummy 1' }, { label: 'Dummy 2' }])]
     expect(dummiesToFly(groups, [scores('g1', result(), result('Dummy 1'))]).map((d) => d.label)).toEqual(['Dummy 2'])
+  })
+
+  it('keeps a dummy listed while its flight is still missing values', () => {
+    const groups = [group('g1', 1, [{ label: 'Dummy 1' }])]
+    expect(dummiesToFly(groups, [scores('g1', result('Dummy 1', 'NoResult'))]).map((d) => d.label)).toEqual(['Dummy 1'])
   })
 
   it("does not take another group's flown label for this group's", () => {

@@ -1,6 +1,6 @@
 # Story — Fill an Open dummy (Run the day)
 
-**Status:** In progress · **Raised:** 2026-11-27 (split from `draw-dummies.md`)
+**Status:** Completed 2026-12-19 · **Raised:** 2026-11-27 (split from `draw-dummies.md`)
 
 ## What
 
@@ -44,7 +44,7 @@ and the `awaitingDummy` flag clearing are exactly what the fake can't prove.
   (`openEntry.dummyAlreadyFlown`). The entry's role is `Original`.
 - No read says which dummy slots are flown: `EntrySummary` and `EntryView` carry
   no label. The UI derives it: a slot is **flown** when the group's score read
-  has a row with that `label`; otherwise it is **open** (`Group.dummies` on the
+  has a `Valid` row with that `label` (as the engine's `awaitingDummy` reckons it); otherwise it is **open** (`Group.dummies` on the
   draw sheet, with `flyer` set for a Drawn dummy).
 - A dummy entry is the flyer's **second `Original` entry in the task-round**,
   which the entry lookup could not tell from their own. WI-1 fixes that for
@@ -55,7 +55,8 @@ and the `awaitingDummy` flag clearing are exactly what the fake can't prove.
   dummy keeps a working capture page. *Done* (`capture.test.ts`).
 - **WI-2 Dummies still to fly.** Derive each group's unflown slots from the
   draw sheet and the score reads (`common/dummies.ts`, with unit tests).
-  *Done* (`dummies.test.ts`): `dummiesToFly(groups, scored)` returns
+  *Done* (`dummies.test.ts`; a slot is flown when its row is `Valid`, as the
+  engine's `awaitingDummy` reckons it, found by e2e): `dummiesToFly(groups, scored)` returns
   `{ groupKey, groupOrdinal, label, flyer }` per unflown slot.
 - **WI-3 Run the day lists them.** A "Dummies to fly" section in
   `TaskRoundDetail.tsx`: group, label, and for a Drawn dummy its flyer.
@@ -75,6 +76,14 @@ and the `awaitingDummy` flag clearing are exactly what the fake can't prove.
   resumes on any device once the flyer is chosen.
 - **WI-5 Gate.** Viewport (1280 px Run the day, 375 px both), e2e,
   `ui-reviewer`, board reconcile.
+  *Done:* `e2e/dummy.spec.ts` passes on the real engine in both projects (375 px
+  phone, desktop), asserting no sideways scroll on Run the day and the Dummy
+  page; it also proves `dummyAlreadyFlown` and the `awaitingDummy` flag
+  clearing. Finding: the engine's `awaitingDummy` counts a dummy scored only
+  when its row is `Valid`, so WI-2 uses that. `ui-reviewer`: no law breaks; its
+  e2e-determinism and comment findings are fixed, and the flyer-not-persisted
+  note joined the tech-debt item. The 1280 px layout was checked by the no-scroll
+  assertion only, not by eye.
 
 ## Scope note
 

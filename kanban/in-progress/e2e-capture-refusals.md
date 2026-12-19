@@ -35,3 +35,42 @@ offer capture wrongly on the field.
 - **Check** whether the allow-list policy needs a persona beyond the four in
   `e2e/appsettings.E2E.json`.
 - **End-to-end:** new spec `e2e/capture-refusals.spec.ts`.
+
+## Plan
+
+**End-to-end:** new spec `e2e/capture-refusals.spec.ts` (phone and desktop
+projects), each test on its own `drawnCompetition` (F5J).
+
+**Engine rules read (SoarScore2 `CapturePolicyPolicy.cs` and `.Auth.cs`,
+read-only).** Organisers always pass. Otherwise: no policy or
+`OrganisersOnly` is `auth.capturePolicy.denied`; `AllowList` admits only a
+listed person (`auth.capturePolicy.denied` otherwise); `CompetitorsOnly` and
+`OwnEntryOnly` need a live (not withdrawn) competitor entry, else
+`auth.capturePolicy.denied`; `OwnEntryOnly` adds
+`auth.capturePolicy.notOwnEntry` for anyone else's entry. Structural
+refusals come from the command itself (`openEntry.competitorWithdrawn`,
+`openEntry.taskRoundClosed`), not the policy.
+
+**Allow-list persona.** No new persona is needed: the allow-list names a
+person id, and Tama (listed) and FieldRig (not) are both already there.
+
+- **WI-1 Policies.** One test per policy that matters, each checking what
+  the UI offers and the engine's code:
+  organisers only (Tama has no Score area; her `open-entry` is refused
+  `auth.capturePolicy.denied`; Pete passes); competitors only (FieldRig is
+  refused, Tama may record Pete); own entry only (Tama's own entry is
+  offered, Pete's isn't and the UI says why; the engine refuses her
+  `open-entry` for Pete with `auth.capturePolicy.notOwnEntry`; Pete passes);
+  allow-list (listed Tama may record, unlisted FieldRig is refused).
+- **WI-2 Structural refusals.** A withdrawn pilot: the list marks them
+  withdrawn and the page offers no form, and the engine refuses
+  `openEntry.competitorWithdrawn`. A completed task-round: the page says new
+  pilots can't be entered and offers no form, the engine refuses
+  `openEntry.taskRoundClosed`, and after the organiser reopens it through
+  the screen the form is offered and the capture is accepted.
+- **WI-3 No gating on order (law 6).** Round 2 is recorded before round 1 is
+  touched, and the standings follow the engine's computation.
+- **WI-4 Stale screen.** A form the policy changed under: the UI shows the
+  text for the engine's code when the refusal comes back through the screen.
+- **WI-5 Gates.** lint, format:check, build, test, `npm run e2e` (twice),
+  `ui-reviewer`, board reconciliation.

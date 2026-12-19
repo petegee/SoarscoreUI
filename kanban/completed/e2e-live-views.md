@@ -1,6 +1,6 @@
 # Story — E2E journey: live views update without a reload (Results)
 
-**Status:** In progress · **Raised:** 2026-12-18 (Playwright coverage review)
+**Status:** Complete · **Raised:** 2026-12-18 (Playwright coverage review)
 
 ## What
 
@@ -49,3 +49,16 @@ test while the phones in the field showed stale standings.
   small, else record in `tech-debt.md`.
 
 **End-to-end:** new spec `e2e/live-views.spec.ts`
+
+## Verification
+
+- `e2e/live-views.spec.ts`: three journeys, each run on the phone and desktop
+  projects. The watching page is loaded once and never navigated again; the
+  change arrives by the app's own poll (assertion timeout 40 s, from the 30 s
+  longest interval). All three passed: no live view was found stale (no law 7
+  bug).
+- Gates: lint, format:check, build, `npm test` (1000 tests) green;
+  `npm run e2e` 28 passed, twice.
+- Debt: the guards' known-violation selectors vary with page state
+  (`tech-debt.md`); two `KNOWN_AXE` patterns widened in `e2e/guards.ts`.
+- Viewport checks: no screen changed.

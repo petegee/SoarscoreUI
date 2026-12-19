@@ -647,3 +647,4 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **Fixed in the story:** the incidents dialog's close button had no name
     (`button-name`, critical); it is now "Close".
 - [ ] E2E for an organiser's correction (D4) and amend refusals. `e2e-score-corrections.md` covers competitor and scorer corrections only; an organiser amending under a restrictive capture policy, and the engine refusing an amender the policy bars, have no real-engine journey.
+- [ ] e2e guard known-violation selectors depend on the page's state. `e2e-live-views.md` WI-2 widened two `KNOWN_AXE` entries in `e2e/guards.ts` for the same defects listed under "e2e guards: known axe violations": axe adds `[data-variant="light"]` to the "Annul this entry" button's target when two entries are listed, and names the detailed results' table scroller as `.m_c0783ff9` when it is the page's only one. Fixing the defects (not the matching) retires both.

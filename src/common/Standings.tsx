@@ -19,7 +19,14 @@ import { formatScore } from '../shell/formatScore'
 import { usePendingTieBreaks, useStandings, BIG_SCREEN_POLL_MS } from './queries'
 import { RefusalNotice } from './RefusalNotice'
 import { scoreRefusal } from './refusals'
-import { declaredText, latestFinalisation, settledBy, standingRows, type StandingRow } from './standings'
+import {
+  belowMinimumSummary,
+  declaredText,
+  latestFinalisation,
+  settledBy,
+  standingRows,
+  type StandingRow,
+} from './standings'
 import { allRoundsClosed } from './taskRounds'
 import { timeOf } from './resultsText'
 
@@ -85,15 +92,24 @@ export function Standings({
   const allClosed = record.data ? allRoundsClosed(record.data.competition) : false
   const myId = record.data ? competitorEntry(person, record.data.competition)?.id.value : undefined
   const changed = rows.filter((row) => row.declared).length
+  const shortfall = finalisation ? belowMinimumSummary(finalisation) : undefined
 
   return (
     <Stack gap="sm">
       {heading}
       {finalisation ? (
-        <Text size="sm">
-          Finalised {new Date(finalisation.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}{' '}
-          by {finalisation.by}.
-        </Text>
+        <Stack gap={4}>
+          <Text size="sm">
+            Finalised {new Date(finalisation.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}{' '}
+            by {finalisation.by}.
+          </Text>
+          {shortfall && (
+            <Text size="sm">
+              Declared below the class minimum ({shortfall}).
+              {finalisation.belowMinimumReason ? ` Reason: ${finalisation.belowMinimumReason}` : ''}
+            </Text>
+          )}
+        </Stack>
       ) : (
         <Group gap={6}>
           <Badge color="orange" variant="light">

@@ -6,9 +6,12 @@
 //
 // When the engine refuses because not enough has been flown yet
 // (`finalise.notEnoughRounds`, `finalise.notEnoughTasks`), the same dialog
-// offers to complete every still-open round first, then declares.
+// offers to complete every still-open round first, then declares. Where the
+// class minimum still isn't met, it asks for the reason and sends the same
+// command with `belowMinimumReason` (finalise-below-minimum.md WI-1): only
+// after a refusal, since a reason sent with nothing unmet is itself refused.
 
-import { Button, Stack, Text, TextInput } from '@mantine/core'
+import { Button, Stack, Text, TextInput, Textarea } from '@mantine/core'
 import { useState } from 'react'
 import { isApiError } from '../api/errors'
 import { explainCommandFailure } from '../common/explainCommand'
@@ -31,6 +34,12 @@ export function FinaliseCompetition({
   const [confirming, setConfirming] = useState(false)
   const [byName, setByName] = useState('')
   const [missingName, setMissingName] = useState(false)
+  const [reason, setReason] = useState('')
+  const [missingReason, setMissingReason] = useState(false)
+  // Set when the engine refuses for a class minimum, so the reason step stays
+  // through the next request and any unrelated failure (the mutation's own
+  // error resets as soon as the next call starts).
+  const [minimumRefused, setMinimumRefused] = useState(false)
   const [completing, setCompleting] = useState(false)
   const [completeError, setCompleteError] = useState<unknown>(null)
   const finalise = useFinaliseCompetition(competitionId)
@@ -50,6 +59,7 @@ export function FinaliseCompetition({
           variant="light"
           onClick={() => {
             setMissingName(false)
+            setMissingReason(false)
             setCompleteError(null)
             setConfirming(true)
           }}
@@ -67,21 +77,45 @@ export function FinaliseCompetition({
         (drawn) => !isClosed(drawn.taskRound) && drawAccepted(competition, drawn.ref.phaseOrdinal),
       )
     : []
-  const shortOfRounds =
-    isApiError(finalise.error, 'finalise.notEnoughRounds') || isApiError(finalise.error, 'finalise.notEnoughTasks')
+  const shortOfRounds = minimumRefused
+
+  const onDeclared = () => {
+    setByName('')
+    setReason('')
+    setMinimumRefused(false)
+    setConfirming(false)
+  }
+
+  // A minimum refusal opens the reason step; a reason refused as not needed closes it again.
+  const onRefused = (error: unknown) => {
+    if (isApiError(error, 'finalise.notEnoughRounds') || isApiError(error, 'finalise.notEnoughTasks')) {
+      setMinimumRefused(true)
+    } else if (isApiError(error, 'finalise.reasonNotNeeded')) {
+      setMinimumRefused(false)
+    }
+  }
+
+  const cancel = () => {
+    setReason('')
+    setMinimumRefused(false)
+    setMissingReason(false)
+    finalise.reset()
+    setConfirming(false)
+  }
 
   const confirm = () => {
     if (!effectiveBy) {
       setMissingName(true)
       return
     }
+    const belowMinimumReason = shortOfRounds ? reason.trim() : ''
+    if (shortOfRounds && !belowMinimumReason) {
+      setMissingReason(true)
+      return
+    }
     setMissingName(false)
-    finalise.mutate(effectiveBy, {
-      onSuccess: () => {
-        setByName('')
-        setConfirming(false)
-      },
-    })
+    setMissingReason(false)
+    finalise.mutate({ by: effectiveBy, belowMinimumReason }, { onSuccess: onDeclared, onError: onRefused })
   }
 
   const completeAll = async () => {
@@ -96,12 +130,7 @@ export function FinaliseCompetition({
       for (const drawn of openRounds) {
         await complete.mutateAsync(drawn.ref)
       }
-      finalise.mutate(effectiveBy, {
-        onSuccess: () => {
-          setByName('')
-          setConfirming(false)
-        },
-      })
+      finalise.mutate({ by: effectiveBy }, { onSuccess: onDeclared, onError: onRefused })
     } catch (error) {
       setCompleteError(error)
     } finally {
@@ -118,13 +147,16 @@ export function FinaliseCompetition({
       title={reFinalise ? 'Re-finalise this competition?' : 'Finalise this competition?'}
       errors={[
         missingName && 'Give your name so the record shows who did this.',
+        missingReason && 'Give the reason, so the record shows why this was declared below the class minimum.',
         finalise.isError && explain(finalise.error),
         completeError != null && explain(completeError),
       ]}
-      confirm={{ label: reFinalise ? 'Yes, re-finalise' : 'Yes, finalise' }}
+      confirm={{
+        label: shortOfRounds ? 'Yes, declare below the minimum' : reFinalise ? 'Yes, re-finalise' : 'Yes, finalise',
+      }}
       pending={finalise.isPending && !completing}
       onConfirm={confirm}
-      onCancel={() => setConfirming(false)}
+      onCancel={cancel}
       extraAction={
         canCompleteAll && (
           <Button loading={completing} variant="light" onClick={() => void completeAll()}>
@@ -145,6 +177,16 @@ export function FinaliseCompetition({
           ? 'This declares the current standings again, so the recorded results include the new tie-break outcome. The earlier declaration stays as a previous revision, kept with your name.'
           : 'This declares the current standings as the final results, kept on the record with your name. The standings then show what was declared beside anything that changes after.'}
       </Text>
+      {shortOfRounds && (
+        <Textarea
+          label="Why is this being declared below the class minimum?"
+          description="Kept on the record beside what was missed. Asked again each time results are declared."
+          value={reason}
+          onChange={(event) => setReason(event.currentTarget.value)}
+          autosize
+          minRows={2}
+        />
+      )}
       {personName ? (
         <Text size="sm" c="dimmed">
           {`Recorded as ${personName}.`}

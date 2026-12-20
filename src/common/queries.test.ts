@@ -84,7 +84,7 @@ async function invalidatedBy<T>(useHook: () => { mutateAsync: (args: T) => Promi
 
 describe('every command re-reads what it did before', () => {
   it('finalising re-reads the competition, the list and the standings', async () => {
-    expect(await invalidatedBy(() => useFinaliseCompetition(C), 'Pete')).toEqual([
+    expect(await invalidatedBy(() => useFinaliseCompetition(C), { by: 'Pete' })).toEqual([
       ['competition', C],
       ['competitions'],
       ['competition-result', C],

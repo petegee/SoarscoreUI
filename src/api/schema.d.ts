@@ -7848,12 +7848,15 @@ export interface components {
             at: string;
             declaredResults: components["schemas"]["DeclaredResult"][];
             declaredTeamResults?: components["schemas"]["DeclaredTeamResult"][];
+            belowMinimumReason?: null | string;
+            unmetMinima?: components["schemas"]["UnmetMinimum"][];
         };
         /** @enum {unknown} */
         FinalisationScope: "Phase" | "Competition";
         FinaliseCompetition: {
             competitionRef: components["schemas"]["CompetitionId"];
             by: string;
+            belowMinimumReason?: null | string;
         };
         /** @enum {unknown} */
         FinalRankingKind: "SinglePhase" | "LastPhaseReplaces" | "SplitByPromotion" | null;
@@ -8648,6 +8651,17 @@ export interface components {
             /** Format: int32 */
             placeInGroup: number;
         };
+        UnmetMinimum: {
+            /** Format: int32 */
+            phaseOrdinal: number;
+            minimum: components["schemas"]["ValidityMinimum"];
+            /** Format: double */
+            required: number;
+            /** Format: int32 */
+            achieved: number;
+        };
+        /** @enum {unknown} */
+        ValidityMinimum: "MinRounds" | "MinTasks";
         ValidityRule: {
             minRounds: components["schemas"]["NumberOrParam"];
             /** Format: int32 */

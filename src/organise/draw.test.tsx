@@ -430,6 +430,26 @@ describe('reviewing the draw', () => {
     expect(screen.getByText(/Meet most often \(1 time\):/)).toHaveTextContent('Aroha and Tama')
   })
 
+  it('shows the engine’s warning that fewer rounds were drawn than the class minimum', async () => {
+    renderApp({
+      respond: engine({
+        phase: {
+          ...drawn,
+          warnings: [
+            {
+              code: 'drawPhase.roundsBelowClassMinimum',
+              message: 'Phase 0: 3 round(s) drawn, but the class requires 4 for the contest to count.',
+            },
+          ],
+        },
+      }).respond,
+      path: drawPath,
+    })
+
+    expect(await screen.findByText('SoarScore drew this with warnings')).toBeInTheDocument()
+    expect(screen.getByText(/3 round\(s\) drawn, but the class requires 4/)).toBeInTheDocument()
+  })
+
   it('shows unavoidable back-to-back boundaries as warnings', async () => {
     renderApp({
       respond: engine({

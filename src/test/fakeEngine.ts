@@ -249,6 +249,8 @@ export interface FakeCompetition {
   finaliseRequiresComplete?: boolean
   /** Finalise refuses with `finalise.notEnoughRounds` however the rounds stand: the class wants more rounds than are drawn. */
   finaliseNeedsMoreRounds?: boolean
+  /** With `finaliseNeedsMoreRounds`: how many rounds were flown to a result (default 3; 0 is refused even with a reason). */
+  finaliseRoundsFlown?: number
   /** Scores exist against the draw, so /reject-draw is refused. */
   entriesExist?: boolean
   /** The stored team link rides on the group, as GET /competition emits it. */
@@ -2205,11 +2207,23 @@ export class FakeEngine {
     const newerOutcome =
       last !== undefined && (c.tieBreakOutcomes ?? []).some((outcome) => Date.parse(outcome.at) > Date.parse(last.at))
     if (last && !newerOutcome) return refuse('finalise.alreadyFinalised')
+    // As the engine does (finalise-below-minimum): a non-blank reason is the override
+    // for a minimum unmet; with nothing unmet a reason is itself refused.
+    const reason = body.belowMinimumReason?.trim() ?? ''
+    let unmetMinima: Schema<'UnmetMinimum'>[] = []
     if (c.finaliseNeedsMoreRounds) {
-      return refuse('finalise.notEnoughRounds', 400, 'Phase 0: 3 round(s) flown to a result, but the class requires 4.')
-    }
-    if (c.finaliseRequiresComplete && (c.phase?.rounds ?? []).some((r) => r.state !== 'Complete')) {
+      unmetMinima = [{ phaseOrdinal: 0, minimum: 'MinRounds', required: 4, achieved: c.finaliseRoundsFlown ?? 3 }]
+      if (!reason || (c.finaliseRoundsFlown ?? 3) === 0) {
+        return refuse(
+          'finalise.notEnoughRounds',
+          400,
+          `Phase 0: ${c.finaliseRoundsFlown ?? 3} round(s) flown to a result, but the class requires 4.`,
+        )
+      }
+    } else if (c.finaliseRequiresComplete && (c.phase?.rounds ?? []).some((r) => r.state !== 'Complete')) {
       return refuse('finalise.notEnoughRounds', 400, 'Phase 0: 0 round(s) flown to a result, but the class requires 4.')
+    } else if (reason) {
+      return refuse('finalise.reasonNotNeeded', 400, 'Every class minimum was met, so no reason is needed.')
     }
     c.finalisations = [
       ...finalisations,
@@ -2218,6 +2232,7 @@ export class FakeEngine {
         revision: finalisations.filter((f) => f.scope === 'Competition').length + 1,
         by: body.by,
         at: new Date().toISOString(),
+        ...(unmetMinima.length > 0 ? { belowMinimumReason: reason, unmetMinima } : {}),
         declaredResults: (c.standings ?? []).map((s): Schema<'DeclaredResult'> => ({
           competitorRef: { value: s.competitorId },
           aggregate: s.score,

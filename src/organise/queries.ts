@@ -620,8 +620,14 @@ export function useFinaliseCompetition(competitionId: string) {
   const engine = useEngine()
   const refetch = useRefetch()
   return useMutation({
-    mutationFn: (by: string) =>
-      engine.command('/finalise-competition', { competitionRef: { value: competitionId }, by }),
+    // `belowMinimumReason` goes only after the engine has refused for a class minimum
+    // (finalise.notEnoughRounds / notEnoughTasks): sent when no minimum is unmet, it is refused.
+    mutationFn: ({ by, belowMinimumReason }: { by: string; belowMinimumReason?: string }) =>
+      engine.command('/finalise-competition', {
+        competitionRef: { value: competitionId },
+        by,
+        ...(belowMinimumReason ? { belowMinimumReason } : {}),
+      }),
     onSuccess: () =>
       refetch(
         queryKeys.competition(competitionId),

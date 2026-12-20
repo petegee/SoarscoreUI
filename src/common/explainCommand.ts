@@ -216,6 +216,8 @@ export function explainCommandFailure(error: unknown): string {
       return error.detail ?? 'Not enough different tasks have been flown, so the results cannot be declared yet.'
     case 'finalise.parameterUnbound':
       return `A class value is missing, so the results cannot be declared. ${error.detail ?? ''}`.trim()
+    case 'finalise.reasonNotNeeded':
+      return error.detail ?? 'Nothing is below the class minimum any more, so no reason is needed. Try declaring again.'
     case 'finalise.alreadyFinalised':
       return 'This competition has already been finalised, and there is no new tie-break outcome to declare since the last finalisation. Look again for the declared results.'
     case 'finalise.teamResultsMissing':

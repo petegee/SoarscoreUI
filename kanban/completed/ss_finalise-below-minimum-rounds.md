@@ -1,6 +1,6 @@
 # SS Story — Finalise a competition that flew fewer rounds than the class minimum
 
-**Status:** Blocked (awaiting SoarScore2) · **Raised:** 2026-12-20
+**Status:** Completed (landed in SoarScore2 PR 53, merge `814c17a`, 2026-12-20; UI in `finalise-below-minimum.md`) · **Raised:** 2026-12-20
 (an organiser could not close a live NZ E-RES 2M competition; serves D7)
 
 ## What
@@ -104,3 +104,19 @@ The result then shows as declared, with that note beside it.
   below the minimum, and any reason given.
 - Covered by tests for both `MinRounds` and `MinTasks`, and for
   re-finalisation.
+
+## What shipped
+
+SoarScore2 PR 53 (`814c17a`, deployed 2026-12-20; its story is
+`kanban/completed/finalise-below-minimum-rounds.md` there):
+
+- `/finalise-competition` takes an optional `belowMinimumReason`. A non-blank
+  reason is the override, for both `MinRounds` and `MinTasks`. Without one the
+  refusal is unchanged. With every minimum met, a non-blank reason is refused
+  with `finalise.reasonNotNeeded`. Zero rounds flown is refused even with a
+  reason. Re-finalising needs its own reason.
+- `Finalisation` (on `/competition`) gains `belowMinimumReason` and
+  `unmetMinima` (`{phaseOrdinal, minimum: MinRounds | MinTasks, required,
+  achieved}`).
+- `DrawPhase` and `PrescribeDraw` return the advisory
+  `…roundsBelowClassMinimum` when fewer rounds are drawn than `MinRounds`.

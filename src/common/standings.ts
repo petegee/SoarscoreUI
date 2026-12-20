@@ -45,6 +45,18 @@ export function latestFinalisation(finalisations: readonly Finalisation[] | unde
 }
 
 /**
+ * What a declaration below the class minimum fell short of, as the engine
+ * recorded it: "3 of 4 rounds". `undefined` when nothing was unmet.
+ */
+export function belowMinimumSummary(finalisation: Finalisation): string | undefined {
+  const unmet = finalisation.unmetMinima ?? []
+  if (unmet.length === 0) return undefined
+  return unmet
+    .map((m) => `${m.achieved} of ${m.required} ${m.minimum === 'MinTasks' ? 'different tasks' : 'rounds'}`)
+    .join(', ')
+}
+
+/**
  * Whether the engine would accept another declaration (close-re-finalise.md WI-1).
  * Its rule: a tie-break outcome strictly newer than the last competition-scope
  * finalisation. Both timestamps come from `/competition`; this is not score

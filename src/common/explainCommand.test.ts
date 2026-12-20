@@ -42,3 +42,16 @@ describe('explainCommandFailure: re-finalise (close-re-finalise.md WI-4)', () =>
     )
   })
 })
+
+describe('explainCommandFailure: finalising below the class minimum (finalise-below-minimum.md WI-2)', () => {
+  it('shows the engine’s count when a minimum is unmet, and its own words otherwise', () => {
+    const detail = 'Phase 0: 3 round(s) flown to a result, but the class requires 4.'
+    expect(explainCommandFailure(new ApiError(400, 'finalise.notEnoughRounds', detail))).toBe(detail)
+    expect(explainCommandFailure(new ApiError(400, 'finalise.notEnoughRounds'))).toBe(
+      'Rounds have not all been marked Complete, so the results cannot be declared yet.',
+    )
+    expect(explainCommandFailure(new ApiError(400, 'finalise.reasonNotNeeded'))).toBe(
+      'Nothing is below the class minimum any more, so no reason is needed. Try declaring again.',
+    )
+  })
+})

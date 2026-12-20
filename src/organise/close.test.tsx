@@ -145,6 +145,70 @@ describe('Close', () => {
     expect(screen.queryByRole('button', { name: 'Complete all rounds' })).not.toBeInTheDocument()
   })
 
+  const completeRound = (): Partial<FakeCompetition> => ({
+    finaliseNeedsMoreRounds: true,
+    phase: { status: 'accepted', rounds: [{ taskRef: 'F5J', groups: [['k-tama', 'k-aroha']], state: 'Complete' }] },
+  })
+
+  it('asks for a reason after a minimum refusal, then declares below the minimum and shows the record', async () => {
+    const fake = engine(completeRound())
+    renderApp({ respond: fake.respond, path: close })
+
+    await standingsRows()
+    await userEvent.click(await screen.findByRole('button', { name: 'Finalise…' }))
+    // The reason is never offered up front: sent with nothing unmet it is refused.
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, finalise' }))
+
+    const reason = await screen.findByRole('textbox', { name: /Why is this being declared below the class minimum/ })
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, declare below the minimum' }))
+    expect(await screen.findByText(/Give the reason/)).toBeInTheDocument()
+    expect(fake.commands).toEqual(['POST /finalise-competition'])
+
+    await userEvent.type(reason, 'Three rounds drawn on purpose')
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, declare below the minimum' }))
+
+    expect(await screen.findByText(/^Finalised .* by Pete\.$/)).toBeInTheDocument()
+    expect(fake.calls.filter((c) => c.path === '/finalise-competition').map((c) => c.body)).toEqual([
+      { competitionRef: { value: 'c-1' }, by: 'Pete' },
+      { competitionRef: { value: 'c-1' }, by: 'Pete', belowMinimumReason: 'Three rounds drawn on purpose' },
+    ])
+    expect(
+      await screen.findByText(
+        'Declared below the class minimum (3 of 4 rounds). Reason: Three rounds drawn on purpose',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('forgets the reason step when the organiser backs out', async () => {
+    const fake = engine(completeRound())
+    renderApp({ respond: fake.respond, path: close })
+
+    await standingsRows()
+    await userEvent.click(await screen.findByRole('button', { name: 'Finalise…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, finalise' }))
+    await userEvent.type(await screen.findByRole('textbox'), 'Half typed')
+    await userEvent.click(screen.getByRole('button', { name: 'No' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Finalise…' }))
+
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Yes, finalise' })).toBeInTheDocument()
+  })
+
+  it('still refuses when no round was flown, even with a reason', async () => {
+    const fake = engine({ ...completeRound(), finaliseRoundsFlown: 0 })
+    renderApp({ respond: fake.respond, path: close })
+
+    await standingsRows()
+    await userEvent.click(await screen.findByRole('button', { name: 'Finalise…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, finalise' }))
+    await userEvent.type(await screen.findByRole('textbox'), 'Rained off')
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, declare below the minimum' }))
+
+    expect(await screen.findByText(/0 round\(s\) flown to a result, but the class requires 4/)).toBeInTheDocument()
+    expect(screen.queryByText(/^Finalised /)).not.toBeInTheDocument()
+  })
+
   it('shows no Finalise once the competition is finalised', async () => {
     const finalisation: Schema<'Finalisation'> = {
       scope: 'Competition',

@@ -99,18 +99,19 @@ proves), so the journeys stay parallel-safe.
   sign-in (`pruneDrafts`).
 - **WI-4 Loss of signal.** The route is loaded online first (see the
   hard-navigation finding), the signal is cut, and the entry is opened again:
-  its reads fail, retry (`READ_RETRIES`, ~3 s) and then explain — the gate's
-  competition read first, then the entry's roster and recording, one `LoadFailed`
-  at a time. Back online, each failed read gets its own "Try again" (three
-  clicks in the journey), and the form comes back with no reload. The exact
-  trigger and recovery path were settled by what the browser showed and pinned
-  as found; the one-read-at-a-time failover is the existing design
-  (`entryReads` checks record → roster → recording in order), so the click
-  count needs no new stub.
+  its reads fail, retry (`READ_RETRIES`, ~3 s) and then explain, through the
+  gate's competition read. Back online, one "Try again" brings the page back
+  with no reload: the press re-reads the competition, and once it lands the
+  entry's roster and recording reads re-run as the entry mounts. The journey
+  waits for that `/competition` response rather than sleeping. (Corrected
+  2026-12-21 at review: the first build claimed three presses, one per failed
+  read, behind a loop that allowed up to six; a probe showed one press is
+  always enough.)
 - **WI-5 A save while offline.** Type, cut, Save: the save fails at its first
   step and the page fails over to `LoadFailed` after the retry window — the
-  form's "Not saved yet" words never appear (pinned with a `toHaveCount(0)`;
-  the finding above says why). The signal returns: "Try again" brings the form
+  form's "Not saved yet" words never appear (the finding above says why). That
+  gap is a `tech-debt.md` item, not asserted, so fixing it won't read as a
+  regression. The signal returns: "Try again" brings the form
   back with the draft restored and every typed value in its box, and Save
   completes: "Saved. SoarScore has it." and the engine's result below.
 - **WI-6 Gates and board.** `npm run lint`, `format:check`, `build`, `npm test`
@@ -125,8 +126,7 @@ proves), so the journeys stay parallel-safe.
   journeys produced none at all.
 - The axe scans saw the failure pages (`LoadFailed`, the red alerts) at the
   journeys' end states; no new violation.
-- The "Try again" count: one per failed read — three in WI-4 (the gate's
-  competition read, the roster, the recording). Pinned by the journey's loop.
+- The "Try again" count: one in WI-4 (see the correction there).
 
 **End-to-end:** new spec `e2e/field-conditions.spec.ts`: drafts, retries and
 sign-out are what local storage, a reload and a real network failure do

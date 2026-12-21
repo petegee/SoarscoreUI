@@ -125,19 +125,19 @@ test('a read that meets a dead signal retries, explains, and recovers', async ({
   await expect(page.getByRole('alert', { name: "Couldn't load this" })).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText("SoarScore can't be reached. Check your connection, then try again.")).toBeVisible()
 
-  // The signal returns: the page recovers with no reload — every read that
-  // failed gets its own Try again (the gate's competition read first, then the
-  // entry's roster and recording), and the form comes back.
+  // The signal returns: one Try again brings the page back, with no reload.
+  // The press re-reads the competition (EnterGate's read, the one shown);
+  // once it lands, the entry's own roster and recording reads, which failed
+  // with it, re-run as the entry mounts, and the form comes back.
   await restoreSignal(page.context())
   const form = page.getByRole('group', { name: 'Flight 1' })
-  for (let i = 0; i < 6 && (await form.count()) === 0; i++) {
-    await page.getByRole('button', { name: 'Try again' }).first().click({ timeout: 15_000 })
-    // Let the refetch land and the page settle into its next state — another
-    // failed read, or the form — before the loop looks again, so a click never
-    // meets a stale button (as every-class.spec.ts waits out the guards' scan).
-    await page.waitForTimeout(400)
-  }
+  const refetched = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/competition' && response.ok(),
+  )
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await refetched
   await expect(form).toBeVisible()
+  await expect(page.getByRole('alert', { name: "Couldn't load this" })).toHaveCount(0)
 })
 
 // WI-5: a save while offline (owner, 2026-12-21: pin the behaviour down). The
@@ -164,12 +164,12 @@ test('a save while offline keeps what was typed, and completes when signal retur
   await page.getByRole('button', { name: 'Save' }).click()
 
   // The save fails at its first step, and the page's re-reads fail with it:
-  // after the retry window the page explains. The form's "Not saved yet" alert
-  // is dispatched only once those re-reads settle — by which time the page has
-  // already failed over, so the scorer never sees it.
+  // after the retry window the page explains. The form's own "Not saved yet"
+  // alert never gets its turn today (tech-debt.md, "A save that fails with the
+  // signal down says nothing until the page fails over"). That gap is not
+  // asserted here, so fixing it doesn't read as a regression.
   await expect(page.getByRole('alert', { name: "Couldn't load this" })).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText("SoarScore can't be reached. Check your connection, then try again.")).toBeVisible()
-  await expect(page.getByText("isn't saved yet")).toHaveCount(0)
 
   // The signal returns: the page's Try again brings the form back, with the
   // draft — everything that was typed — restored.

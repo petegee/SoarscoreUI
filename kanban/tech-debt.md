@@ -729,7 +729,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     yet" alert — `explainCaptureFailure`'s `network.unreachable` words — never
     gets its turn, and the Save button sits busy with no word about the signal.
     What was typed survives (the draft), and the save completes after recovery;
-    `e2e/field-conditions.spec.ts` pins all of it.
+    `e2e/field-conditions.spec.ts` pins the recovery; the missing words are left unasserted.
   - Owner to settle: let the save's own explanation show first (don't await the
     invalidations in `onSettled`), or keep the page's `LoadFailed` as the one
     explanation.

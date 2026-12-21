@@ -1,6 +1,6 @@
 # Story — Printable score cards
 
-**Status:** In progress · **Raised:** 2026-12-15 (owner request; modelled on
+**Status:** Done (2026-12-21; merged as PR 11) · **Raised:** 2026-12-15 (owner request; modelled on
 GliderScore's pre-filled score cards, `~/source/Soarscore2/gliderscore/`)
 
 ## What
@@ -157,3 +157,10 @@ Built: WI-1 to WI-5 as above. `npm run lint`, `format:check`, `build` and
   (white text on white), fixed with `print-color-adjust: exact`.
 - **Not yet checked:** QR scannability at 17 and 22 mm; and that a signed-out
   scorer who scans a card returns to the entry after sign-in.
+
+## Completed (2026-12-21)
+
+Merged as PR 11; CI green. `ui-reviewer` found no law breaks. Findings, and the
+two unchecked items above, are recorded in `tech-debt.md` (score-cards entries).
+Nothing was added to `deferred-decisions.md`: the row cap and the unbuilt
+reflight marker are debt, not decisions.

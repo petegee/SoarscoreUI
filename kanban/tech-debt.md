@@ -711,3 +711,11 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Found 2026-12-19: not a flake, a fixed name. `competition-day.spec.ts` created "E2E open (<project>)", so the repeat's competition was a second card of that name (strict-mode violation); `pilot-groups.spec.ts` got `pilotGroup.nameTaken` (409) on `POST /create-pilot-group`.
 - [ ] The `e2e-flake-watch` job has never run. Dispatch it once (`workflow_dispatch`, default 5) and check the secret, the engine checkout, the real duration against the 60-minute timeout, and the artifact upload (`e2e-flake-watch.md`, 2026-12-20). Its setup is also a copy of the `e2e` job's; fold the two into a reusable workflow if they drift.
 - [ ] The below-minimum Finalise dialog has no browser viewport check and no test for `finalise.notEnoughTasks` or "Complete all rounds" followed by a still-short refusal (`finalise-below-minimum.md`, 2026-12-20). It reuses the existing confirm panel and a wrapping `Textarea`, and the tasks path shares the rounds code, but neither has been seen at 375 px or about 1280 px against the engine with PR 53.
+
+- [ ] Score cards: two checks never made (`score-cards-print.md`, 2026-12-21). QR scannability at 17 mm (8 per sheet) and 22 mm (4 per sheet) from a real print, and that a signed-out scorer who scans a card returns to the entry after sign-in (`Auth0Session.tsx` sets `appState.returnTo`, so it likely holds).
+- [ ] Score cards: promised but not built (`score-cards-print.md`, review 2026-12-21).
+  - No reflight marker in the header.
+  - `CardColumn.beforeLaunch` is computed and tested but the view never reads it, so a before-launch metric (F3K task E's target time) prints as an ordinary column with nothing marking it as filled in before launch.
+- [ ] Score cards: a 10-row card is about 3 mm a row at 4 per sheet, tight to write in. Rows are capped at `MAX_ROWS` (10). Consider one card per sheet for such tasks.
+- [ ] Score cards: the preview mounts every card, each with its own QR SVG, even though only a scrolled preview is shown. Hundreds of cards in a large competition cost a lot on mount. Render the first few sheets for the preview and all of them only to print. The pilot list in `ScoreCardsPage.tsx` also relies on `set.cards` already being sorted by number.
+- [ ] Score cards: the sheet preview (281 mm wide) scrolls sideways inside its box at 1280 px.

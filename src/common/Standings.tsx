@@ -88,7 +88,7 @@ export function Standings({
   if (!roster.data) return <PageLoader label="Loading the standings…" />
 
   const rows = standingRows(standings.data.scores, roster.data.entries, ties.data?.ties ?? [], finalisation)
-  // Every drawn task-round is closed: nothing more is coming, so no "as recorded so far".
+  // Every drawn task-round is closed: nothing more is coming, so the note says so instead of "as recorded so far".
   const allClosed = record.data ? allRoundsClosed(record.data.competition) : false
   const myId = record.data ? competitorEntry(person, record.data.competition)?.id.value : undefined
   const changed = rows.filter((row) => row.declared).length
@@ -115,7 +115,11 @@ export function Standings({
           <Badge color="orange" variant="light">
             Provisional
           </Badge>
-          {!allClosed && <Text size="sm">As recorded so far. Places change as scores come in.</Text>}
+          <Text size="sm">
+            {allClosed
+              ? 'All scores entered. Results not yet finalised.'
+              : 'As recorded so far. Places change as scores come in.'}
+          </Text>
         </Group>
       )}
       <Text size="xs" c="dimmed" aria-live="polite">

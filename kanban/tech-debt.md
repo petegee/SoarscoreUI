@@ -719,3 +719,30 @@ a story. See `CLAUDE.md`, "House-keeping".
 - [ ] Score cards: a 10-row card is about 3 mm a row at 4 per sheet, tight to write in. Rows are capped at `MAX_ROWS` (10). Consider one card per sheet for such tasks.
 - [ ] Score cards: the preview mounts every card, each with its own QR SVG, even though only a scrolled preview is shown. Hundreds of cards in a large competition cost a lot on mount. Render the first few sheets for the preview and all of them only to print. The pilot list in `ScoreCardsPage.tsx` also relies on `set.cards` already being sorted by number.
 - [ ] Score cards: the sheet preview (281 mm wide) scrolls sideways inside its box at 1280 px.
+- [ ] A save that fails with the signal down says nothing until the page fails over (`e2e-field-conditions.md`, 2026-12-21).
+  - The save's mutation error state is dispatched only after its `onSettled`
+    settles (`src/score/queries.ts` `useSaveFlights` awaits
+    `useRefetchRuling`'s invalidations, and the re-reads they trigger retry for
+    the ~3 s window `retryUnlessRefused` allows); by the time it lands, the
+    re-reads' failure has flipped the page to `LoadFailed` (`entryReads` fails
+    on the recording read) in the same render. So `CaptureForm`'s "Not saved
+    yet" alert — `explainCaptureFailure`'s `network.unreachable` words — never
+    gets its turn, and the Save button sits busy with no word about the signal.
+    What was typed survives (the draft), and the save completes after recovery;
+    `e2e/field-conditions.spec.ts` pins the recovery; the missing words are left unasserted.
+  - Owner to settle: let the save's own explanation show first (don't await the
+    invalidations in `onSettled`), or keep the page's `LoadFailed` as the one
+    explanation.
+- [ ] The browser's offline event pauses reads and mutations with no word (`e2e-field-conditions.md`, 2026-12-21).
+  - TanStack Query's `networkMode: 'online'` (the default, unset in `main.tsx`)
+    checks `navigator.onLine` before starting a fetch: while the browser
+    reports itself offline — a phone in flight mode, not a patchy connection —
+    reads and mutations pause instead of failing, with no request sent and no
+    "waiting for signal" word anywhere; a save pressed in flight mode sits
+    pending until the browser comes back. Incidental RQ behaviour, untested.
+    The e2e journeys cut the signal by failing requests instead
+    (`cutSignal` in `e2e/field-conditions.spec.ts`), the patchy-connection
+    shape `src/common/retry.ts` is written for.
+  - Decide whether an offline word is wanted (or `networkMode: 'always'`, with
+    the retry rule doing the explaining); `deferred-decisions.md` "No offline
+    capture queue" stands either way.

@@ -31,6 +31,12 @@ and delete it from here, carrying the reasoning across.
   connectivity at the field is usually present and acceptable).
   - A failed save is retried by the user, and unsaved form input survives a
     reload.
+  - **Verified 2026-12-21** (`e2e-field-conditions.md`): exactly what the
+    browser shows with the signal down — the save fails, the typed input
+    survives (in the draft, through the page's `LoadFailed` and back), and the
+    user's retry completes the save. One caveat raised to `tech-debt.md`: the
+    save's own "Not saved yet" words never show in this shape, so the retry is
+    driven by the page's explanation, not the form's.
   - Feasible later without engine changes: capture replays collide with
     stable codes (`openEntry.alreadyOpen`, `openFlight.duplicateSequence`,
     `captureMeasurement.alreadyCaptured`), so an outbox could adopt them as

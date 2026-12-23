@@ -50,6 +50,7 @@ export interface FakePerson {
   email: string
   roles: Schema<'PersonRole'>[]
   clubName?: string
+  identities?: Schema<'IdentityLink'>[]
 }
 
 /** A pilot group: one organiser's own working set of people (pilot-groups.md WI-1). */
@@ -503,6 +504,8 @@ export class FakeEngine {
         return this.createCompetition(body<'/create-competition'>())
       case 'POST /register-person':
         return this.registerPerson(body<'/register-person'>())
+      case 'POST /bind-identity':
+        return this.lose('/bind-identity', this.bindIdentity(body<'/bind-identity'>()))
       case 'POST /register-competitor': {
         const command = body<'/register-competitor'>()
         return this.withCompetition(idOf(command.competitionId), (c) => this.registerCompetitor(c, command))
@@ -1744,6 +1747,7 @@ export class FakeEngine {
           name: person.name,
           contact: { email: person.email },
           roles: person.roles,
+          identities: person.identities ?? [],
         })
       : refuse('person.notFound', 404)
   }
@@ -1850,6 +1854,18 @@ export class FakeEngine {
     const id = this.id('p')
     this.people.push({ id, name: body.name, email: body.contact.email, roles: [] })
     return ok('POST /register-person', { value: id })
+  }
+
+  private bindIdentity(body: CommandBody<'/bind-identity'>): Response {
+    const person = this.people.find((p) => p.id === idOf(body.personRef))
+    if (!person) return refuse('person.notFound', 404)
+    const link = { provider: body.provider.toLowerCase(), subject: body.subject }
+    const holds = (p: FakePerson) =>
+      (p.identities ?? []).some((i) => i.provider === link.provider && i.subject === link.subject)
+    if (holds(person)) return refuse('person.identityAlreadyLinked')
+    if (this.people.some(holds)) return refuse('eventStore.uniqueConstraintViolation', 409, 'SQLite Error 19: UNIQUE…')
+    person.identities = [...(person.identities ?? []), link]
+    return ok('POST /bind-identity', { value: person.id })
   }
 
   private registerCompetitor(c: FakeCompetition, body: CommandBody<'/register-competitor'>): Response {

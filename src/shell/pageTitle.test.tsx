@@ -41,6 +41,8 @@ describe('page titles (engineering-rigour.md WI-8)', () => {
     ['/organise', 'Competitions · SoarScore'],
     ['/organise/pilot-groups', 'Pilot groups · SoarScore'],
     ['/organise/pilot-groups/pg-1', 'Regulars · Pilot groups · SoarScore'],
+    ['/organise/people', 'People · SoarScore'],
+    ['/organise/people/p-tama', 'Tama · People · SoarScore'],
     ['/competitions/c-1/results', 'Results · Winter series · SoarScore'],
     ['/competitions/c-1/organise/draw', 'Draw · Winter series · SoarScore'],
     ['/competitions/c-1/organise/day', 'Run the day · Winter series · SoarScore'],

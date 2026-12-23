@@ -136,6 +136,16 @@ describe('accessibility of the key screens (axe, contrast excepted)', () => {
     expect(await violations()).toEqual([])
   })
 
+  it('a person, asking before a sign-in is linked', async () => {
+    const fake = new FakeEngine(pete, { people: [tama] })
+    renderApp({ respond: fake.respond, path: `/organise/people/${tama.id}` })
+    await userEvent.type(await screen.findByRole('textbox', { name: 'User ID' }), 'facebook|1')
+    await userEvent.click(screen.getByRole('button', { name: 'Link sign-in' }))
+    await screen.findByRole('button', { name: 'Yes, link it' })
+
+    expect(await violations()).toEqual([])
+  })
+
   it('entering from a pilot group', async () => {
     const fake = new FakeEngine(pete, {
       people: [tama, aroha],

@@ -113,6 +113,18 @@ export function useRegisterPerson() {
   })
 }
 
+/** Links a sign-in to an existing person (link-sign-in.md WI-3). */
+export function useBindIdentity(personId: string) {
+  const engine = useEngine()
+  const refetch = useRefetch()
+  return useMutation({
+    mutationFn: (signIn: Schema<'IdentityLink'>) =>
+      engine.command('/bind-identity', { personRef: { value: personId }, ...signIn }),
+    // Refused or not: a link whose answer was lost has still landed.
+    onSettled: () => refetch(queryKeys.person(personId)),
+  })
+}
+
 export function useRegisterCompetitor(competitionId: string) {
   const engine = useEngine()
   const refetch = useRefetch()

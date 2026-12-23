@@ -10,6 +10,15 @@ import { InlineConfirm, InlineConfirmRow } from './InlineConfirm'
 const renderUi = (ui: ReactNode) => render(<MantineProvider env="test">{ui}</MantineProvider>)
 
 describe('InlineConfirm', () => {
+  it("can't be cancelled once the command is on its way", () => {
+    renderUi(
+      <InlineConfirm title="Link it?" confirm={{ label: 'Yes' }} pending onCancel={vi.fn()}>
+        This can't be undone.
+      </InlineConfirm>,
+    )
+    expect(screen.getByRole('button', { name: 'No' })).toBeDisabled()
+  })
+
   it('is a named group with the consequence, its failures, and Yes and No', async () => {
     const onConfirm = vi.fn()
     const onCancel = vi.fn()

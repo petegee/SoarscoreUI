@@ -83,7 +83,7 @@ export function Shell() {
 
       {!competitor && (
         <AppShell.Navbar key="navbar" p="xs" aria-label="Main">
-          {GLOBAL_PAGES.filter((page) => organiser || page.to !== '/organise/pilot-groups').map((page) => (
+          {GLOBAL_PAGES.filter((page) => organiser || !page.path.startsWith('organise/')).map((page) => (
             <NavLinkLink
               key={page.to}
               to={page.to}

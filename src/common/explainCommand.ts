@@ -296,3 +296,16 @@ export function explainPilotGroupFailure(error: unknown): string {
   if (isApiError(error, 'eventStore.uniqueConstraintViolation')) return 'You already have a pilot group with that name.'
   return explainCommandFailure(error)
 }
+
+/**
+ * A refusal to link a sign-in to a person (link-sign-in.md WI-4). The only
+ * unique clash possible is the sign-in itself, already linked to someone else.
+ */
+export function explainLinkSignInFailure(error: unknown): string {
+  if (isApiError(error, 'eventStore.uniqueConstraintViolation')) {
+    return 'That sign-in already belongs to someone else in SoarScore, so it was not linked.'
+  }
+  if (isApiError(error, 'person.identityAlreadyLinked')) return 'That sign-in is already linked to them.'
+  if (isApiError(error, 'person.notFound')) return 'SoarScore has no record of that person. Search again.'
+  return explainCommandFailure(error)
+}

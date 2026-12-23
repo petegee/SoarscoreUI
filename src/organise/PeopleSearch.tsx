@@ -156,14 +156,16 @@ function PersonText({ person }: { person: PersonSummary }) {
 }
 
 /**
- * Clicking the person presses their row's action button (Enter, List), so
+ * Clicking the person presses their row's action (Enter, List, Open), so
  * the organiser doesn't have to aim for the button on the other side. The
  * button stays as the real action, keeping its loading and error states;
  * rows without one (a badge, or no action at all) do nothing.
  */
 function pressAction(nameButton: HTMLButtonElement) {
-  const buttons = nameButton.closest('[role="listitem"]')?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
-  const action = Array.from(buttons ?? []).find((button) => button !== nameButton)
+  const actions = nameButton
+    .closest('[role="listitem"]')
+    ?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')
+  const action = Array.from(actions ?? []).find((element) => element !== nameButton)
   action?.click()
 }
 

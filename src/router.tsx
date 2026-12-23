@@ -239,6 +239,19 @@ const pilotGroupRoute = createRoute({
   component: lazyRouteComponent(() => import('./organise/PilotGroupPage'), 'PilotGroupPage'),
 })
 
+// People and how they sign in, across competitions (link-sign-in.md WI-1, WI-2).
+const peopleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'organise/people',
+  component: lazyRouteComponent(() => import('./organise/PeoplePage'), 'PeoplePage'),
+})
+
+const personRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'organise/people/$personId',
+  component: lazyRouteComponent(() => import('./organise/PersonPage'), 'PersonPage'),
+})
+
 const routeTree = rootRoute.addChildren([
   landingRoute,
   competitionsRoute,
@@ -268,6 +281,8 @@ const routeTree = rootRoute.addChildren([
   newCompetitionRoute,
   pilotGroupsRoute,
   pilotGroupRoute,
+  peopleRoute,
+  personRoute,
 ])
 
 /** The router. Tests pass a memory history; the app uses the browser's. */

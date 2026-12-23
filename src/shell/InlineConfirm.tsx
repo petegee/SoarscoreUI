@@ -59,20 +59,31 @@ function YesNo({
         {confirm.label}
       </Button>
       {extra}
-      <Button size={size} variant="default" onClick={onCancel}>
+      {/* Once the command is sent there is nothing left to cancel. */}
+      <Button size={size} variant="default" disabled={pending} onClick={onCancel}>
         {cancelLabel}
       </Button>
     </Group>
   )
 }
 
-/** A failure, or several, as alerts: each one the caller has already put in words. */
+/**
+ * A failure, or several, as alerts: each one the caller has already put in
+ * words. In the tinted panel (`sm`) they take the panel's own text colour, in
+ * bold: no red reaches 4.5:1 on every tint (link-sign-in.md WI-4).
+ */
 function Failures({ errors, size }: { errors: ReactNode[]; size: 'xs' | 'sm' }) {
   // Keyed by place in the caller's list, so one failure clearing never
   // re-keys another onto its node.
   return errors.map((error, index) =>
     error === undefined || error === null || error === false || error === '' ? null : (
-      <Text key={index} size={size} c="red" role="alert">
+      <Text
+        key={index}
+        size={size}
+        c={size === 'sm' ? undefined : 'var(--mantine-color-error)'}
+        fw={size === 'sm' ? 600 : undefined}
+        role="alert"
+      >
         {error}
       </Text>
     ),

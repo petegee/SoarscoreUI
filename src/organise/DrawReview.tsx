@@ -101,7 +101,10 @@ function Groups({
                       aria-label={`Round ${round}, group ${group.ordinal}`}
                     >
                       <Text size="sm" fw={500}>
-                        Group {group.ordinal}
+                        Group{' '}
+                        <Text component="span" inherit fw={700}>
+                          {group.ordinal}
+                        </Text>
                       </Text>
                       {group.competitorRefs.map((ref) => (
                         <Text key={ref.value} size="sm" role="listitem">

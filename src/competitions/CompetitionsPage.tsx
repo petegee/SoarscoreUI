@@ -1,9 +1,11 @@
-// Every competition, with a way into each area the person may use
-// (app-shell-and-navigation.md WI-4), filtered and paged
-// in the client (competitions-paging-and-filtering.md
-// WI-2) — the list query takes no criteria.
+// The competitions, with a way into each area the person may use
+// (app-shell-and-navigation.md WI-4): the person's own to begin with, every one
+// on request (my-competitions-by-default.md WI-2). Filtered and paged in the
+// client (competitions-paging-and-filtering.md WI-2) — the list query takes no
+// criteria.
 
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -19,16 +21,16 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState, type ChangeEvent } from 'react'
 import { usePerson } from '../session/person'
 import { AREA_LABEL, areasFor, isOrganiser, type Area, type CompetitionSummary } from '../shell/access'
 import { ButtonLink } from '../shell/links'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { formatDates, localToday, orderCompetitions, whenIs } from './dates'
-import { classOptions, filterCompetitions, filtersActive, NO_FILTERS, type CompetitionFilters } from './filters'
+import { classOptions, filterCompetitions, filtersActive, isOpen, NO_FILTERS, type CompetitionFilters } from './filters'
 import { AREA_PATH, classFilterLabel, competitionClassLabel, stateLabel } from './labels'
-import { competitionIdOf, isMine, useTodaysOwnFirst } from './myCompetitions'
+import { competitionIdOf, isOrganisedBy, useEnteredIn, useTodaysOwnFirst } from './myCompetitions'
 import { useCompetitions } from './useCompetitions'
 import { useClassDefinitions } from '../common/queries'
 
@@ -42,7 +44,7 @@ const CONTROL_LABEL = {
   last: 'Last page',
 } as const
 
-export function CompetitionsPage({ mineByDefault = false }: { mineByDefault?: boolean } = {}) {
+export function CompetitionsPage() {
   usePageTitle('Competitions')
   const person = usePerson()
   const competitions = useCompetitions()
@@ -51,10 +53,11 @@ export function CompetitionsPage({ mineByDefault = false }: { mineByDefault?: bo
   const [filters, setFilters] = useState<CompetitionFilters>(NO_FILTERS)
   const [page, setPage] = useState(1)
   const [filtersOpen, setFiltersOpen] = useState(false)
-  // "My competitions" is the default when the list is the landing's selection
-  // page (competitor-refinements.md WI-1); a direct visit to `/competitions`
-  // shows all, and the switch narrows to theirs.
-  const [mineOnly, setMineOnly] = useState(mineByDefault)
+  const [showAll, setShowAll] = useState(false)
+  const [openOnly, setOpenOnly] = useState(false)
+  // Only an organiser is offered these two; for anyone else both stay on.
+  const [showEntered, setShowEntered] = useState(true)
+  const [showOrganised, setShowOrganised] = useState(true)
   const filtersId = useId()
   // The list cannot know its provenance (the competitor frame links to the
   // same `/competitions` URL), so the condition is the person: a competitor
@@ -63,15 +66,19 @@ export function CompetitionsPage({ mineByDefault = false }: { mineByDefault?: bo
   const foldFilters = !isOrganiser(person)
   const showFilters = !foldFilters || filtersOpen || filtersActive(filters)
 
-  const { own, pending: ownPending } = useTodaysOwnFirst(mineOnly)
-  const myIds = useMemo(() => new Set(own.map(competitionIdOf)), [own])
-  const organiserId = person.personId?.value?.toLowerCase()
+  const { own } = useTodaysOwnFirst(!showAll)
+  const enterOwnIds = new Set(own.map(competitionIdOf))
+  const personId = person.personId?.value
 
-  const ordered = useMemo(() => {
+  // Narrowed by everything the summary can answer first: whether the person is
+  // in a competition costs a read each, so only the undecided ones are asked.
+  const matching = useMemo(() => {
     const base = competitions.data ?? []
-    const mine = mineOnly ? base.filter((competition) => isMine(competition, organiserId, myIds)) : base
-    return orderCompetitions(filterCompetitions(mine, filters, organiserId))
-  }, [competitions.data, filters, organiserId, mineOnly, myIds])
+    return orderCompetitions(filterCompetitions(openOnly ? base.filter(isOpen) : base, filters))
+  }, [competitions.data, filters, openOnly])
+  const organised = (competition: CompetitionSummary) => showOrganised && isOrganisedBy(competition, personId)
+  const enteredIn = useEnteredIn(!showAll && showEntered ? matching.filter((c) => !organised(c)) : [])
+  const ordered = showAll ? matching : matching.filter((c) => organised(c) || enteredIn.ids.has(competitionIdOf(c)))
 
   // Filtering can shrink the list under the page being read; the clamp keeps
   // the page honest without an extra state.
@@ -85,6 +92,36 @@ export function CompetitionsPage({ mineByDefault = false }: { mineByDefault?: bo
     setPage(1)
   }
 
+  // Why the list is empty, claiming no more than is known: whose competitions
+  // were looked for, and what narrowed them.
+  function nothingShown(): string {
+    if (!showAll && !showEntered && !showOrganised) {
+      return "Turn on Competitions I'm in or Competitions I organise to see yours."
+    }
+    if (!showAll && enteredIn.incomplete) return 'None found among the competitions we could check.'
+    const which = showAll
+      ? 'No competitions'
+      : !showOrganised
+        ? "None of the competitions you're in"
+        : !showEntered
+          ? 'None of the competitions you organise'
+          : 'None of your competitions'
+    if (filtersActive(filters)) return `${which} match those filters${openOnly ? ' and are open' : ''}.`
+    if (openOnly) return `${which} are open.`
+    return !showOrganised
+      ? "You aren't in any competitions."
+      : !showEntered
+        ? "You don't organise any competitions."
+        : 'You have no competitions yet.'
+  }
+
+  function flip(set: (on: boolean) => void) {
+    return (event: ChangeEvent<HTMLInputElement>) => {
+      set(event.currentTarget.checked)
+      setPage(1)
+    }
+  }
+
   return (
     <Stack gap="md">
       <Group justify="space-between" align="center">
@@ -93,16 +130,18 @@ export function CompetitionsPage({ mineByDefault = false }: { mineByDefault?: bo
         </Title>
         {isOrganiser(person) && <ButtonLink to="/organise/new-competition">New competition</ButtonLink>}
       </Group>
-      <Switch
-        label="Show all competitions"
-        checked={!mineOnly}
-        onChange={(event) => {
-          setMineOnly(!event.currentTarget.checked)
-          setPage(1)
-        }}
-      />
-      {competitions.isPending || (mineOnly && ownPending) ? (
-        <PageLoader label={mineOnly ? 'Loading your competitions…' : 'Loading competitions…'} />
+      <Group gap="md" role="group" aria-label="Which competitions to show">
+        <Switch label="Show all competitions" checked={showAll} onChange={flip(setShowAll)} />
+        {isOrganiser(person) && !showAll && (
+          <>
+            <Switch label="Competitions I'm in" checked={showEntered} onChange={flip(setShowEntered)} />
+            <Switch label="Competitions I organise" checked={showOrganised} onChange={flip(setShowOrganised)} />
+          </>
+        )}
+        <Switch label="Only open competitions" checked={openOnly} onChange={flip(setOpenOnly)} />
+      </Group>
+      {competitions.isPending ? (
+        <PageLoader label="Loading competitions…" />
       ) : competitions.isError ? (
         <LoadFailed error={competitions.error} onRetry={() => void competitions.refetch()} />
       ) : competitions.data.length === 0 ? (
@@ -131,28 +170,47 @@ export function CompetitionsPage({ mineByDefault = false }: { mineByDefault?: bo
               onChange={changeFilters}
             />
           </Collapse>
+          {enteredIn.incomplete && (
+            <Alert color="yellow" title="Some competitions may be missing">
+              <Stack gap="sm" align="flex-start">
+                <Text size="sm">We couldn't check whether you're in every competition.</Text>
+                <Button size="xs" variant="light" color="yellow" onClick={enteredIn.retry}>
+                  {enteredIn.retrying ? 'Trying again…' : 'Try again'}
+                </Button>
+              </Stack>
+            </Alert>
+          )}
+          {enteredIn.pending && shown.length > 0 && (
+            <Text size="sm" c="dimmed" role="status">
+              Checking for more competitions you're in…
+            </Text>
+          )}
           {shown.length === 0 ? (
-            mineOnly && !filtersActive(filters) ? (
-              <Text c="dimmed">
-                None of your competitions are here.{' '}
-                <Button
-                  variant="light"
-                  size="compact-sm"
-                  onClick={() => {
-                    setMineOnly(false)
-                    setPage(1)
-                  }}
-                >
-                  Show all competitions
-                </Button>
-              </Text>
+            enteredIn.pending ? (
+              <PageLoader label="Finding your competitions…" />
             ) : (
-              <Text c="dimmed">
-                No competitions match those filters.{' '}
-                <Button variant="light" size="compact-sm" onClick={() => changeFilters(NO_FILTERS)}>
-                  Clear filters
-                </Button>
-              </Text>
+              <Stack gap="xs" align="flex-start">
+                <Text c="dimmed">{nothingShown()}</Text>
+                <Group gap="xs">
+                  {filtersActive(filters) && (
+                    <Button variant="light" size="compact-sm" onClick={() => changeFilters(NO_FILTERS)}>
+                      Clear filters
+                    </Button>
+                  )}
+                  {!showAll && (
+                    <Button
+                      variant="light"
+                      size="compact-sm"
+                      onClick={() => {
+                        setShowAll(true)
+                        setPage(1)
+                      }}
+                    >
+                      Show all competitions
+                    </Button>
+                  )}
+                </Group>
+              </Stack>
             )
           ) : (
             <>
@@ -163,7 +221,7 @@ export function CompetitionsPage({ mineByDefault = false }: { mineByDefault?: bo
                   classText={competitionClassLabel(competition, classes.data)}
                   areas={areasFor(person, competition)}
                   today={whenIs(competition, localToday()) === 'today'}
-                  enterOwn={myIds.has(competitionIdOf(competition))}
+                  enterOwn={enterOwnIds.has(competitionIdOf(competition))}
                 />
               ))}
               {pageCount > 1 && (
@@ -230,18 +288,11 @@ function FilterBar({
           onChange={(value) => set({ className: value ?? '' })}
         />
       </SimpleGrid>
-      <Group justify="space-between" mt="sm" wrap="nowrap" gap="xs">
-        <Switch
-          label="Competitions I organise"
-          checked={filters.organisedByMe}
-          onChange={(event) => set({ organisedByMe: event.currentTarget.checked })}
-        />
-        {filtersActive(filters) && (
-          <Button variant="subtle" size="compact-sm" onClick={() => onChange(NO_FILTERS)}>
-            Clear filters
-          </Button>
-        )}
-      </Group>
+      {filtersActive(filters) && (
+        <Button variant="subtle" size="compact-sm" mt="sm" onClick={() => onChange(NO_FILTERS)}>
+          Clear filters
+        </Button>
+      )}
     </Fieldset>
   )
 }

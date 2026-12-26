@@ -68,7 +68,7 @@ describe('route announcer (engineering-rigour.md WI-8)', () => {
   it('announces nothing and takes no focus on the first load, then announces each new page', async () => {
     renderApp({ respond: engine().respond, path: '/' })
     await waitFor(() => expect(document.title).toBe('Competitions · SoarScore'))
-    expect(await screen.findByRole('heading', { name: 'Winter series' })).toBeInTheDocument()
+    expect(await screen.findByRole('switch', { name: 'Show all competitions' })).toBeInTheDocument()
     expect(announced('Competitions · SoarScore')).toBe(false)
     expect(document.activeElement).toBe(document.body)
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CompetitionSummary } from '../shell/access'
-import { classOptions, filterCompetitions, filtersActive, NO_FILTERS } from './filters'
+import { classOptions, filterCompetitions, filtersActive, isOpen, NO_FILTERS } from './filters'
 
 function competition(name: string, overrides: Partial<CompetitionSummary> = {}): CompetitionSummary {
   return {
@@ -69,16 +69,9 @@ describe('competition filters', () => {
     expect(classOptions(list)).toEqual(['F3K', 'F5J'])
   })
 
-  it("keeps only the person's own competitions when asked for", () => {
-    const organised = [
-      competition('mine', { organiserRef: { value: 'P-Pete' } }),
-      competition('historic', { organiserRef: null }),
-      competition('someone-elses', { organiserRef: { value: 'p-someone-else' } }),
-    ]
-    const mine = { ...NO_FILTERS, organisedByMe: true }
-
-    expect(filterCompetitions(organised, mine, 'p-pete').map((c) => c.name)).toEqual(['mine'])
-    expect(filterCompetitions(organised, mine, undefined)).toEqual([])
-    expect(filterCompetitions(organised, NO_FILTERS, 'p-pete')).toHaveLength(3)
+  it('counts every state but finalised as open', () => {
+    expect(
+      ['created', 'drawn', 'accepted', 'finalised'].filter((state) => isOpen(competition('c', { state }))),
+    ).toEqual(['created', 'drawn', 'accepted'])
   })
 })

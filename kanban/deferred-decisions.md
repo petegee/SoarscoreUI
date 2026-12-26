@@ -53,6 +53,9 @@ and delete it from here, carrying the reasoning across.
     competition (`FindEntries.cs`), so the UI answers it by folding each of
     today's `/competition` records — one or two, cached — plus the
     competitions the person organises.
+  - **Revised 2026-12-27** (`my-competitions-by-default.md`): the list opens on
+    the person's own competitions at any date, so the records read are no
+    longer only today's.
   - The fold now spans the whole list, so the read is handed over in
     `ss_my-competitions-read.md`; the cost is in `tech-debt.md`.
   - The shape (a summary carrying the caller's competitor entry, or a "my

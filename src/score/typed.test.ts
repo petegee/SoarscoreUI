@@ -2,7 +2,7 @@
 // WI-6): flight times as minutes and seconds, round-tripped through the
 // display format, and malformed input refused.
 
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { formatFlightTime } from '../common/metricDisplay'
 import { joinDuration, splitDuration, toDuration } from './typed'
@@ -35,16 +35,16 @@ const seconds = (text: string) => {
 }
 
 describe('flight time parsing', () => {
-  it('reads back what the display wrote: parse(format(x)) === x', () => {
-    fc.assert(
+  it('reads back what the display wrote: parse(format(x)) === x', async () => {
+    await fc.assert(
       fc.property(hundredths, (x) => {
         expect(seconds(formatFlightTime(x))).toBe(x)
       }),
     )
   })
 
-  it('reads back the minutes and seconds boxes: split, join, parse', () => {
-    fc.assert(
+  it('reads back the minutes and seconds boxes: split, join, parse', async () => {
+    await fc.assert(
       fc.property(hundredths, (x) => {
         const { minutes, seconds: secs } = splitDuration(formatFlightTime(x))
         expect(seconds(joinDuration(minutes, secs))).toBe(x)
@@ -52,8 +52,8 @@ describe('flight time parsing', () => {
     )
   })
 
-  it('reads an old plain-seconds draft as the same time once split into the boxes', () => {
-    fc.assert(
+  it('reads an old plain-seconds draft as the same time once split into the boxes', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 10 * 3600 * 1000 }).map((n) => n / 1000),
         (x) => {
@@ -64,8 +64,8 @@ describe('flight time parsing', () => {
     )
   })
 
-  it('takes whole minutes and any seconds under 60', () => {
-    fc.assert(
+  it('takes whole minutes and any seconds under 60', async () => {
+    await fc.assert(
       fc.property(fc.nat({ max: 600 }), fc.integer({ min: 0, max: 5999 }), (m, centis) => {
         const secs = centis / 100
         expect(seconds(`${m}:${secs}`)).toBe((m * 6000 + centis) / 100)
@@ -73,33 +73,33 @@ describe('flight time parsing', () => {
     )
   })
 
-  it('refuses seconds of 60 or more', () => {
-    fc.assert(
+  it('refuses seconds of 60 or more', async () => {
+    await fc.assert(
       fc.property(fc.nat({ max: 600 }), fc.integer({ min: 6000, max: 100_000 }), (m, centis) => {
         expect(seconds(`${m}:${centis / 100}`)).toBe('invalid')
       }),
     )
   })
 
-  it('refuses minutes that are not a whole number', () => {
+  it('refuses minutes that are not a whole number', async () => {
     const notDigits = fc.string({ minLength: 1 }).filter((s) => !/^\s*\d*\s*$/.test(s) && !s.includes(':'))
-    fc.assert(
+    await fc.assert(
       fc.property(notDigits, fc.integer({ min: 0, max: 5999 }), (m, centis) => {
         expect(seconds(`${m}:${centis / 100}`)).toBe('invalid')
       }),
     )
   })
 
-  it('refuses seconds that are not a plain decimal', () => {
-    fc.assert(
+  it('refuses seconds that are not a plain decimal', async () => {
+    await fc.assert(
       fc.property(fc.nat({ max: 600 }), notDecimal, (m, s) => {
         expect(seconds(`${m}:${s}`)).toBe('invalid')
       }),
     )
   })
 
-  it('refuses a plain-seconds figure that is not a plain decimal', () => {
-    fc.assert(
+  it('refuses a plain-seconds figure that is not a plain decimal', async () => {
+    await fc.assert(
       fc.property(
         notDecimal.filter((s) => !s.includes(':')),
         (s) => {
@@ -109,8 +109,8 @@ describe('flight time parsing', () => {
     )
   })
 
-  it('always displays M:SS with at most two decimals, seconds under 60', () => {
-    fc.assert(
+  it('always displays M:SS with at most two decimals, seconds under 60', async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 1e7, noNaN: true }), (x) => {
         expect(formatFlightTime(x)).toMatch(/^\d+:[0-5]\d(\.\d{1,2})?$/)
       }),

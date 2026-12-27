@@ -4,7 +4,7 @@
 // `captureMeasurement.alreadyCaptured` is adopted only when SoarScore holds
 // the value sent or this device's journal shows it sent it.
 
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { createEngineClient, type EngineClient } from '../api/client'
 import { isApiError } from '../api/errors'
@@ -93,7 +93,7 @@ async function save(engine: EngineClient, flights: PlannedFlight[], start: Journ
 describe('saving flights', () => {
   it('opens the entry and each flight, captures every value once, and journals each step', async () => {
     await fc.assert(
-      fc.asyncProperty(plannedFlights, async (flights) => {
+      fc.property(plannedFlights, async (flights) => {
         const { fake, engine } = setUp()
         const { already, journal } = await save(engine, flights, emptyJournal())
 
@@ -116,7 +116,7 @@ describe('saving flights', () => {
 
   it('journals each send before it goes, so a save cut off anywhere resumes without repeating', async () => {
     await fc.assert(
-      fc.asyncProperty(plannedFlights, fc.nat(), async (flights, cut) => {
+      fc.property(plannedFlights, fc.nat(), async (flights, cut) => {
         const { fake, engine } = setUp()
         const captures = flights.reduce((n, f) => n + f.values.length, 0)
         const lostAt = cut % captures
@@ -157,7 +157,7 @@ describe('saving flights', () => {
 
   it('repeats nothing when the journal already has every capture', async () => {
     await fc.assert(
-      fc.asyncProperty(plannedFlights, async (flights) => {
+      fc.property(plannedFlights, async (flights) => {
         const { fake, engine } = setUp()
         const { journal } = await save(engine, flights, emptyJournal())
         const before = fake.commands.length
@@ -179,7 +179,7 @@ describe('adopting a replayed capture', () => {
 
   it('adopts only when SoarScore holds what was sent, or this device sent it before', async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         metric,
         numberValue,
         numberValue,
@@ -305,8 +305,8 @@ describe('valuesEqual', () => {
   const value = fc.oneof(numberValue, flagValue)
   const instrument = fc.constantFrom<string | null>(null, 'NZ F3J side', 'Tape measure')
 
-  it('is reflexive and symmetric, and never equates a number with a flag', () => {
-    fc.assert(
+  it('is reflexive and symmetric, and never equates a number with a flag', async () => {
+    await fc.assert(
       fc.property(value, value, instrument, instrument, (a, b, i, j) => {
         expect(valuesEqual(a, a, i, i)).toBe(true)
         expect(valuesEqual(a, b, i, j)).toBe(valuesEqual(b, a, j, i))

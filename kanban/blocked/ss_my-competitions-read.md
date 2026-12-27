@@ -38,6 +38,11 @@ to learn which the person is in — the payload cost recorded in
 `kanban/tech-debt.md` ("the landing folds `/competition` for each of today's
 competitions"). Counting today's is cheap; counting the whole list is not.
 
+**More pressing since 2026-12-27** (`my-competitions-by-default.md`): "My
+competitions" is now the list's default for everyone, at any date, so opening
+the list reads `/competition` for every competition the person doesn't
+organise. The deployed engine still had no such read that day.
+
 ### Proposed shape (SoarScore2 to settle)
 
 - `GET /my-competitions` (or a filter on `/competitions`), authenticated,

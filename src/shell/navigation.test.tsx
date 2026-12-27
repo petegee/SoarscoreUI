@@ -62,6 +62,11 @@ function engineFor(person: typeof pete): Respond {
   })
 }
 
+/** The list opens on the person's own competitions; this asks for every one. */
+async function showAll() {
+  await userEvent.click(await screen.findByRole('switch', { name: 'Show all competitions' }))
+}
+
 /** Each competition card's name and the areas it offers, in page order. */
 async function cards() {
   const articles = await screen.findAllByRole('article')
@@ -80,6 +85,7 @@ function mainNavigation() {
 describe('navigation', () => {
   it('gives an organiser every area of every competition, newest first, and the globals', async () => {
     renderApp({ respond: engineFor(pete), path: '/competitions' })
+    await showAll()
 
     expect(await cards()).toEqual([
       { name: 'Waikato Champs', areas: ['Score', 'Results', 'Organise'] },
@@ -94,6 +100,7 @@ describe('navigation', () => {
 
   it('gives a competitor Score only where the capture policy admits her, and no Organise', async () => {
     renderApp({ respond: engineFor(tama), path: '/competitions' })
+    await showAll()
 
     expect(await cards()).toEqual([
       { name: 'Waikato Champs', areas: ['Score', 'Results'] },
@@ -155,6 +162,7 @@ describe('navigation', () => {
         ? json({ title: 'competitions.unavailable', status: 503 }, 503)
         : engineFor(tama)(request)
     renderApp({ respond, path: '/competitions' })
+    await showAll()
 
     expect(await screen.findByText(/couldn't load this \(competitions\.unavailable\)/)).toBeInTheDocument()
 
@@ -199,6 +207,7 @@ describe('the competitor capture policies', () => {
 
   it('shows Score on the card optimistically: the list carries no field', async () => {
     renderApp({ respond: engineWithField(tama, competitorsOnly, [{ personId: 'p-aroha' }]), path: '/competitions' })
+    await showAll()
 
     expect(await cards()).toEqual([{ name: 'Field Day', areas: ['Score', 'Results'] }])
   })
@@ -259,6 +268,7 @@ describe('filtering the competitions', () => {
 
   it('offers location, date range and class, none set at first', async () => {
     renderApp({ respond: filtered([]), path: '/competitions' })
+    await showAll()
 
     expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
     await openFilters()
@@ -271,6 +281,7 @@ describe('filtering the competitions', () => {
 
   it('narrows by part of the location, ignoring case', async () => {
     renderApp({ respond: filtered([{ location: 'Wellington' }]), path: '/competitions' })
+    await showAll()
 
     await screen.findByText('Waikato Champs')
     await openFilters()
@@ -289,6 +300,7 @@ describe('filtering the competitions', () => {
       ),
       path: '/competitions',
     })
+    await showAll()
 
     await screen.findByText('Waikato Champs')
     await openFilters()
@@ -304,6 +316,7 @@ describe('filtering the competitions', () => {
   it('narrows to competitions overlapping the date range', async () => {
     const ranSeptember = { startDate: '2026-09-27', endDate: '2026-09-28' }
     renderApp({ respond: filtered([ranSeptember, ranSeptember]), path: '/competitions' })
+    await showAll()
 
     await screen.findByText('Waikato Champs')
     await openFilters()
@@ -316,26 +329,9 @@ describe('filtering the competitions', () => {
     expect(screen.queryByText('Waikato Champs')).not.toBeInTheDocument()
   })
 
-  it('narrow to the competitions the person organised with the switch', async () => {
-    const organised = { organiserRef: { value: 'p-pete' } }
-    renderApp({
-      respond: filtered([organised, { organiserRef: { value: 'p-someone-else' } }], [], pete),
-      path: '/competitions',
-    })
-
-    expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
-    expect(screen.getByText('Special 0')).toBeInTheDocument()
-    expect(screen.getByText('Special 1')).toBeInTheDocument()
-
-    await userEvent.click(screen.getByRole('switch', { name: 'Competitions I organise' }))
-
-    expect(screen.queryByText('Waikato Champs')).not.toBeInTheDocument()
-    expect(screen.getByText('Special 0')).toBeInTheDocument()
-    expect(screen.queryByText('Special 1')).not.toBeInTheDocument()
-  })
-
   it('clears every filter together', async () => {
     renderApp({ respond: filtered([{ location: 'Wellington' }]), path: '/competitions' })
+    await showAll()
 
     await screen.findByText('Waikato Champs')
     await openFilters()
@@ -356,6 +352,7 @@ describe('filtering the competitions', () => {
 
   it('says so, and offers clearing, when nothing matches', async () => {
     renderApp({ respond: filtered([]), path: '/competitions' })
+    await showAll()
 
     await screen.findByText('Waikato Champs')
     await openFilters()
@@ -385,6 +382,7 @@ describe('paging the competitions', () => {
 
   it('shows the first ten newest first, and the rest on page two', async () => {
     renderApp({ respond: twelve(), path: '/competitions' })
+    await showAll()
 
     const articles = await screen.findAllByRole('article')
     expect(articles).toHaveLength(10)
@@ -401,6 +399,7 @@ describe('paging the competitions', () => {
 
   it('returns to page one when a filter changes', async () => {
     renderApp({ respond: twelve(), path: '/competitions' })
+    await showAll()
 
     await screen.findAllByRole('article')
     await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
@@ -619,11 +618,13 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
 describe('the competitions list filter bar (competitor-shell.md WI-10)', () => {
   it('folds the bar for a competitor and keeps it open for an organiser', async () => {
     renderApp({ respond: engineFor(tama), path: '/competitions' })
+    await showAll()
     expect(await screen.findByRole('button', { name: 'Filter' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Location')).not.toBeInTheDocument()
     cleanup()
 
     renderApp({ respond: engineFor(pete), path: '/competitions' })
+    await showAll()
     expect(await screen.findByText('Waikato Champs')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Location')).toBeInTheDocument()
@@ -631,6 +632,7 @@ describe('the competitions list filter bar (competitor-shell.md WI-10)', () => {
 
   it('keeps the folded bar open while a filter is active', async () => {
     renderApp({ respond: engineFor(tama), path: '/competitions' })
+    await showAll()
     await screen.findByText('Waikato Champs')
 
     await userEvent.click(screen.getByRole('button', { name: 'Filter' }))

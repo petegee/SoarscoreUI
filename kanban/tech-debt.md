@@ -209,12 +209,15 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Filters and page are component state (`src/competitions/CompetitionsPage.tsx`),
     so opening a competition from page 2 of a filtered list and coming back
     starts again from nothing. On a phone that means setting them all again.
+    The switches above the filters (`my-competitions-by-default.md`) are
+    forgotten the same way.
     Router search params would keep them, and the URL in `src/router.tsx`.
   - Smaller polish on the same page, from the same review:
     - changing page leaves focus and scroll at the pagination, below the new
       cards; move focus or scroll to the list;
-    - the "Competitions I organise" switch shows for people who organise
-      nothing, where it can only empty the list;
+    - ~~the "Competitions I organise" switch shows for people who organise
+      nothing~~ (now organisers only, `my-competitions-by-default.md`,
+      2026-12-27);
     - an organiser with no competitions is told creating one "is on its
       way", but `/organise/new-competition` exists.
   - Found by the `ui-reviewer` pass on
@@ -452,6 +455,10 @@ a story. See `CLAUDE.md`, "House-keeping".
     person is a live competitor. Usually one or two reads, and the
     competition's own pages read the same key, but it is a fold where a read
     would do.
+  - **Wider since 2026-12-27** (`my-competitions-by-default.md` WI-1): the list
+    opens on "mine" at any date, so it reads the record of every competition
+    the person doesn't organise, about 50 KB each, kept for five minutes. The
+    cost grows with every competition ever held; only the engine read fixes it.
   - A "my competitions" (or "my entries") engine read would make it one call;
     raised as `ss_my-competitions-read.md` (see `deferred-decisions.md`).
 - [ ] The landing silently skips a today's competition whose record read failed.
@@ -460,6 +467,15 @@ a story. See `CLAUDE.md`, "House-keeping".
     than the app blocking on one record. Acceptable (the list is reachable and
     every competition's page retries the read), but a real entry could be
     skipped for that session. Revisit with the "my competitions" read above.
+  - The list now says when a record couldn't be read, and offers a retry
+    (`my-competitions-by-default.md`, 2026-12-27). The landing's direct route to
+    Enter is still skipped, and likewise when `/competitions` itself failed
+    first: after a retry the person stays on the list, one tap from Enter.
+- [ ] Cards can move while the list finds the person's competitions.
+  - `my-competitions-by-default.md` WI-2: cards appear in date order as each
+    `/competition` record arrives, so one can land above a card about to be
+    tapped. Waiting for every record would hide the known ones on a slow
+    connection. The engine read (`ss_my-competitions-read.md`) removes it.
 - [ ] The competitor frame reads a full `/competition` on every competition page.
   - `competitor-shell.md` WI-4/WI-5 (built 2026-11-11): to decide `ownFirst`,
     `src/shell/Shell.tsx` and `src/competitions/CompetitionLayout.tsx` each

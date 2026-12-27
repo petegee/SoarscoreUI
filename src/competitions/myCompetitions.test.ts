@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Schema } from '../api/client'
-import { isMine } from './myCompetitions'
+import { isOrganisedBy } from './myCompetitions'
 
 type Summary = Schema<'CompetitionSummary'>
 
@@ -19,27 +19,15 @@ function summary(id: string, organiserRef: string | null): Summary {
   }
 }
 
-describe('isMine (competitor-refinements.md WI-1)', () => {
-  const todaysOwn = new Set(['c-entered'])
-
-  it('counts a competition the person organises', () => {
-    expect(isMine(summary('c-org', 'p-pete'), 'p-pete', todaysOwn)).toBe(true)
+describe('isOrganisedBy (my-competitions-by-default.md WI-1)', () => {
+  it('matches the organiser, ignoring case', () => {
+    expect(isOrganisedBy(summary('c-org', 'P-Pete'), 'p-pete')).toBe(true)
+    expect(isOrganisedBy(summary('c-other', 'p-someone'), 'p-pete')).toBe(false)
   })
 
-  it("counts today's competition the person is entered in", () => {
-    expect(isMine(summary('c-entered', null), 'p-pete', todaysOwn)).toBe(true)
-  })
-
-  it('ignores case in the organiser id', () => {
-    expect(isMine(summary('c-org', 'P-Pete'), 'p-pete', todaysOwn)).toBe(true)
-  })
-
-  it('keeps a competition that is neither', () => {
-    expect(isMine(summary('c-other', 'p-someone'), 'p-pete', todaysOwn)).toBe(false)
-  })
-
-  it('with no person id, keeps only an entered-in competition', () => {
-    expect(isMine(summary('c-org', 'p-pete'), undefined, todaysOwn)).toBe(false)
-    expect(isMine(summary('c-entered', null), undefined, todaysOwn)).toBe(true)
+  it('matches nothing when either side is unknown', () => {
+    expect(isOrganisedBy(summary('c-historic', null), 'p-pete')).toBe(false)
+    expect(isOrganisedBy(summary('c-org', 'p-pete'), undefined)).toBe(false)
+    expect(isOrganisedBy(summary('c-historic', null), undefined)).toBe(false)
   })
 })

@@ -5,7 +5,7 @@
 
 import type { CompetitionSummary } from '../shell/access'
 
-/** What the list is filtered on; `''` (and `false`) means "don't care". */
+/** What the list is filtered on; `''` means "don't care". */
 export interface CompetitionFilters {
   /** Part of the location's name, ignoring case. */
   location: string
@@ -15,8 +15,6 @@ export interface CompetitionFilters {
   to: string
   /** The class exactly, or `''` for any. */
   className: string
-  /** Only the competitions this person organised. */
-  organisedByMe: boolean
 }
 
 export const NO_FILTERS: CompetitionFilters = {
@@ -24,17 +22,10 @@ export const NO_FILTERS: CompetitionFilters = {
   from: '',
   to: '',
   className: '',
-  organisedByMe: false,
 }
 
 export function filtersActive(filters: CompetitionFilters): boolean {
-  return (
-    filters.location !== '' ||
-    filters.from !== '' ||
-    filters.to !== '' ||
-    filters.className !== '' ||
-    filters.organisedByMe
-  )
+  return filters.location !== '' || filters.from !== '' || filters.to !== '' || filters.className !== ''
 }
 
 /**
@@ -42,14 +33,11 @@ export function filtersActive(filters: CompetitionFilters): boolean {
  * name, ignoring case; the class matches exactly; the date range keeps a
  * competition whose days overlap the days asked for — it ran, runs or will
  * run sometime between From and To, so a competition spanning the whole range
- * is kept too. `organisedByMe` keeps only the competitions the engine says
- * this person organised (`organiserRef`); it needs the person's id, and keeps
- * nothing when the id isn't known.
+ * is kept too.
  */
 export function filterCompetitions(
   competitions: readonly CompetitionSummary[],
   filters: CompetitionFilters,
-  organiserId?: string,
 ): CompetitionSummary[] {
   const location = filters.location.trim().toLowerCase()
   return competitions.filter((competition) => {
@@ -57,13 +45,18 @@ export function filterCompetitions(
     if (filters.className && competition.className !== filters.className) return false
     if (filters.from && competition.endDate < filters.from) return false
     if (filters.to && competition.startDate > filters.to) return false
-    if (filters.organisedByMe) {
-      // An unknown person keeps nothing: "mine" is a claim the id must meet.
-      const id = organiserId?.toLowerCase()
-      if (id === undefined || competition.organiserRef?.value?.toLowerCase() !== id) return false
-    }
     return true
   })
+}
+
+/**
+ * Whether the competition is still open: not finalised. The engine's `state`
+ * is a list label that stays `finalised` once a result is declared, even if a
+ * task-round is reopened afterwards (CompetitionSummary.cs), so this narrows
+ * the list and gates nothing.
+ */
+export function isOpen(competition: CompetitionSummary): boolean {
+  return competition.state !== 'finalised'
 }
 
 /** The classes present in the list, alphabetically — no class is invented (law 4). */

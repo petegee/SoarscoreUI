@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Schema } from '../api/client'
 import { engineAnswering, json, renderApp, type Respond } from '../test/app'
+import { READ_RETRIES } from '../common/retry'
 import { localToday } from './dates'
 
 type Policy = Schema<'CapturePolicy'> | null
@@ -17,7 +18,12 @@ const today = localToday()
 const competitorsOnly: Policy = { mode: 'CompetitorsOnly', capturers: [] }
 const organisersOnly: Policy = { mode: 'OrganisersOnly', capturers: [] }
 
-function summary(id: string, name: string, capturePolicy: Policy = competitorsOnly): Summary {
+function summary(
+  id: string,
+  name: string,
+  capturePolicy: Policy = competitorsOnly,
+  overrides: Partial<Summary> = {},
+): Summary {
   return {
     id: { value: id },
     name,
@@ -29,6 +35,7 @@ function summary(id: string, name: string, capturePolicy: Policy = competitorsOn
     state: 'accepted',
     capturePolicy,
     organiserRef: null,
+    ...overrides,
   }
 }
 
@@ -105,15 +112,42 @@ describe('the landing (competitor-shell.md WI-2, competitor-refinements.md WI-2)
     expect(await screen.findByRole('heading', { name: 'Your entries' })).toBeInTheDocument()
   })
 
-  it('shows all competitions when none today is own-first', async () => {
+  it('opens on their own competitions, saying so when there are none, and shows all on request', async () => {
     renderApp({
       respond: engine([summary('c-1', 'Taupō Cup', organisersOnly)], [record('c-1', [], organisersOnly)], tama),
     })
 
-    expect(await screen.findByRole('heading', { name: 'Competitions' })).toBeInTheDocument()
-    expect(screen.getByText('Taupō Cup')).toBeInTheDocument()
-    // Nothing of theirs to default to: the list shows all.
+    expect(await screen.findByText('You have no competitions yet.')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Show all competitions' })).not.toBeChecked()
+    expect(screen.queryByText('Taupō Cup')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show all competitions' }))
+    expect(await screen.findByText('Taupō Cup')).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'Show all competitions' })).toBeChecked()
+  })
+
+  it("settles on the list when one of today's records won't load, says so, and tries again on request", async () => {
+    let up = false
+    const answer = engine([summary('c-1', 'Taupō Cup', organisersOnly)], [record('c-1', ['p-tama'])], tama)
+    const { requests } = renderApp({
+      respond: (request) =>
+        !up && new URL(request.url).pathname === '/competition'
+          ? json({ title: 'down', status: 503 }, 503)
+          : answer(request),
+    })
+
+    expect(await screen.findByText('Some competitions may be missing')).toBeInTheDocument()
+    // It says "Trying again…" until the reads have given up.
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    const reads = () => requests.filter((r) => new URL(r.url).pathname === '/competition').length
+    // The landing's read and the list's, each with its retries. Remounting in a
+    // loop would have made many more before the list ever settled.
+    expect(reads()).toBe(2 * (1 + READ_RETRIES))
+
+    up = true
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Taupō Cup')).toBeInTheDocument()
+    expect(screen.queryByText('Some competitions may be missing')).not.toBeInTheDocument()
   })
 
   it('leaves an organiser who also competes on the list, not the competitor frame', async () => {
@@ -156,5 +190,114 @@ describe('the landing (competitor-shell.md WI-2, competitor-refinements.md WI-2)
 
     const card = await screen.findByRole('article', { name: 'Cup A' })
     expect(within(card).getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-a/enter')
+  })
+})
+
+describe("the list's switches (my-competitions-by-default.md WI-2)", () => {
+  const past = { startDate: '2026-02-01', endDate: '2026-02-02' }
+  const byPete = { organiserRef: { value: 'p-pete' } }
+  const summaries = [
+    summary('c-org', 'Organised Cup', organisersOnly, { ...past, ...byPete }),
+    summary('c-in', 'Entered Cup', organisersOnly, { ...past, state: 'finalised' }),
+    summary('c-gone', 'Withdrawn Cup', organisersOnly, past),
+    summary('c-other', 'Other Cup', organisersOnly, past),
+  ]
+  const withdrawn = record('c-gone', ['p-pete', 'p-tama'])
+  for (const entry of withdrawn.competitors ?? []) entry.withdrawnAt = '2026-01-15T00:00:00Z'
+  const records = [record('c-org', []), record('c-in', ['p-pete', 'p-tama']), withdrawn, record('c-other', ['p-aroha'])]
+  const flip = (name: string) => userEvent.click(screen.getByRole('switch', { name }))
+  const names = () => screen.queryAllByRole('article').map((card) => within(card).getByRole('heading').textContent)
+  const showing = (...expected: string[]) => waitFor(() => expect(names().sort()).toEqual([...expected].sort()))
+
+  it('shows an organiser what they are in and what they organise, at any date, and narrows to either', async () => {
+    renderApp({ respond: engine(summaries, records, pete), path: '/competitions' })
+    await showing('Organised Cup', 'Entered Cup')
+
+    await flip('Competitions I organise')
+    await showing('Entered Cup')
+
+    await flip('Competitions I organise')
+    await flip("Competitions I'm in")
+    await showing('Organised Cup')
+
+    await flip('Show all competitions')
+    await showing('Organised Cup', 'Entered Cup', 'Withdrawn Cup', 'Other Cup')
+    expect(screen.queryByRole('switch', { name: "Competitions I'm in" })).not.toBeInTheDocument()
+  })
+
+  it('offers a competitor no organiser switches, and leaves out one they withdrew from', async () => {
+    renderApp({ respond: engine(summaries, records, tama), path: '/competitions' })
+    await showing('Entered Cup')
+    expect(screen.queryByRole('switch', { name: "Competitions I'm in" })).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Competitions I organise' })).not.toBeInTheDocument()
+  })
+
+  it('hides finalised competitions with Only open competitions, theirs or all', async () => {
+    renderApp({ respond: engine(summaries, records, pete), path: '/competitions' })
+    await showing('Organised Cup', 'Entered Cup')
+    expect(screen.getByRole('switch', { name: 'Only open competitions' })).not.toBeChecked()
+
+    await flip('Only open competitions')
+    await showing('Organised Cup')
+    await flip('Show all competitions')
+    await showing('Organised Cup', 'Withdrawn Cup', 'Other Cup')
+  })
+
+  it('says why the list is empty, and what would fill it', async () => {
+    renderApp({ respond: engine(summaries, records, pete), path: '/competitions' })
+    await showing('Organised Cup', 'Entered Cup')
+
+    await flip('Competitions I organise')
+    await flip('Only open competitions')
+    expect(await screen.findByText("None of the competitions you're in are open.")).toBeInTheDocument()
+
+    await flip("Competitions I'm in")
+    expect(screen.getByText(/^Turn on Competitions I'm in or Competitions I organise/)).toBeInTheDocument()
+  })
+
+  it('keeps the filters when showing all, after none of their own match', async () => {
+    renderApp({
+      respond: engine(
+        [...summaries, summary('c-w', 'Wellington Cup', organisersOnly, { location: 'Wellington' })],
+        records,
+        pete,
+      ),
+      path: '/competitions',
+    })
+    await showing('Organised Cup', 'Entered Cup')
+    await userEvent.type(screen.getByLabelText('Location'), 'well')
+    // Its record isn't there to read, so the page can't say it isn't theirs.
+    expect(await screen.findByText('None found among the competitions we could check.')).toBeInTheDocument()
+
+    await userEvent.clear(screen.getByLabelText('Location'))
+    await userEvent.type(screen.getByLabelText('Location'), 'nowhere')
+    expect(await screen.findByText('None of your competitions match those filters.')).toBeInTheDocument()
+
+    await userEvent.clear(screen.getByLabelText('Location'))
+    await userEvent.type(screen.getByLabelText('Location'), 'well')
+    await userEvent.click(await screen.findByRole('button', { name: 'Show all competitions' }))
+    await showing('Wellington Cup')
+    expect(screen.getByLabelText('Location')).toHaveValue('well')
+  })
+
+  it("doesn't read today's competition an organiser organises", async () => {
+    const { requests } = renderApp({ respond: engine([summary('c-t', 'Today Cup', organisersOnly, byPete)], [], pete) })
+    await showing('Today Cup')
+    expect(requests.filter((r) => new URL(r.url).pathname === '/competition')).toHaveLength(0)
+  })
+
+  it('reads no record for a competition already listed as organised, nor any when showing all', async () => {
+    const { requests } = renderApp({ respond: engine(summaries, records, pete), path: '/competitions' })
+    await showing('Organised Cup', 'Entered Cup')
+    const read = () =>
+      requests
+        .filter((r) => new URL(r.url).pathname === '/competition')
+        .map((r) => new URL(r.url).searchParams.get('Id'))
+    expect(read().sort()).toEqual(['c-gone', 'c-in', 'c-other'])
+
+    await flip('Show all competitions')
+    await flip('Show all competitions')
+    await showing('Organised Cup', 'Entered Cup')
+    expect(read()).toHaveLength(3)
   })
 })

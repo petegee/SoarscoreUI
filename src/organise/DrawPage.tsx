@@ -14,6 +14,7 @@ import { DrawDecision } from './DrawDecision'
 import { DrawReview } from './DrawReview'
 import { isAccepted, isOperationalNote, livePhase } from './draw'
 import { MakeDrawForm } from './MakeDrawForm'
+import { NextStep } from './NextStep'
 import { WarningList } from './WarningList'
 import { useCompetitionRecord, useRoster } from '../common/queries'
 import { PageHeader } from '../shell/headings'
@@ -27,6 +28,7 @@ export function DrawPage() {
   return (
     <Stack gap="lg">
       <Draw competitionId={competitionId} />
+      <NextStep after="organise/draw" />
     </Stack>
   )
 }

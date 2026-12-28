@@ -1,4 +1,4 @@
-// Prepare · Field (director-prepare-and-draw.md WI-3): the competition's
+// Set up · Field (director-prepare-and-draw.md WI-3): the competition's
 // competitors as a sortable table, entering people and withdrawing them. One
 // /register-competitor per person, one /withdraw-competitor. The pilot-group
 // picker's own coverage lives in pilotGroups.test.tsx, which drives this page.

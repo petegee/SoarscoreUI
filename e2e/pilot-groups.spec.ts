@@ -45,7 +45,7 @@ test('an organiser keeps a pilot group, enters a competitor from it, and no othe
     })
     await page.goto(`${competitionPath}/organise/field`)
 
-    // The pilot-group picker lives on Prepare · Field.
+    // The pilot-group picker lives on the Field page.
     await page.getByRole('combobox', { name: 'Enter from a pilot group' }).selectOption({ label: groupName })
     await page
       .getByRole('list', { name: `Members of ${groupName}` })

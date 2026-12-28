@@ -1,4 +1,4 @@
-// Prepare · Teams & protection groups (director-prepare-and-draw.md WI-4):
+// Set up · Teams & protection groups (director-prepare-and-draw.md WI-4):
 // the competition's scoring teams and the protection groups the draw keeps
 // apart. Neither is a settings page: every action here is already one
 // immediate command (law 5), so there is no Save.
@@ -14,13 +14,19 @@ import { usePageTitle } from '../shell/pageTitle'
 import { ProtectionGroupsPanel } from './ProtectionGroupsPanel'
 import { ScoringTeamsPanel } from './ScoringTeamsPanel'
 import { PageTitle } from '../shell/headings'
+import { NextStep } from './NextStep'
 
 export function PrepareTeamsPage() {
   const { competitionId } = useParams({ strict: false })
   const person = usePerson()
   usePageTitle('Teams & protection groups')
   if (!isOrganiser(person)) return <OrganisersOnly />
-  return <Teams competitionId={competitionId ?? ''} personName={person.name} />
+  return (
+    <Stack gap="lg">
+      <Teams competitionId={competitionId ?? ''} personName={person.name} />
+      <NextStep after="organise/teams" />
+    </Stack>
+  )
 }
 
 function Teams({ competitionId, personName }: { competitionId: string; personName: string | null }) {

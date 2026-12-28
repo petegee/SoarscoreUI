@@ -3,20 +3,37 @@
 // pull the Organise area in. The sidebar (Shell.tsx) renders these; the pages
 // themselves no longer carry a tab row.
 
-/** The pages of a competition's director shell, in the order they're offered. */
-export const DIRECTOR_SECTIONS = [
-  { to: '/competitions/$competitionId/organise', path: 'organise', label: 'Prepare' },
-  { to: '/competitions/$competitionId/organise/draw', path: 'organise/draw', label: 'Draw' },
-  { to: '/competitions/$competitionId/organise/day', path: 'organise/day', label: 'Run the day' },
-  { to: '/competitions/$competitionId/organise/cards', path: 'organise/cards', label: 'Score cards' },
-  { to: '/competitions/$competitionId/organise/close', path: 'organise/close', label: 'Close' },
-  { to: '/competitions/$competitionId/organise/history', path: 'organise/history', label: 'History' },
-] as const
-
-/** The competition's shared areas, below its own pages. */
-export const DIRECTOR_AREAS = [
-  { to: '/competitions/$competitionId/score', path: 'score', label: 'Enter scores' },
-  { to: '/competitions/$competitionId/results', path: 'results', label: 'Results' },
+/**
+ * A competition's one menu for its organiser, grouped by when each page is
+ * used (organiser-single-menu.md WI-1). The "Set up" pages are in the order
+ * their next-step links follow.
+ */
+export const DIRECTOR_GROUPS = [
+  {
+    label: 'Set up',
+    pages: [
+      { to: '/competitions/$competitionId/organise', path: 'organise', label: 'Details & settings' },
+      { to: '/competitions/$competitionId/organise/field', path: 'organise/field', label: 'Field' },
+      { to: '/competitions/$competitionId/organise/teams', path: 'organise/teams', label: 'Teams & protection groups' },
+      { to: '/competitions/$competitionId/organise/draw', path: 'organise/draw', label: 'Draw' },
+      { to: '/competitions/$competitionId/organise/cards', path: 'organise/cards', label: 'Score cards' },
+    ],
+  },
+  {
+    label: 'Run',
+    pages: [
+      { to: '/competitions/$competitionId/organise/day', path: 'organise/day', label: 'Run the day' },
+      { to: '/competitions/$competitionId/score', path: 'score', label: 'Enter scores' },
+      { to: '/competitions/$competitionId/organise/close', path: 'organise/close', label: 'Close' },
+    ],
+  },
+  {
+    label: 'Records',
+    pages: [
+      { to: '/competitions/$competitionId/results', path: 'results', label: 'Results' },
+      { to: '/competitions/$competitionId/organise/history', path: 'organise/history', label: 'History' },
+    ],
+  },
 ] as const
 
 /**

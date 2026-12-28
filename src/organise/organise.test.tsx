@@ -58,7 +58,7 @@ describe('creating a competition', () => {
       location: 'Taupō',
       classContentHash: 'hash-f5j-2026',
     })
-    // The created competition opens on Prepare · Details & settings.
+    // The created competition opens on Details & settings.
     expect(await screen.findByRole('heading', { name: 'Details & settings' })).toBeInTheDocument()
   })
 

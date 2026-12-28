@@ -17,7 +17,7 @@ export interface ScoreRefusal {
   /**
    * Where the fix is made (organiser-day-board.md WI-7;
    * director-shell-run-the-day.md WI-11): Run the day (its task-round detail
-   * holds the entry rulings) or Prepare. Nothing is fixed on a pilot's Score
+   * holds the entry rulings) or Details & settings. Nothing is fixed on a pilot's Score
    * page any more.
    */
   fixAt: 'day' | 'setup'
@@ -61,7 +61,7 @@ const REFUSALS: Record<string, Omit<ScoreRefusal, 'detail'>> = {
   'scoreTaskRound.parameterUnbound': {
     title: 'Not set up yet',
     waiting: 'The competition is not fully set up yet. Results show once the organiser has finished setting it up.',
-    fix: 'Bind a value for the missing parameter in Prepare, then results show again.',
+    fix: 'Bind a value for the missing parameter in Details & settings, then results show again.',
     fixAt: 'setup',
   },
 }

@@ -3,15 +3,15 @@
 // director-shell-run-the-day.md WI-3, persona-viewports.md): a person who is
 // own-first for the competition in the URL gets a phone-first competitor frame
 // — a bottom tab bar and no burger; an organiser inside a competition gets the
-// director frame — a laptop-first left sidebar shaped by the competition's
-// lifecycle, a stage marker in the header, and, on a phone, the same bottom bar a competitor gets (the burger holds the rest); and
+// director frame — a laptop-first left sidebar grouped by when each page is
+// used (organiser-single-menu.md), and, on a phone, the same bottom bar a competitor gets (the burger holds the rest); and
 // everyone else gets the side-navigation frame.
 //
 // One AppShell serves all three, with a stable key on `<AppShell.Main>`:
 // switching hats must not remount the page (and lose a half-typed form) while
 // the competition's record loads.
 
-import { AppShell, Box, Burger, Button, Group, Menu, NavLink, Stack, Text, VisuallyHidden } from '@mantine/core'
+import { AppShell, Box, Burger, Button, Divider, Group, Menu, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Outlet, useParams, useRouterState } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -22,11 +22,10 @@ import type { Person } from '../session/useSession'
 import { isLiveCompetitor, isOrganiser, ownFirst } from './access'
 import { BUILD, buildLabel } from './buildId'
 import { CompetitorTabs } from './CompetitorTabs'
-import { DIRECTOR_AREAS, DIRECTOR_SECTIONS, GLOBAL_PAGES } from './directorPages'
+import { DIRECTOR_GROUPS, GLOBAL_PAGES } from './directorPages'
 import { AnchorLink, NavLinkLink } from './links'
 import { Logo } from './Logo'
 import { useDocumentTitle } from './pageTitle'
-import { StageMarker } from './StageMarker'
 
 export function Shell() {
   const person = usePerson()
@@ -46,7 +45,7 @@ export function Shell() {
   return (
     <AppShell
       header={{ height: 56 }}
-      navbar={competitor ? undefined : { width: 220, breakpoint: 'sm', collapsed: { mobile: !navOpen } }}
+      navbar={competitor ? undefined : { width: 240, breakpoint: 'sm', collapsed: { mobile: !navOpen } }}
       // The competitor bar shows at every width; the director bar is a phone
       // bar only, so above `sm` its reserved height collapses to zero — else
       // `hiddenFrom="sm"` leaves a dead band the height still reserves.
@@ -72,17 +71,13 @@ export function Shell() {
               </Group>
             </AnchorLink>
           </Group>
-          {director && competitionId && (
-            <Box visibleFrom="sm">
-              <StageMarker competitionId={competitionId} />
-            </Box>
-          )}
           <PersonMenu person={person} onSignOut={signOut} />
         </Group>
       </AppShell.Header>
 
       {!competitor && (
-        <AppShell.Navbar key="navbar" p="xs" aria-label="Main">
+        // The competition's pages can outgrow a short laptop screen or a phone.
+        <AppShell.Navbar key="navbar" p="xs" aria-label="Main" style={{ overflowY: 'auto' }}>
           {GLOBAL_PAGES.filter((page) => organiser || !page.path.startsWith('organise/')).map((page) => (
             <NavLinkLink
               key={page.to}
@@ -135,7 +130,7 @@ function globalPageActive(pathname: string, path: string): boolean {
   return pathname === `/${path}` || pathname.startsWith(`/${path}/`)
 }
 
-/** The competition being looked at, by name: its director sections, then its shared areas. */
+/** The competition being looked at, by name, then its pages in their groups. */
 function CompetitionDirectorNav({
   competitionId,
   competitionName,
@@ -151,41 +146,36 @@ function CompetitionDirectorNav({
   const record = useCompetitionRecord(competitionId)
   const name = competitionName ?? record.data?.competition.name
   const base = `/competitions/${competitionId}/`
-  // The Prepare section spans its own sub-pages; Run the day keeps its detail
-  // route under it; the rest match exactly (they don't prefix each other).
-  const preparePaths = ['organise', 'organise/field', 'organise/teams']
-  const sectionActive = (path: string) =>
-    path === 'organise'
-      ? preparePaths.some((sub) => pathname === base + sub)
-      : path === 'organise/day'
-        ? pathname === base + path || pathname.startsWith(`${base + path}/`)
-        : pathname === base + path
+  // Details & settings is a prefix of the other setup pages, so it matches its
+  // own URL only; every other page keeps the routes under it.
+  const active = (path: string) =>
+    pathname === base + path || (path !== 'organise' && pathname.startsWith(`${base + path}/`))
   return (
     <>
-      {/* A disclosure, not a link: Mantine 9.9 gives a NavLink with children aria-expanded, which an href-less <a> may not carry. */}
-      <NavLink component="button" label={name ?? 'This competition'} defaultOpened childrenOffset="sm">
-        {DIRECTOR_SECTIONS.map((section) => (
-          <NavLinkLink
-            key={section.to}
-            to={section.to}
-            params={{ competitionId }}
-            label={section.label}
-            active={sectionActive(section.path)}
-            // Run the day keeps the detail route under it; the rest don't prefix each other.
-            activeOptions={{ exact: section.path !== 'organise/day' }}
-            onClick={onChoose}
-          />
-        ))}
-      </NavLink>
-      {DIRECTOR_AREAS.map((area) => (
-        <NavLinkLink
-          key={area.to}
-          to={area.to}
-          params={{ competitionId }}
-          label={area.label}
-          active={pathname === base + area.path || pathname.startsWith(`${base + area.path}/`)}
-          onClick={onChoose}
-        />
+      <Divider my="2xs" />
+      {/* Three levels, told apart by size, weight and indent: the competition, its groups, their pages. */}
+      <Text size="md" fw={700} px="sm">
+        {name ?? 'This competition'}
+      </Text>
+      {DIRECTOR_GROUPS.map((group) => (
+        <Box key={group.label} role="group" aria-label={group.label} mt="xs">
+          <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="sm" aria-hidden>
+            {group.label}
+          </Text>
+          {group.pages.map((page) => (
+            <NavLinkLink
+              key={page.to}
+              to={page.to}
+              params={{ competitionId }}
+              label={page.label}
+              pl="xl"
+              active={active(page.path)}
+              // The router marks a link current by prefix unless told not to.
+              activeOptions={{ exact: page.path === 'organise' }}
+              onClick={onChoose}
+            />
+          ))}
+        </Box>
       ))}
     </>
   )

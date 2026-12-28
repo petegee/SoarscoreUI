@@ -1,4 +1,4 @@
-// Prepare · Field (director-prepare-and-draw.md WI-3): who is entered, in a
+// Set up · Field (director-prepare-and-draw.md WI-3): who is entered, in a
 // sortable table, with entering and withdrawing. Entering is by searching for
 // someone, or by picking them from one of the organiser's pilot groups
 // (pilot-groups.md WI-5); either way, one /register-competitor per person
@@ -17,6 +17,7 @@ import { InlineConfirmRow } from '../shell/InlineConfirm'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { isFieldFrozen } from './field'
+import { NextStep } from './NextStep'
 import { PeopleSearch } from './PeopleSearch'
 import { usePilotGroup, usePilotGroups, useRegisterCompetitor, useWithdrawCompetitor } from './queries'
 import { PageTitle } from '../shell/headings'
@@ -29,7 +30,12 @@ export function PrepareFieldPage() {
   const person = usePerson()
   usePageTitle('Field')
   if (!isOrganiser(person)) return <OrganisersOnly />
-  return <Field competitionId={competitionId ?? ''} />
+  return (
+    <Stack gap="lg">
+      <Field competitionId={competitionId ?? ''} />
+      <NextStep after="organise/field" />
+    </Stack>
+  )
 }
 
 function Field({ competitionId }: { competitionId: string }) {

@@ -157,7 +157,7 @@ Specs import `test` and `expect` from `e2e/fixtures.ts`, not from
   CD-chosen parameters, by name; any others are bound generically from
   `/class-definition`), `name`, `as` (default Pete) and `draw: false` to stop
   before the draw. `competition-day.spec.ts` sets up through the screens
-  instead, so Prepare and Draw stay covered.
+  instead, so setup and Draw stay covered.
 - **Helpers** (`e2e/helpers.ts`): `openNav(page, testInfo)` opens the main
   navigation (the burger on the phone project) and returns it, and
   `saveAndWait(page)` presses Save and waits for "Saved." before the next

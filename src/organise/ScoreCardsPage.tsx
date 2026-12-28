@@ -15,6 +15,7 @@ import { usePageTitle } from '../shell/pageTitle'
 import { ScoreCardView } from './ScoreCardView'
 import { buildCards, paginate, type CardPlace } from './scoreCards'
 import { PageTitle } from '../shell/headings'
+import { NextStep } from './NextStep'
 import './scoreCards.css'
 
 const ENTRY_ROUTE = '/competitions/$competitionId/score/$phase/$round/$taskRound/$competitorId' as const
@@ -24,7 +25,12 @@ export function ScoreCardsPage() {
   const person = usePerson()
   usePageTitle('Score cards')
   if (!isOrganiser(person)) return <OrganisersOnly />
-  return <ScoreCards competitionId={competitionId} />
+  return (
+    <Stack gap="lg">
+      <ScoreCards competitionId={competitionId} />
+      <NextStep after="organise/cards" />
+    </Stack>
+  )
 }
 
 /** "14 to 15 March 2026", or one day alone. */

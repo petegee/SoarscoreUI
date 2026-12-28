@@ -1,7 +1,6 @@
-// Two facts about a competition's draw that both the Organise area and the
-// shell need (director-shell-run-the-day.md WI-2). They live here, in common,
-// so the shell's stage marker can read them without pulling an Organise module
-// into the first-load chunk; `src/organise/draw.ts` re-exports them for its
+// Two facts about a competition's draw that code outside the Organise area
+// needs as well. They live here, in common, so reading them never pulls an
+// Organise module into the first-load chunk; `src/organise/draw.ts` re-exports them for its
 // own readers. Nothing class-specific: `phases` and `draw.status` are the
 // engine's shapes (law 4).
 

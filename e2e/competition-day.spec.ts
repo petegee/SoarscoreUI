@@ -62,7 +62,7 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
     await page.getByRole('button', { name: 'Draw' }).click()
     // Two pilots are fewer than the class's advisory group size: the engine
     // draws anyway and records why.
-    await expect(page.getByRole('alert', { name: 'SoarScore drew this with warnings' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'SoarScore drew this with warnings' })).toBeVisible()
     const group = page.getByRole('list', { name: 'Round 1, group 1' })
     await expect(group.getByRole('listitem')).toHaveCount(2)
     await expect(group).toContainText('Tama')

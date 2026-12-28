@@ -3,7 +3,7 @@
 // entries open, so the organiser sees the groups, their fairness and any
 // protection breaches before deciding.
 
-import { Alert, Box, Grid, Stack, Text } from '@mantine/core'
+import { Alert, Box, Grid, Stack } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import type { Schema } from '../api/client'
 import { usePerson } from '../session/person'
@@ -14,6 +14,7 @@ import { DrawDecision } from './DrawDecision'
 import { DrawReview } from './DrawReview'
 import { isAccepted, isOperationalNote, livePhase } from './draw'
 import { MakeDrawForm } from './MakeDrawForm'
+import { WarningList } from './WarningList'
 import { useCompetitionRecord, useRoster } from '../common/queries'
 import { PageHeader } from '../shell/headings'
 import { StatusBadge } from '../common/StatusBadge'
@@ -87,25 +88,15 @@ function DrawWarnings({ warnings }: { warnings: Schema<'Advisory'>[] }) {
   return (
     <>
       {breaches.length > 0 && (
-        <Alert color="yellow" title="SoarScore drew this with warnings">
-          <Stack gap="2xs">
-            {breaches.map((warning, index) => (
-              <Text key={index} size="sm">
-                {warning.message}
-              </Text>
-            ))}
-          </Stack>
+        // A group, not an alert: it holds a button, and opening it must not
+        // re-announce the whole box.
+        <Alert color="yellow" role="group" title="SoarScore drew this with warnings">
+          <WarningList warnings={breaches} />
         </Alert>
       )}
       {operational.length > 0 && (
-        <Alert color="blue" title="About these groups">
-          <Stack gap="2xs">
-            {operational.map((warning, index) => (
-              <Text key={index} size="sm">
-                {warning.message}
-              </Text>
-            ))}
-          </Stack>
+        <Alert color="blue" role="group" title="About these groups">
+          <WarningList warnings={operational} />
         </Alert>
       )}
     </>

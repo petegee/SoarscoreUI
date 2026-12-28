@@ -271,6 +271,20 @@ export function isOperationalNote(code: string): boolean {
   return /(^|\.)(operationalGroups|targetGroupSizeTooLarge)$/.test(code)
 }
 
+/**
+ * Warnings of one code together, groups in the order each code first appears
+ * (draw-warnings-grouped.md WI-1). Only the code is read, never the message.
+ */
+export function groupByCode<T extends { code: string }>(warnings: T[]): T[][] {
+  const groups = new Map<string, T[]>()
+  for (const warning of warnings) {
+    const group = groups.get(warning.code)
+    if (group) group.push(warning)
+    else groups.set(warning.code, [warning])
+  }
+  return [...groups.values()]
+}
+
 /** Every unordered pair's meeting count, keyed by `pairKey`. Missing pairs never met. */
 export function meetingLookup(matrix: Schema<'DrawMatrixView'>): Map<string, number> {
   return pairMeetings(matrix.entries)

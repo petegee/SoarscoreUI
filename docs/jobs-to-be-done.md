@@ -53,9 +53,12 @@ however helpful it looks.
 | **Results viewer** | Anyone signed in | Phone; sometimes a laptop or a screen | Whenever curious | Standings and round results |
 
 **One person, several hats.** At a club contest the Organiser and the
-Contest Director are often one person, and that person may also fly. Design
-each persona's screens for that persona; don't merge them because one person
-may wear both hats. The person switches hats; the screens don't blur.
+Contest Director are often one person, and that person usually also flies.
+Organising at the start of the day, completing and finalising are likely done
+on a laptop; entering their own scores is likely done on their phone, where
+they are a Competitor and `C1` comes first. Design each persona's screens for
+that persona; don't merge them because one person may wear both hats. The
+person switches hats; the screens don't blur.
 
 ---
 

@@ -569,7 +569,7 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     expect(within(areas).queryByRole('link', { name: 'Enter my scores' })).not.toBeInTheDocument()
   })
 
-  it('gives an organiser inside a competition the director sidebar, the stage marker and the phone bar', async () => {
+  it('gives an organiser inside a competition the director sidebar and the phone bar', async () => {
     renderApp({ respond: engineWith('c-field', pete, []), path: '/competitions/c-field/organise/day' })
 
     const main = within(await screen.findByRole('navigation', { name: 'Main' }))
@@ -577,7 +577,13 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     // The competitions list isn't current while inside one.
     expect(main.getByRole('link', { name: 'Competitions' })).not.toHaveAttribute('aria-current')
     expect(main.getByRole('link', { name: 'Pilot groups' })).toBeInTheDocument()
-    expect(main.getByRole('link', { name: 'Prepare' })).toBeInTheDocument()
+    const names = (group: string) =>
+      within(main.getByRole('group', { name: group }))
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+    expect(names('Set up')).toEqual(['Details & settings', 'Field', 'Teams & protection groups', 'Draw', 'Score cards'])
+    expect(names('Run')).toEqual(['Run the day', 'Enter scores', 'Close'])
+    expect(names('Records')).toEqual(['Results', 'History'])
     expect(main.getByRole('link', { name: 'Run the day' })).toHaveAttribute(
       'href',
       '/competitions/c-field/organise/day',
@@ -599,15 +605,6 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
 
     // The area tabs are hidden for an organiser: the sidebar is the navigation.
     expect(screen.queryByRole('navigation', { name: 'Competition areas' })).not.toBeInTheDocument()
-  })
-
-  it('shows the competition’s stage in the header marker, and gates nothing on it', async () => {
-    renderApp({ respond: engineWith('c-field', pete, []), path: '/competitions/c-field/organise/day' })
-
-    const marker = within(await screen.findByRole('navigation', { name: 'Competition stage' }))
-    expect(marker.getByText('Prepare')).toHaveAttribute('aria-current', 'step')
-    expect(marker.getByText('Fly')).not.toHaveAttribute('aria-current')
-    expect(marker.getByText('Close')).not.toHaveAttribute('aria-current')
   })
 
   it('gives a non-organiser no sidebar', async () => {

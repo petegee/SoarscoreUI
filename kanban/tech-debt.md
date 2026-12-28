@@ -302,13 +302,15 @@ a story. See `CLAUDE.md`, "House-keeping".
     makes Save send `/correct-instrument-declaration` (with a reason) though
     nothing changed. Pre-existing, moved from `CompetitionSetupPage`
     (`director-prepare-and-draw.md` WI-2 review).
-- [ ] Splitting Setup into sub-pages discards unsaved drafts.
+- [ ] Splitting Setup into separate pages discards unsaved drafts.
   - Leaving Details & settings for Field or Teams unmounts the page, so
     unsaved parameter, tape, capture-policy and back-to-back drafts are lost.
     Accepted by `director-prepare-and-draw.md` WI-2 (the panels are separate
-    pages now); the alternative is lifting the drafts into the Prepare layout,
-    which would keep a client copy of unsaved state across pages. Revisit if
-    organisers lose work in practice.
+    pages now). `organiser-single-menu.md` WI-2 added a next-step link under
+    Save, with a line warning of unsaved changes, and removed the Prepare
+    layout; the alternative is now holding the drafts above the routes, a
+    client copy of unsaved state across pages. Revisit if organisers lose
+    work in practice.
 - [x] Class-parameter test fixtures cast with `as never`.
   - `src/organise/classParameters.test.tsx` and the fake's
     `bindParameter`, `declareInstruments` and `correctInstruments`

@@ -28,8 +28,8 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
   })
 
   await test.step('the organiser enters two competitors and lets only competitors score', async () => {
-    // Entering the field lives on Prepare · Field.
-    await page.getByRole('link', { name: 'Field' }).click()
+    // Entering the field lives on the Field page.
+    await page.getByRole('link', { name: 'Next: Field' }).click()
     await expect(page).toHaveURL(/\/organise\/field$/)
     const competitors = page.getByRole('table', { name: 'Competitors' })
     for (const person of ['Tama', 'Pete']) {
@@ -38,8 +38,8 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
       await page.getByRole('button', { name: `Enter ${person}` }).click()
       await expect(competitors.getByRole('cell', { name: person, exact: true })).toBeVisible()
     }
-    // The capture policy is a setting, on Prepare · Details & settings.
-    await page.getByRole('link', { name: 'Details & settings' }).click()
+    // The capture policy is a setting, on Details & settings.
+    await (await openNav(page, testInfo)).getByRole('link', { name: 'Details & settings' }).click()
     await page.getByRole('radio', { name: 'Only competitors in this competition' }).check()
     // Wait for the save to reach the engine before reloading: the reload reads
     // the policy back, and a reload racing the in-flight command is flaky.
@@ -55,8 +55,8 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
   })
 
   await test.step('the organiser draws one round and accepts it', async () => {
-    // Draw is a sidebar section now, not a link off the settings page. On a
-    // phone the sidebar is behind the burger; the Director bar has no Draw.
+    // Draw is in the menu's Set up group. On a
+    // phone the menu is behind the burger; the Director bar has no Draw.
     await (await openNav(page, testInfo)).getByRole('link', { name: 'Draw' }).click()
     await page.getByRole('textbox', { name: 'Rounds' }).fill('1')
     await page.getByRole('button', { name: 'Draw' }).click()

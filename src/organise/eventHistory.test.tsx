@@ -198,7 +198,7 @@ describe('the competition event history', () => {
 
   it('shows when each event was recorded, in local time', async () => {
     await open()
-    const cards = screen.getAllByRole('group')
+    const cards = within(screen.getByRole('main')).getAllByRole('group')
     for (const c of cards) expect(c.querySelector('time')).not.toBeNull()
     const first = at(cards, 0).querySelector('time')!
     expect(first.getAttribute('datetime')).toBe('2026-10-03T01:01:00.000Z')

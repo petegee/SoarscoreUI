@@ -1,9 +1,9 @@
-// Prepare · Details & settings (director-prepare-and-draw.md WI-2): the
+// Set up · Details & settings (director-prepare-and-draw.md WI-2): the
 // competition's class values, landing tapes, capture policy and back-to-back
 // choice, on one settings page with one Save. Class values, tapes and the two
 // policies are drafts until Save sends them — one command per changed setting
 // (law 5 settings exception, LADR-0001) — and any refusal shows against its own
-// setting. The field and the teams have their own Prepare pages
+// setting. The field and the teams have their own pages
 // (PrepareFieldPage, PrepareTeamsPage); the draw is its own section.
 
 import { Button, Divider, Group, Stack, Text, TextInput } from '@mantine/core'
@@ -21,6 +21,7 @@ import { usePageTitle } from '../shell/pageTitle'
 import { BackToBackPanel } from './BackToBackPanel'
 import { CapturePolicyPanel, type Listed } from './CapturePolicyPanel'
 import { isAccepted, livePhase } from './draw'
+import { NextStep } from './NextStep'
 import {
   changedRoundValues,
   initialInput,
@@ -406,7 +407,13 @@ function DetailsForm({
               Saved.
             </Text>
           )}
+          {dirty && !saving && (
+            <Text size="sm" c="dimmed">
+              Unsaved changes are lost if you leave this page.
+            </Text>
+          )}
         </Group>
+        <NextStep after="organise" />
       </Stack>
     </Stack>
   )

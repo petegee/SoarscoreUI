@@ -45,7 +45,7 @@ test('the Contest Director fills an Open dummy, and the engine refuses a second 
     await expect(page).toHaveURL(/\/competitions\/[^/]+\/organise$/)
     competitionPath = new URL(page.url()).pathname.replace(/\/organise$/, '')
 
-    await page.getByRole('link', { name: 'Field' }).click()
+    await page.getByRole('link', { name: 'Next: Field' }).click()
     const competitors = page.getByRole('table', { name: 'Competitors' })
     for (const person of ['Tama', 'Pete', 'Mere']) {
       await page.getByRole('textbox', { name: 'Enter someone' }).fill(person)

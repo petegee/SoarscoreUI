@@ -1,5 +1,5 @@
-// Prepare as a settings section (director-prepare-and-draw.md WI-1, WI-2,
-// WI-4): the sub-menu, the three sub-pages' composition, and the one-Save
+// The setup pages (director-prepare-and-draw.md WI-2, WI-4;
+// organiser-single-menu.md): the menu and next-step links, their composition, and the one-Save
 // settings exception on Details & settings (law 5, LADR-0001). Field's own
 // coverage is in field.test.tsx; the teams' panels keep their own files.
 
@@ -28,27 +28,26 @@ const detailsPath = '/competitions/c-1/organise'
 const fieldPath = '/competitions/c-1/organise/field'
 const teamsPath = '/competitions/c-1/organise/teams'
 
-describe('the Prepare sub-menu', () => {
-  it('offers Details & settings, Field and Teams, marking the current one', async () => {
-    renderApp({ respond: engine().respond, path: detailsPath })
-
-    const nav = within(await screen.findByRole('navigation', { name: 'Prepare' }))
-    expect(nav.getByRole('link', { name: 'Details & settings' })).toHaveAttribute('href', detailsPath)
-    expect(nav.getByRole('link', { name: 'Field' })).toHaveAttribute('href', fieldPath)
-    expect(nav.getByRole('link', { name: 'Teams & protection groups' })).toHaveAttribute('href', teamsPath)
-    expect(nav.getByRole('link', { name: 'Details & settings' })).toHaveAttribute('data-active', 'true')
-    expect(nav.getByRole('link', { name: 'Field' })).not.toHaveAttribute('data-active')
-  })
-
-  it('marks the Field page current on its own URL', async () => {
+describe('the setup pages in the menu', () => {
+  it('marks only the page on screen as current', async () => {
     renderApp({ respond: engine().respond, path: fieldPath })
 
-    const nav = within(await screen.findByRole('navigation', { name: 'Prepare' }))
-    expect(nav.getByRole('link', { name: 'Field' })).toHaveAttribute('data-active', 'true')
-    expect(nav.getByRole('link', { name: 'Details & settings' })).not.toHaveAttribute('data-active')
-    // The router's own marking highlights a link too (screen-polish.md WI-1).
+    const nav = within(await screen.findByRole('navigation', { name: 'Main' }))
     expect(nav.getByRole('link', { name: 'Field' })).toHaveAttribute('aria-current', 'page')
     expect(nav.getByRole('link', { name: 'Details & settings' })).not.toHaveAttribute('aria-current')
+    expect(nav.getByRole('link', { name: 'Details & settings' })).not.toHaveAttribute('data-active')
+  })
+
+  it.each([
+    [detailsPath, 'Next: Field →', fieldPath],
+    [fieldPath, 'Next: Teams & protection groups →', teamsPath],
+    [teamsPath, 'Next: Draw →', '/competitions/c-1/organise/draw'],
+    ['/competitions/c-1/organise/draw', 'Next: Score cards →', '/competitions/c-1/organise/cards'],
+    ['/competitions/c-1/organise/cards', 'Next: Run the day →', '/competitions/c-1/organise/day'],
+  ])('links %s on to the next step', async (path, name, href) => {
+    renderApp({ respond: engine().respond, path })
+
+    expect(await screen.findByRole('link', { name })).toHaveAttribute('href', href)
   })
 
   it('is for organisers only', async () => {
@@ -60,7 +59,7 @@ describe('the Prepare sub-menu', () => {
   })
 })
 
-describe('the Prepare pages', () => {
+describe('the setup pages', () => {
   it('Details & settings carries the class values and the one Save', async () => {
     renderApp({ respond: engine({ parameters: GROUP_SIZE }).respond, path: detailsPath })
 
@@ -98,6 +97,19 @@ describe('the Details & settings one Save (law 5 settings exception)', () => {
     await screen.findByRole('group', { name: 'Value groupSize' })
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(fake.commands).toEqual([])
+  })
+
+  it('warns of unsaved changes only while there are some', async () => {
+    renderApp({ respond: engine({ parameters: GROUP_SIZE }).respond, path: detailsPath })
+    const warning = 'Unsaved changes are lost if you leave this page.'
+
+    const group = await screen.findByRole('group', { name: 'Value groupSize' })
+    expect(screen.queryByText(warning)).not.toBeInTheDocument()
+    await userEvent.type(within(group).getByRole('textbox', { name: 'groupSize' }), '6')
+    expect(screen.getByText(warning)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Saved.')
+    expect(screen.queryByText(warning)).not.toBeInTheDocument()
   })
 
   it('sends one command per changed setting', async () => {

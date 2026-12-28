@@ -240,7 +240,7 @@ describe('a score read refused by design', () => {
 
     const notice = await screen.findByRole('group', { name: 'Waiting on a ruling' })
     expect(notice).toHaveTextContent('the rules leave it to the organiser to say which score counts')
-    expect(within(notice).queryByRole('link', { name: 'Open Prepare' })).not.toBeInTheDocument()
+    expect(within(notice).queryByRole('link', { name: 'Open Details & settings' })).not.toBeInTheDocument()
     expect(screen.queryByText("Couldn't load this")).not.toBeInTheDocument()
   })
 
@@ -277,7 +277,7 @@ describe('a score read refused by design', () => {
     const notice = await screen.findByRole('group', { name: 'Not set up yet' })
     expect(notice).toHaveTextContent('The competition is not fully set up yet')
     expect(notice).not.toHaveTextContent('groupSize')
-    expect(within(notice).queryByRole('link', { name: 'Open Prepare' })).not.toBeInTheDocument()
+    expect(within(notice).queryByRole('link', { name: 'Open Details & settings' })).not.toBeInTheDocument()
     expect(screen.queryByText("Couldn't load this")).not.toBeInTheDocument()
   })
 
@@ -293,7 +293,7 @@ describe('a score read refused by design', () => {
     const notice = await screen.findByRole('group', { name: 'Not set up yet' })
     expect(notice).toHaveTextContent('To fix it: Bind a value for the missing parameter')
     expect(notice).toHaveTextContent("SoarScore says: Round 1 ('F5J'): parameter 'groupSize' has no value.")
-    expect(within(notice).getByRole('link', { name: 'Open Prepare' })).toHaveAttribute(
+    expect(within(notice).getByRole('link', { name: 'Open Details & settings' })).toHaveAttribute(
       'href',
       '/competitions/c-1/organise',
     )

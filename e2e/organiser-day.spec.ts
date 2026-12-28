@@ -79,6 +79,8 @@ test('the organiser runs the day from the director frame and closes it', async (
     await expect(page).toHaveURL(new RegExp(`${competitionPath.replace(/[/.]/g, '\\$&')}/organise/day$`))
 
     const master = page.getByRole('navigation', { name: 'Task-rounds' })
+    // The row names who it waits on, the engine's recording joined to its roster (outstanding-by-name.md WI-1).
+    await expect(master.getByRole('link', { name: /^Round 1 - / })).toContainText('Tama, Pete')
     await master.getByRole('link', { name: /^Round 1 - / }).click()
     await expect(page).toHaveURL(new RegExp(`${competitionPath.replace(/[/.]/g, '\\$&')}/organise/day/0/1/1$`))
     await expect(stillToRecord()).toContainText('2 of 2 not recorded.')

@@ -1,6 +1,7 @@
 // Run the day (director-shell-run-the-day.md WI-6, WI-7): the master list of
-// drawn task-rounds with how many pilots each still waits on, polled, beside
-// the selected task-round's detail. The selection is the URL
+// drawn task-rounds with how many pilots each still waits on and who
+// (outstanding-by-name.md WI-1), polled, beside the selected task-round's
+// detail. The selection is the URL
 // (`organise/day/$phase/$round/$taskRound`), so a task-round is bookmarkable.
 // On a phone the master is the page and the detail opens full screen; at `md`
 // and up they sit side by side.
@@ -30,11 +31,15 @@ import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { NotFound } from '../shell/NotFound'
 import { usePageTitle } from '../shell/pageTitle'
 import { CompetitionPenalties } from './CompetitionPenalties'
+import { outstanding } from './day'
 import { TaskRoundDetail } from './TaskRoundDetail'
 import { PageHeader } from '../shell/headings'
 import { StatusBadge } from '../common/StatusBadge'
 
 const POLL_MS = 30_000
+
+/** How many pilots a task-round's row names before it counts the rest; the same at every width. */
+const NAMED = 4
 
 export function RunDayPage() {
   const params = useParams({ strict: false })
@@ -82,6 +87,7 @@ export function RunDayPage() {
             <TaskRoundList
               competitionId={competitionId}
               competition={competition}
+              roster={roster.data}
               drawn={drawn}
               open={open}
               recordings={recordings}
@@ -120,10 +126,11 @@ function refFromParams(
   return { competitionId, phaseOrdinal, roundOrdinal, taskRoundOrdinal }
 }
 
-/** The master list: every drawn task-round, its state, and how many it waits on. */
+/** The master list: every drawn task-round, its state, and how many it waits on and who. */
 function TaskRoundList({
   competitionId,
   competition,
+  roster,
   drawn,
   open,
   recordings,
@@ -131,6 +138,7 @@ function TaskRoundList({
 }: {
   competitionId: string
   competition: Schema<'Competition'>
+  roster: Schema<'CompetitionRosterView'>
   drawn: DrawnTaskRound[]
   open: DrawnTaskRound[]
   recordings: ReturnType<typeof useRecordings>
@@ -143,6 +151,7 @@ function TaskRoundList({
       </Text>
     )
   }
+  const names = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry.name]))
   const same = (a: DrawnTaskRound, b: DrawnTaskRound) =>
     a.ref.phaseOrdinal === b.ref.phaseOrdinal &&
     a.ref.roundOrdinal === b.ref.roundOrdinal &&
@@ -152,7 +161,8 @@ function TaskRoundList({
       {drawn.map((d) => {
         const accepted = drawAccepted(competition, d.ref.phaseOrdinal)
         const recording = accepted ? recordings[open.indexOf(d)] : undefined
-        const counts = recording?.data ? notRecordedCount(recording.data) : undefined
+        const data = recording?.data
+        const counts = data ? notRecordedCount(data) : undefined
         return (
           <NavLinkLink
             key={`${d.ref.phaseOrdinal}.${d.ref.roundOrdinal}.${d.ref.taskRoundOrdinal}`}
@@ -168,11 +178,16 @@ function TaskRoundList({
             description={
               !accepted ? (
                 'Draw waiting to be accepted'
-              ) : counts ? (
+              ) : data && counts ? (
                 counts.notRecorded === 0 ? (
                   `All ${counts.expected} recorded`
                 ) : (
-                  `${counts.notRecorded} of ${counts.expected} still to record`
+                  <>
+                    {`${counts.notRecorded} of ${counts.expected} still to record`}
+                    <Text component="span" inherit display="block">
+                      {notRecordedNames(data, names)}
+                    </Text>
+                  </>
                 )
               ) : recording?.isError ? (
                 "Couldn't load what's recorded"
@@ -186,4 +201,14 @@ function TaskRoundList({
       })}
     </Stack>
   )
+}
+
+/** The pilots with no entry yet, in draw order, cut short with a count of the rest (outstanding-by-name.md WI-1). */
+function notRecordedNames(recording: Schema<'TaskRoundRecordingView'>, names: Map<string | undefined, string>): string {
+  const waiting = outstanding(recording).filter((pilot) => pilot.fact.kind === 'notRecorded')
+  const named = waiting
+    .slice(0, NAMED)
+    .map((pilot) => names.get(pilot.competitorId) ?? 'Unknown competitor')
+    .join(', ')
+  return waiting.length > NAMED ? `${named} and ${waiting.length - NAMED} more` : named
 }

@@ -16,6 +16,7 @@ import {
   useFinaliseCompetition,
   useRegisterCompetitor,
   useRegisterPerson,
+  useWithdrawCompetitor,
 } from '../organise/queries'
 import { useAmendMeasurement, useSaveFlights } from '../score/queries'
 import { queryKeys } from './queries'
@@ -28,6 +29,7 @@ describe('queryKeys', () => {
     expect(queryKeys.linkSignIn).toEqual(['session', 'link-sign-in'])
     expect(queryKeys.whoAmI).toEqual(['session', 'who-am-i'])
     expect(queryKeys.competitions).toEqual(['competitions'])
+    expect(queryKeys.myCompetitions).toEqual(['my-competitions'])
     expect(queryKeys.competition(C)).toEqual(['competition', C])
     expect(queryKeys.roster(C)).toEqual(['competition-roster', C])
     expect(queryKeys.eventLog(C, true)).toEqual(['competition-event-log', C, true])
@@ -133,6 +135,12 @@ describe('every command re-reads what it did before', () => {
     expect(await invalidatedBy(() => useRegisterCompetitor(C), { value: 'p-1' })).toEqual([
       ['competition', C],
       ['competition-roster', C],
+      ['my-competitions'],
+    ])
+    expect(await invalidatedBy(() => useWithdrawCompetitor(C), { value: 'k-1' })).toEqual([
+      ['competition', C],
+      ['competition-roster', C],
+      ['my-competitions'],
     ])
     expect(await invalidatedBy(() => useDrawPhase(C), { rounds: 3 })).toEqual([
       ['competition', C],

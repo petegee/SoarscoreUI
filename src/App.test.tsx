@@ -16,6 +16,7 @@ const signsIn = engineAnswering({
   'POST /link-sign-in': () => json({ personId: { value: 'p-1' } }),
   'GET /who-am-i': () => json(tama),
   'GET /competitions': () => json([]),
+  'GET /my-competitions': () => json([]),
 })
 
 describe('App, signing in', () => {
@@ -44,6 +45,7 @@ describe('App, signing in', () => {
       'POST /link-sign-in',
       'GET /who-am-i',
       'GET /competitions',
+      'GET /my-competitions',
     ])
     expect(requests.every((r) => r.headers.get('Authorization') === 'Bearer token-1')).toBe(true)
   })

@@ -27,6 +27,8 @@ export const queryKeys = {
   linkSignIn: ['session', 'link-sign-in'] as const,
   whoAmI: ['session', 'who-am-i'] as const,
   competitions: ['competitions'] as const,
+  /** The competitions the signed-in person is a competitor in. */
+  myCompetitions: ['my-competitions'] as const,
   competition: (competitionId: string) => ['competition', competitionId] as const,
   roster: (competitionId: string) => ['competition-roster', competitionId] as const,
   competitionPenalties: (competitionId: string) => ['competition-penalties', competitionId] as const,
@@ -83,9 +85,9 @@ export function resultKeys(competitionId: string) {
 }
 
 const FIVE_MINUTES = 5 * 60 * 1000
-// The competitions list changes rarely, and the landing reads it then shows the
-// list at the same URL: a short stale time stops that second mount refetching
-// the same list (competitor-shell.md WI-2).
+// The competitions list, and which of them are the person's, change rarely, and
+// the landing reads both then shows the list at the same URL: a short stale time
+// stops that second mount refetching them (competitor-shell.md WI-2).
 const THIRTY_SECONDS = 30 * 1000
 
 const taskRoundParams = (r: TaskRoundRef) => ({
@@ -103,6 +105,13 @@ export const reads = {
     queryOptions({
       queryKey: queryKeys.competitions,
       queryFn: () => engine.query('/competitions'),
+      staleTime: THIRTY_SECONDS,
+    }),
+  /** One row per competition the caller is a competitor in, at any date, withdrawn ones flagged. */
+  myCompetitions: (engine: EngineClient) =>
+    queryOptions({
+      queryKey: queryKeys.myCompetitions,
+      queryFn: () => engine.query('/my-competitions'),
       staleTime: THIRTY_SECONDS,
     }),
   competition: (engine: EngineClient, competitionId: string) =>

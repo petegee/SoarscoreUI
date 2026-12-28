@@ -4,10 +4,8 @@
 // none, or with more than one, it is the competitions list, which opens on the
 // person's own competitions (my-competitions-by-default.md).
 //
-// "Today's, entered in" is a fold, not a read: `/competitions` carries no
-// competitor list, so each of today's records is read once (the same
-// `/competition` key the list and the competition's own pages read) and checked
-// with `ownFirst`. The payload cost is recorded in kanban/tech-debt.md.
+// Which competitions they are in comes from `/my-competitions`
+// (ss_my-competitions-read.md WI-1).
 
 import { Navigate } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -18,11 +16,11 @@ import { competitionIdOf, useTodaysOwnFirst } from './myCompetitions'
 
 export function LandingPage() {
   usePageTitle('Competitions')
-  // Decided once per visit: the list reads these same records again, and going
-  // back to the loader when one is re-read would unmount the list, whose next
-  // mount re-reads a failed one, without end.
+  // Decided once per visit: the list makes these same reads, and going back to
+  // the loader when a failed one is asked again would unmount the list, whose
+  // next mount asks again, without end.
   const [listChosen, setListChosen] = useState(false)
-  const { own, pending } = useTodaysOwnFirst(!listChosen)
+  const { own, pending } = useTodaysOwnFirst()
 
   if (!listChosen) {
     if (pending) return <PageLoader label="Finding today's competition…" />

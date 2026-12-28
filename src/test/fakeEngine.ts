@@ -431,6 +431,19 @@ export class FakeEngine {
           'GET /competitions',
           this.competitions.map((c) => this.summary(c)),
         )
+      case 'GET /my-competitions':
+        return ok(
+          'GET /my-competitions',
+          this.competitions.flatMap((c) =>
+            (this.record(c).competitors ?? [])
+              .filter((k) => k.personRef.value === this.me.id)
+              .map((k) => ({
+                competitionRef: { value: c.id },
+                competitorRef: k.id,
+                withdrawn: k.withdrawnAt != null,
+              })),
+          ),
+        )
       case 'GET /competition':
         return this.withCompetition(params<'/competition'>().Id, (c) =>
           ok('GET /competition', { competition: this.record(c), pairwiseCoOccurrence: this.pairwise(c) }),

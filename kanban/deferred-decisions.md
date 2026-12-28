@@ -44,22 +44,6 @@ and delete it from here, carrying the reasoning across.
     each step is journalled in the draft and replays are adopted
     (`src/score/capture.ts`); an outbox would add sending without the scorer.
 - **No C# / Blazor UI.** **Decided 2026-10-02** (owner).
-- **No engine "my competitions" (or "my entries") read — handed over.**
-  **Decided 2026-11-11** (`competitor-shell.md` WI-2); **revised 2026-11-12**
-  (`competitor-refinements.md` WI-1).
-  - The landing and the list's "My competitions" filter need the competitions
-    the person is entered in. The engine's `/competitions` row carries no
-    competitor list (`CompetitionSummary.cs`) and `/entries` requires a
-    competition (`FindEntries.cs`), so the UI answers it by folding each of
-    today's `/competition` records — one or two, cached — plus the
-    competitions the person organises.
-  - **Revised 2026-12-27** (`my-competitions-by-default.md`): the list opens on
-    the person's own competitions at any date, so the records read are no
-    longer only today's.
-  - The fold now spans the whole list, so the read is handed over in
-    `ss_my-competitions-read.md`; the cost is in `tech-debt.md`.
-  - The shape (a summary carrying the caller's competitor entry, or a "my
-    competitions" query) is SoarScore2's to settle.
 
 ## Product scope
 

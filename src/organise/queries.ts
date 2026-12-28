@@ -125,13 +125,19 @@ export function useBindIdentity(personId: string) {
   })
 }
 
+// Who is in the field. An organiser can register or withdraw themselves, so
+// their own competitions are re-read too.
+function fieldKeys(competitionId: string): QueryKey[] {
+  return [queryKeys.competition(competitionId), queryKeys.roster(competitionId), queryKeys.myCompetitions]
+}
+
 export function useRegisterCompetitor(competitionId: string) {
   const engine = useEngine()
   const refetch = useRefetch()
   return useMutation({
     mutationFn: (personId: Schema<'PersonId'>) =>
       engine.command('/register-competitor', { competitionId: { value: competitionId }, personId }),
-    onSuccess: () => refetch(queryKeys.competition(competitionId), queryKeys.roster(competitionId)),
+    onSuccess: () => refetch(...fieldKeys(competitionId)),
   })
 }
 
@@ -141,7 +147,7 @@ export function useWithdrawCompetitor(competitionId: string) {
   return useMutation({
     mutationFn: (competitorId: Schema<'CompetitorId'>) =>
       engine.command('/withdraw-competitor', { competitionId: { value: competitionId }, competitorId }),
-    onSuccess: () => refetch(queryKeys.competition(competitionId), queryKeys.roster(competitionId)),
+    onSuccess: () => refetch(...fieldKeys(competitionId)),
   })
 }
 

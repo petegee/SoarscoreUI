@@ -66,19 +66,22 @@ export function CompetitionsPage() {
   const foldFilters = !isOrganiser(person)
   const showFilters = !foldFilters || filtersOpen || filtersActive(filters)
 
-  const { own } = useTodaysOwnFirst(!showAll)
+  const { own } = useTodaysOwnFirst()
   const enterOwnIds = new Set(own.map(competitionIdOf))
   const personId = person.personId?.value
 
-  // Narrowed by everything the summary can answer first: whether the person is
-  // in a competition costs a read each, so only the undecided ones are asked.
   const matching = useMemo(() => {
     const base = competitions.data ?? []
     return orderCompetitions(filterCompetitions(openOnly ? base.filter(isOpen) : base, filters))
   }, [competitions.data, filters, openOnly])
-  const organised = (competition: CompetitionSummary) => showOrganised && isOrganisedBy(competition, personId)
-  const enteredIn = useEnteredIn(!showAll && showEntered ? matching.filter((c) => !organised(c)) : [])
-  const ordered = showAll ? matching : matching.filter((c) => organised(c) || enteredIn.ids.has(competitionIdOf(c)))
+  const enteredIn = useEnteredIn()
+  // Whether the list on show depends on which competitions the person is in.
+  const needsEntered = !showAll && showEntered
+  const ordered = showAll
+    ? matching
+    : matching.filter(
+        (c) => (showOrganised && isOrganisedBy(c, personId)) || (showEntered && enteredIn.ids.has(competitionIdOf(c))),
+      )
 
   // Filtering can shrink the list under the page being read; the clamp keeps
   // the page honest without an extra state.
@@ -98,7 +101,7 @@ export function CompetitionsPage() {
     if (!showAll && !showEntered && !showOrganised) {
       return "Turn on Competitions I'm in or Competitions I organise to see yours."
     }
-    if (!showAll && enteredIn.incomplete) return 'None found among the competitions we could check.'
+    if (needsEntered && enteredIn.failed) return "We don't know which competitions you're in."
     const which = showAll
       ? 'No competitions'
       : !showOrganised
@@ -170,48 +173,41 @@ export function CompetitionsPage() {
               onChange={changeFilters}
             />
           </Collapse>
-          {enteredIn.incomplete && (
+          {needsEntered && enteredIn.failed && (
             <Alert color="yellow" title="Some competitions may be missing">
               <Stack gap="sm" align="flex-start">
-                <Text size="sm">We couldn't check whether you're in every competition.</Text>
+                <Text size="sm">We couldn't check which competitions you're in.</Text>
                 <Button size="xs" variant="light" color="yellow" onClick={enteredIn.retry}>
                   {enteredIn.retrying ? 'Trying again…' : 'Try again'}
                 </Button>
               </Stack>
             </Alert>
           )}
-          {enteredIn.pending && shown.length > 0 && (
-            <Text size="sm" c="dimmed" role="status">
-              Checking for more competitions you're in…
-            </Text>
-          )}
-          {shown.length === 0 ? (
-            enteredIn.pending ? (
-              <PageLoader label="Finding your competitions…" />
-            ) : (
-              <Stack gap="xs" align="flex-start">
-                <Text c="dimmed">{nothingShown()}</Text>
-                <Group gap="xs">
-                  {filtersActive(filters) && (
-                    <Button variant="light" size="compact-sm" onClick={() => changeFilters(NO_FILTERS)}>
-                      Clear filters
-                    </Button>
-                  )}
-                  {!showAll && (
-                    <Button
-                      variant="light"
-                      size="compact-sm"
-                      onClick={() => {
-                        setShowAll(true)
-                        setPage(1)
-                      }}
-                    >
-                      Show all competitions
-                    </Button>
-                  )}
-                </Group>
-              </Stack>
-            )
+          {needsEntered && enteredIn.pending ? (
+            <PageLoader label="Finding your competitions…" />
+          ) : shown.length === 0 ? (
+            <Stack gap="xs" align="flex-start">
+              <Text c="dimmed">{nothingShown()}</Text>
+              <Group gap="xs">
+                {filtersActive(filters) && (
+                  <Button variant="light" size="compact-sm" onClick={() => changeFilters(NO_FILTERS)}>
+                    Clear filters
+                  </Button>
+                )}
+                {!showAll && (
+                  <Button
+                    variant="light"
+                    size="compact-sm"
+                    onClick={() => {
+                      setShowAll(true)
+                      setPage(1)
+                    }}
+                  >
+                    Show all competitions
+                  </Button>
+                )}
+              </Group>
+            </Stack>
           ) : (
             <>
               {shown.map((competition) => (
@@ -308,7 +304,7 @@ function CompetitionCard({
   classText: string
   areas: Area[]
   today: boolean
-  /** Whether today's record shows the person own-first, so the card offers their entries. */
+  /** Whether it is one of today's the person is own-first in, so the card offers their entries. */
   enterOwn: boolean
 }) {
   const headingId = useId()

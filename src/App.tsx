@@ -62,7 +62,7 @@ function SignInFrame({ children }: { children: ReactNode }) {
   return (
     <Container renderRoot={(props) => <main {...props} />} size="xs" py="xl">
       <Stack gap="md" align="flex-start">
-        <Title order={1}>SoarscoreUI</Title>
+        <Title order={1}>SoarScore</Title>
         {children}
       </Stack>
     </Container>

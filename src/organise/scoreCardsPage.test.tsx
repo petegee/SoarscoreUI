@@ -72,7 +72,7 @@ describe('Score cards', () => {
       within(card)
         .getAllByRole('columnheader')
         .map((h) => h.textContent),
-    ).toEqual(['Flt', 'Flight time (s)', 'Landing distance (m)', 'Overfly seconds (s)', 'Touched by competitor'])
+    ).toEqual(['Flt', 'Flight time (s)', 'Landing distance (m)', 'Overfly seconds', 'Touched by competitor'])
     expect(within(card).getByRole('img', { name: /Opens Tama's round 1/ })).toBeInTheDocument()
   })
 

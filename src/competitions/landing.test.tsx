@@ -151,6 +151,10 @@ describe('the landing (competitor-shell.md WI-2, competitor-refinements.md WI-2)
     // The landing's read and the list's, each with its retries. Remounting in a
     // loop would have made many more before the list ever settled.
     expect(reads()).toBe(2 * (1 + READ_RETRIES))
+    // The alert says it once: nothing under it repeats or contradicts it
+    // (screen-polish.md WI-2).
+    expect(screen.queryByText("We don't know which competitions you're in.")).not.toBeInTheDocument()
+    expect(screen.queryByText(/None of|no competitions/)).not.toBeInTheDocument()
 
     up = true
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))

@@ -139,7 +139,7 @@ function ParameterRow({
     <Stack gap="xs" role="group" aria-label={`Value ${parameterLabel(param)}`}>
       <Text size="sm" fw={600}>
         {parameterLabel(param)}
-        {!fallback && (
+        {!fallback && !frozen && (
           <Text span c="red" role="img" aria-label="Required field">
             {' *'}
           </Text>
@@ -153,14 +153,7 @@ function ParameterRow({
       )}
       {frozen ? (
         <>
-          <ParameterInput
-            param={param}
-            name={parameterLabel(param)}
-            value={initialInput(competition, param)}
-            kept={kept}
-            onChange={() => {}}
-            disabled
-          />
+          <LockedValue param={param} value={kept} />
           <Text size="sm" c="dimmed">
             The draw has been accepted, so this value can no longer be changed.
           </Text>
@@ -188,7 +181,6 @@ function ParameterInput({
   value,
   kept,
   onChange,
-  disabled,
 }: {
   param: ClassParameter
   /** The field's display label, as the input's accessible name (no visible label). */
@@ -197,10 +189,9 @@ function ParameterInput({
   /** What a blank input leaves in force: the binding, else the default. */
   kept: Schema<'MeasuredValue'> | null
   onChange: (value: string) => void
-  disabled?: boolean
 }) {
   const allowed = param.allowedValues ?? []
-  const unit = param.unit?.trim() || null
+  const unit = unitOf(param)
   const withUnit = (text: string) => (unit ? `${text} ${unit}` : text)
   if (allowed.length > 0) {
     return (
@@ -213,7 +204,6 @@ function ParameterInput({
           ...allowed.map((v) => ({ value: toTypedInput(v), label: withUnit(formatMeasured(v)) })),
         ]}
         w={240}
-        disabled={disabled}
       />
     )
   }
@@ -229,7 +219,6 @@ function ParameterInput({
           { value: 'no', label: 'No' },
         ]}
         w={240}
-        disabled={disabled}
       />
     )
   }
@@ -243,7 +232,6 @@ function ParameterInput({
         value={value}
         onChange={(e) => onChange(e.currentTarget.value)}
         w={240}
-        disabled={disabled}
       />
       {unit && (
         <Text size="sm" c="dimmed">
@@ -254,11 +242,28 @@ function ParameterInput({
   )
 }
 
+const unitOf = (param: ClassParameter) => param.unit?.trim() || null
+
+/** A value that can no longer change: read, not offered as a faint input (screen-polish.md WI-3). */
+function LockedValue({ param, value }: { param: ClassParameter; value: Schema<'MeasuredValue'> | null }) {
+  const unit = unitOf(param)
+  const text = value ? formatMeasured(value) : ''
+  return <Text>{text ? (unit ? `${text} ${unit}` : text) : 'No value'}</Text>
+}
+
 const SOURCE_NOTE: Record<RoundValueSource, string> = {
   Round: 'Set for this round.',
   Competition: 'Set for the whole competition, unless changed for this round.',
   Default: 'Using the class default, unless changed for this round.',
   Unset: 'No value yet.',
+}
+
+/** The same, once the round is locked: nothing left to change. `Unset` says only "No value". */
+const LOCKED_SOURCE_NOTE: Record<RoundValueSource, string> = {
+  Round: 'Set for this round.',
+  Competition: 'Set for the whole competition.',
+  Default: 'Using the class default.',
+  Unset: '',
 }
 
 function RoundValueRow({
@@ -288,21 +293,20 @@ function RoundValueRow({
         {label} · Round {roundOrdinal}
       </Text>
       {help && <Text size="sm">{help}</Text>}
-      <Text size="sm" c="dimmed">
-        {SOURCE_NOTE[row.source]}
-      </Text>
-      <ParameterInput
-        param={param}
-        name={`${label}, ${where}`}
-        value={value}
-        kept={row.value}
-        onChange={onChange}
-        disabled={frozen}
-      />
-      {frozen && (
+      {!(frozen && row.source === 'Unset') && (
         <Text size="sm" c="dimmed">
-          This round has started, so its value can no longer be changed.
+          {(frozen ? LOCKED_SOURCE_NOTE : SOURCE_NOTE)[row.source]}
         </Text>
+      )}
+      {frozen ? (
+        <>
+          <LockedValue param={param} value={row.value} />
+          <Text size="sm" c="dimmed">
+            This round has started, so its value can no longer be changed.
+          </Text>
+        </>
+      ) : (
+        <ParameterInput param={param} name={`${label}, ${where}`} value={value} kept={row.value} onChange={onChange} />
       )}
       {problem && (
         <Text size="sm" c="red" role="alert">

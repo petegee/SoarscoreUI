@@ -46,6 +46,9 @@ describe('the Prepare sub-menu', () => {
     const nav = within(await screen.findByRole('navigation', { name: 'Prepare' }))
     expect(nav.getByRole('link', { name: 'Field' })).toHaveAttribute('data-active', 'true')
     expect(nav.getByRole('link', { name: 'Details & settings' })).not.toHaveAttribute('data-active')
+    // The router's own marking highlights a link too (screen-polish.md WI-1).
+    expect(nav.getByRole('link', { name: 'Field' })).toHaveAttribute('aria-current', 'page')
+    expect(nav.getByRole('link', { name: 'Details & settings' })).not.toHaveAttribute('aria-current')
   })
 
   it('is for organisers only', async () => {

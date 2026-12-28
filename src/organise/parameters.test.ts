@@ -131,7 +131,15 @@ describe('changedRoundValues', () => {
     ({
       adoptedRules: { definition: { parameters: [pace] } },
       parameterBindings,
-      phases: [{ ordinal: 1, rounds: [{ ordinal: 1 }, { ordinal: 2 }] }],
+      phases: [
+        {
+          ordinal: 1,
+          rounds: [
+            { ordinal: 1, taskRounds: [] },
+            { ordinal: 2, taskRounds: [] },
+          ],
+        },
+      ],
     }) as unknown as Schema<'Competition'>
   const inherited: Schema<'ParameterBinding'> = {
     parameterName: 'workingTime',

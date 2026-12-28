@@ -97,11 +97,13 @@ export function CompetitionsPage() {
 
   // Why the list is empty, claiming no more than is known: whose competitions
   // were looked for, and what narrowed them.
-  function nothingShown(): string {
+  function nothingShown(): string | null {
     if (!showAll && !showEntered && !showOrganised) {
       return "Turn on Competitions I'm in or Competitions I organise to see yours."
     }
-    if (needsEntered && enteredIn.failed) return "We don't know which competitions you're in."
+    // The alert above already says so, and no claim about the list would be
+    // true (screen-polish.md WI-2).
+    if (needsEntered && enteredIn.failed) return null
     const which = showAll
       ? 'No competitions'
       : !showOrganised
@@ -124,6 +126,8 @@ export function CompetitionsPage() {
       setPage(1)
     }
   }
+
+  const emptyReason = shown.length === 0 ? nothingShown() : null
 
   return (
     <Stack gap="md">
@@ -185,7 +189,7 @@ export function CompetitionsPage() {
             <PageLoader label="Finding your competitions…" />
           ) : shown.length === 0 ? (
             <Stack gap="xs" align="flex-start">
-              <Text c="dimmed">{nothingShown()}</Text>
+              {emptyReason && <Text c="dimmed">{emptyReason}</Text>}
               <Group gap="xs">
                 {filtersActive(filters) && (
                   <Button variant="light" size="compact-sm" onClick={() => changeFilters(NO_FILTERS)}>

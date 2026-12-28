@@ -33,6 +33,10 @@ export function PrepareLayout() {
               params={{ competitionId: id }}
               label={page.label}
               active={pathname === base + page.path}
+              // The router marks a link current by prefix unless told not to,
+              // and Details & settings is a prefix of the others
+              // (screen-polish.md WI-1).
+              activeOptions={{ exact: true }}
             />
           ))}
         </Stack>

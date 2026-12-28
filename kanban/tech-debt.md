@@ -775,3 +775,10 @@ a story. See `CLAUDE.md`, "House-keeping".
 - [ ] The stuck Save has not been tried on a real phone with the keyboard open (`score-form-save-reach.md`, 2026-12-28). Browser emulation only; check Android Chrome and iOS Safari that a focused field is never under Save, and that Save can be reached while typing: those browsers may lay the keyboard over the page, hiding the stuck Save, which emulation at a shorter height does not show.
 - [ ] On a recorded entry, Save can start partly behind the tab bar when "Additional Metrics" is first opened (`score-form-save-reach.md`, 2026-12-28). A sticky button cannot rise above the top of its own form, so it pins only once the panel is scrolled up (under 100 px).
 
+- [ ] An organiser's competitions list on a phone leads with the open filter bar.
+  - Where the landing can't pick one competition, an organiser who competes
+    scrolls past the switches and the filters to reach a card's **Enter**; a
+    competitor's filters are folded (`competitor-shell.md` WI-10 folds them
+    by person, not by width).
+  - Seen at 375 px while building `organiser-pilot-phone-route.md`, which
+    left it: the owner's call whether the fold should follow the width too.

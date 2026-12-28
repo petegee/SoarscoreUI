@@ -25,9 +25,14 @@ const ENTRY_ROUTES: readonly (keyof RegisteredRouter['routesByPath'])[] = [
   '/competitions/$competitionId/score/$phase/$round/$taskRound/dummy/$groupId/$label',
 ]
 
+const OWN_ENTRIES_ROUTE: keyof RegisteredRouter['routesByPath'] = '/competitions/$competitionId/enter'
+
 export function CompetitionLayout() {
   const onEntry = useRouterState({
     select: (state) => ENTRY_ROUTES.some((route) => route === state.matches.at(-1)?.fullPath),
+  })
+  const onOwnEntries = useRouterState({
+    select: (state) => state.matches.at(-1)?.fullPath === OWN_ENTRIES_ROUTE,
   })
   const { competitionId } = useParams({ from: '/competitions/$competitionId' })
   const person = usePerson()
@@ -88,8 +93,10 @@ export function CompetitionLayout() {
           component="nav"
           aria-label="Competition areas"
           gap="xs"
-          // An organiser's only holds "Enter my scores" (below).
-          visibleFrom={organiser && onEntry ? 'sm' : undefined}
+          // An organiser's only holds "Enter my scores" (below), which the
+          // phone bar already offers: no room for it above their own entries
+          // or an entry's form (organiser-pilot-phone-route.md WI-2).
+          visibleFrom={organiser && (onEntry || onOwnEntries) ? 'sm' : undefined}
         >
           {!organiser &&
             areasFor(person, competition).map((area) => (

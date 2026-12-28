@@ -3,6 +3,7 @@
 // ones they organise are read off the summary's `organiserRef`; the ones they
 // are in come from `/my-competitions` (ss_my-competitions-read.md WI-1).
 
+import { useMediaQuery } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useEngine } from '../api/engine'
 import { reads } from '../common/queries'
@@ -43,23 +44,31 @@ export function useEnteredIn(): EnteredIn {
   }
 }
 
+/** Below Mantine's `sm`, where the organiser's phone bar takes over (shell/Shell.tsx). */
+const NARROW = '(max-width: 47.99em)'
+
 /**
- * Today's competitions the person is own-first in: the landing's single target,
- * and the cards that offer their entries. It is `ownFirst` (shell/access.ts)
- * without the full record: a live competitor the capture policy admits, and not
- * an organiser.
+ * Today's competitions the person is offered their own entries in: the
+ * landing's single target, and the cards with Enter. A live competitor the
+ * capture policy admits. That is `ownFirst` (shell/access.ts) without the full
+ * record, except that on a narrow screen an organiser who competes takes this
+ * route too (organiser-pilot-phone-route.md WI-1). They
+ * keep the organiser frame. Width chooses the route only, never what is allowed.
  */
-export function useTodaysOwnFirst(): { own: CompetitionSummary[]; pending: boolean } {
+export function useTodaysOwnEntries(): { own: CompetitionSummary[]; pending: boolean } {
   const person = usePerson()
   const competitions = useCompetitions()
   const enteredIn = useEnteredIn()
-  const own = isOrganiser(person)
-    ? []
-    : (competitions.data ?? []).filter(
+  // Read on the first render: the landing decides once per visit.
+  const narrow = useMediaQuery(NARROW, false, { getInitialValueInEffect: false })
+  const offered = narrow || !isOrganiser(person)
+  const own = offered
+    ? (competitions.data ?? []).filter(
         (c) => whenIs(c, localToday()) === 'today' && enteredIn.ids.has(competitionIdOf(c)) && canScore(person, c),
       )
-  // An organiser has none whatever the answer, so they don't wait for it.
-  return { own, pending: competitions.isPending || (!isOrganiser(person) && enteredIn.asking) }
+    : []
+  // An organiser on a wide screen has none whatever the answer, so they don't wait for it.
+  return { own, pending: competitions.isPending || (offered && enteredIn.asking) }
 }
 
 /** Whether the engine says the person organises the competition; never, when their id isn't known. */

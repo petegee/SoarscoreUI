@@ -1,6 +1,6 @@
 # Story — Get the score form and Save higher on a phone
 
-**Status:** In progress · **Raised:** 2026-12-28 (design review)
+**Status:** Blocked (awaiting the owner's real-phone keyboard check; built and merged, PR #49) · **Raised:** 2026-12-28 (design review)
 
 ## What
 

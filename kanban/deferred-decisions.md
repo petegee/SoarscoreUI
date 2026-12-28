@@ -111,17 +111,20 @@ and delete it from here, carrying the reasoning across.
   - `nextPendingAfter` and its unit tests went with it.
   - Reopen if a pilot reports the extra tap to leave the entry after a save.
 - **An organiser who also competes keeps the organiser frame.** **Decided
-  2026-11-11** (`competitor-shell.md`).
-  - `ownFirst` excludes organisers, so an organiser-competitor does not get
-    the competitor bottom-tab frame; they land on the competition list and
-    reach their own entries through an "Enter my scores" link on the
-    competition page (about two taps from the landing).
-  - The alternative — admitting them to `ownFirst` — would hide Organise
-    behind a URL on the phone of a flying Contest Director, worse for their
-    primary job. `docs/jobs-to-be-done.md` "One person, several hats … the
-    screens don't blur".
-  - Reopen if a flying organiser-competitor reports the extra taps, which the
-    CD's own phone frame (`director-shell-run-the-day.md`) may then solve.
+  2026-11-11** (`competitor-shell.md`); **narrowed 2026-12-28**
+  (`organiser-pilot-phone-route.md`, started by the owner).
+  - What changed: on a narrow screen (below `sm`) they now take the
+    competitor's route. The landing goes to today's entries when there is
+    exactly one such competition, and its card offers **Enter**.
+  - What stays: `ownFirst` still excludes organisers, so they get the
+    organiser frame at every width. A flying Contest Director on a phone has
+    Standings in the bottom bar and Run the day in the burger. On a laptop
+    nothing changed.
+  - The competitor frame itself is still not offered to them: it would hide
+    Organise behind a URL (`docs/jobs-to-be-done.md` "One person, several
+    hats … the screens don't blur").
+  - Reopen if a flying Contest Director finds what's outstanding too far from
+    their entries, which a phone frame of their own would then solve.
 - **The finalise dialog keeps "Complete all rounds".** **Decided 2026-11-11**
   (`director-shell-run-the-day.md`, raised not created).
   - The dialog (`src/organise/FinaliseCompetition.tsx`) offers one button that

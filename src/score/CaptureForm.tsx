@@ -21,7 +21,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { useId, useRef, useState, type MouseEvent } from 'react'
+import { useId, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { captureKey, type AlreadyRecorded, type SaveTarget } from './capture'
 import {
@@ -128,6 +128,11 @@ export function CaptureForm({
       // Rendered first, so the fields are marked before focus goes to the first.
       flushSync(() => setProblems(plan.problems))
       focusFirstInvalid(form.current)
+      // With no field to go to, the summary is all there is to see. Otherwise
+      // bring the field's message up too: a field that already had focus
+      // (Enter in it saved) takes it again without scrolling.
+      if (plan.problems.every((p) => p.row === undefined)) reveal(form.current?.querySelector('.not-sent'))
+      else reveal(document.activeElement && fieldOf(document.activeElement))
       return
     }
     setProblems([])
@@ -234,7 +239,7 @@ export function CaptureForm({
       )}
 
       {(unplaced.length > 0 || placed > 0) && (
-        <Alert color="red" role="alert" title="Not sent">
+        <Alert className="not-sent clear-of-save" color="red" role="alert" title="Not sent">
           {placed > 0 && (
             <Text size="sm">
               {placed === 1
@@ -250,12 +255,12 @@ export function CaptureForm({
         </Alert>
       )}
       {save.isError && (
-        <Alert color="red" role="alert" title="Not saved yet">
+        <Alert ref={reveal} className="clear-of-save" color="red" role="alert" title="Not saved yet">
           {explainCaptureFailure(save.error)}
         </Alert>
       )}
       {already.length > 0 && (
-        <Alert color="yellow" role="status" title="Already recorded">
+        <Alert ref={reveal} className="clear-of-save" color="yellow" role="status" title="Already recorded">
           <Stack gap="xs">
             <Text size="sm">
               SoarScore already holds a value for these, so they weren't saved. The rest was. To change one, correct it.
@@ -279,15 +284,20 @@ export function CaptureForm({
         </Alert>
       )}
 
-      <Button type="submit" loading={save.isPending} style={{ alignSelf: 'flex-start' }}>
-        Save
-      </Button>
+      {/* On a phone Save sticks above the tab bar (score-form-save-reach.md WI-3; index.css). */}
+      <div className="save-bar">
+        <Button type="submit" loading={save.isPending} w={{ base: '100%', sm: 'auto' }}>
+          Save
+        </Button>
+      </div>
     </Stack>
   )
 
   return (
     <form
       ref={form}
+      className="capture-form"
+      onFocus={keepClearOfSave}
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
@@ -318,6 +328,29 @@ export function CaptureForm({
       </Stack>
     </form>
   )
+}
+
+/** Scrolls a refusal into view, above the stuck Save: it may land off screen. */
+function reveal(element: Element | null | undefined) {
+  element?.scrollIntoView({ block: 'nearest' })
+}
+
+/**
+ * The whole of the field a control belongs to, label and error message
+ * included: all of it has to be clear of the stuck Save, not the control alone.
+ */
+function fieldOf(control: Element): Element {
+  return control.closest('.flag-field, .mantine-InputWrapper-root') ?? control
+}
+
+/**
+ * A field that takes focus is scrolled clear of the stuck Save and the header
+ * (index.css sets how much room each needs). A frame later, so a tap lands on
+ * what was under the finger before anything moves.
+ */
+function keepClearOfSave({ target }: FocusEvent<HTMLFormElement>) {
+  if (!target.matches('input, select, textarea')) return
+  requestAnimationFrame(() => reveal(fieldOf(target)))
 }
 
 function FlightCard({
@@ -574,7 +607,7 @@ function FlagInput({
   return (
     // Mantine's own label, description and error parts, so the flag reads
     // like the inputs around it.
-    <Stack gap={4}>
+    <Stack gap={4} className="flag-field">
       <Input.Label id={`${id}-label`} labelElement="div">
         {label}
       </Input.Label>

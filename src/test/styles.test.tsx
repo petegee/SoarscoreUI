@@ -96,3 +96,28 @@ describe('both colour schemes', () => {
     expect(declared(elsewhere, '.person-pick', 'color')).toBe('inherit')
   })
 })
+
+describe('the capture form’s Save on a phone (score-form-save-reach.md WI-3)', () => {
+  const narrow = () => {
+    const style = document.createElement('style')
+    style.textContent = indexCss
+    document.head.append(style)
+    const all = [...(style.sheet?.cssRules ?? [])]
+    style.remove()
+    return all
+      .filter((r): r is CSSMediaRule => r instanceof CSSMediaRule && r.conditionText === '(max-width: 47.99em)')
+      .flatMap((r) => [...r.cssRules].filter((inner) => inner instanceof CSSStyleRule))
+  }
+
+  it('sticks above the bottom tab bar', () => {
+    expect(declared(narrow(), '.save-bar', 'position')).toBe('sticky')
+    expect(declared(narrow(), '.save-bar', 'bottom')).toBe('var(--app-shell-footer-offset, 0rem)')
+  })
+
+  it('leaves room under a whole field, and a refusal, when they are scrolled to', () => {
+    const rule = narrow().find((r) => r.selectorText.startsWith('.capture-form'))
+    for (const target of ['.mantine-InputWrapper-root', '.flag-field', '.clear-of-save'])
+      expect(rule?.selectorText).toContain(target)
+    expect(rule?.style.getPropertyValue('scroll-margin-bottom')).toContain('--app-shell-footer-offset')
+  })
+})

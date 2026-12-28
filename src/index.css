@@ -1,6 +1,7 @@
 /* Mantine styles everything React renders (main.tsx). This file covers the
    configuration error page, which is plain DOM written before React starts,
-   PeopleSearch's person pick, and the touch-target sizes at the end. */
+   PeopleSearch's person pick, the capture form's stuck Save on a phone, and
+   the touch-target sizes at the end. */
 
 .config-error-page {
   max-width: 48rem;
@@ -41,6 +42,25 @@
    near-white under light text in dark mode. */
 .person-pick:hover {
   background-color: var(--mantine-color-default-hover);
+}
+
+/* A capture form's Save on a phone (score-form-save-reach.md WI-3): full
+   width, stuck above the bottom tab bar (the offset is 0, or unset, on a frame
+   with no bar), with room kept so a focused field or a refusal scrolled into
+   view is not behind it. 48em is Mantine's `sm`. */
+@media (max-width: 47.99em) {
+  .save-bar {
+    position: sticky;
+    bottom: var(--app-shell-footer-offset, 0rem);
+    z-index: 10;
+    padding-block: var(--mantine-spacing-xs);
+    background: var(--mantine-color-body);
+  }
+
+  .capture-form :is(input, select, textarea, .mantine-InputWrapper-root, .flag-field, .clear-of-save) {
+    scroll-margin-top: calc(var(--app-shell-header-offset, 0rem) + 0.5rem);
+    scroll-margin-bottom: calc(var(--app-shell-footer-offset, 0rem) + 5rem);
+  }
 }
 
 /* Touch targets (engineering-rigour.md WI-1). Scorers tap these on their own

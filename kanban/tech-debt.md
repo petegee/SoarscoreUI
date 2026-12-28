@@ -772,3 +772,6 @@ a story. See `CLAUDE.md`, "House-keeping".
   - Decide whether an offline word is wanted (or `networkMode: 'always'`, with
     the retry rule doing the explaining); `deferred-decisions.md` "No offline
     capture queue" stands either way.
+- [ ] The stuck Save has not been tried on a real phone with the keyboard open (`score-form-save-reach.md`, 2026-12-28). Browser emulation only; check Android Chrome and iOS Safari that a focused field is never under Save, and that Save can be reached while typing: those browsers may lay the keyboard over the page, hiding the stuck Save, which emulation at a shorter height does not show.
+- [ ] On a recorded entry, Save can start partly behind the tab bar when "Additional Metrics" is first opened (`score-form-save-reach.md`, 2026-12-28). A sticky button cannot rise above the top of its own form, so it pins only once the panel is scrolled up (under 100 px).
+

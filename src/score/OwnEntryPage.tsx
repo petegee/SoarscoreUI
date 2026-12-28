@@ -63,7 +63,7 @@ function OwnEntry({ at }: { at: TaskRoundRef }) {
   const next = competition ? nextOwnTaskRound(competition, at, competitorId) : undefined
 
   return (
-    <Stack gap="md">
+    <Stack gap="sm">
       <EntryHeader
         heading={competition ? (taskRoundLabelAt(competition, at) ?? '') : ''}
         group={data.group}

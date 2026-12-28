@@ -2,7 +2,7 @@
 // `dummyLabel` for a flyer from outside the group, then the usual flight and
 // measurement; the engine's refusals shown in words (law 5, law 6).
 
-import { screen, within } from '@testing-library/react'
+import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../test/app'
@@ -116,6 +116,12 @@ describe('recording an Open dummy', () => {
     expect(await screen.findByText(/Aroha flies this dummy/)).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Who flew it' })).not.toBeInTheDocument()
     expect(await screen.findByRole('group', { name: 'Flight 1' })).toBeInTheDocument()
+  })
+
+  it('shows only the competition’s name on a phone above its form (score-form-save-reach.md WI-1)', async () => {
+    renderApp({ respond: engine().respond, path: page })
+    const name = await screen.findByRole('heading', { level: 1, name: 'Club day' })
+    await waitFor(() => expect(name.nextElementSibling).toHaveClass('mantine-visible-from-sm'))
   })
 
   it('says a dummy that does not exist is not found', async () => {

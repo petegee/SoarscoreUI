@@ -115,8 +115,75 @@ describe('the master list', () => {
     const nav = within(await screen.findByRole('navigation', { name: 'Task-rounds' }))
     const r1 = nav.getByRole('link', { name: /^Round 1 - Thermal duration/ })
     await waitFor(() => expect(r1).toHaveTextContent('4 of 4 still to record'))
+    // Exactly as many as are named: all four, and no count of a rest.
+    expect(within(r1).getByText('Tama, Aroha, Kiri, Mere')).toBeInTheDocument()
     expect(r1).toHaveAttribute('href', detail(1))
     expect(nav.getByRole('link', { name: /^Round 2 - / })).toHaveAttribute('href', detail(2))
+  })
+
+  it('names the pilots with no entry yet in each row, in draw order', async () => {
+    const fake = engine()
+    fake.firstCompetition.entries!.push({
+      id: 'e-aroha',
+      round: 1,
+      groupId: 'g-1-1',
+      competitorId: 'k-aroha',
+      role: 'Original',
+      flights: [],
+    })
+    renderApp({ respond: fake.respond, path: master })
+
+    const nav = within(await screen.findByRole('navigation', { name: 'Task-rounds' }))
+    const r1 = nav.getByRole('link', { name: /^Round 1 - / })
+    await waitFor(() => expect(r1).toHaveTextContent('3 of 4 still to record'))
+    expect(within(r1).getByText('Tama, Kiri, Mere')).toBeInTheDocument()
+  })
+
+  it('cuts a long list of names short with a count of the rest', async () => {
+    const extra = ['Hemi', 'Ngaio'].map((name) => ({
+      id: `p-${name.toLowerCase()}`,
+      name,
+      email: `${name.toLowerCase()}@example.org`,
+      roles: [],
+    }))
+    const fake = new FakeEngine(pete, {
+      people: [tama, aroha, kiri, mere, ...extra],
+      competitions: [
+        {
+          id: 'c-1',
+          name: 'Club day',
+          competitors: [
+            ...field(),
+            ...extra.map((person, i) => ({
+              id: `k-${person.name.toLowerCase()}`,
+              personId: person.id,
+              number: i + 5,
+              withdrawnAt: null,
+            })),
+          ],
+          phase: {
+            status: 'accepted',
+            rounds: [
+              {
+                taskRef: 'F5J',
+                groups: [
+                  ['k-tama', 'k-aroha', 'k-kiri'],
+                  ['k-mere', 'k-hemi', 'k-ngaio'],
+                ],
+              },
+            ],
+          },
+          classPhase: {
+            tasks: [{ code: 'F5J', name: 'Thermal duration', metrics: DURATION_METRICS }],
+            rounds: { kind: 'FixedSequence', maxRounds: 20 },
+          },
+        },
+      ],
+    })
+    renderApp({ respond: fake.respond, path: master })
+
+    const nav = within(await screen.findByRole('navigation', { name: 'Task-rounds' }))
+    expect(await nav.findByText('Tama, Aroha, Kiri, Mere and 2 more')).toBeInTheDocument()
   })
 
   it('says a task-round whose draw is not accepted, and reads no recording for it', async () => {

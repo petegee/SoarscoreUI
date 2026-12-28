@@ -59,6 +59,7 @@ function engineFor(person: typeof pete): Respond {
     'POST /link-sign-in': () => json({ personId: person.personId }),
     'GET /who-am-i': () => json(person),
     'GET /competitions': () => json(competitions),
+    'GET /my-competitions': () => json([]),
   })
 }
 
@@ -184,6 +185,7 @@ describe('the competitor capture policies', () => {
       'POST /link-sign-in': () => json({ personId: who.personId }),
       'GET /who-am-i': () => json(who),
       'GET /competitions': () => json([summary]),
+      'GET /my-competitions': () => json([]),
       'GET /competition': () =>
         json({
           competition: {
@@ -257,6 +259,7 @@ describe('filtering the competitions', () => {
       'POST /link-sign-in': () => json({ personId: who.personId }),
       'GET /who-am-i': () => json(who),
       'GET /competitions': () => json(list),
+      'GET /my-competitions': () => json([]),
     })
   }
 
@@ -377,6 +380,7 @@ describe('paging the competitions', () => {
       'POST /link-sign-in': () => json({ personId: tama.personId }),
       'GET /who-am-i': () => json(tama),
       'GET /competitions': () => json(list),
+      'GET /my-competitions': () => json([]),
     })
   }
 
@@ -469,6 +473,7 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
       'POST /link-sign-in': () => json({ personId: who.personId }),
       'GET /who-am-i': () => json(who),
       'GET /competitions': () => json([day]),
+      'GET /my-competitions': () => json([]),
       'GET /competition': () => json({ competition: record, pairwiseCoOccurrence: [] }),
       'GET /competition-roster': () =>
         json({

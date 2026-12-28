@@ -39,7 +39,7 @@ function summary(
   }
 }
 
-/** The engine's folded `/competition` record, with just what the landing reads. */
+/** The engine's folded `/competition` record, with just what these tests need. */
 function record(id: string, competitorIds: string[], capturePolicy: Policy = competitorsOnly): Competition {
   return {
     id: { value: id },
@@ -83,12 +83,20 @@ function record(id: string, competitorIds: string[], capturePolicy: Policy = com
   }
 }
 
-/** The engine, with `/competition` answered per id (the landing folds each of today's). */
+/** The engine, answering `/competition` and `/my-competitions` from the same records. */
 function engine(summaries: Summary[], records: Competition[], who: typeof tama): Respond {
   const base = engineAnswering({
     'POST /link-sign-in': () => json({ personId: who.personId }),
     'GET /who-am-i': () => json(who),
     'GET /competitions': () => json(summaries),
+    'GET /my-competitions': () =>
+      json(
+        records.flatMap((r) =>
+          (r.competitors ?? [])
+            .filter((k) => k.personRef.value === who.personId.value)
+            .map((k) => ({ competitionRef: r.id, competitorRef: k.id, withdrawn: k.withdrawnAt != null })),
+        ),
+      ),
   })
   return (request) => {
     const url = new URL(request.url)
@@ -126,12 +134,12 @@ describe('the landing (competitor-shell.md WI-2, competitor-refinements.md WI-2)
     expect(screen.getByRole('switch', { name: 'Show all competitions' })).toBeChecked()
   })
 
-  it("settles on the list when one of today's records won't load, says so, and tries again on request", async () => {
+  it("settles on the list when their competitions won't load, says so, and tries again on request", async () => {
     let up = false
     const answer = engine([summary('c-1', 'Taupō Cup', organisersOnly)], [record('c-1', ['p-tama'])], tama)
     const { requests } = renderApp({
       respond: (request) =>
-        !up && new URL(request.url).pathname === '/competition'
+        !up && new URL(request.url).pathname === '/my-competitions'
           ? json({ title: 'down', status: 503 }, 503)
           : answer(request),
     })
@@ -139,7 +147,7 @@ describe('the landing (competitor-shell.md WI-2, competitor-refinements.md WI-2)
     expect(await screen.findByText('Some competitions may be missing')).toBeInTheDocument()
     // It says "Trying again…" until the reads have given up.
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
-    const reads = () => requests.filter((r) => new URL(r.url).pathname === '/competition').length
+    const reads = () => requests.filter((r) => new URL(r.url).pathname === '/my-competitions').length
     // The landing's read and the list's, each with its retries. Remounting in a
     // loop would have made many more before the list ever settled.
     expect(reads()).toBe(2 * (1 + READ_RETRIES))
@@ -148,6 +156,26 @@ describe('the landing (competitor-shell.md WI-2, competitor-refinements.md WI-2)
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Taupō Cup')).toBeInTheDocument()
     expect(screen.queryByText('Some competitions may be missing')).not.toBeInTheDocument()
+  })
+
+  it("stays on the list when today's capture policy keeps them from entering scores", async () => {
+    const { router } = renderApp({
+      respond: engine([summary('c-1', 'Taupō Cup', organisersOnly)], [record('c-1', ['p-tama'], organisersOnly)], tama),
+    })
+
+    const card = await screen.findByRole('article', { name: 'Taupō Cup' })
+    expect(within(card).queryByRole('link', { name: 'Enter' })).not.toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
+  })
+
+  it("opens the list for an organiser without waiting to hear which competitions they're in", async () => {
+    const answer = engine([summary('c-1', 'Taupō Cup')], [], pete)
+    renderApp({
+      respond: (request) =>
+        new URL(request.url).pathname === '/my-competitions' ? new Promise<Response>(() => {}) : answer(request),
+    })
+    expect(await screen.findByRole('link', { name: 'New competition' })).toBeInTheDocument()
+    expect(screen.getByText('Finding your competitions…')).toBeInTheDocument()
   })
 
   it('leaves an organiser who also competes on the list, not the competitor frame', async () => {
@@ -266,38 +294,39 @@ describe("the list's switches (my-competitions-by-default.md WI-2)", () => {
     })
     await showing('Organised Cup', 'Entered Cup')
     await userEvent.type(screen.getByLabelText('Location'), 'well')
-    // Its record isn't there to read, so the page can't say it isn't theirs.
-    expect(await screen.findByText('None found among the competitions we could check.')).toBeInTheDocument()
-
-    await userEvent.clear(screen.getByLabelText('Location'))
-    await userEvent.type(screen.getByLabelText('Location'), 'nowhere')
     expect(await screen.findByText('None of your competitions match those filters.')).toBeInTheDocument()
 
-    await userEvent.clear(screen.getByLabelText('Location'))
-    await userEvent.type(screen.getByLabelText('Location'), 'well')
-    await userEvent.click(await screen.findByRole('button', { name: 'Show all competitions' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Show all competitions' }))
     await showing('Wellington Cup')
     expect(screen.getByLabelText('Location')).toHaveValue('well')
   })
 
-  it("doesn't read today's competition an organiser organises", async () => {
-    const { requests } = renderApp({ respond: engine([summary('c-t', 'Today Cup', organisersOnly, byPete)], [], pete) })
-    await showing('Today Cup')
-    expect(requests.filter((r) => new URL(r.url).pathname === '/competition')).toHaveLength(0)
+  it('still lists what they organise when their competitions fail to load, and says what is missing', async () => {
+    const answer = engine(summaries, records, pete)
+    renderApp({
+      respond: (request) =>
+        new URL(request.url).pathname === '/my-competitions'
+          ? json({ title: 'down', status: 503 }, 503)
+          : answer(request),
+      path: '/competitions',
+    })
+    expect(await screen.findByText('Some competitions may be missing')).toBeInTheDocument()
+    await showing('Organised Cup')
+
+    // With only the organised ones asked for, nothing is missing.
+    await flip("Competitions I'm in")
+    expect(screen.queryByText('Some competitions may be missing')).not.toBeInTheDocument()
+    await showing('Organised Cup')
   })
 
-  it('reads no record for a competition already listed as organised, nor any when showing all', async () => {
-    const { requests } = renderApp({ respond: engine(summaries, records, pete), path: '/competitions' })
+  it('asks which competitions are theirs once, and reads no competition record', async () => {
+    const { requests } = renderApp({ respond: engine(summaries, records, pete) })
     await showing('Organised Cup', 'Entered Cup')
-    const read = () =>
-      requests
-        .filter((r) => new URL(r.url).pathname === '/competition')
-        .map((r) => new URL(r.url).searchParams.get('Id'))
-    expect(read().sort()).toEqual(['c-gone', 'c-in', 'c-other'])
-
     await flip('Show all competitions')
     await flip('Show all competitions')
     await showing('Organised Cup', 'Entered Cup')
-    expect(read()).toHaveLength(3)
+    const paths = requests.map((r) => new URL(r.url).pathname)
+    expect(paths.filter((path) => path === '/my-competitions')).toHaveLength(1)
+    expect(paths).not.toContain('/competition')
   })
 })

@@ -446,7 +446,7 @@ a story. See `CLAUDE.md`, "House-keeping".
   - **playwright.config.ts reworded 2026-11-11**
     (`director-shell-run-the-day.md` WI-14): its comment now names the
     375 px floor of the persona-viewport rule. Discharged.
-- [ ] The list and landing fold `/competition` to find the competitions the
+- [x] The list and landing fold `/competition` to find the competitions the
   person is entered in.
   - `competitor-shell.md` WI-2 (built 2026-11-11) and
     `competitor-refinements.md` WI-1 (built 2026-11-12): the landing and the
@@ -461,7 +461,10 @@ a story. See `CLAUDE.md`, "House-keeping".
     cost grows with every competition ever held; only the engine read fixes it.
   - A "my competitions" (or "my entries") engine read would make it one call;
     raised as `ss_my-competitions-read.md` (see `deferred-decisions.md`).
-- [ ] The landing silently skips a today's competition whose record read failed.
+  - **Discharged 2026-12-28** (`ss_my-competitions-read.md` WI-1): both ask
+    `/my-competitions` once.
+- [ ] The landing stays on the list when it couldn't tell which competition is
+  theirs.
   - `competitor-shell.md` WI-2 (built 2026-11-11): a failed `/competition` fold
     reads as "not one of mine", so the person falls back to the list rather
     than the app blocking on one record. Acceptable (the list is reachable and
@@ -471,11 +474,16 @@ a story. See `CLAUDE.md`, "House-keeping".
     (`my-competitions-by-default.md`, 2026-12-27). The landing's direct route to
     Enter is still skipped, and likewise when `/competitions` itself failed
     first: after a retry the person stays on the list, one tap from Enter.
-- [ ] Cards can move while the list finds the person's competitions.
+  - **Narrower since 2026-12-28** (`ss_my-competitions-read.md` WI-1): one read,
+    `/my-competitions`, not one per competition. What is left is the last case
+    above, for either read.
+- [x] Cards can move while the list finds the person's competitions.
   - `my-competitions-by-default.md` WI-2: cards appear in date order as each
     `/competition` record arrives, so one can land above a card about to be
     tapped. Waiting for every record would hide the known ones on a slow
     connection. The engine read (`ss_my-competitions-read.md`) removes it.
+  - **Discharged 2026-12-28** (`ss_my-competitions-read.md` WI-1): the list
+    waits for the one read, then shows everything together.
 - [ ] The competitor frame reads a full `/competition` on every competition page.
   - `competitor-shell.md` WI-4/WI-5 (built 2026-11-11): to decide `ownFirst`,
     `src/shell/Shell.tsx` and `src/competitions/CompetitionLayout.tsx` each
@@ -484,7 +492,9 @@ a story. See `CLAUDE.md`, "House-keeping".
     read, but a ~50 KB record the shell did not read before for every
     competition page (all users, not only competitors).
   - The same "my competitions"/summary-carries-my-entry engine read that would
-    fix the landing fold would make this one small summary per page.
+    fix the landing fold would make this one small summary per page. That read
+    exists since 2026-12-28 (`/my-competitions`, `ss_my-competitions-read.md`);
+    the frame doesn't use it yet.
 - [ ] The competitor's My draw and a pilot's breakdown read one task-round
   result per round.
   - `competitor-draw-and-standings.md` (built 2026-11-12): My draw reads

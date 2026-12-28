@@ -45,7 +45,7 @@ export function Shell() {
   return (
     <AppShell
       header={{ height: 56 }}
-      navbar={competitor ? undefined : { width: 220, breakpoint: 'sm', collapsed: { mobile: !navOpen } }}
+      navbar={competitor ? undefined : { width: 240, breakpoint: 'sm', collapsed: { mobile: !navOpen } }}
       // The competitor bar shows at every width; the director bar is a phone
       // bar only, so above `sm` its reserved height collapses to zero — else
       // `hiddenFrom="sm"` leaves a dead band the height still reserves.
@@ -152,13 +152,14 @@ function CompetitionDirectorNav({
     pathname === base + path || (path !== 'organise' && pathname.startsWith(`${base + path}/`))
   return (
     <>
-      <Divider my="xs" />
-      <Text size="sm" fw={700} px="sm">
+      <Divider my="2xs" />
+      {/* Three levels, told apart by size, weight and indent: the competition, its groups, their pages. */}
+      <Text size="md" fw={700} px="sm">
         {name ?? 'This competition'}
       </Text>
       {DIRECTOR_GROUPS.map((group) => (
         <Box key={group.label} role="group" aria-label={group.label} mt="xs">
-          <Text size="xs" c="dimmed" tt="uppercase" px="sm" aria-hidden>
+          <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="sm" aria-hidden>
             {group.label}
           </Text>
           {group.pages.map((page) => (
@@ -167,6 +168,7 @@ function CompetitionDirectorNav({
               to={page.to}
               params={{ competitionId }}
               label={page.label}
+              pl="xl"
               active={active(page.path)}
               // The router marks a link current by prefix unless told not to.
               activeOptions={{ exact: page.path === 'organise' }}

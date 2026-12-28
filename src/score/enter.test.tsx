@@ -442,6 +442,16 @@ describe('the header above an entry (score-form-save-reach.md WI-1)', () => {
     expect(areas).toHaveClass('mantine-visible-from-sm')
   })
 
+  it.each([
+    ['is left to the bottom bar above Your entries', '/competitions/c-1/enter', true],
+    ['stays on a phone on the organiser’s other pages', '/competitions/c-1/results', false],
+  ])('an organiser’s Enter my scores %s (organiser-pilot-phone-route.md WI-2)', async (_, path, dropped) => {
+    const fake = engine({}, { ...tama, roles: ['Organiser'] })
+    renderApp({ respond: fake.respond, path })
+    const areas = await screen.findByRole('navigation', { name: 'Competition areas' })
+    expect(areas.classList.contains('mantine-visible-from-sm')).toBe(dropped)
+  })
+
   it('keeps the class, location and dates on a phone elsewhere', async () => {
     renderApp({ respond: engine().respond, path: '/competitions/c-1/enter' })
     expect(await classLine()).not.toHaveClass('mantine-visible-from-sm')

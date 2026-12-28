@@ -19,7 +19,7 @@ import { Shell } from './shell/Shell'
 
 const rootRoute = createRootRoute({ component: Shell, notFoundComponent: () => <NotFound /> })
 
-// Opening the app lands on today's own-first competition, else the list
+// Opening the app lands on their entries in today's competition, else the list
 // (competitor-shell.md WI-2).
 const landingRoute = createRoute({
   getParentRoute: () => rootRoute,

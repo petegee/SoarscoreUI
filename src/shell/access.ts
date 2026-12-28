@@ -104,15 +104,16 @@ export function withdrawnRefusal(): string {
  * that does not admit them (organisers only) is refused. Checked against the
  * full record, since it needs the competitor list.
  *
- * `ownFirst` is this minus the organiser: the competitor frame and the landing
- * key off `ownFirst`, so an organiser keeps the organiser frame
- * (`competitor-shell.md` WI-1).
+ * `ownFirst` is this minus the organiser: the competitor frame keys off
+ * `ownFirst`, so an organiser keeps the organiser frame at every width
+ * (`competitor-shell.md` WI-1). Where the landing goes on a phone is
+ * `useTodaysOwnEntries` (`organiser-pilot-phone-route.md WI-1`).
  */
 export function canEnterOwnScores(person: Person, competition: CompetitionRecord): boolean {
   return isLiveCompetitor(person, competition) && canScoreRecord(person, competition)
 }
 
-/** Whether the person gets the competitor frame and the landing goes to their own entries. */
+/** Whether the person gets the competitor frame. */
 export function ownFirst(person: Person, competition: CompetitionRecord): boolean {
   return !isOrganiser(person) && canEnterOwnScores(person, competition)
 }

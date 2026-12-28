@@ -72,6 +72,35 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
     await expect(page.getByText('Accepted', { exact: true })).toBeVisible()
   })
 
+  await test.step('the organiser, who competes, takes the competitor’s route on a phone only', async () => {
+    // `/competitions` is the list whatever the landing would choose. Other
+    // journeys enter Pete today too, so this card may be on a later page.
+    await page.goto('/competitions')
+    await expect(page.getByRole('heading', { level: 1, name: 'Competitions' })).toBeVisible()
+    await expect(page.getByText(/Loading competitions|Finding your competitions/)).toHaveCount(0, { timeout: 15_000 })
+    const card = page.getByRole('article', { name })
+    const next = page.getByRole('button', { name: 'Next page' })
+    while (!(await card.isVisible()) && (await next.isVisible()) && (await next.isEnabled())) await next.click()
+    await expect(card).toBeVisible()
+    await expect(card.getByRole('link', { name: 'Enter', exact: true })).toHaveCount(
+      testInfo.project.name === 'phone' ? 1 : 0,
+    )
+    await page.goto(`${competitionPath}/enter`)
+    await expect(page.getByRole('heading', { name: 'Your entries' })).toBeVisible()
+    const enterMine = page.getByRole('link', { name: 'Enter my scores' })
+    if (testInfo.project.name === 'phone') {
+      await expect(enterMine).toBeHidden()
+      // The organiser's pages stay: the burger, and the bar's Standings.
+      await expect(page.getByRole('button', { name: 'Open navigation' })).toBeVisible()
+      await expect(
+        page.getByRole('navigation', { name: 'Competition' }).getByRole('link', { name: 'Standings' }),
+      ).toBeVisible()
+    } else {
+      await expect(enterMine).toBeVisible()
+    }
+    await page.goto(`${competitionPath}/organise/field`)
+  })
+
   await test.step('a competitor’s landing opens her own entries, from the engine’s statuses', async () => {
     await onAnotherPhone(browser, testInfo, 'Tama', async (tama) => {
       // The landing goes to today's own-first competition: her entries, or the

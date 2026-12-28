@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Schema } from '../api/client'
 import { engineAnswering, json, renderApp, type Respond } from '../test/app'
 import { READ_RETRIES } from '../common/retry'
@@ -178,13 +178,89 @@ describe('the landing (competitor-shell.md WI-2, competitor-refinements.md WI-2)
     expect(screen.getByText('Finding your competitions…')).toBeInTheDocument()
   })
 
-  it('leaves an organiser who also competes on the list, not the competitor frame', async () => {
+  it('leaves an organiser who also competes on the list on a wide screen, with no Enter on the card', async () => {
     const { router } = renderApp({
       respond: engine([summary('c-1', 'Taupō Cup')], [record('c-1', ['p-pete'])], pete),
     })
 
-    expect(await screen.findByRole('heading', { name: 'Competitions' })).toBeInTheDocument()
+    const card = await screen.findByRole('article', { name: 'Taupō Cup' })
+    expect(within(card).queryByRole('link', { name: 'Enter' })).not.toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
+  })
+
+  describe('an organiser who competes, on a narrow screen (organiser-pilot-phone-route.md WI-1)', () => {
+    // jsdom matches no media query; this makes the screen narrower than `sm`.
+    const wide = window.matchMedia
+    beforeEach(() => {
+      window.matchMedia = (query) => ({ ...wide(query), matches: query === '(max-width: 47.99em)' })
+    })
+    afterEach(() => {
+      window.matchMedia = wide
+    })
+
+    it("goes straight to their entries in today's competition, keeping the organiser frame", async () => {
+      const { router } = renderApp({
+        respond: engine(
+          [summary('c-1', 'Taupō Cup', organisersOnly)],
+          [record('c-1', ['p-pete'], organisersOnly)],
+          pete,
+        ),
+      })
+
+      await waitFor(() => expect(router.state.location.pathname).toBe('/competitions/c-1/enter'))
+      expect(await screen.findByRole('heading', { name: 'Your entries' })).toBeInTheDocument()
+      expect(screen.getByRole('navigation', { name: 'Main', hidden: true })).toBeInTheDocument()
+      // The bottom bar offers Enter, so the button above goes on a phone (WI-2).
+      expect(screen.getByRole('navigation', { name: 'Competition areas' })).toHaveClass('mantine-visible-from-sm')
+    })
+
+    it("waits to hear which competitions they're in before choosing", async () => {
+      const answer = engine([summary('c-1', 'Taupō Cup')], [], pete)
+      renderApp({
+        respond: (request) =>
+          new URL(request.url).pathname === '/my-competitions' ? new Promise<Response>(() => {}) : answer(request),
+      })
+
+      expect(await screen.findByText("Finding today's competition…")).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'New competition' })).not.toBeInTheDocument()
+    })
+
+    it("settles on the list and says so when their competitions won't load", async () => {
+      const answer = engine([summary('c-1', 'Taupō Cup')], [record('c-1', ['p-pete'])], pete)
+      const { router } = renderApp({
+        respond: (request) =>
+          new URL(request.url).pathname === '/my-competitions'
+            ? json({ title: 'down', status: 503 }, 503)
+            : answer(request),
+      })
+
+      expect(await screen.findByText('Some competitions may be missing')).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/')
+    })
+
+    it('offers Enter on each of their cards when there is more than one today', async () => {
+      const { router } = renderApp({
+        respond: engine(
+          [summary('c-a', 'Cup A'), summary('c-b', 'Cup B')],
+          [record('c-a', ['p-pete']), record('c-b', ['p-pete'])],
+          pete,
+        ),
+      })
+
+      const card = await screen.findByRole('article', { name: 'Cup A' })
+      expect(within(card).getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-a/enter')
+      expect(within(card).getByRole('link', { name: 'Organise' })).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/')
+    })
+
+    it("stays on the list for an organiser who isn't competing", async () => {
+      const { router } = renderApp({ respond: engine([summary('c-1', 'Taupō Cup')], [record('c-1', [])], pete) })
+
+      await userEvent.click(await screen.findByRole('switch', { name: 'Show all competitions' }))
+      const card = await screen.findByRole('article', { name: 'Taupō Cup' })
+      expect(within(card).queryByRole('link', { name: 'Enter' })).not.toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/')
+    })
   })
 
   it('defaults to their competitions when entered in more than one today, and shows all on request', async () => {

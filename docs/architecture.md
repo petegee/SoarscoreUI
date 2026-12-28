@@ -71,7 +71,7 @@ each competition's capture policy, which is on `GET /competitions`.
 
 | URL | What |
 |---|---|
-| `/` | A competitor in exactly one competition today goes to their own entries there. Otherwise the competitions list, newest first: the person's own by default, every one on request. Each offers the areas the person may use. |
+| `/` | A competitor in exactly one competition today goes to their own entries there (an organiser who competes, on a narrow screen only). Otherwise the competitions list, newest first: the person's own by default, every one on request. Each offers the areas the person may use. |
 | `/competitions/$competitionId` | Opens `…/results`, the area everyone may use |
 | `/competitions/$competitionId/score`, `/results`, `/organise` | A competition's areas |
 | `/competitions/$competitionId/results/$phase/$round/$taskRound` | One task-round's results, group by group |

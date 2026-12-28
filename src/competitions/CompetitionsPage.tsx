@@ -30,7 +30,7 @@ import { usePageTitle } from '../shell/pageTitle'
 import { formatDates, localToday, orderCompetitions, whenIs } from './dates'
 import { classOptions, filterCompetitions, filtersActive, isOpen, NO_FILTERS, type CompetitionFilters } from './filters'
 import { AREA_PATH, classFilterLabel, competitionClassLabel, stateLabel } from './labels'
-import { competitionIdOf, isOrganisedBy, useEnteredIn, useTodaysOwnFirst } from './myCompetitions'
+import { competitionIdOf, isOrganisedBy, useEnteredIn, useTodaysOwnEntries } from './myCompetitions'
 import { useCompetitions } from './useCompetitions'
 import { useClassDefinitions } from '../common/queries'
 
@@ -66,7 +66,7 @@ export function CompetitionsPage() {
   const foldFilters = !isOrganiser(person)
   const showFilters = !foldFilters || filtersOpen || filtersActive(filters)
 
-  const { own } = useTodaysOwnFirst()
+  const { own } = useTodaysOwnEntries()
   const enterOwnIds = new Set(own.map(competitionIdOf))
   const personId = person.personId?.value
 
@@ -304,7 +304,7 @@ function CompetitionCard({
   classText: string
   areas: Area[]
   today: boolean
-  /** Whether it is one of today's the person is own-first in, so the card offers their entries. */
+  /** Whether it is one of today's the person is offered their own entries in. */
   enterOwn: boolean
 }) {
   const headingId = useId()

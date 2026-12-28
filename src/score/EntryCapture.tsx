@@ -55,13 +55,18 @@ export function EntryHeader({
           </Badge>
         </Group>
       )}
-      <Text size="sm" c="dimmed">
-        {heading}
-      </Text>
-      <Text size="sm" c="dimmed">
-        Group {group.ordinal}
-        {spot !== undefined && ` · Spot ${spot}`}
-      </Text>
+      {/* One line where it fits, so the form starts higher (score-form-save-reach.md WI-2). */}
+      <Group gap={6}>
+        <Text size="sm" c="dimmed">
+          {heading}
+        </Text>
+        <Text size="sm" c="dimmed">
+          {/* The dot stays with the group when the line wraps. */}
+          <span aria-hidden>· </span>
+          Group {group.ordinal}
+          {spot !== undefined && ` · Spot ${spot}`}
+        </Text>
+      </Group>
       {pilotName === undefined && (
         <Badge color={color} variant="light" w="fit-content">
           {text}

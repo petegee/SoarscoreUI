@@ -3,7 +3,7 @@
 // renders below, in the Outlet.
 
 import { Group, Stack, Text, Title } from '@mantine/core'
-import { Outlet, useParams } from '@tanstack/react-router'
+import { Outlet, useParams, useRouterState, type RegisteredRouter } from '@tanstack/react-router'
 import { usePerson } from '../session/person'
 import { AREA_LABEL, areasFor, canEnterOwnScores, competitorEntry, isOrganiser, ownFirst } from '../shell/access'
 import { enterRows, ownDrawnTaskRounds } from '../score/enterRows'
@@ -16,7 +16,19 @@ import { AREA_PATH, competitionClassLabel } from './labels'
 import { useCompetition } from './useCompetitions'
 import { useClassDefinitions, useCompetitionRecord, useRecordings } from '../common/queries'
 
+// The pages that are one entry's form: below `sm` their header is the name
+// alone, on one line, so the form starts higher (score-form-save-reach.md WI-1).
+// Typed against the router, so a renamed route fails the build.
+const ENTRY_ROUTES: readonly (keyof RegisteredRouter['routesByPath'])[] = [
+  '/competitions/$competitionId/enter/$phase/$round/$taskRound',
+  '/competitions/$competitionId/score/$phase/$round/$taskRound/$competitorId',
+  '/competitions/$competitionId/score/$phase/$round/$taskRound/dummy/$groupId/$label',
+]
+
 export function CompetitionLayout() {
+  const onEntry = useRouterState({
+    select: (state) => ENTRY_ROUTES.some((route) => route === state.matches.at(-1)?.fullPath),
+  })
   const { competitionId } = useParams({ from: '/competitions/$competitionId' })
   const person = usePerson()
   const { competition, isPending, isError, error, refetch } = useCompetition(competitionId)
@@ -58,16 +70,27 @@ export function CompetitionLayout() {
   return (
     <Stack gap="md">
       <Stack gap={2}>
-        <Title order={1} size="h2">
+        <Title
+          order={1}
+          size="h2"
+          fz={onEntry ? { base: 'md', sm: 'h2' } : undefined}
+          lineClamp={onEntry ? 1 : undefined}
+        >
           {competition.name}
         </Title>
-        <Text size="sm" c="dimmed">
+        <Text size="sm" c="dimmed" visibleFrom={onEntry ? 'sm' : undefined}>
           {competitionClassLabel(competition, classes.data)} · {competition.location} ·{' '}
           {formatDates(competition.startDate, competition.endDate)}
         </Text>
       </Stack>
       {!competitor && (!organiser || enterOwn) && (
-        <Group component="nav" aria-label="Competition areas" gap="xs">
+        <Group
+          component="nav"
+          aria-label="Competition areas"
+          gap="xs"
+          // An organiser's only holds "Enter my scores" (below).
+          visibleFrom={organiser && onEntry ? 'sm' : undefined}
+        >
           {!organiser &&
             areasFor(person, competition).map((area) => (
               <ButtonLink

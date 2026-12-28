@@ -627,6 +627,70 @@ describe('recording a flight', () => {
     expect(await screen.findByText(/not admitted to enter scores/)).toBeInTheDocument()
   })
 
+  it('scrolls a field that takes focus clear of the stuck Save (score-form-save-reach.md WI-3)', async () => {
+    const scroll = vi.spyOn(window.HTMLElement.prototype, 'scrollIntoView')
+    renderApp({ respond: engine().respond, path: tamaR1 })
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    const height = flight.getByRole('textbox', { name: 'Landing distance (m)' })
+    act(() => height.focus())
+    await waitFor(() => expect(scroll.mock.contexts).toContain(height.closest('.mantine-InputWrapper-root')))
+    scroll.mockRestore()
+  })
+
+  it('scrolls the engine’s refusal into view (score-form-save-reach.md WI-3)', async () => {
+    const scroll = vi.spyOn(window.HTMLElement.prototype, 'scrollIntoView')
+    const fake = engine({ capturePolicy: { mode: 'CompetitorsOnly', capturers: [] } }, tama)
+    renderApp({ respond: fake.respond, path: tamaR1 })
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '5')
+    fake.firstCompetition.capturePolicy = { mode: 'OrganisersOnly', capturers: [] }
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const refusal = await screen.findByRole('alert', { name: 'Not saved yet' })
+    expect(scroll.mock.contexts).toContain(refusal)
+    scroll.mockRestore()
+  })
+
+  it('scrolls a refusal tied to no field into view, each time (score-form-save-reach.md WI-3)', async () => {
+    const scroll = vi.spyOn(window.HTMLElement.prototype, 'scrollIntoView')
+    renderApp({ respond: engine().respond, path: tamaR1 })
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
+    const refusal = await screen.findByRole('alert', { name: 'Not sent' })
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(scroll.mock.contexts.filter((element) => element === refusal)).toHaveLength(2)
+    scroll.mockRestore()
+  })
+
+  it('scrolls a flag’s whole field, message and all, clear of Save (score-form-save-reach.md WI-3)', async () => {
+    const scroll = vi.spyOn(window.HTMLElement.prototype, 'scrollIntoView')
+    renderApp({ respond: engine().respond, path: tamaR1 })
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    const flag = flight.getByRole('radiogroup', { name: 'Touched by competitor' })
+    act(() => within(flag).getByRole('radio', { name: 'Yes' }).focus())
+    await waitFor(() => expect(scroll.mock.contexts).toContain(flag.closest('.flag-field')))
+    scroll.mockRestore()
+  })
+
+  it('brings up a field’s message when Enter saves from that field (score-form-save-reach.md WI-3)', async () => {
+    renderApp({ respond: engine().respond, path: tamaR1 })
+    const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
+    const height = flight.getByRole('textbox', { name: 'Landing distance (m)' })
+    await userEvent.type(height, 'x')
+    const scroll = vi.spyOn(window.HTMLElement.prototype, 'scrollIntoView')
+    await userEvent.keyboard('{Enter}')
+
+    expect(height).toHaveAttribute('aria-invalid', 'true')
+    expect(scroll.mock.contexts).toContain(height.closest('.mantine-InputWrapper-root'))
+    scroll.mockRestore()
+  })
+
+  it('shows only the competition’s name on a phone above the form (score-form-save-reach.md WI-1)', async () => {
+    renderApp({ respond: engine().respond, path: tamaR1 })
+    await screen.findByRole('button', { name: 'Save' })
+    const name = screen.getByRole('heading', { level: 1, name: 'Club day' })
+    expect(name.nextElementSibling).toHaveClass('mantine-visible-from-sm')
+  })
+
   it('explains a score read refused by design', async () => {
     const fake = engine({ scoreRefusal: 'score.reflightRequiresRuling' })
     fake.firstCompetition.entries!.push({
@@ -1191,6 +1255,7 @@ describe('saving from the keyboard', () => {
 
 describe('correcting a value', () => {
   it("doesn't take someone else's value for a replay, and offers to correct it", async () => {
+    vi.spyOn(window.HTMLElement.prototype, 'scrollIntoView')
     const fake = engine()
     renderApp({ respond: fake.respond, path: tamaR1 })
     const flight = within(await screen.findByRole('group', { name: 'Flight 1' }))
@@ -1210,7 +1275,9 @@ describe('correcting a value', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await openAdditional()
-    expect(await screen.findByRole('status', { name: 'Already recorded' })).toBeInTheDocument()
+    const already = await screen.findByRole('status', { name: 'Already recorded' })
+    // It can land behind the stuck Save (score-form-save-reach.md WI-3).
+    expect(vi.mocked(window.HTMLElement.prototype.scrollIntoView).mock.contexts).toContain(already)
     expect(fake.measurement('e-1', 1, 'flightTime')).toEqual({ kind: 'Number', number: 215 })
     expect(fake.measurement('e-1', 1, 'landingDistance')).toEqual({ kind: 'Number', number: 4 })
 

@@ -152,7 +152,7 @@ function PilotLoaded({ at, competitorId, data }: { at: TaskRoundRef; competitorI
   )
 
   return (
-    <Stack gap="md">
+    <Stack gap="sm">
       {header}
       {ownNav}
 

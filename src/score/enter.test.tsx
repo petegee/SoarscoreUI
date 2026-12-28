@@ -423,3 +423,27 @@ describe("an organiser who also competes: the 'Enter my scores' link", () => {
     await waitFor(() => expect(screen.queryByRole('navigation', { name: 'Competition areas' })).not.toBeInTheDocument())
   })
 })
+
+// jsdom lays nothing out, so these check which parts are marked as dropped
+// below `sm`; the positions were measured in a browser.
+describe('the header above an entry (score-form-save-reach.md WI-1)', () => {
+  const classLine = async () => (await screen.findByRole('heading', { level: 1, name: 'Club day' })).nextElementSibling
+
+  it('is the name alone on a phone on the own-entry page', async () => {
+    renderApp({ respond: engine().respond, path: '/competitions/c-1/enter/0/1/1' })
+    await screen.findByRole('button', { name: 'Save' })
+    expect(await classLine()).toHaveClass('mantine-visible-from-sm')
+  })
+
+  it('leaves an organiser’s Enter my scores to the bottom bar on a phone (WI-1)', async () => {
+    const fake = engine({}, { ...tama, roles: ['Organiser'] })
+    renderApp({ respond: fake.respond, path: '/competitions/c-1/enter/0/1/1' })
+    const areas = await screen.findByRole('navigation', { name: 'Competition areas' })
+    expect(areas).toHaveClass('mantine-visible-from-sm')
+  })
+
+  it('keeps the class, location and dates on a phone elsewhere', async () => {
+    renderApp({ respond: engine().respond, path: '/competitions/c-1/enter' })
+    expect(await classLine()).not.toHaveClass('mantine-visible-from-sm')
+  })
+})

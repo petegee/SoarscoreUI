@@ -115,7 +115,7 @@ test('standings drill down to a task-round, a pilot and the team standings, as t
     await expect(group.getByRole('row', { name: /^Pete/ })).toContainText(peteScore)
     await expect(group.getByRole('row', { name: /^Tama/ })).toContainText(tamaScore)
     await expect(group.getByRole('row', { name: /^Mere/ })).toContainText(mereScore)
-    await page.getByRole('link', { name: '← Standings' }).click()
+    await page.getByRole('link', { name: '← Results' }).click()
     await expect(standings).toBeVisible()
   })
 

@@ -3,7 +3,7 @@
 // apart. Neither is a settings page: every action here is already one
 // immediate command (law 5), so there is no Save.
 
-import { Divider, Stack, Title } from '@mantine/core'
+import { Divider, Stack } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import type { Schema } from '../api/client'
 import { useCompetitionRecord, useRoster } from '../common/queries'
@@ -13,6 +13,7 @@ import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { ProtectionGroupsPanel } from './ProtectionGroupsPanel'
 import { ScoringTeamsPanel } from './ScoringTeamsPanel'
+import { PageTitle } from '../shell/headings'
 
 export function PrepareTeamsPage() {
   const { competitionId } = useParams({ strict: false })
@@ -53,9 +54,7 @@ function TeamsLoaded({
 }) {
   return (
     <Stack gap="xl">
-      <Title order={2} size="h3">
-        Teams &amp; protection groups
-      </Title>
+      <PageTitle>Teams &amp; protection groups</PageTitle>
       <ScoringTeamsPanel
         competitionId={competitionId}
         competition={competition}

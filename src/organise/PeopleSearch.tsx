@@ -94,7 +94,7 @@ export function PeopleSearch({
       )}
 
       {visible.length > 0 && (
-        <Stack gap={4} role="list" aria-label="People found">
+        <Stack gap="2xs" role="list" aria-label="People found">
           {visible.map((person) => (
             <Group key={person.id.value} role="listitem" justify="space-between" wrap="nowrap" gap="xs">
               {renderAction ? (

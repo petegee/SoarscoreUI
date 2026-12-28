@@ -13,7 +13,7 @@ export type CompetitorEntry = Schema<'Competitor'>
 export type Area = 'score' | 'results' | 'organise'
 
 export const AREA_LABEL: Record<Area, string> = {
-  score: 'Score',
+  score: 'Enter scores',
   results: 'Results',
   organise: 'Organise',
 }
@@ -30,7 +30,7 @@ export function isOrganiser(person: Person): boolean {
  *
  * The summary carries no competitor list, so the competitor modes
  * (`CompetitorsOnly`, `OwnEntryOnly`) admit optimistically here: anyone
- * linked to a person sees Score, and the area gate (`canScoreRecord`, with
+ * linked to a person sees Enter scores, and the area gate (`canScoreRecord`, with
  * the full record) plus the engine refuse honestly. See
  * capture-policy-modes.md WI-1.
  */
@@ -122,7 +122,7 @@ export function ownFirst(person: Person, competition: CompetitionRecord): boolea
  * Whether the person may score **another** pilot here: the policy admits others
  * (`CompetitorsOnly`, or an allow-list naming them), or the person is an
  * organiser (who always passes). Under `OwnEntryOnly` a non-organiser may not,
- * so the entries list shows no "score another pilot" link. Shows a link only;
+ * so the entries list shows no "Enter another pilot's scores" link. Shows a link only;
  * the engine still authorises every command (`competitor-shell.md` WI-1).
  */
 export function canScoreOthers(person: Person, competition: CompetitionRecord): boolean {

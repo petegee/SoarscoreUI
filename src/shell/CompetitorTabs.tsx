@@ -1,7 +1,7 @@
 // The competitor's bottom tab bar inside a competition (competitor-shell.md
 // WI-4; competitor-draw-and-standings.md WI-8): the phone-first navigation
 // replacing the side menu. Large, high-contrast targets for a phone outdoors
-// (docs/jobs-to-be-done.md, Competitor: 375 px, in sun and wind). **Standings**
+// (docs/jobs-to-be-done.md, Competitor: 375 px, in sun and wind). **Results**
 // opens the Results page (`/results`), and **My draw** their draw.
 
 import { Button, Group } from '@mantine/core'
@@ -18,7 +18,7 @@ export function CompetitorTabs({ competitionId, hasDraw = true }: { competitionI
         to="/competitions/$competitionId/enter"
         params={{ competitionId }}
         size="md"
-        px={4}
+        px="3xs"
         styles={{ label: { overflow: 'visible' } }}
         variant="subtle"
         activeProps={{ variant: 'light' }}
@@ -30,7 +30,7 @@ export function CompetitorTabs({ competitionId, hasDraw = true }: { competitionI
           to="/competitions/$competitionId/my-draw"
           params={{ competitionId }}
           size="md"
-          px={4}
+          px="3xs"
           styles={{ label: { overflow: 'visible' } }}
           variant="subtle"
           activeProps={{ variant: 'light' }}
@@ -38,7 +38,7 @@ export function CompetitorTabs({ competitionId, hasDraw = true }: { competitionI
           My draw
         </ButtonLink>
       ) : (
-        <Button size="md" px={4} variant="subtle" disabled styles={{ label: { overflow: 'visible' } }}>
+        <Button size="md" px="3xs" variant="subtle" disabled styles={{ label: { overflow: 'visible' } }}>
           My draw
         </Button>
       )}
@@ -46,12 +46,12 @@ export function CompetitorTabs({ competitionId, hasDraw = true }: { competitionI
         to="/competitions/$competitionId/results"
         params={{ competitionId }}
         size="md"
-        px={4}
+        px="3xs"
         styles={{ label: { overflow: 'visible' } }}
         variant="subtle"
         activeProps={{ variant: 'light' }}
       >
-        Standings
+        Results
       </ButtonLink>
     </Group>
   )

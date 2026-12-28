@@ -54,21 +54,6 @@ export function nextNotRecorded(recording: Recording, competitorId: string): str
   return after ?? waiting.find((id) => id !== competitorId)
 }
 
-export function statusLabel(status: PilotStatus): { text: string; color: string } {
-  switch (status.kind) {
-    case 'notRecorded':
-      return { text: 'Not recorded', color: 'red' }
-    case 'noFlights':
-      return { text: 'No flights', color: 'orange' }
-    case 'missing':
-      return { text: 'Missing values', color: 'yellow' }
-    case 'recorded':
-      return { text: 'Recorded', color: 'green' }
-    case 'notExpected':
-      return { text: 'Not flying', color: 'gray' }
-  }
-}
-
 /** What decides whether a new entry may be opened for the pilot here. */
 export interface CaptureFacts {
   /** The engine already holds the pilot's live entry: values can always be added and corrected. */

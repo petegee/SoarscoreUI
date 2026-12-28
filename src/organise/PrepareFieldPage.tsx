@@ -5,7 +5,7 @@
 // (law 5), and the competition never records which group was used. Withdrawing
 // is one /withdraw-competitor. This is not a settings page: nothing batches.
 
-import { Alert, Badge, Button, Group, NativeSelect, Stack, Table, Text, Title, UnstyledButton } from '@mantine/core'
+import { Alert, Badge, Button, Group, NativeSelect, Stack, Table, Text, UnstyledButton } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
@@ -19,6 +19,7 @@ import { usePageTitle } from '../shell/pageTitle'
 import { isFieldFrozen } from './field'
 import { PeopleSearch } from './PeopleSearch'
 import { usePilotGroup, usePilotGroups, useRegisterCompetitor, useWithdrawCompetitor } from './queries'
+import { PageTitle } from '../shell/headings'
 
 type Competitor = Schema<'Competitor'>
 type SortKey = 'number' | 'name'
@@ -66,9 +67,7 @@ function FieldTable({
   return (
     <Stack gap="md">
       <div>
-        <Title order={2} size="h3">
-          Field
-        </Title>
+        <PageTitle>Field</PageTitle>
         <Text size="sm" c="dimmed">
           {competitors.length - withdrawn} entered
           {withdrawn > 0 && `, ${withdrawn} withdrawn`}
@@ -228,7 +227,7 @@ function EnterFromPilotGroup({
         </Text>
       ) : (
         group.data && (
-          <Stack gap={4} role="list" aria-label={`Members of ${group.data.name}`}>
+          <Stack gap="2xs" role="list" aria-label={`Members of ${group.data.name}`}>
             {notEntered.map((member) => (
               <Group key={member.personRef.value} role="listitem" justify="space-between" wrap="nowrap" gap="xs">
                 <Text size="sm" fw={500}>
@@ -254,7 +253,7 @@ function EnterButton({
 }) {
   const register = useRegisterCompetitor(competitionId)
   return (
-    <Stack gap={2} align="flex-end">
+    <Stack gap="3xs" align="flex-end">
       <Button
         size="compact-sm"
         loading={register.isPending}

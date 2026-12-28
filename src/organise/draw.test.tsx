@@ -607,10 +607,10 @@ describe('reviewing the draw', () => {
         'Across every task, each pair of competitors meets between 1 and 2 times in the same group, 1.7 on average.',
       ),
     ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 3, name: 'All tasks combined' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 4, name: 'All tasks combined' })).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'All tasks meetings per pair' })).toBeInTheDocument()
     // Plus one grid per task, each with its own sentence.
-    expect(screen.getByRole('heading', { level: 3, name: 'Distance only' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 4, name: 'Distance only' })).toBeInTheDocument()
     expect(screen.getByText(/In Duration, each pair meets between 0 and 1 times/)).toBeInTheDocument()
     expect(screen.getByText(/In Speed, each pair meets once/)).toBeInTheDocument()
     const distance = screen.getByRole('table', { name: 'Distance meetings per pair' })

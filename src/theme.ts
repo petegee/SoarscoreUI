@@ -5,6 +5,9 @@
 import { createTheme, darken, type CSSVariablesResolver } from '@mantine/core'
 
 export const theme = createTheme({
+  // Two steps below Mantine's xs (10px), for the gaps inside one thing, so
+  // every gap is named (shared-status-and-headings.md WI-4).
+  spacing: { '3xs': '0.125rem', '2xs': '0.375rem' },
   // Blue 6 under white text, and as link text on white, is 3.55:1; blue 8 is 5.0:1.
   primaryShade: { light: 8, dark: 8 },
   // Filled colours pick black or white text by the background's luminance.

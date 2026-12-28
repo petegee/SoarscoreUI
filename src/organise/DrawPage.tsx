@@ -3,7 +3,7 @@
 // entries open, so the organiser sees the groups, their fairness and any
 // protection breaches before deciding.
 
-import { Alert, Badge, Box, Grid, Group, Stack, Text, Title } from '@mantine/core'
+import { Alert, Box, Grid, Stack, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import type { Schema } from '../api/client'
 import { usePerson } from '../session/person'
@@ -15,6 +15,8 @@ import { DrawReview } from './DrawReview'
 import { isAccepted, isOperationalNote, livePhase } from './draw'
 import { MakeDrawForm } from './MakeDrawForm'
 import { useCompetitionRecord, useRoster } from '../common/queries'
+import { PageHeader } from '../shell/headings'
+import { StatusBadge } from '../common/StatusBadge'
 
 export function DrawPage() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId/organise/draw' })
@@ -41,19 +43,10 @@ function Draw({ competitionId }: { competitionId: string }) {
 
   return (
     <Stack gap="lg">
-      <Stack gap={4}>
-        <Group justify="space-between" wrap="nowrap">
-          <Title order={2} size="h3">
-            Draw
-          </Title>
-          {phase &&
-            (isAccepted(phase) ? (
-              <Badge color="green">Accepted</Badge>
-            ) : (
-              <Badge color="yellow">Waiting for your decision</Badge>
-            ))}
-        </Group>
-      </Stack>
+      <PageHeader
+        title="Draw"
+        aside={phase && (isAccepted(phase) ? <StatusBadge status="accepted" /> : <StatusBadge status="proposed" />)}
+      />
 
       {!phase ? (
         <MakeDrawForm competitionId={competitionId} competition={competition} />
@@ -95,7 +88,7 @@ function DrawWarnings({ warnings }: { warnings: Schema<'Advisory'>[] }) {
     <>
       {breaches.length > 0 && (
         <Alert color="yellow" title="SoarScore drew this with warnings">
-          <Stack gap={4}>
+          <Stack gap="2xs">
             {breaches.map((warning, index) => (
               <Text key={index} size="sm">
                 {warning.message}
@@ -106,7 +99,7 @@ function DrawWarnings({ warnings }: { warnings: Schema<'Advisory'>[] }) {
       )}
       {operational.length > 0 && (
         <Alert color="blue" title="About these groups">
-          <Stack gap={4}>
+          <Stack gap="2xs">
             {operational.map((warning, index) => (
               <Text key={index} size="sm">
                 {warning.message}

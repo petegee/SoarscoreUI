@@ -6,7 +6,7 @@
 // Once finalised, the same act is offered again when a tie-break outcome has
 // been recorded since the declaration (close-re-finalise.md WI-3).
 
-import { Stack, Text, Title } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useCompetitionRecord, useRoster } from '../common/queries'
 import { usePerson } from '../session/person'
@@ -18,6 +18,7 @@ import { canReFinalise, latestFinalisation } from '../common/standings'
 import { usePollInterval, usePendingTieBreaks } from '../common/queries'
 import { FinaliseCompetition } from './FinaliseCompetition'
 import { TieBreakOutcomes } from './TieBreakOutcomes'
+import { PageTitle } from '../shell/headings'
 
 export function ClosePage() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId/organise/close' })
@@ -42,17 +43,15 @@ function Close({ competitionId, personName }: { competitionId: string; personNam
 
   return (
     <Stack gap="xl">
-      <Stack gap={4}>
-        <Title order={2} size="h3">
-          Close
-        </Title>
+      <Stack gap="2xs">
+        <PageTitle>Close</PageTitle>
         <Text size="sm" c="dimmed">
           The final standings, and the acts that make them a declared fact. The declared results stay the record's own,
           whatever changes after.
         </Text>
       </Stack>
 
-      <Standings competitionId={competitionId} poll={poll} />
+      <Standings competitionId={competitionId} poll={poll} section />
 
       {(!finalisation || reFinalise) && (
         <FinaliseCompetition competitionId={competitionId} personName={personName} reFinalise={reFinalise} />

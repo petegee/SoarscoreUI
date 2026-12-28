@@ -1,7 +1,7 @@
 // Creating a competition (competition-setup.md WI-2). One
 // form, one /create-competition. The new competition's setup opens next.
 
-import { Alert, Button, Group, Select, Stack, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Group, Select, Stack, TextInput } from '@mantine/core'
 import { useNavigate } from '@tanstack/react-router'
 import { useState, type SubmitEvent } from 'react'
 import { localToday } from '../competitions/dates'
@@ -14,15 +14,14 @@ import { classChoices } from './classes'
 import { explainCommandFailure } from '../common/explainCommand'
 import { useClassDefinitions } from '../common/queries'
 import { useCreateCompetition } from './queries'
+import { PageTitle } from '../shell/headings'
 
 export function NewCompetitionPage() {
   const person = usePerson()
   usePageTitle('New competition')
   return (
     <Stack gap="md" maw={560}>
-      <Title order={1} size="h2">
-        New competition
-      </Title>
+      <PageTitle order={1}>New competition</PageTitle>
       {isOrganiser(person) ? <NewCompetitionForm /> : <OrganisersOnly />}
     </Stack>
   )

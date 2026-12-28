@@ -8,7 +8,7 @@
 // The two routes differ only in what they do after a save; `PilotPage` keeps
 // the score-route extras (own-nav, reflights, rulings) around it.
 
-import { Badge, Divider, Group, Stack, Text, Title } from '@mantine/core'
+import { Divider, Group, Stack, Text } from '@mantine/core'
 import { useCallback, type ReactNode } from 'react'
 import type { Schema } from '../api/client'
 import { draftOwner } from '../drafts/store'
@@ -19,9 +19,11 @@ import { CaptureForm } from './CaptureForm'
 import { emptyJournal, type SaveTarget } from './capture'
 import { clearDraft, draftKey, type Draft } from './draft'
 import { EntryOutcome } from './EntryOutcome'
-import { statusLabel, type PilotStatus } from './status'
+import type { PilotStatus } from './status'
 import { initialFlightCount, rowKey, type FlightRow } from './typed'
 import { useDraft } from './useDraft'
+import { PageTitle } from '../shell/headings'
+import { StatusBadge } from '../common/StatusBadge'
 
 /** The header above the form: round, task, group, spot, and the status. */
 export function EntryHeader({
@@ -41,22 +43,20 @@ export function EntryHeader({
   /** The `←` back link, which differs by route. */
   back: ReactNode
 }) {
-  const { text, color } = statusLabel(status)
+  const badge = <StatusBadge status={status.kind} />
+  // An own entry has no pilot name to head it: the status sits under the round.
+  const named = pilotName !== undefined
   return (
-    <Stack gap={4}>
+    <Stack gap="2xs">
       {back}
-      {pilotName !== undefined && (
-        <Group justify="space-between" wrap="nowrap" align="flex-start">
-          <Title order={2} size="h3">
-            {pilotName}
-          </Title>
-          <Badge color={color} variant="light" style={{ flexShrink: 0 }}>
-            {text}
-          </Badge>
+      {named && (
+        <Group justify="space-between" wrap="nowrap" align="flex-start" gap="xs">
+          <PageTitle>{pilotName}</PageTitle>
+          {badge}
         </Group>
       )}
       {/* One line where it fits, so the form starts higher (score-form-save-reach.md WI-2). */}
-      <Group gap={6}>
+      <Group gap="2xs">
         <Text size="sm" c="dimmed">
           {heading}
         </Text>
@@ -67,11 +67,7 @@ export function EntryHeader({
           {spot !== undefined && ` · Spot ${spot}`}
         </Text>
       </Group>
-      {pilotName === undefined && (
-        <Badge color={color} variant="light" w="fit-content">
-          {text}
-        </Badge>
-      )}
+      {!named && <Group>{badge}</Group>}
     </Stack>
   )
 }

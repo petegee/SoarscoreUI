@@ -44,20 +44,6 @@ export function outstanding(recording: Recording): Outstanding[] {
   })
 }
 
-/** A task-round's state as the engine names it, in words. */
-export function stateText(state: TaskRoundState): string {
-  switch (state) {
-    case 'Drawn':
-      return 'Drawn'
-    case 'InProgress':
-      return 'In progress'
-    case 'Complete':
-      return 'Complete'
-    case 'Annulled':
-      return 'Annulled'
-  }
-}
-
 /** Whether the engine takes an annulment: anything not already annulled (`annulTaskRound.alreadyAnnulled`). */
 export function mayAnnul(state: TaskRoundState): boolean {
   return state !== 'Annulled'

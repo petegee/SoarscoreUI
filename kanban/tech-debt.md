@@ -782,3 +782,7 @@ a story. See `CLAUDE.md`, "House-keeping".
     by person, not by width).
   - Seen at 375 px while building `organiser-pilot-phone-route.md`, which
     left it: the owner's call whether the fold should follow the width too.
+
+- [ ] The signed-in pilot's own name in Standings is under 4.5:1 in the light scheme (`shared-status-and-headings.md`, 2026-12-28). The link's blue on the highlighted row's pale blue is 4.06:1. Older than the story; seen in its browser check.
+- [ ] Two sideways-scrolling regions can't be reached by keyboard (`shared-status-and-headings.md`, 2026-12-28): the score cards preview (`.score-sheets-scroll`) and the group results table's scroll container at 375 px. axe `scrollable-region-focusable`, serious. Older than the story; no e2e journey scans either at that width.
+- [ ] The docs still call the entry area "Score" (`shared-status-and-headings.md`, 2026-12-29). `docs/architecture.md` §4 and LADR-0001's area table, while the app says "Enter scores". Editing `docs/` needs the owner's yes.

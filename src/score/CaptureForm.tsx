@@ -19,7 +19,6 @@ import {
   Stack,
   Text,
   TextInput,
-  Title,
 } from '@mantine/core'
 import { useId, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
@@ -45,6 +44,7 @@ import type { Draft } from './draft'
 import { explainCaptureFailure } from './explainCapture'
 import { useSaveFlights } from './queries'
 import { focusFirstInvalid, nextOnEnter } from './formFocus'
+import { SectionTitle } from '../shell/headings'
 
 export function CaptureForm({
   task,
@@ -318,9 +318,7 @@ export function CaptureForm({
           </>
         ) : (
           <>
-            <Title order={3} size="h4">
-              {heading}
-            </Title>
+            <SectionTitle>{heading}</SectionTitle>
             {restoredAlert}
             {fields}
           </>
@@ -509,7 +507,7 @@ export function MetricInput({
     const parts = splitDuration(value)
     return (
       <Input.Wrapper label={base} description={description} labelProps={{ htmlFor: minutesId }}>
-        <Group gap="xs" align="flex-start" wrap="nowrap" mt={4}>
+        <Group gap="xs" align="flex-start" wrap="nowrap" mt="2xs">
           <TextInput
             id={minutesId}
             aria-label={`${base} (min)`}
@@ -553,7 +551,7 @@ export function MetricInput({
             onChange={(event) => onChange(joinDuration(parts.minutes, event.currentTarget.value))}
           />
         </Group>
-        <Text size="xs" c="dimmed" mt={2}>
+        <Text size="xs" c="dimmed" mt="3xs">
           Seconds and decimals, under 60
         </Text>
       </Input.Wrapper>
@@ -607,7 +605,7 @@ function FlagInput({
   return (
     // Mantine's own label, description and error parts, so the flag reads
     // like the inputs around it.
-    <Stack gap={4} className="flag-field">
+    <Stack gap="2xs" className="flag-field">
       <Input.Label id={`${id}-label`} labelElement="div">
         {label}
       </Input.Label>

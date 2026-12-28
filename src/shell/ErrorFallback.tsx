@@ -4,19 +4,18 @@
 // boundary in main.tsx covers everything else, sign-in included, where there
 // is no router to go Home with.
 
-import { Button, Code, Container, Group, Stack, Text, Title } from '@mantine/core'
+import { Button, Code, Container, Group, Stack, Text } from '@mantine/core'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { Component, type ReactNode } from 'react'
 import { ButtonLink } from './links'
 import { usePageTitle } from './pageTitle'
+import { PageTitle } from './headings'
 
 function ErrorFallback({ error, home, onRetry }: { error: unknown; home: boolean; onRetry?: () => void }) {
   usePageTitle('Something went wrong')
   return (
     <Stack gap="sm" align="flex-start">
-      <Title order={1} size="h2">
-        Something went wrong
-      </Title>
+      <PageTitle order={1}>Something went wrong</PageTitle>
       <Text>
         This page hit a problem it didn't expect. Anything SoarScore has already saved is safe.
         {home ? ' Try again, or go back to the competitions.' : ' Reload the page to try again.'}

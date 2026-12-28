@@ -7,7 +7,7 @@
 // engine exposes neither, and adding scores is arithmetic. The engine's final
 // total only.
 
-import { Badge, Group, Loader, Stack, Table, Text, Title } from '@mantine/core'
+import { Group, Loader, Stack, Table, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { type ReactNode } from 'react'
 import type { Schema } from '../api/client'
@@ -25,6 +25,8 @@ import { AnchorLink } from '../shell/links'
 import { NotFound } from '../shell/NotFound'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
+import { PageTitle } from '../shell/headings'
+import { StatusBadge } from '../common/StatusBadge'
 
 type TaskRoundQuery = ReturnType<typeof useTaskRoundResults>[number]
 
@@ -66,12 +68,10 @@ export function PilotResultsPage() {
   return (
     <Stack gap="md">
       <AnchorLink to="/competitions/$competitionId/results" params={{ competitionId }} size="sm">
-        ← Standings
+        ← Results
       </AnchorLink>
-      <Stack gap={2}>
-        <Title order={2} size="h3">
-          {entry.name}
-        </Title>
+      <Stack gap="2xs">
+        <PageTitle>{entry.name}</PageTitle>
         {refusal ? (
           <RefusalNotice
             refusal={refusal}
@@ -98,7 +98,7 @@ export function PilotResultsPage() {
             One line per task-round they're drawn in. Raw is the points before normalising within the group; Score is
             after. No totals are added here.
           </Text>
-          <Table fz="sm" verticalSpacing={6} aria-label="Pilot results" style={NUMBERS}>
+          <Table fz="sm" verticalSpacing="2xs" aria-label="Pilot results" style={NUMBERS}>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Task-round</Table.Th>
@@ -191,7 +191,6 @@ function PilotRound({
     )
   }
 
-  const closed = drawn.taskRound.state === 'Complete' || drawn.taskRound.state === 'Annulled'
   return (
     <Table.Tr>
       <Table.Td>
@@ -199,9 +198,7 @@ function PilotRound({
           <Text inherit fw={600}>
             {taskRoundLabel(competition, drawn)}
           </Text>
-          <Badge color={closed ? 'gray' : 'orange'} variant="light" size="sm">
-            {drawn.taskRound.state}
-          </Badge>
+          <StatusBadge status={drawn.taskRound.state} size="sm" />
         </Group>
       </Table.Td>
       <Table.Td>{group ? `Group ${group.ordinal}` : ''}</Table.Td>

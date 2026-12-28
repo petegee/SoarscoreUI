@@ -2,7 +2,7 @@
 // task-round of the draw, in any order the scorer likes (law 6), each with how
 // many drawn pilots are still unrecorded.
 
-import { Alert, Badge, Group, Loader, NavLink, Stack, Text, Title } from '@mantine/core'
+import { Alert, Group, Loader, NavLink, Stack, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useCompetitionRecord, useRecordings } from '../common/queries'
 import { usePerson } from '../session/person'
@@ -14,12 +14,14 @@ import { drawAccepted, drawnTaskRounds, groupOf, isClosed, taskRoundLabel } from
 import { ScoreGate } from './ScoreGate'
 import { notRecordedCount } from '../common/recording'
 import { pilotStatus } from './status'
+import { PageTitle } from '../shell/headings'
+import { StatusBadge } from '../common/StatusBadge'
 
 const POLL_MS = 30_000
 
 export function ScoreHome() {
   const { competitionId } = useParams({ from: '/competitions/$competitionId/score' })
-  usePageTitle('Score')
+  usePageTitle('Enter scores')
   return (
     <ScoreGate competitionId={competitionId}>
       <TaskRounds competitionId={competitionId} />
@@ -53,9 +55,7 @@ function TaskRounds({ competitionId }: { competitionId: string }) {
 
   return (
     <Stack gap="sm">
-      <Title order={2} size="h3">
-        Enter scores
-      </Title>
+      <PageTitle>Enter scores</PageTitle>
       <Text size="sm" c="dimmed">
         Choose a round, in any order. Counts update as scores come in.
       </Text>
@@ -113,13 +113,7 @@ function TaskRounds({ competitionId }: { competitionId: string }) {
                   <Loader size={12} />
                 )
               }
-              rightSection={
-                isClosed(d.taskRound) ? (
-                  <Badge color="gray" variant="light">
-                    {d.taskRound.state === 'Annulled' ? 'Annulled' : 'Complete'}
-                  </Badge>
-                ) : undefined
-              }
+              rightSection={isClosed(d.taskRound) ? <StatusBadge status={d.taskRound.state} /> : undefined}
             />
           )
         })}
@@ -137,7 +131,7 @@ function Progress({ recording }: { recording: Parameters<typeof notRecordedCount
       return kind === 'missing' || kind === 'noFlights'
     }).length
   return (
-    <Group gap={6} component="span">
+    <Group gap="2xs" component="span">
       <span>{notRecorded === 0 ? `All ${expected} recorded` : `${notRecorded} of ${expected} not recorded`}</span>
       {short > 0 && <span>· {short} missing values</span>}
     </Group>

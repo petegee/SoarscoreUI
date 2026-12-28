@@ -46,7 +46,7 @@ function YesNo({
   return (
     // Yes and No sit a finger's width apart even in a list row: a gloved
     // thumb must not land on the other one (engineering-rigour.md WI-1).
-    <Group gap={compact ? 8 : 'xs'} wrap={wrap}>
+    <Group gap="xs" wrap={wrap}>
       <Button
         size={size}
         type={submit ? 'submit' : 'button'}
@@ -209,7 +209,7 @@ export function InlineConfirmRow({
   )
 
   return (
-    <Stack gap={2} role={role} aria-label={label}>
+    <Stack gap="3xs" role={role} aria-label={label}>
       <Group justify="space-between" wrap={wrap} gap="xs">
         {children}
         {open ? (
@@ -223,7 +223,7 @@ export function InlineConfirmRow({
             wrap={wrap}
           />
         ) : idle ? (
-          <Group gap={8} wrap={wrap}>
+          <Group gap="xs" wrap={wrap}>
             {idle}
             {asking}
           </Group>

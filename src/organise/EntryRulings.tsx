@@ -11,7 +11,7 @@
 // else. The mutations live in `src/organise/queries.ts`, matching the
 // component's new home.
 
-import { Alert, Button, Divider, Group, NativeSelect, Stack, Text, Textarea, Title } from '@mantine/core'
+import { Alert, Button, Divider, Group, NativeSelect, Stack, Text, Textarea } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { explainCommandFailure } from '../common/explainCommand'
@@ -23,6 +23,7 @@ import { usePerson } from '../session/person'
 import { InlineConfirm } from '../shell/InlineConfirm'
 import { LoadFailed } from '../shell/notices'
 import { useRecordedBy } from '../shell/RecordedBy'
+import { SectionTitle } from '../shell/headings'
 
 type EntryView = Schema<'EntryView'>
 type Roster = Schema<'CompetitionRosterView'>
@@ -57,9 +58,9 @@ export function EntryRulings({
   return (
     <Stack gap="sm" component="section" aria-labelledby="entry-rulings">
       <Divider />
-      <Title order={3} size="h4" id="entry-rulings">
+      <SectionTitle order={4} sub id="entry-rulings">
         Entry rulings
-      </Title>
+      </SectionTitle>
       {ids.map((competitorId) => {
         const mine = byCompetitor.get(competitorId) ?? []
         const several = mine.length > 1
@@ -128,7 +129,7 @@ function LiveEntryRulings({
   }
   const label = entry.role === 'Original' ? 'this entry' : `this ${roleWords(entry.role).toLowerCase()} entry`
   return (
-    <Stack gap={4}>
+    <Stack gap="2xs">
       <Text size="sm" role="status">
         {recorded ?? ''}
       </Text>

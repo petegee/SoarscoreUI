@@ -8,7 +8,7 @@
 // Competition penalties stay on this page, not the detail: they are scoped to
 // the competition, not one task-round.
 
-import { Badge, Grid, Loader, Stack, Text, Title } from '@mantine/core'
+import { Grid, Loader, Stack, Text } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { useParams } from '@tanstack/react-router'
 import type { Schema } from '../api/client'
@@ -30,8 +30,9 @@ import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { NotFound } from '../shell/NotFound'
 import { usePageTitle } from '../shell/pageTitle'
 import { CompetitionPenalties } from './CompetitionPenalties'
-import { stateText } from './day'
 import { TaskRoundDetail } from './TaskRoundDetail'
+import { PageHeader } from '../shell/headings'
+import { StatusBadge } from '../common/StatusBadge'
 
 const POLL_MS = 30_000
 
@@ -68,15 +69,12 @@ export function RunDayPage() {
 
   return (
     <Stack gap="lg">
-      <Stack gap={4}>
-        <Title order={2} size="h3">
-          Run the day
-        </Title>
+      <PageHeader title="Run the day">
         <Text size="sm" c="dimmed">
           Who each task-round is still waiting on, in any order. Open a task-round to record its results, complete it,
           or rule on an entry. Updates as scores come in.
         </Text>
-      </Stack>
+      </PageHeader>
 
       <Grid gap="lg">
         {showMaster && (
@@ -182,14 +180,7 @@ function TaskRoundList({
                 <Loader size={12} />
               )
             }
-            rightSection={
-              <Badge
-                color={d.taskRound.state === 'Annulled' ? 'red' : d.taskRound.state === 'Complete' ? 'gray' : 'blue'}
-                variant="light"
-              >
-                {stateText(d.taskRound.state)}
-              </Badge>
-            }
+            rightSection={<StatusBadge status={d.taskRound.state} />}
           />
         )
       })}

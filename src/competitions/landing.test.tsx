@@ -185,6 +185,8 @@ describe('the landing (competitor-shell.md WI-2, competitor-refinements.md WI-2)
 
     const card = await screen.findByRole('article', { name: 'Taupō Cup' })
     expect(within(card).queryByRole('link', { name: 'Enter' })).not.toBeInTheDocument()
+    // With no Enter, the card keeps its way in to scoring.
+    expect(within(card).getByRole('link', { name: 'Enter scores' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
   })
 
@@ -250,6 +252,8 @@ describe('the landing (competitor-shell.md WI-2, competitor-refinements.md WI-2)
       const card = await screen.findByRole('article', { name: 'Cup A' })
       expect(within(card).getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-a/enter')
       expect(within(card).getByRole('link', { name: 'Organise' })).toBeInTheDocument()
+      // Enter stands in for it: their entries link on to other pilots' scores.
+      expect(within(card).queryByRole('link', { name: 'Enter scores' })).not.toBeInTheDocument()
       expect(router.state.location.pathname).toBe('/')
     })
 
@@ -294,6 +298,8 @@ describe('the landing (competitor-shell.md WI-2, competitor-refinements.md WI-2)
 
     const card = await screen.findByRole('article', { name: 'Cup A' })
     expect(within(card).getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-a/enter')
+    expect(within(card).queryByRole('link', { name: 'Enter scores' })).not.toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'Results' })).toBeInTheDocument()
   })
 })
 

@@ -4,7 +4,7 @@
 // its own command too. A group deleted elsewhere, or not the caller's, says so
 // rather than showing what it last knew.
 
-import { Button, Group, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useState, type SubmitEvent } from 'react'
@@ -26,6 +26,7 @@ import {
   useRemovePilotGroupMember,
   useRenamePilotGroup,
 } from './queries'
+import { PageTitle } from '../shell/headings'
 
 type PilotGroupView = Schema<'PilotGroupView'>
 
@@ -66,16 +67,14 @@ function PilotGroupDetail({ pilotGroupId, group }: { pilotGroupId: string; group
   return (
     <Stack gap="lg">
       <div>
-        <Title order={1} size="h2">
-          {group.name}
-        </Title>
+        <PageTitle order={1}>{group.name}</PageTitle>
         <Text size="sm" c="dimmed">
           {members.length === 0 ? 'No one yet' : `${members.length} ${members.length === 1 ? 'person' : 'people'}`}
         </Text>
       </div>
 
       {members.length > 0 && (
-        <Stack gap={6} role="list" aria-label={`Members of ${group.name}`}>
+        <Stack gap="2xs" role="list" aria-label={`Members of ${group.name}`}>
           {members.map((member) => (
             <MemberRow key={member.personRef.value} pilotGroupId={pilotGroupId} group={group} member={member} />
           ))}
@@ -123,7 +122,7 @@ function MemberRow({
 function AddButton({ pilotGroupId, person }: { pilotGroupId: string; person: PersonSummary }) {
   const add = useAddPilotGroupMember(pilotGroupId)
   return (
-    <Stack gap={2} align="flex-end">
+    <Stack gap="3xs" align="flex-end">
       <Button
         size="compact-sm"
         loading={add.isPending}

@@ -4,7 +4,7 @@
 // the organiser does it. One /bind-identity (law 5), asked first: it gives
 // whoever holds that account this person's access, and nothing undoes it.
 
-import { Button, Group, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useState, type SubmitEvent } from 'react'
 import type { Schema } from '../api/client'
@@ -18,6 +18,7 @@ import { LoadFailed, OrganisersOnly, PageLoader, Refused } from '../shell/notice
 import { usePageTitle } from '../shell/pageTitle'
 import { useBindIdentity, usePersonRecord } from './queries'
 import { parseUserId, providerName, type IdentityLink } from './signIns'
+import { PageTitle, SectionTitle } from '../shell/headings'
 
 type PersonRecord = Schema<'Person'>
 
@@ -56,17 +57,13 @@ function PersonDetail({ personId }: { personId: string }) {
     <Stack gap="lg">
       {record.isError && <LoadFailed error={record.error} onRetry={() => void record.refetch()} />}
       <div>
-        <Title order={1} size="h2">
-          {person.name}
-        </Title>
+        <PageTitle order={1}>{person.name}</PageTitle>
         <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
           {person.contact.email}
         </Text>
       </div>
       <Stack gap="xs">
-        <Title order={2} size="h4">
-          Sign-ins
-        </Title>
+        <SectionTitle order={2}>Sign-ins</SectionTitle>
         {signIns.length === 0 ? (
           <Text size="sm" c="dimmed">
             None yet. Their first sign-in with this email address, once verified, is linked by itself.
@@ -124,9 +121,7 @@ function LinkSignInForm({ personId, person }: { personId: string; person: Person
   const roles = person.roles ?? []
   return (
     <Stack gap="xs">
-      <Title order={2} size="h4">
-        Link another sign-in
-      </Title>
+      <SectionTitle order={2}>Link another sign-in</SectionTitle>
       {asking ? (
         <InlineConfirm
           title={`Link this ${providerName(asking.provider)} sign-in to ${person.name}?`}

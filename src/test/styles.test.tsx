@@ -121,3 +121,18 @@ describe('the capture form’s Save on a phone (score-form-save-reach.md WI-3)',
     expect(rule?.style.getPropertyValue('scroll-margin-bottom')).toContain('--app-shell-footer-offset')
   })
 })
+
+describe('spacing (shared-status-and-headings.md WI-4)', () => {
+  it('names a step of the theme’s scale, never a number of pixels', () => {
+    const sources = import.meta.glob<string>(['../**/*.tsx', '!../**/*.test.tsx'], {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    })
+    // A bare number, one in a ternary or a breakpoint object, or a `px` string.
+    const pixels =
+      /\b(gap|spacing|verticalSpacing|horizontalSpacing|[mp][trblxy]?)=(\{[^}\n]*(?<![\w'])[1-9]\d*(?![\w'])|"\d+px")/
+    expect(Object.keys(sources).length).toBeGreaterThan(50)
+    expect(Object.entries(sources).flatMap(([file, text]) => (pixels.test(text) ? [file] : []))).toEqual([])
+  })
+})

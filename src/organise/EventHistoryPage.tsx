@@ -26,7 +26,6 @@ import {
   Switch,
   Text,
   TextInput,
-  Title,
 } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -47,6 +46,7 @@ import {
   streamTitle,
 } from './eventHistory'
 import { useCompetitionEventLog, usePersonNames } from './queries'
+import { PageTitle } from '../shell/headings'
 
 type EventLogEvent = Schema<'EventLogEventView'>
 
@@ -102,12 +102,10 @@ function EventHistory({ competitionId }: { competitionId: string }) {
 
   return (
     <Stack gap="lg">
-      <Stack gap={4}>
+      <Stack gap="2xs">
         <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
-          <Stack gap={2} maw={560}>
-            <Title order={2} size="h3">
-              Event history
-            </Title>
+          <Stack gap="3xs" maw={560}>
+            <PageTitle>Event history</PageTitle>
             <Text size="sm" c="dimmed">
               Everything recorded for this competition, grouped by stream: the competition itself, then each pilot's
               task-round. Times are when SoarScore recorded each event, in your time zone.

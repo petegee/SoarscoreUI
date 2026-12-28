@@ -224,13 +224,13 @@ function PersonMenu({ person, onSignOut }: { person: Person; onSignOut: () => vo
       <Menu.Dropdown>
         <Menu.Label>{roles}</Menu.Label>
         {unsaved > 0 ? (
-          <Stack gap={4} p="xs">
+          <Stack gap="2xs" p="xs">
             <Text size="xs" c="dimmed">
               {unsaved === 1
                 ? 'Signing out discards 1 unsaved entry on this device.'
                 : `Signing out discards ${unsaved} unsaved entries on this device.`}
             </Text>
-            <Group gap={4} wrap="nowrap">
+            <Group gap="2xs" wrap="nowrap">
               <Button size="compact-sm" color="red" onClick={onSignOut}>
                 Yes, sign out
               </Button>
@@ -252,7 +252,7 @@ function PersonMenu({ person, onSignOut }: { person: Person; onSignOut: () => vo
           </Menu.Item>
         )}
         <Menu.Divider />
-        <Text component="div" size="xs" c="dimmed" px="sm" py={4}>
+        <Text component="div" size="xs" c="dimmed" px="sm" py="2xs">
           {buildLabel(BUILD)}
         </Text>
       </Menu.Dropdown>

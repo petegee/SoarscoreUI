@@ -1,13 +1,14 @@
 // Everyone registered in SoarScore, found by name or email, to look after how
 // they sign in (link-sign-in.md WI-1).
 
-import { Stack, Text, Title } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import { usePerson } from '../session/person'
 import { isOrganiser } from '../shell/access'
 import { ButtonLink } from '../shell/links'
 import { OrganisersOnly } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { PeopleSearch } from './PeopleSearch'
+import { PageTitle } from '../shell/headings'
 
 export function PeoplePage() {
   const me = usePerson()
@@ -15,9 +16,7 @@ export function PeoplePage() {
 
   return (
     <Stack gap="lg" maw={560}>
-      <Title order={1} size="h2">
-        People
-      </Title>
+      <PageTitle order={1}>People</PageTitle>
       {isOrganiser(me) ? (
         <>
           <Text size="sm" c="dimmed">

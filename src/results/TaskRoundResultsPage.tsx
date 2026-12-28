@@ -7,7 +7,7 @@
 // moved to Run the day (completing a task-round) and Close (finalising). The
 // shared rendering is in GroupResults.tsx.
 
-import { Alert, Badge, Button, Group, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, Stack, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useCompetitionRecord, useRoster, useRecording, useTaskRoundLabel } from '../common/queries'
 import {
@@ -29,6 +29,8 @@ import { groupsInDrawOrder } from '../common/groupResults'
 import { RefusalNotice } from '../common/RefusalNotice'
 import { scoreRefusal } from '../common/refusals'
 import { recordedText, timeOf } from '../common/resultsText'
+import { PageHeader } from '../shell/headings'
+import { StatusBadge } from '../common/StatusBadge'
 
 export function TaskRoundResultsPage() {
   const params = useParams({ from: '/competitions/$competitionId/results/$phase/$round/$taskRound' })
@@ -104,30 +106,21 @@ function TaskRoundResults({ at }: { at: TaskRoundRef }) {
 
   return (
     <Stack gap="md">
-      <Stack gap={4}>
-        <AnchorLink to="/competitions/$competitionId/results" params={{ competitionId: at.competitionId }} size="sm">
-          ← Standings
-        </AnchorLink>
-        <Group gap="xs" wrap="nowrap" justify="space-between">
-          <Title order={2} size="h3">
-            {taskRoundLabel(competition, drawn)}
-          </Title>
-          {state === 'Complete' || state === 'Annulled' ? (
-            <Badge color="gray" variant="light">
-              {state}
-            </Badge>
-          ) : (
-            <Badge color="orange" variant="light">
-              Provisional
-            </Badge>
-          )}
-        </Group>
+      <PageHeader
+        title={taskRoundLabel(competition, drawn)}
+        back={
+          <AnchorLink to="/competitions/$competitionId/results" params={{ competitionId: at.competitionId }} size="sm">
+            ← Results
+          </AnchorLink>
+        }
+        aside={<StatusBadge status={state === 'Complete' || state === 'Annulled' ? state : 'provisional'} />}
+      >
         {recording.data && (
           <Text size="sm" c="dimmed">
             {recordedText(recording.data)}.
           </Text>
         )}
-      </Stack>
+      </PageHeader>
       {state === 'Annulled' && (
         <Alert color="gray" role="group" title="Annulled">
           An organiser annulled this task-round, so its scores don't count.

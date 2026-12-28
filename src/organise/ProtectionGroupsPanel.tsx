@@ -2,7 +2,7 @@
 // draw keeps apart (protection-groups.md WI-2). Defining
 // has no phase gate; membership edits close while a live phase exists (WI-3).
 
-import { Alert, Badge, Button, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, NativeSelect, Stack, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { ButtonLink } from '../shell/links'
@@ -10,6 +10,7 @@ import { livePhase } from './draw'
 import { explainCommandFailure } from '../common/explainCommand'
 import { InlineConfirmRow } from '../shell/InlineConfirm'
 import { useAddProtectionGroupMember, useDefineProtectionGroup, useRemoveProtectionGroupMember } from './queries'
+import { SectionTitle } from '../shell/headings'
 
 type Competition = Schema<'Competition'>
 type Roster = Schema<'CompetitionRosterView'>
@@ -29,9 +30,7 @@ export function ProtectionGroupsPanel({
   return (
     <Stack gap="md">
       <div>
-        <Title order={2} size="h3">
-          Protection groups
-        </Title>
+        <SectionTitle>Protection groups</SectionTitle>
         <Text size="sm" c="dimmed">
           {groups.length === 0 ? 'None defined yet' : `${groups.length} ${groups.length === 1 ? 'group' : 'groups'}`}
         </Text>
@@ -116,7 +115,7 @@ function ProtectionGroupBlock({
           No one in this group yet.
         </Text>
       ) : (
-        <Stack gap={6} role="list" aria-label={`Members of ${group.name}`}>
+        <Stack gap="2xs" role="list" aria-label={`Members of ${group.name}`}>
           {members.map((competitorId) => (
             <MemberRow
               key={competitorId}
@@ -219,7 +218,7 @@ function AddMemberPicker({
   }
 
   return (
-    <Stack gap={4}>
+    <Stack gap="2xs">
       <NativeSelect
         label="Competitor"
         value={choice}

@@ -66,7 +66,7 @@ export function MeetingMatrix({
         pilot&apos;s meetings.
       </Text>
       <Box style={{ overflowX: 'auto' }}>
-        <Table withTableBorder verticalSpacing={2} horizontalSpacing={6} w="auto" aria-label={tableLabel}>
+        <Table withTableBorder verticalSpacing="3xs" horizontalSpacing="2xs" w="auto" aria-label={tableLabel}>
           <Table.Thead>
             <Table.Tr>
               <Table.Th scope="col" style={{ position: 'sticky', left: 0, zIndex: 2 }}>

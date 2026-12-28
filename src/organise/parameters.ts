@@ -208,10 +208,12 @@ export interface RoundChange {
 
 /**
  * The per-round values the organiser has typed a different value for, keyed
- * by `roundDraftKey`. A round that shows no typed draft sends nothing.
+ * by `roundDraftKey`. A round that shows no typed draft sends nothing, and
+ * nor does a frozen one: its draft has no input left to show or clear it.
  */
 export function changedRoundValues(competition: Competition, drafts: Record<string, string>): RoundChange[] {
   return roundParameterValues(competition).flatMap((row): RoundChange[] => {
+    if (isRoundFrozen(competition, row.phaseOrdinal, row.roundOrdinal)) return []
     const key = roundDraftKey(row.parameter.name, row.phaseOrdinal, row.roundOrdinal)
     const current = row.value ? toTypedInput(row.value) : ''
     const typed = drafts[key] ?? current
@@ -223,7 +225,7 @@ export function changedRoundValues(competition: Competition, drafts: Record<stri
 /**
  * A round is frozen once any of its task-rounds has left `Drawn`: its
  * parameters are settled for every task that flies in it (the engine's
- * `roundFrozen` refusal). The page disables that round's inputs.
+ * `roundFrozen` refusal). The page shows that round's value, with no input.
  */
 export function isRoundFrozen(competition: Competition, phaseOrdinal: number, roundOrdinal: number): boolean {
   const round = competition.phases

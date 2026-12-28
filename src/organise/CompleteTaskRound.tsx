@@ -16,7 +16,8 @@ export function CompleteTaskRound({ target, label }: { target: TaskRoundRef; lab
 
   if (!confirming) {
     return (
-      <Button size="xs" variant="light" onClick={() => setConfirming(true)}>
+      // Its own width in the actions column (screen-polish.md WI-5).
+      <Button size="xs" variant="light" onClick={() => setConfirming(true)} style={{ alignSelf: 'flex-start' }}>
         Complete…
       </Button>
     )

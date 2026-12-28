@@ -28,6 +28,7 @@ describe('App, signing in', () => {
 
     expect(auth.signIn).toHaveBeenCalledOnce()
     expect(requests).toHaveLength(0)
+    expect(screen.getByRole('heading', { level: 1, name: 'SoarScore' })).toBeInTheDocument()
   })
 
   it('shows that signing in is under way while the identity provider settles', () => {

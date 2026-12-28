@@ -267,10 +267,7 @@ describe('recording a flight', () => {
     await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (min)' }), '8')
     await userEvent.type(flight.getByRole('textbox', { name: 'Flight time (sec)' }), '32.7')
     await userEvent.type(flight.getByRole('textbox', { name: 'Landing distance (m)' }), '3')
-    expect(flight.getByRole('textbox', { name: 'Overfly seconds (s)' })).toHaveAttribute(
-      'placeholder',
-      'Blank counts as 0',
-    )
+    expect(flight.getByRole('textbox', { name: 'Overfly seconds' })).toHaveAttribute('placeholder', 'Blank counts as 0')
     expect(
       within(flight.getByRole('radiogroup', { name: 'Touched by competitor' })).getByRole('radio', {
         name: 'Not recorded',

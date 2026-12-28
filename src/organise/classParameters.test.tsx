@@ -192,14 +192,21 @@ describe('class parameters', () => {
 
     expect(await within(round1).findByRole('alert')).toHaveTextContent(/round is complete or annulled/)
     expect(screen.queryByText('Saved.')).not.toBeInTheDocument()
+
+    // Once the lock is read, the draft has no input to clear it: it isn't sent again.
+    await waitFor(() => expect(within(round1).queryByRole('textbox')).not.toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(fake.calls.filter((c) => c.path === '/bind-parameter')).toHaveLength(1)
   })
 
-  it('disables the input for a round that has left Drawn', async () => {
+  it('shows the value, with no input, for a round that has left Drawn', async () => {
     const fake = enginePerRound({ round2State: 'Complete' })
     renderApp({ respond: fake.respond, path: setupPath })
 
     const round2 = await screen.findByRole('group', { name: 'Value workingTime.B, round 2' })
-    expect(within(round2).getByRole('textbox', { name: 'workingTime.B, round 2' })).toBeDisabled()
+    expect(within(round2).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(within(round2).getByText('600 s')).toBeInTheDocument()
+    expect(within(round2).getByText('Using the class default.')).toBeInTheDocument()
     expect(within(round2).getByText(/can no longer be changed/)).toBeInTheDocument()
   })
 
@@ -209,7 +216,11 @@ describe('class parameters', () => {
 
     const group = await screen.findByRole('group', { name: 'Value groupSize' })
     expect(within(group).getByText(/can no longer be changed/)).toBeInTheDocument()
-    expect(within(group).getByRole('textbox', { name: 'groupSize' })).toBeDisabled()
+    expect(within(group).queryByRole('textbox')).not.toBeInTheDocument()
+    // Never bound, and the class gives no default.
+    expect(within(group).getByText('No value')).toBeInTheDocument()
+    // Nothing is left to fill in, so nothing is marked required.
+    expect(within(group).queryByRole('img', { name: 'Required field' })).not.toBeInTheDocument()
   })
 
   it('explains a frozen refusal in plain words', async () => {

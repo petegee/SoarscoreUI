@@ -276,7 +276,9 @@ test('the organiser sets a per-round value for a round that has not started', as
     await expect(actions.getByRole('button', { name: 'Complete…' })).toHaveCount(0)
 
     await page.goto(`${competitionPath}/organise`)
-    await expect(group(1).getByRole('combobox')).toBeDisabled()
+    // Locked, it reads as text, with nothing left to choose.
+    await expect(group(1).getByRole('combobox')).toHaveCount(0)
+    await expect(group(1)).toContainText('Set for this round.')
     await expect(group(1)).toContainText('This round has started')
     await expect(group(2).getByRole('combobox')).toBeEnabled()
   })

@@ -20,8 +20,26 @@ export function metricName(name: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
+/** A metric's name with its unit, unless the name already says the unit ("Overfly seconds"). */
 export function metricLabel(metric: MetricDefinition): string {
-  return metric.unit ? `${metricName(metric.name)} (${metric.unit})` : metricName(metric.name)
+  const name = metricName(metric.name)
+  return metric.unit && !saysUnit(name, metric.unit) ? `${name} (${metric.unit})` : name
+}
+
+/** How a unit symbol may be spelled out in a name. Units only, never metrics (law 4). */
+const UNIT_WORDS: Record<string, readonly string[]> = {
+  s: ['sec', 'secs', 'second', 'seconds'],
+  m: ['metre', 'metres', 'meter', 'meters'],
+}
+
+/**
+ * Whether the name's last word is the unit, as written or spelled out
+ * (screen-polish.md WI-4). Only the last: "Second leg time" is an ordinal.
+ */
+function saysUnit(name: string, unit: string): boolean {
+  const symbol = unit.trim().toLowerCase()
+  const forms = [symbol, ...(UNIT_WORDS[symbol] ?? [])]
+  return forms.includes(name.toLowerCase().split(' ').at(-1) ?? '')
 }
 
 /**

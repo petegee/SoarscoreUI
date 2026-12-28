@@ -12,6 +12,7 @@ import {
 import {
   describeDummyGroupSizes,
   describeGroupSizes,
+  groupByCode,
   localGroupFieldErrors,
   offendingGroupField,
   previewGroupSizes,
@@ -80,6 +81,18 @@ describe('previewing a draw with dummies', () => {
     expect(describeDummyGroupSizes(10, 3)).toBe('3 groups of 3, then 1 group of 1 made up with 2 dummies')
     expect(describeDummyGroupSizes(8, 2)).toBe('4 groups of 2, so no dummy is needed')
     expect(describeDummyGroupSizes(1, 3)).toBe('1 group of 1 made up with 2 dummies')
+  })
+})
+
+describe('grouping warnings', () => {
+  it('puts one code together, in the order each code first appears', () => {
+    const warning = (code: string, message: string) => ({ code, message })
+    const first = warning('drawPhase.fieldTooSmall', 'Round 1')
+    const other = warning('drawPhase.backToBackUnavoidable', 'Round 1 → Round 2')
+    const second = warning('drawPhase.fieldTooSmall', 'Round 2')
+
+    expect(groupByCode([first, other, second])).toEqual([[first, second], [other]])
+    expect(groupByCode([])).toEqual([])
   })
 })
 
@@ -774,6 +787,36 @@ describe('shaping the draw with a group size', () => {
     expect(screen.getByText(/accepting keeps it on the record/)).toBeInTheDocument()
     // The accept step names the breach again, not just a count.
     expect(screen.getAllByText(/smaller than the class's SHOULD-level minimum/)).toHaveLength(2)
+  })
+
+  it('shows warnings of one kind together, the rest behind a button, here and in the accept step', async () => {
+    renderApp({ respond: engine({ classPhase: SHOULD_THREE }).respond, path: drawPath })
+
+    const size = await screen.findByRole('textbox', { name: 'Group size' })
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Rounds' }), '3')
+    await userEvent.clear(size)
+    await userEvent.type(size, '2')
+    await userEvent.click(screen.getByRole('button', { name: 'Draw' }))
+
+    const alert = await screen.findByRole('group', { name: 'SoarScore drew this with warnings' })
+    expect(within(alert).getByText(/^Round 1:/)).toBeVisible()
+    expect(within(alert).queryByText(/^Round 2:/)).toBeNull()
+
+    const more = within(alert).getByRole('button', { name: 'Show 2 more like this' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    expect(more).toHaveAccessibleDescription(/^Round 1:/)
+    await userEvent.click(more)
+
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    expect(more).toHaveAccessibleName('Show fewer')
+    await waitFor(() => expect(within(alert).getByText(/^Round 2:/)).toBeVisible())
+    expect(within(alert).getByText(/^Round 3:/)).toBeVisible()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Accept…' }))
+    const confirm = screen.getByRole('group', { name: 'Accept this draw?' })
+    expect(within(confirm).getByText(/This draw carries 3 warnings/)).toBeInTheDocument()
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Show 2 more like this' }))
+    await waitFor(() => expect(within(confirm).getByText(/^Round 3:/)).toBeVisible())
   })
 
   it('previews and draws the class minimum when a size bigger than the field meets a SHOULD minimum', async () => {

@@ -8,6 +8,7 @@ import { isAccepted, isOperationalNote } from './draw'
 import { explainCommandFailure } from '../common/explainCommand'
 import { InlineConfirm } from '../shell/InlineConfirm'
 import { useAcceptDraw, useRejectDraw } from './queries'
+import { WarningList } from './WarningList'
 
 type Step = 'idle' | 'accepting' | 'rejecting'
 
@@ -41,12 +42,7 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
               This draw carries {warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'} — accepting keeps{' '}
               {warnings.length === 1 ? 'it' : 'them'} on the record:
             </Text>
-            {/* A fixed list for this phase; the position disambiguates repeats. */}
-            {warnings.map((warning, index) => (
-              <Text key={`${warning.code}|${index}`} size="sm">
-                {warning.message}
-              </Text>
-            ))}
+            <WarningList warnings={warnings} />
           </Stack>
         )}
       </InlineConfirm>

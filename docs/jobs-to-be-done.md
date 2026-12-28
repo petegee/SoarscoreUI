@@ -102,8 +102,7 @@ someone else is the Scorer-for-others persona.
   called, I want to see my group, spot and task in each task-round, so I'm
   ready and in the right place.*
   - Success: every task-round I'm drawn in, in draw order, each with
-    round, task, group, spot and a one-line task summary (working time,
-    launches, what's measured, from the class definition).
+    round, task, group and spot.
   - The pilot matches what's called on the field to the plan; the app shows
     the plan, not the present.
 - **C5 Know who I'm up against.** *When I look at my draw, I want to see who

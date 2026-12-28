@@ -6,13 +6,14 @@
 // with a reason is its path for a tape found wrong mid-event (owner,
 // 2026-10-23; law 6 in spirit).
 
-import { Alert, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, NativeSelect, Stack, Text, TextInput } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { metricName } from '../common/metricDisplay'
 import { LoadFailed, PageLoader } from '../shell/notices'
 import { explainCommandFailure } from '../common/explainCommand'
 import { useTapes } from './queries'
 import { landingMetrics, tapeLabel } from './tapes'
+import { SectionTitle } from '../shell/headings'
 
 type Competition = Schema<'Competition'>
 type DeclaredInstrument = Schema<'DeclaredInstrument'>
@@ -47,9 +48,7 @@ export function TapesPanel({
 
   return (
     <Stack gap="md">
-      <Title order={2} size="h3">
-        Landing tapes
-      </Title>
+      <SectionTitle>Landing tapes</SectionTitle>
       {metrics.length === 0 ? (
         <Text size="sm" c="dimmed">
           This class scores no landing tables, so there is nothing a tape could read.

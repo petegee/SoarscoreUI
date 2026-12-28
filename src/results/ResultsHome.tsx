@@ -5,7 +5,7 @@
 // WI-11): the organiser's controls moved to Run the day and Close.
 // Everything is polled while the page is open.
 
-import { Badge, Loader, NavLink, Stack, Table, Text, Title } from '@mantine/core'
+import { Loader, NavLink, Stack, Table, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useCompetitionRecord, useRoster, useRecordings } from '../common/queries'
 import { drawAccepted, drawnTaskRounds, isClosed, taskRoundLabel } from '../common/taskRounds'
@@ -19,6 +19,8 @@ import { scoreRefusal } from '../common/refusals'
 import { Standings } from '../common/Standings'
 import { declaredText, teamRows } from '../common/standings'
 import { recordedText } from '../common/resultsText'
+import { SectionTitle } from '../shell/headings'
+import { StatusBadge } from '../common/StatusBadge'
 
 const NUMBERS = { fontVariantNumeric: 'tabular-nums' } as const
 
@@ -46,15 +48,13 @@ function Teams({ competitionId, poll }: { competitionId: string; poll: number })
   const rows = teamRows(teams.data, roster.data.entries)
   return (
     <Stack gap="sm">
-      <Title order={2} size="h3">
-        Teams
-      </Title>
+      <SectionTitle order={3}>Teams</SectionTitle>
       {!teams.data.derived && (
         <Text size="sm" c="dimmed">
           As declared at finalisation. Team classification is off now.
         </Text>
       )}
-      <Table fz="sm" verticalSpacing={6} aria-label="Team standings" style={NUMBERS}>
+      <Table fz="sm" verticalSpacing="2xs" aria-label="Team standings" style={NUMBERS}>
         <Table.Thead>
           <Table.Tr>
             <Table.Th w="3.5em">Place</Table.Th>
@@ -102,9 +102,7 @@ function Rounds({ competitionId, poll }: { competitionId: string; poll: number }
 
   return (
     <Stack gap="sm">
-      <Title order={2} size="h3">
-        Rounds
-      </Title>
+      <SectionTitle order={3}>Rounds</SectionTitle>
       {drawn.length === 0 ? (
         <Text c="dimmed">No draw yet. Rounds appear once an organiser has made the draw.</Text>
       ) : (
@@ -147,13 +145,7 @@ function Rounds({ competitionId, poll }: { competitionId: string; poll: number }
                       <Loader size={12} />
                     )
                   }
-                  rightSection={
-                    isClosed(d.taskRound) ? (
-                      <Badge color="gray" variant="light">
-                        {d.taskRound.state === 'Annulled' ? 'Annulled' : 'Complete'}
-                      </Badge>
-                    ) : undefined
-                  }
+                  rightSection={isClosed(d.taskRound) ? <StatusBadge status={d.taskRound.state} /> : undefined}
                 />
               )
             })}

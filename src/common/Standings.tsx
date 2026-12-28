@@ -9,7 +9,7 @@
 // the rule's `files`. Everything is the engine's: nothing here computes a
 // score.
 
-import { Alert, Badge, Group, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Group, Stack, Table, Text } from '@mantine/core'
 import { useCompetitionRecord, useRoster } from './queries'
 import { AnchorLink, ButtonLink } from '../shell/links'
 import { usePerson } from '../session/person'
@@ -29,6 +29,8 @@ import {
 } from './standings'
 import { allRoundsClosed } from './taskRounds'
 import { timeOf } from './resultsText'
+import { PageTitle, SectionTitle } from '../shell/headings'
+import { StatusBadge } from './StatusBadge'
 
 const NUMBERS = { fontVariantNumeric: 'tabular-nums' } as const
 
@@ -36,11 +38,14 @@ export function Standings({
   competitionId,
   poll,
   linkPilots = false,
+  section = false,
 }: {
   competitionId: string
   poll: number
   /** Results rows open a pilot's breakdown; Close's read-only rows do not (results-row-links-to-pilot.md WI-1). */
   linkPilots?: boolean
+  /** Set where the screen has its own title, so this is one part of it (Close). */
+  section?: boolean
 }) {
   const standings = useStandings(competitionId, poll)
   const ties = usePendingTieBreaks(competitionId, poll)
@@ -51,9 +56,7 @@ export function Standings({
   const finalisation = latestFinalisation(record.data?.competition.finalisations)
   const heading = (
     <Group justify="space-between" align="center">
-      <Title order={2} size="h3">
-        Standings
-      </Title>
+      {section ? <SectionTitle>Standings</SectionTitle> : <PageTitle>Standings</PageTitle>}
       <Group gap="xs">
         {(standings.data?.scores.length ?? 0) > 0 && (
           <ButtonLink
@@ -98,7 +101,7 @@ export function Standings({
     <Stack gap="sm">
       {heading}
       {finalisation ? (
-        <Stack gap={4}>
+        <Stack gap="2xs">
           <Text size="sm">
             Finalised {new Date(finalisation.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}{' '}
             by {finalisation.by}.
@@ -111,10 +114,8 @@ export function Standings({
           )}
         </Stack>
       ) : (
-        <Group gap={6}>
-          <Badge color="orange" variant="light">
-            Provisional
-          </Badge>
+        <Group gap="2xs">
+          <StatusBadge status="provisional" />
           <Text size="sm">
             {allClosed
               ? 'All scores entered. Results not yet finalised.'
@@ -166,7 +167,7 @@ function StandingsTable({
   linkPilots: boolean
 }) {
   const table = (
-    <Table fz={big ? 'lg' : 'sm'} verticalSpacing={big ? 'sm' : 6} aria-label="Standings" style={NUMBERS}>
+    <Table fz={big ? 'lg' : 'sm'} verticalSpacing={big ? 'sm' : '2xs'} aria-label="Standings" style={NUMBERS}>
       <Table.Thead>
         <Table.Tr>
           <Table.Th w="3.5em">Place</Table.Th>

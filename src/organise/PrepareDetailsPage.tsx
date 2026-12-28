@@ -6,7 +6,7 @@
 // setting. The field and the teams have their own Prepare pages
 // (PrepareFieldPage, PrepareTeamsPage); the draw is its own section.
 
-import { Button, Divider, Group, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Button, Divider, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -34,6 +34,7 @@ import { ParametersPanel } from './ParametersPanel'
 import { useTapes } from './queries'
 import { asDeclaredInstrument, landingMetrics } from './tapes'
 import { TapesPanel } from './TapesPanel'
+import { PageTitle } from '../shell/headings'
 
 type Competition = Schema<'Competition'>
 type Mode = Schema<'CapturePolicyMode'>
@@ -322,9 +323,7 @@ function DetailsForm({
 
   return (
     <Stack gap="xl">
-      <Title order={2} size="h3">
-        Details &amp; settings
-      </Title>
+      <PageTitle>Details &amp; settings</PageTitle>
       <ParametersPanel
         competition={competition}
         drafts={paramDrafts}

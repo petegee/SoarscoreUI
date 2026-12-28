@@ -6,7 +6,7 @@
 // entry-card-results-table.md). Every figure is the engine's, shown as it
 // arrives (law 3): nothing here adds, scales or compares scores.
 
-import { Alert, Badge, Card, Group, Stack, Table, Text } from '@mantine/core'
+import { Alert, Card, Group, Stack, Table, Text } from '@mantine/core'
 import type { Schema } from '../api/client'
 import {
   formatMeasurement,
@@ -21,6 +21,7 @@ import { formatScore } from '../shell/formatScore'
 import { explainScoreReadFailure } from './explainCapture'
 import { isSingleFlight } from './typed'
 import { useGroupResult } from './queries'
+import { StatusBadge } from '../common/StatusBadge'
 
 type EntryView = Schema<'EntryView'>
 type Measurement = Schema<'EntryMeasurementView'>
@@ -90,11 +91,7 @@ export function EntryOutcome({
             {chosen ? 'Results' : 'Recorded'}
             {chosen && chosen.role !== 'Original' && ` (${chosen.role.toLowerCase()} entry)`}
           </Text>
-          {chosen && (
-            <Badge color={chosen.state === 'Valid' ? 'green' : 'gray'} variant="light">
-              {chosen.state === 'Valid' ? 'Scored' : 'No result'}
-            </Badge>
-          )}
+          {chosen && <StatusBadge status={chosen.state === 'Valid' ? 'scored' : 'noResult'} />}
         </Group>
 
         {result.isError && (
@@ -129,8 +126,8 @@ export function EntryOutcome({
                 ) : (
                   <Table
                     fz="sm"
-                    verticalSpacing={4}
-                    horizontalSpacing={6}
+                    verticalSpacing="2xs"
+                    horizontalSpacing="2xs"
                     aria-label={`Flight ${sequence} values and points`}
                   >
                     <Table.Thead>

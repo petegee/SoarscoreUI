@@ -15,7 +15,7 @@ export function StageMarker({ competitionId }: { competitionId: string }) {
   const stage = competitionStage(competition)
 
   return (
-    <Group gap={6} wrap="nowrap" component="nav" aria-label="Competition stage">
+    <Group gap="2xs" wrap="nowrap" component="nav" aria-label="Competition stage">
       <Text size="xs" c="dimmed">
         Stage
       </Text>

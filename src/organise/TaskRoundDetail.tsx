@@ -4,7 +4,7 @@
 // the entry rulings. The recording and result reads poll at 30 s, like the
 // master list, so a D1 view rendered alone on a phone stays live.
 
-import { Badge, Group, Loader, Stack, Text, Title } from '@mantine/core'
+import { Group, Loader, Stack, Text } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { metricLabel, metricName } from '../common/metricDisplay'
 import { useRecording } from '../common/queries'
@@ -23,10 +23,12 @@ import { groupsInDrawOrder } from '../common/groupResults'
 import { dummiesToFly, type DummyToFly } from '../common/dummies'
 import { useTaskRoundResult } from '../common/queries'
 import { CompleteTaskRound } from './CompleteTaskRound'
-import { outstanding, stateText, type Outstanding } from './day'
+import { outstanding, type Outstanding } from './day'
 import { EntryRulings } from './EntryRulings'
 import { ReflightSection } from './ReflightsPanel'
 import { TaskRoundRulings } from './TaskRoundRulings'
+import { SectionTitle } from '../shell/headings'
+import { StatusBadge } from '../common/StatusBadge'
 
 type Competition = Schema<'Competition'>
 type Roster = Schema<'CompetitionRosterView'>
@@ -57,18 +59,10 @@ export function TaskRoundDetail({
 
   return (
     <Stack gap="lg">
-      <Stack gap={4}>
-        <Group justify="space-between" align="flex-start" wrap="nowrap">
-          <Title order={2} size="h3">
-            {label}
-          </Title>
-          <Badge
-            color={state === 'Annulled' ? 'red' : state === 'Complete' ? 'gray' : 'blue'}
-            variant="light"
-            style={{ flexShrink: 0 }}
-          >
-            {stateText(state)}
-          </Badge>
+      <Stack gap="2xs">
+        <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
+          <SectionTitle>{label}</SectionTitle>
+          <StatusBadge status={state} />
         </Group>
         <AnchorLink
           to="/competitions/$competitionId/organise/history"
@@ -86,9 +80,9 @@ export function TaskRoundDetail({
       ) : (
         <>
           <Stack gap="sm" component="section" aria-labelledby="still-to-record">
-            <Title order={3} size="h4" id="still-to-record">
+            <SectionTitle order={4} sub id="still-to-record">
               Still to record
-            </Title>
+            </SectionTitle>
             {recording.isError ? (
               <Text size="sm" c="dimmed">
                 Couldn&apos;t load who&apos;s recorded. It tries again shortly.
@@ -105,9 +99,9 @@ export function TaskRoundDetail({
           )}
 
           <Stack gap="sm" component="section" aria-labelledby="task-round-results">
-            <Title order={3} size="h4" id="task-round-results">
+            <SectionTitle order={4} sub id="task-round-results">
               Results
-            </Title>
+            </SectionTitle>
             {result.isError ? (
               <Text size="sm" c="dimmed">
                 Couldn&apos;t load the results. It tries again shortly.
@@ -152,13 +146,13 @@ function DummiesToFly({ at, roster, dummies }: { at: TaskRoundRef; roster: Roste
   const names = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry.name]))
   return (
     <Stack gap="sm" component="section" aria-labelledby="dummies-to-fly">
-      <Title order={3} size="h4" id="dummies-to-fly">
+      <SectionTitle order={4} sub id="dummies-to-fly">
         Dummies to fly
-      </Title>
-      <Stack gap={4} component="ul" aria-label="Dummies to fly" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+      </SectionTitle>
+      <Stack gap="2xs" component="ul" aria-label="Dummies to fly" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {dummies.map((dummy) => (
           <li key={`${dummy.groupKey}/${dummy.label}`}>
-            <Group gap={6} wrap="wrap">
+            <Group gap="2xs" wrap="wrap">
               <AnchorLink
                 to="/competitions/$competitionId/score/$phase/$round/$taskRound/dummy/$groupId/$label"
                 params={{
@@ -210,14 +204,14 @@ function OutstandingList({
   const names = new Map(roster.entries.map((entry) => [entry.competitorRef.value, entry.name]))
   const { notRecorded, expected } = notRecordedCount(recording)
   return (
-    <Stack gap={4}>
+    <Stack gap="2xs">
       <Text size="sm">
         {notRecorded === 0 ? `All ${expected} have an entry.` : `${notRecorded} of ${expected} not recorded.`}
       </Text>
-      <Stack gap={4} component="ul" aria-label="Waiting on" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+      <Stack gap="2xs" component="ul" aria-label="Waiting on" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {waiting.map((pilot) => (
           <li key={pilot.competitorId}>
-            <Group gap={6} wrap="wrap">
+            <Group gap="2xs" wrap="wrap">
               <AnchorLink
                 to="/competitions/$competitionId/score/$phase/$round/$taskRound/$competitorId"
                 params={{

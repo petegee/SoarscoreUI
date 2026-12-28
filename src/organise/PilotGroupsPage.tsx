@@ -4,7 +4,7 @@
 // Creating sends a name alone; people are added one command each on the
 // group's own page (law 5).
 
-import { Button, Group, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useNavigate } from '@tanstack/react-router'
 import { useState, type SubmitEvent } from 'react'
 import { explainCommandFailure } from '../common/explainCommand'
@@ -14,15 +14,14 @@ import { AnchorLink } from '../shell/links'
 import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { useCreatePilotGroup, usePilotGroups } from './queries'
+import { PageTitle } from '../shell/headings'
 
 export function PilotGroupsPage() {
   const person = usePerson()
   usePageTitle('Pilot groups')
   return (
     <Stack gap="lg" maw={560}>
-      <Title order={1} size="h2">
-        Pilot groups
-      </Title>
+      <PageTitle order={1}>Pilot groups</PageTitle>
       {isOrganiser(person) ? <PilotGroups /> : <OrganisersOnly />}
     </Stack>
   )

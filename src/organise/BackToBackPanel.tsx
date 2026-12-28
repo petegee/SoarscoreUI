@@ -3,10 +3,11 @@
 // (back-to-back-policy.md WI-1). Choosing is local; the
 // page's one Save sends one /configure-back-to-back-policy (law 5).
 
-import { Alert, Checkbox, Stack, Text, Title } from '@mantine/core'
+import { Alert, Checkbox, Stack, Text } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { livePhase } from './draw'
 import { explainCommandFailure } from '../common/explainCommand'
+import { SectionTitle } from '../shell/headings'
 
 export function BackToBackPanel({
   competition,
@@ -26,9 +27,7 @@ export function BackToBackPanel({
     const saved = competition.allowBackToBacks ?? false
     return (
       <Stack gap="md">
-        <Title order={2} size="h3">
-          Back-to-back flights
-        </Title>
+        <SectionTitle>Back-to-back flights</SectionTitle>
         <Text size="sm">{saved ? 'Allowed.' : 'Prevented.'}</Text>
         <Text size="sm" c="dimmed">
           The draw has been made, so this choice would only shape the next draw. Reject the draw to draw again with a
@@ -40,9 +39,7 @@ export function BackToBackPanel({
 
   return (
     <Stack gap="md">
-      <Title order={2} size="h3">
-        Back-to-back flights
-      </Title>
+      <SectionTitle>Back-to-back flights</SectionTitle>
 
       <Checkbox
         label="Prevent back-to-back flights"

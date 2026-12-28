@@ -7,7 +7,7 @@
 // which entry was just flown (law 6; kanban/deferred-decisions.md "No
 // run-control").
 
-import { Alert, Badge, Stack, Text, Title } from '@mantine/core'
+import { Alert, Stack, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import type { Schema } from '../api/client'
 import { useCompetitionRecord, useRecordings } from '../common/queries'
@@ -19,7 +19,8 @@ import { PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { EnterGate } from './EnterGate'
 import { enterRows, ownDrawnTaskRounds, type EnterRow } from './enterRows'
-import { statusLabel } from './status'
+import { PageHeader, SectionTitle } from '../shell/headings'
+import { StatusBadge } from '../common/StatusBadge'
 
 const POLL_MS = 30_000
 
@@ -48,12 +49,29 @@ function Entries({ competitionId }: { competitionId: string }) {
   // A recording read still in flight, or failed, must not read as "not
   // recorded" (R5): asserting a status the engine hasn't given would be wrong,
   // and a competitor could act on it.
-  if (recordings.some((r) => r.isPending)) return <PageLoader label="Loading your entries…" />
+  // Scoring another pilot needs only the record, so its link stays while the
+  // own reads load or fail: a card with Enter offers no other way there.
+  const others = canScoreOthers(person, competition) && (
+    <AnchorLink to="/competitions/$competitionId/score" params={{ competitionId }} size="sm">
+      Enter another pilot's scores
+    </AnchorLink>
+  )
+  if (recordings.some((r) => r.isPending)) {
+    return (
+      <Stack gap="md">
+        <PageLoader label="Loading your entries…" />
+        {others}
+      </Stack>
+    )
+  }
   if (recordings.some((r) => r.isError)) {
     return (
-      <Alert color="red" role="alert" title="Couldn't load your entries">
-        Your recorded entries didn't load. Check your connection and try again.
-      </Alert>
+      <Stack gap="md">
+        <Alert color="red" role="alert" title="Couldn't load your entries">
+          Your recorded entries didn't load. Check your connection and try again.
+        </Alert>
+        {others}
+      </Stack>
     )
   }
 
@@ -62,18 +80,13 @@ function Entries({ competitionId }: { competitionId: string }) {
     competitorId,
     recordings.map((r) => r.data),
   )
-  const others = canScoreOthers(person, competition)
-
   return (
     <Stack gap="md">
-      <Stack gap={2}>
-        <Title order={2} size="h3">
-          Your entries
-        </Title>
+      <PageHeader title="Your entries">
         <Text size="sm" c="dimmed">
           Enter your own scores, in any order.
         </Text>
-      </Stack>
+      </PageHeader>
 
       {pending.length === 0 && recorded.length === 0 ? (
         <Alert color="gray" role="group" title="No entries yet">
@@ -93,20 +106,14 @@ function Entries({ competitionId }: { competitionId: string }) {
 
       {recorded.length > 0 && (
         <Stack gap={0} component="nav" aria-label="Recorded">
-          <Title order={3} size="h5" mb={4}>
-            Recorded
-          </Title>
+          <SectionTitle sub>Recorded</SectionTitle>
           {recorded.map((row) => (
             <RowLink key={keyOf(row)} competitionId={competitionId} competition={competition} row={row} />
           ))}
         </Stack>
       )}
 
-      {others && (
-        <AnchorLink to="/competitions/$competitionId/score" params={{ competitionId }} size="sm">
-          Score another pilot
-        </AnchorLink>
-      )}
+      {others}
     </Stack>
   )
 }
@@ -120,7 +127,6 @@ function RowLink({
   competition: Schema<'Competition'>
   row: EnterRow
 }) {
-  const { text, color } = statusLabel(row.status)
   const parts = [`Group ${row.group.ordinal}`, row.spot !== undefined ? `Spot ${row.spot}` : undefined].filter(
     (part): part is string => part !== undefined && part !== '',
   )
@@ -135,11 +141,7 @@ function RowLink({
       }}
       label={taskRoundLabel(competition, row.drawn)}
       description={parts.join(' · ')}
-      rightSection={
-        <Badge color={color} variant="light">
-          {text}
-        </Badge>
-      }
+      rightSection={<StatusBadge status={row.status.kind} />}
     />
   )
 }

@@ -19,7 +19,6 @@ import {
   Switch,
   Text,
   TextInput,
-  Title,
 } from '@mantine/core'
 import { useId, useMemo, useState, type ChangeEvent } from 'react'
 import { usePerson } from '../session/person'
@@ -33,6 +32,7 @@ import { AREA_PATH, classFilterLabel, competitionClassLabel, stateLabel } from '
 import { competitionIdOf, isOrganisedBy, useEnteredIn, useTodaysOwnEntries } from './myCompetitions'
 import { useCompetitions } from './useCompetitions'
 import { useClassDefinitions } from '../common/queries'
+import { PageTitle, SectionTitle } from '../shell/headings'
 
 /** Cards per page: enough to scan, few enough to stay phone-length. */
 const PAGE_SIZE = 10
@@ -128,9 +128,7 @@ export function CompetitionsPage() {
   return (
     <Stack gap="md">
       <Group justify="space-between" align="center">
-        <Title order={1} size="h2">
-          Competitions
-        </Title>
+        <PageTitle order={1}>Competitions</PageTitle>
         {isOrganiser(person) && <ButtonLink to="/organise/new-competition">New competition</ButtonLink>}
       </Group>
       <Group gap="md" role="group" aria-label="Which competitions to show">
@@ -309,15 +307,19 @@ function CompetitionCard({
 }) {
   const headingId = useId()
   const competitionId = competition.id.value ?? ''
+  // Enter leads to their own entries, which link on to other pilots' scores,
+  // so Enter scores beside it would read as the same thing twice.
+  const shownAreas = enterOwn ? areas.filter((area) => area !== 'score') : areas
 
   return (
     <Card component="article" aria-labelledby={headingId} withBorder radius="md" padding="md">
-      <Stack gap={6}>
-        <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
-          <Title order={2} size="h4" id={headingId}>
+      <Stack gap="2xs">
+        {/* The badges take their own line before they'd be cut short. */}
+        <Group justify="space-between" align="flex-start" gap="xs">
+          <SectionTitle order={2} id={headingId}>
             {competition.name}
-          </Title>
-          <Group gap={4} wrap="nowrap">
+          </SectionTitle>
+          <Group gap="2xs" wrap="nowrap">
             {today && <Badge>Today</Badge>}
             <Badge variant="light" color="gray">
               {stateLabel(competition.state)}
@@ -328,13 +330,13 @@ function CompetitionCard({
           {classText} · {competition.location}
         </Text>
         <Text size="sm">{formatDates(competition.startDate, competition.endDate)}</Text>
-        <Group gap="xs" mt={6}>
+        <Group gap="xs" mt="2xs">
           {enterOwn && (
             <ButtonLink to="/competitions/$competitionId/enter" params={{ competitionId }} size="sm">
               Enter
             </ButtonLink>
           )}
-          {areas.map((area, index) => (
+          {shownAreas.map((area, index) => (
             <ButtonLink
               key={area}
               to={AREA_PATH[area]}

@@ -3,7 +3,7 @@
 // which is polled while the page is open, with the values entered so far
 // alongside.
 
-import { Alert, Badge, Button, Group, NavLink, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Group, NavLink, Stack, Text, TextInput } from '@mantine/core'
 import { Navigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
@@ -32,7 +32,9 @@ import { useTaskRoundEntries } from '../common/queries'
 import { needsRecording } from './enterRows'
 import { ScoreGate } from './ScoreGate'
 import { notRecordedCount } from '../common/recording'
-import { pilotStatus, statusLabel, type PilotStatus } from './status'
+import { pilotStatus, type PilotStatus } from './status'
+import { PageHeader } from '../shell/headings'
+import { StatusBadge } from '../common/StatusBadge'
 
 const POLL_MS = 15_000
 
@@ -45,7 +47,7 @@ export function TaskRoundPage() {
     phaseOrdinal === undefined || roundOrdinal === undefined || taskRoundOrdinal === undefined
       ? undefined
       : { competitionId: params.competitionId, phaseOrdinal, roundOrdinal, taskRoundOrdinal }
-  usePageTitle(useTaskRoundLabel(params.competitionId, at), 'Score')
+  usePageTitle(useTaskRoundLabel(params.competitionId, at), 'Enter scores')
   return (
     <ScoreGate competitionId={params.competitionId}>
       {at === undefined ? <NotFound what="task-round" /> : <Pilots at={at} />}
@@ -151,13 +153,14 @@ function Pilots({ at }: { at: TaskRoundRef }) {
 
   return (
     <Stack gap="md">
-      <Stack gap={4}>
-        <AnchorLink to="/competitions/$competitionId/score" params={{ competitionId: at.competitionId }} size="sm">
-          ← All rounds
-        </AnchorLink>
-        <Title order={2} size="h3">
-          {taskRoundLabel(competition, drawn)}
-        </Title>
+      <PageHeader
+        title={taskRoundLabel(competition, drawn)}
+        back={
+          <AnchorLink to="/competitions/$competitionId/score" params={{ competitionId: at.competitionId }} size="sm">
+            ← All rounds
+          </AnchorLink>
+        }
+      >
         <Text size="sm" c="dimmed">
           {notRecorded === 0 ? `All ${expected} recorded.` : `${notRecorded} of ${expected} not recorded yet.`}
         </Text>
@@ -168,7 +171,7 @@ function Pilots({ at }: { at: TaskRoundRef }) {
               : 'The values entered so far couldn’t be loaded. They’ll show when SoarScore answers.'}
           </Text>
         )}
-      </Stack>
+      </PageHeader>
 
       <RoundNav at={at} previous={previous} next={next} />
 
@@ -190,7 +193,7 @@ function Pilots({ at }: { at: TaskRoundRef }) {
 
       {groups.map((group) => (
         <Stack key={group.id.value} gap={0} component="nav" aria-label={`Group ${group.ordinal}`}>
-          <Text size="sm" fw={600} mb={4}>
+          <Text size="sm" fw={600} mb="2xs">
             Group {group.ordinal}
           </Text>
           {group.competitorRefs.map((competitorRef) => {
@@ -202,7 +205,6 @@ function Pilots({ at }: { at: TaskRoundRef }) {
             if (entry?.withdrawn) {
               return <NavLink key={id} label={name} description="Withdrawn" disabled />
             }
-            const { text, color } = statusLabel(status)
             return (
               <NavLinkLink
                 key={id}
@@ -216,11 +218,7 @@ function Pilots({ at }: { at: TaskRoundRef }) {
                 }}
                 label={name}
                 description={describe(status, spot, task, enteredOf(id))}
-                rightSection={
-                  <Badge color={color} variant="light">
-                    {text}
-                  </Badge>
-                }
+                rightSection={<StatusBadge status={status.kind} />}
               />
             )
           })}

@@ -11,7 +11,7 @@
 // folder to it) — nor does any table re-sort, as the engine declares no
 // placings per round.
 
-import { Button, Modal, Stack, Table, Text, Title } from '@mantine/core'
+import { Button, Modal, Stack, Table, Text, Group } from '@mantine/core'
 import { Fragment, useState } from 'react'
 import type { Schema } from '../api/client'
 import {
@@ -40,6 +40,9 @@ import { useCompetitionProgress, useRoundEntries } from './queries'
 import { RefusalNotice } from '../common/RefusalNotice'
 import { scoreRefusal } from '../common/refusals'
 import { latestFinalisation, standingRows } from '../common/standings'
+import { PageTitle, SectionTitle } from '../shell/headings'
+import { StatusBadge } from '../common/StatusBadge'
+import { allRoundsClosed } from '../common/taskRounds'
 
 type GroupScore = Schema<'GroupScoreView'>
 type TaskResult = Schema<'CompetitorTaskResultView'>
@@ -210,9 +213,13 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
   return (
     <Stack gap="xl">
       <Stack gap="xs">
-        <Title order={3} size="h4">
-          Detailed results
-        </Title>
+        <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
+          <PageTitle>Detailed results</PageTitle>
+          {!finalisation && <StatusBadge status="provisional" />}
+        </Group>
+        {!finalisation && !allRoundsClosed(competition) && (
+          <Text size="sm">As recorded so far. Results change as scores come in.</Text>
+        )}
         {!finalisation && (
           <Text size="xs" c="dimmed" aria-live="polite">
             {stale
@@ -223,12 +230,12 @@ export function DetailedResults({ competitionId, poll }: { competitionId: string
       </Stack>
       {columns.map((column) => (
         <Stack key={column.key} gap="xs">
-          <Title order={4} size="h5">
+          <SectionTitle order={3} sub>
             {column.full}
             {column.annulled ? ' (annulled)' : ''}
-          </Title>
+          </SectionTitle>
           <Table.ScrollContainer minWidth={720}>
-            <Table fz="sm" verticalSpacing={6} aria-label={column.full} style={NUMBERS}>
+            <Table fz="sm" verticalSpacing="2xs" aria-label={column.full} style={NUMBERS}>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th style={column.shaded ? { backgroundColor: SHADED } : undefined}>Place</Table.Th>

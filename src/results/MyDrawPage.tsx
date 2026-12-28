@@ -7,7 +7,7 @@
 // It shows the plan the engine holds and never says what is flying or is next
 // (law 6; kanban/deferred-decisions.md "No run-control").
 
-import { Badge, Card, Group, Loader, Stack, Switch, Table, Text, Title } from '@mantine/core'
+import { Badge, Card, Group, Loader, Stack, Switch, Table, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import type { Schema } from '../api/client'
@@ -22,6 +22,8 @@ import { AnchorLink } from '../shell/links'
 import { LoadFailed, PageLoader, Refused } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { hideCompleted, myDrawRows, type MyDrawRow } from './myDraw'
+import { PageTitle } from '../shell/headings'
+import { StatusBadge } from '../common/StatusBadge'
 
 type GroupScore = Schema<'GroupScoreView'>
 type RosterEntry = Schema<'CompetitionRosterEntry'>
@@ -78,9 +80,7 @@ export function MyDrawPage() {
 
   return (
     <Stack gap="md">
-      <Title order={2} size="h3">
-        My draw
-      </Title>
+      <PageTitle>My draw</PageTitle>
       {rows.length === 0 ? (
         <Text c="dimmed">You aren't drawn in any task-round yet. The draw appears here once it's accepted.</Text>
       ) : (
@@ -129,9 +129,7 @@ function DrawRow({
       <Stack gap="xs">
         <Group justify="space-between" align="flex-start" wrap="nowrap">
           <Text fw={600}>{row.label}</Text>
-          <Badge color={row.closed ? 'gray' : 'orange'} variant="light">
-            {row.state}
-          </Badge>
+          <StatusBadge status={row.state} />
         </Group>
         <Text size="sm">
           Group {row.groupOrdinal}
@@ -142,7 +140,7 @@ function DrawRow({
             <Text size="sm" fw={500}>
               With
             </Text>
-            <Stack gap={2} role="list" aria-label="Group-mates">
+            <Stack gap="3xs" role="list" aria-label="Group-mates">
               {row.mates.map((mate) => (
                 <Text key={mate.competitorId} size="sm" role="listitem">
                   {mate.name} ({meetsText(mate.meetings)})
@@ -213,7 +211,7 @@ function ClosedRowResult({
     )
   } else {
     body = (
-      <Table fz="sm" verticalSpacing={2} aria-label={`${row.label} result`} style={NUMBERS}>
+      <Table fz="sm" verticalSpacing="3xs" aria-label={`${row.label} result`} style={NUMBERS}>
         <Table.Tbody>
           {scores.results.map((scoreResult) => {
             const id = scoreResult.competitorRef.value ?? ''
@@ -225,7 +223,7 @@ function ClosedRowResult({
             return (
               <Table.Tr key={dummy ? `dummy-${scoreResult.label}` : id} c={dummy ? 'dimmed' : undefined}>
                 <Table.Td>
-                  <Group gap={6} wrap="nowrap">
+                  <Group gap="2xs" wrap="nowrap">
                     <Text inherit fw={mine ? 700 : undefined}>
                       {dummy ? (scoreResult.label ?? 'Dummy') : (entry?.name ?? 'Unknown competitor')}
                       {mine && ' (you)'}
@@ -259,7 +257,7 @@ function ClosedRowResult({
     )
   }
   return (
-    <Stack gap={4}>
+    <Stack gap="2xs">
       {body}
       <AnchorLink
         to="/competitions/$competitionId/results/$phase/$round/$taskRound"

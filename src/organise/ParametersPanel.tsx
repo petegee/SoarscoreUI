@@ -3,7 +3,7 @@
 // shows the saved binding or default; edits are drafts until saved.
 // PerRound values get an input for each drawn round (per-round-parameters.md WI-4).
 
-import { Alert, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Group, NativeSelect, Stack, Text, TextInput } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { explainCommandFailure } from '../common/explainCommand'
 import {
@@ -25,6 +25,7 @@ import {
   withoutValidDrafts,
 } from './parameters'
 import { parameterLabel, withParameterLabels, type ClassParameter } from '../common/parameterLabels'
+import { SectionTitle } from '../shell/headings'
 
 export function ParametersPanel({
   competition,
@@ -51,12 +52,10 @@ export function ParametersPanel({
 
   return (
     <Stack gap="md">
-      <Title order={2} size="h3">
-        Class values
-      </Title>
+      <SectionTitle>Class values</SectionTitle>
       {(setupMissing.length > 0 || flyingMissing.length > 0) && (
         <Alert color="yellow" title="Values still needed" role="group">
-          <Stack gap={4}>
+          <Stack gap="2xs">
             {setupMissing.length > 0 && (
               <Text size="sm">
                 Still to choose before the draw: {setupMissing.map((p) => parameterLabel(p)).join(', ')}. The draw can't
@@ -90,9 +89,9 @@ export function ParametersPanel({
       ))}
       {rounds.length > 0 && (
         <>
-          <Title order={3} size="h4">
+          <SectionTitle order={4} sub>
             Chosen for each round
-          </Title>
+          </SectionTitle>
           <Text size="sm" c="dimmed">
             Set these for a round as the day goes on. Blank keeps the value shown.
           </Text>

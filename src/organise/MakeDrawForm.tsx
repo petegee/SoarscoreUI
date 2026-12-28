@@ -464,7 +464,7 @@ function MultiTaskShapePreview({
 }) {
   const allBlank = sizes.every((size) => size === undefined)
   return (
-    <Stack gap={2} role="status">
+    <Stack gap="3xs" role="status">
       {allBlank && (
         <Text size="sm" c="dimmed">
           Blank draws each task from its own minimum (

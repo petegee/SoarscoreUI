@@ -620,7 +620,7 @@ describe('detailed view', () => {
     await userEvent.click(link)
 
     expect(await screen.findByRole('table', { name: round1Label })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '← Standings' })).toHaveAttribute('href', results)
+    expect(screen.getByRole('link', { name: '← Results' })).toHaveAttribute('href', results)
   })
 
   it('shows the detailed view while provisional, marked provisional', async () => {
@@ -952,7 +952,7 @@ describe('a task-round’s results', () => {
     ])
     const group2 = within(screen.getByRole('table', { name: 'Group 2' }))
     expect(group2.getByRole('row', { name: /Kiri/ })).toHaveTextContent('Not recorded')
-    expect(screen.getByRole('link', { name: '← Standings' })).toHaveAttribute('href', results)
+    expect(screen.getByRole('link', { name: '← Results' })).toHaveAttribute('href', results)
   })
 
   it('says when an organiser has annulled it', async () => {

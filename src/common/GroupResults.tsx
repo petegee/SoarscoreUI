@@ -11,6 +11,7 @@ import { detailValuesForMetric } from './resultMetrics'
 import type { TaskDefinition } from './taskRounds'
 import { formatScore } from '../shell/formatScore'
 import { pilotName } from './standings'
+import { StatusBadge } from './StatusBadge'
 
 type GroupScore = Schema<'GroupScoreView'>
 type Result = Schema<'CompetitorTaskResultView'>
@@ -47,16 +48,12 @@ export function GroupResults({
   const byName = new Map(metrics.map((m) => [m.name, m]))
 
   return (
-    <Stack gap={4}>
+    <Stack gap="2xs">
       <Group gap="xs">
         <Text size="sm" fw={600}>
           {title}
         </Text>
-        {scores?.isAnnulled && (
-          <Badge color="gray" variant="light" size="sm">
-            Annulled
-          </Badge>
-        )}
+        {scores?.isAnnulled && <StatusBadge status="Annulled" size="sm" />}
         {scores?.awaitingDummy && (
           <Badge color="orange" variant="light" size="sm">
             Waiting for the dummy's flight
@@ -64,7 +61,7 @@ export function GroupResults({
         )}
       </Group>
       <Table.ScrollContainer minWidth={600}>
-        <Table fz="sm" verticalSpacing={6} aria-label={title} style={NUMBERS}>
+        <Table fz="sm" verticalSpacing="2xs" aria-label={title} style={NUMBERS}>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Pilot</Table.Th>
@@ -150,7 +147,7 @@ function ResultRow({
   return (
     <Table.Tr c={result.referenceOnly ? 'dimmed' : undefined}>
       <Table.Td>
-        <Group gap={6} wrap="nowrap">
+        <Group gap="2xs" wrap="nowrap">
           <Text inherit>
             {pilot}
             {!result.referenceOnly && result.role !== 'Original' && ` (${result.role.toLowerCase()} entry)`}

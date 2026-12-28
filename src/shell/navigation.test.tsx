@@ -89,23 +89,23 @@ describe('navigation', () => {
     await showAll()
 
     expect(await cards()).toEqual([
-      { name: 'Waikato Champs', areas: ['Score', 'Results', 'Organise'] },
-      { name: 'Rangitīkei Open', areas: ['Score', 'Results', 'Organise'] },
-      { name: 'Taupō Cup', areas: ['Score', 'Results', 'Organise'] },
-      { name: 'Canterbury Classic', areas: ['Score', 'Results', 'Organise'] },
+      { name: 'Waikato Champs', areas: ['Enter scores', 'Results', 'Organise'] },
+      { name: 'Rangitīkei Open', areas: ['Enter scores', 'Results', 'Organise'] },
+      { name: 'Taupō Cup', areas: ['Enter scores', 'Results', 'Organise'] },
+      { name: 'Canterbury Classic', areas: ['Enter scores', 'Results', 'Organise'] },
     ])
     expect(mainNavigation().getByRole('link', { name: 'Competitions' })).toHaveAttribute('aria-current', 'page')
     expect(mainNavigation().getByRole('link', { name: 'Pilot groups' })).toBeInTheDocument()
     expect(mainNavigation().queryByRole('link', { name: 'Organise' })).not.toBeInTheDocument()
   })
 
-  it('gives a competitor Score only where the capture policy admits her, and no Organise', async () => {
+  it('gives a competitor Enter scores only where the capture policy admits her, and no Organise', async () => {
     renderApp({ respond: engineFor(tama), path: '/competitions' })
     await showAll()
 
     expect(await cards()).toEqual([
-      { name: 'Waikato Champs', areas: ['Score', 'Results'] },
-      { name: 'Rangitīkei Open', areas: ['Score', 'Results'] },
+      { name: 'Waikato Champs', areas: ['Enter scores', 'Results'] },
+      { name: 'Rangitīkei Open', areas: ['Enter scores', 'Results'] },
       { name: 'Taupō Cup', areas: ['Results'] },
       { name: 'Canterbury Classic', areas: ['Results'] },
     ])
@@ -207,14 +207,14 @@ describe('the competitor capture policies', () => {
   const competitorsOnly = { mode: 'CompetitorsOnly', capturers: [] } as Competition['capturePolicy']
   const ownEntryOnly = { mode: 'OwnEntryOnly', capturers: [] } as Competition['capturePolicy']
 
-  it('shows Score on the card optimistically: the list carries no field', async () => {
+  it('shows Enter scores on the card optimistically: the list carries no field', async () => {
     renderApp({ respond: engineWithField(tama, competitorsOnly, [{ personId: 'p-aroha' }]), path: '/competitions' })
     await showAll()
 
-    expect(await cards()).toEqual([{ name: 'Field Day', areas: ['Score', 'Results'] }])
+    expect(await cards()).toEqual([{ name: 'Field Day', areas: ['Enter scores', 'Results'] }])
   })
 
-  it('admits a live competitor to Score under both competitor modes', async () => {
+  it('admits a live competitor to Enter scores under both competitor modes', async () => {
     for (const policy of [competitorsOnly, ownEntryOnly]) {
       renderApp({
         respond: engineWithField(tama, policy, [{ personId: 'p-tama' }]),
@@ -497,11 +497,8 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
     const tabs = await screen.findByRole('navigation', { name: 'Competition' })
     expect(within(tabs).getByRole('link', { name: 'Enter' })).toHaveAttribute('href', '/competitions/c-field/enter')
     expect(within(tabs).getByRole('link', { name: 'My draw' })).toHaveAttribute('href', '/competitions/c-field/my-draw')
-    // Standings is the Results page.
-    expect(within(tabs).getByRole('link', { name: 'Standings' })).toHaveAttribute(
-      'href',
-      '/competitions/c-field/results',
-    )
+    // The tab is named for the area it opens: Results.
+    expect(within(tabs).getByRole('link', { name: 'Results' })).toHaveAttribute('href', '/competitions/c-field/results')
     expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
     // The list stays reachable from the header logo.
@@ -594,7 +591,7 @@ describe('the competitor frame (competitor-shell.md WI-4, WI-5)', () => {
       'href',
       '/competitions/c-field/enter',
     )
-    expect(bar.getByRole('link', { name: 'Standings', hidden: true })).toHaveAttribute(
+    expect(bar.getByRole('link', { name: 'Results', hidden: true })).toHaveAttribute(
       'href',
       '/competitions/c-field/results',
     )

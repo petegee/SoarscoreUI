@@ -4,7 +4,7 @@
 // directive the engine named for it (law 4); the standings re-read shows the
 // result (law 7). Organisers only.
 
-import { Button, Group, NativeSelect, Stack, Text, Textarea, Title } from '@mantine/core'
+import { Button, Group, NativeSelect, Stack, Text, Textarea } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { explainCommandFailure } from '../common/explainCommand'
@@ -13,6 +13,7 @@ import { InlineConfirm } from '../shell/InlineConfirm'
 import { useRecordedBy } from '../shell/RecordedBy'
 import { useRecordTieBreakOutcome } from './queries'
 import { pilotName, settledBy } from '../common/standings'
+import { SectionTitle } from '../shell/headings'
 
 type PendingTie = Schema<'PendingTieBreakView'>
 type RosterEntry = Schema<'CompetitionRosterEntry'>
@@ -31,9 +32,7 @@ export function TieBreakOutcomes({
   if (ties.length === 0) return null
   return (
     <Stack gap="xs" component="section" aria-labelledby="ties-to-settle">
-      <Title order={3} size="h5" id="ties-to-settle">
-        Ties to settle
-      </Title>
+      <SectionTitle id="ties-to-settle">Ties to settle</SectionTitle>
       {ties.map((tie) => (
         <Tie
           key={`${tie.phaseOrdinal}.${tie.sharedPlace}`}

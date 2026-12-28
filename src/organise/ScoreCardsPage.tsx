@@ -4,7 +4,7 @@
 // (laws 3 and 4). For the Organiser and Contest Director, on a laptop (D-jobs
 // in docs/jobs-to-be-done.md).
 
-import { Alert, Button, Group, Select, SegmentedControl, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, Select, SegmentedControl, Stack, Text } from '@mantine/core'
 import { useParams, useRouter } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { useCompetitionRecord, useRoster } from '../common/queries'
@@ -14,6 +14,7 @@ import { LoadFailed, OrganisersOnly, PageLoader } from '../shell/notices'
 import { usePageTitle } from '../shell/pageTitle'
 import { ScoreCardView } from './ScoreCardView'
 import { buildCards, paginate, type CardPlace } from './scoreCards'
+import { PageTitle } from '../shell/headings'
 import './scoreCards.css'
 
 const ENTRY_ROUTE = '/competitions/$competitionId/score/$phase/$round/$taskRound/$competitorId' as const
@@ -64,10 +65,8 @@ function ScoreCards({ competitionId }: { competitionId: string }) {
 
   return (
     <Stack gap="lg">
-      <Stack gap={4}>
-        <Title order={2} size="h3">
-          Score cards
-        </Title>
+      <Stack gap="2xs">
+        <PageTitle>Score cards</PageTitle>
         <Text size="sm" c="dimmed">
           One card for each pilot in each task-round, to give to the people timing. The QR code on a card opens that
           pilot's entry on the scorer's phone.
@@ -91,7 +90,7 @@ function ScoreCards({ competitionId }: { competitionId: string }) {
               searchable
               w={280}
             />
-            <Stack gap={4}>
+            <Stack gap="2xs">
               <Text size="sm" fw={500}>
                 Cards on each sheet
               </Text>

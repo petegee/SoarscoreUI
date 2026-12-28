@@ -7,7 +7,7 @@
 // (`openEntry.dummyFlownByGroupMember`, `dummyAlreadyFlown`) are shown in
 // words when they come.
 
-import { Alert, NativeSelect, Stack, Text, Title } from '@mantine/core'
+import { Alert, NativeSelect, Stack, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
@@ -21,6 +21,7 @@ import type { SaveTarget } from './capture'
 import { EntryCaptureForm } from './EntryCapture'
 import { useEntryView, useOriginalEntry } from './queries'
 import { ScoreGate } from './ScoreGate'
+import { PageTitle } from '../shell/headings'
 
 export function DummyPage() {
   const params = useParams({
@@ -127,7 +128,7 @@ function DummyLoaded({
 
   return (
     <Stack gap="md">
-      <Stack gap={4}>
+      <Stack gap="2xs">
         <AnchorLink
           to="/competitions/$competitionId/organise/day/$phase/$round/$taskRound"
           params={{
@@ -140,9 +141,7 @@ function DummyLoaded({
         >
           ← Run the day
         </AnchorLink>
-        <Title order={2} size="h3">
-          {heading}
-        </Title>
+        <PageTitle>{heading}</PageTitle>
         <Text size="sm" c="dimmed">
           {slot.flyer
             ? `${flyer?.name ?? 'The drawn pilot'} flies this dummy. It never scores for them.`

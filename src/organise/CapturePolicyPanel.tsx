@@ -2,12 +2,13 @@
 // (competition-setup.md WI-4). Choosing is local; the
 // page's one Save sends one /configure-capture-policy (law 5).
 
-import { Alert, Badge, Button, Group, Radio, Stack, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Radio, Stack, Text } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { isAccepted, livePhase } from './draw'
 import { explainCommandFailure } from '../common/explainCommand'
 import { PeopleSearch } from './PeopleSearch'
 import { usePersonRecord } from './queries'
+import { SectionTitle } from '../shell/headings'
 
 type Mode = Schema<'CapturePolicyMode'>
 type PersonId = Schema<'PersonId'>
@@ -58,9 +59,7 @@ export function CapturePolicyPanel({
     const saved = competition.capturePolicy ?? null
     return (
       <Stack gap="md">
-        <Title order={2} size="h3">
-          Who can enter scores
-        </Title>
+        <SectionTitle>Who can enter scores</SectionTitle>
         {saved === null && (
           <Text size="sm" c="dimmed">
             Never chosen: only organisers can enter scores.
@@ -102,9 +101,7 @@ export function CapturePolicyPanel({
 
   return (
     <Stack gap="md">
-      <Title order={2} size="h3">
-        Who can enter scores
-      </Title>
+      <SectionTitle>Who can enter scores</SectionTitle>
 
       {!offered(mode) && (
         <Alert color="yellow" role="alert" title="Saved setting no longer offered">
@@ -160,7 +157,7 @@ function AllowList({
           No one is listed yet, so only organisers could enter scores.
         </Text>
       ) : (
-        <Stack gap={4} role="list" aria-label="People who can enter scores">
+        <Stack gap="2xs" role="list" aria-label="People who can enter scores">
           {listed.map((person) => (
             <Group key={person.id.value} role="listitem" justify="space-between" wrap="nowrap">
               <Text size="sm">
@@ -213,7 +210,7 @@ function FrozenList({ capturers, nameOf }: { capturers: PersonId[]; nameOf: (id:
     )
   }
   return (
-    <Stack gap={4} role="list" aria-label="People who can enter scores">
+    <Stack gap="2xs" role="list" aria-label="People who can enter scores">
       {capturers.map((id) => (
         <Text key={id.value} size="sm" role="listitem">
           {nameOf(id) ?? <LookedUpName personId={id.value ?? ''} />}

@@ -36,7 +36,7 @@ export function DrawDecision({ competitionId, phase }: { competitionId: string; 
           still withdraw.
         </Text>
         {warnings.length > 0 && (
-          <Stack gap={4}>
+          <Stack gap="2xs">
             <Text size="sm">
               This draw carries {warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'} — accepting keeps{' '}
               {warnings.length === 1 ? 'it' : 'them'} on the record:

@@ -15,7 +15,7 @@ export const DIRECTOR_SECTIONS = [
 
 /** The competition's shared areas, below its own pages. */
 export const DIRECTOR_AREAS = [
-  { to: '/competitions/$competitionId/score', path: 'score', label: 'Score' },
+  { to: '/competitions/$competitionId/score', path: 'score', label: 'Enter scores' },
   { to: '/competitions/$competitionId/results', path: 'results', label: 'Results' },
 ] as const
 

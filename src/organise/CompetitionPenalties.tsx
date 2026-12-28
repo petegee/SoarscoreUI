@@ -5,7 +5,7 @@
 // Each is one command (law 5). Competition-scoped, so it lives on the Run the
 // day page, not the selected task-round's detail.
 
-import { Button, Group, NativeSelect, Stack, Text, Title } from '@mantine/core'
+import { Button, Group, NativeSelect, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema } from '../api/client'
 import { explainCommandFailure } from '../common/explainCommand'
@@ -17,6 +17,7 @@ import { InlineConfirm } from '../shell/InlineConfirm'
 import { useRecordedBy } from '../shell/RecordedBy'
 import { DiscretionaryPenaltyForm } from './DiscretionaryPenaltyForm'
 import { useRecordCompetitionPenalty } from './queries'
+import { SectionTitle } from '../shell/headings'
 
 type Competition = Schema<'Competition'>
 type Roster = Schema<'CompetitionRosterView'>
@@ -47,9 +48,7 @@ export function CompetitionPenalties({
 
   return (
     <Stack gap="sm" component="section" aria-labelledby="competition-penalties">
-      <Title order={3} size="h4" id="competition-penalties">
-        Penalties against a pilot
-      </Title>
+      <SectionTitle id="competition-penalties">Penalties against a pilot</SectionTitle>
       <Text size="sm" c="dimmed">
         For the competition, or for one task-round. A penalty on one entry is recorded on the pilot&apos;s entry in the
         task-round detail.
@@ -61,7 +60,7 @@ export function CompetitionPenalties({
         </Text>
       )}
       {recorded.length > 0 && (
-        <Stack gap={4} component="ul" aria-label="Recorded penalties" style={{ paddingLeft: '1.2em', margin: 0 }}>
+        <Stack gap="2xs" component="ul" aria-label="Recorded penalties" style={{ paddingLeft: '1.2em', margin: 0 }}>
           {recorded.map((penalty, index) => (
             <Text component="li" size="sm" key={index}>
               {`${penalty.competitor}: ${recordedPenaltyText(penalty)}, ${scopeText(penalty.scope)}`}

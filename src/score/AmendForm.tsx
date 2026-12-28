@@ -3,7 +3,7 @@
 // with a reason, kept beside the original. `by` is the signed-in person's
 // name from /who-am-i, asked for only when SoarScore has none.
 
-import { Alert, Button, NativeSelect, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
+import { Alert, Button, NativeSelect, Stack, Text, TextInput, Textarea } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { formatValue, metricLabelFor, metricName } from '../common/metricDisplay'
@@ -15,6 +15,7 @@ import { focusFirstInvalid, nextOnEnter } from './formFocus'
 import { blankAmend, type AmendDraft, type Draft } from './draft'
 import { explainCaptureFailure } from './explainCapture'
 import { useAmendMeasurement } from './queries'
+import { SectionTitle } from '../shell/headings'
 
 export function AmendForm({
   task,
@@ -140,9 +141,7 @@ export function AmendForm({
       }}
     >
       <Stack gap="sm">
-        <Title order={3} size="h4">
-          Correct a recorded value
-        </Title>
+        <SectionTitle>Correct a recorded value</SectionTitle>
         <Text size="sm" c="dimmed">
           The value first recorded is kept with the correction and its reason.
         </Text>

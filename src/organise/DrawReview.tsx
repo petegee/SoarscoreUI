@@ -3,13 +3,14 @@
 // figures are the engine's; per-task matrices partition the engine's
 // per-task-round groups, so they sum back to the aggregate.
 
-import { Accordion, Alert, Loader, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { Accordion, Alert, Loader, SimpleGrid, Stack, Text } from '@mantine/core'
 import type { Schema } from '../api/client'
 import { explainLoadFailure } from '../shell/explainLoad'
 import { matrixForTaskRound, matrixTaskRounds, taskName } from './draw'
 import { roundLabel } from '../common/taskRounds'
 import { MeetingMatrix } from './DrawMatrix'
 import { useDrawDiagnostics, useDrawMatrix } from './queries'
+import { SectionTitle } from '../shell/headings'
 
 type Roster = Schema<'CompetitionRosterView'>
 
@@ -80,9 +81,7 @@ function Groups({
   )
   return (
     <Stack gap="sm">
-      <Title order={2} size="h3">
-        Groups
-      </Title>
+      <SectionTitle>Groups</SectionTitle>
       <Accordion
         multiple
         defaultValue={taskRounds.slice(0, 1).map(({ round, taskRound }) => `${round}-${taskRound.ordinal}`)}
@@ -96,7 +95,7 @@ function Groups({
                   {taskRound.groups.map((group) => (
                     <Stack
                       key={group.id.value}
-                      gap={2}
+                      gap="3xs"
                       role="list"
                       aria-label={`Round ${round}, group ${group.ordinal}`}
                     >
@@ -142,9 +141,7 @@ function Fairness({
   const matrix = useDrawMatrix(competitionId)
   return (
     <Stack gap="xs">
-      <Title order={2} size="h3">
-        Fairness
-      </Title>
+      <SectionTitle>Fairness</SectionTitle>
       {matrix.isPending ? (
         <Loader size="xs" />
       ) : matrix.isError ? (
@@ -187,9 +184,9 @@ function TaskFairnessAggregate({
   }
   return (
     <>
-      <Title order={3} size="h4">
+      <SectionTitle order={4} sub>
         All tasks combined
-      </Title>
+      </SectionTitle>
       <Text size="sm">
         Across every task, each pair of competitors meets {range(matrix.minMeetings, matrix.maxMeetings)} in the same
         group, {matrix.meanMeetings.toFixed(1)} on average.
@@ -229,9 +226,9 @@ function TaskFairness({
         const perTask = matrixForTaskRound(matrix, ordinal)
         return (
           <Stack gap="xs" mt="md" key={ordinal}>
-            <Title order={3} size="h4">
+            <SectionTitle order={4} sub>
               {task} only
-            </Title>
+            </SectionTitle>
             <Text size="sm" c="dimmed">
               In {task}, each pair meets {range(perTask.minMeetings, perTask.maxMeetings)} in the same group,{' '}
               {perTask.meanMeetings.toFixed(1)} on average.
@@ -282,9 +279,7 @@ function Protection({
   const diagnostics = useDrawDiagnostics(competitionId, protecting)
   return (
     <Stack gap="xs">
-      <Title order={2} size="h3">
-        Kept apart
-      </Title>
+      <SectionTitle>Kept apart</SectionTitle>
       {!protecting ? (
         <Text size="sm" c="dimmed">
           No protection groups are set up, so the draw had no one to keep apart.
@@ -299,7 +294,7 @@ function Protection({
         <Text size="sm">No protected pair shares a group.</Text>
       ) : (
         <Alert color="yellow" title="Protected pairs drawn together">
-          <Stack gap={4}>
+          <Stack gap="2xs">
             {diagnostics.data.violations.map((v) => (
               <Text
                 key={`${v.phaseOrdinal}-${v.roundOrdinal}-${v.taskRoundOrdinal}-${v.groupOrdinal}-${v.competitorA.value}-${v.competitorB.value}`}

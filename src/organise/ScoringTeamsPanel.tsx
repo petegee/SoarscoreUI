@@ -5,7 +5,7 @@
 // flipping a member's eligibility is a same-team assign with the opposite
 // flag (WI-3).
 
-import { Badge, Button, Checkbox, Group, NativeSelect, Stack, Switch, Text, TextInput, Title } from '@mantine/core'
+import { Badge, Button, Checkbox, Group, NativeSelect, Stack, Switch, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
 import type { Schema, Warning } from '../api/client'
 import { isApiError } from '../api/errors'
@@ -20,6 +20,7 @@ import {
   useDefineScoringTeam,
   useProtectScoringTeam,
 } from './queries'
+import { SectionTitle } from '../shell/headings'
 
 type Competition = Schema<'Competition'>
 type Roster = Schema<'CompetitionRosterView'>
@@ -40,9 +41,7 @@ export function ScoringTeamsPanel({
   return (
     <Stack gap="md">
       <div>
-        <Title order={2} size="h3">
-          Scoring teams
-        </Title>
+        <SectionTitle>Scoring teams</SectionTitle>
         <Text size="sm" c="dimmed">
           {teams.length === 0 ? 'None defined yet' : `${teams.length} ${teams.length === 1 ? 'team' : 'teams'}`}
         </Text>
@@ -172,7 +171,7 @@ function ScoringTeamBlock({
           <Text size="sm" c="dimmed">
             {stateLine}
           </Text>
-          <Stack gap={6} role="list" aria-label={`Members of ${team.name}`}>
+          <Stack gap="2xs" role="list" aria-label={`Members of ${team.name}`}>
             {memberships.map((membership) => {
               const competitorId = membership.competitorRef.value ?? ''
               const competitor = competitors.get(competitorId)
@@ -372,7 +371,7 @@ function AssignMemberPicker({
   }
 
   return (
-    <Stack gap={4}>
+    <Stack gap="2xs">
       <NativeSelect
         label="Competitor"
         aria-label={`Competitor to add to ${team.name}`}

@@ -11,7 +11,7 @@
 // score-route behaviour: stepping between pilots and the pilot's own groups,
 // reflights and rulings.
 
-import { Alert, Button, Group, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, Stack, Text } from '@mantine/core'
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useRoster, useTaskRoundLabel } from '../common/queries'
@@ -35,6 +35,7 @@ import { EntryOutcome } from './EntryOutcome'
 import { useEntryReads, type EntryData } from './entryReads'
 import { ScoreGate } from './ScoreGate'
 import { nextNotRecorded } from './status'
+import { SectionTitle } from '../shell/headings'
 
 export function PilotPage() {
   const params = useParams({ from: '/competitions/$competitionId/score/$phase/$round/$taskRound/$competitorId' })
@@ -337,10 +338,8 @@ function ReflightEntry({
   const role = entry.role === 'Entitled' ? 'Entitled to re-fly' : 'Filler'
   return (
     <Stack gap="lg" component="section" aria-label={`Reflight entry: ${role}`}>
-      <Stack gap={2}>
-        <Title order={3} size="h4">
-          {`Reflight: ${role}`}
-        </Title>
+      <Stack gap="3xs">
+        <SectionTitle>{`Reflight: ${role}`}</SectionTitle>
         {entry.countsForRoundOrdinal !== null && (
           <Text size="sm" c="dimmed">
             {`Counts for round ${entry.countsForRoundOrdinal}`}

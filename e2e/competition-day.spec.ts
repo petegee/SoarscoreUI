@@ -90,10 +90,10 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
     const enterMine = page.getByRole('link', { name: 'Enter my scores' })
     if (testInfo.project.name === 'phone') {
       await expect(enterMine).toBeHidden()
-      // The organiser's pages stay: the burger, and the bar's Standings.
+      // The organiser's pages stay: the burger, and the bar's Results.
       await expect(page.getByRole('button', { name: 'Open navigation' })).toBeVisible()
       await expect(
-        page.getByRole('navigation', { name: 'Competition' }).getByRole('link', { name: 'Standings' }),
+        page.getByRole('navigation', { name: 'Competition' }).getByRole('link', { name: 'Results', exact: true }),
       ).toBeVisible()
     } else {
       await expect(enterMine).toBeVisible()
@@ -118,7 +118,7 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
         // competition below either way (kanban/tech-debt.md, "e2e
         // competition-day: landing card").
         const card = tama.getByRole('article', { name })
-        if (await card.isVisible()) await card.getByRole('link', { name: 'Enter' }).click()
+        if (await card.isVisible()) await card.getByRole('link', { name: 'Enter', exact: true }).click()
       }
 
       // Pin the status assertion to this project's competition, then read the
@@ -126,11 +126,14 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
       await tama.goto(`${competitionPath}/enter`)
       await expect(tama.getByRole('heading', { name: 'Your entries' })).toBeVisible()
       // The competitor's bottom tabs replace the side menu on a phone (WI-4);
-      // Standings is the Results page, and My draw opens her draw.
+      // Results opens the standings, and My draw opens her draw.
       const tabs = tama.getByRole('navigation', { name: 'Competition' })
-      await expect(tabs.getByRole('link', { name: 'Enter' })).toBeVisible()
+      await expect(tabs.getByRole('link', { name: 'Enter', exact: true })).toBeVisible()
       await expect(tabs.getByRole('link', { name: 'My draw' })).toHaveAttribute('href', `${competitionPath}/my-draw`)
-      await expect(tabs.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', `${competitionPath}/results`)
+      await expect(tabs.getByRole('link', { name: 'Results', exact: true })).toHaveAttribute(
+        'href',
+        `${competitionPath}/results`,
+      )
       const pending = tama.getByRole('navigation', { name: 'Not recorded yet' })
       const round1 = pending.getByRole('link', { name: /Round 1/ })
       await expect(round1).toContainText('Not recorded')
@@ -198,11 +201,11 @@ test('an organiser sets up and draws, a competitor scores a flight, and the stan
   })
 
   await test.step('the standings show her result, and no result is not zero', async () => {
-    // On a phone the organiser's bottom bar (the competitor bar) has Standings, which opens Results.
+    // On a phone the organiser's bottom bar (the competitor bar) has Results.
     const results =
       testInfo.project.name === 'phone'
-        ? page.getByRole('navigation', { name: 'Competition' }).getByRole('link', { name: 'Standings' })
-        : page.getByRole('link', { name: 'Results' }).last()
+        ? page.getByRole('navigation', { name: 'Competition' }).getByRole('link', { name: 'Results', exact: true })
+        : page.getByRole('link', { name: 'Results', exact: true }).last()
     await results.click()
     const rows = page.getByRole('table', { name: 'Standings' }).getByRole('row')
     const tama = rows.filter({ hasText: 'Tama' })

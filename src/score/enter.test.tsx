@@ -181,7 +181,7 @@ describe("the competitor's own entries (competitor-shell.md WI-6)", () => {
   it('offers the round → pilot path as a secondary link where the policy allows scoring others', async () => {
     renderApp({ respond: engine().respond, path: own })
 
-    expect(await screen.findByRole('link', { name: 'Score another pilot' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: "Enter another pilot's scores" })).toHaveAttribute(
       'href',
       '/competitions/c-1/score',
     )
@@ -194,7 +194,7 @@ describe("the competitor's own entries (competitor-shell.md WI-6)", () => {
     })
 
     expect(await screen.findByRole('heading', { name: 'Your entries' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Score another pilot' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: "Enter another pilot's scores" })).not.toBeInTheDocument()
   })
 
   it("does not call an entry 'not recorded' when its recording read fails (R5)", async () => {
@@ -203,6 +203,8 @@ describe("the competitor's own entries (competitor-shell.md WI-6)", () => {
     expect(await screen.findByText("Couldn't load your entries")).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Not recorded yet' })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Recorded' })).not.toBeInTheDocument()
+    // Scoring others doesn't depend on their own reads.
+    expect(screen.getByRole('link', { name: "Enter another pilot's scores" })).toBeInTheDocument()
   })
 
   it('refuses someone outside the field, naming the gate', async () => {

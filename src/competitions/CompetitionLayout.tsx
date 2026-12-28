@@ -74,13 +74,8 @@ export function CompetitionLayout() {
 
   return (
     <Stack gap="md">
-      <Stack gap={2}>
-        <Title
-          order={1}
-          size="h2"
-          fz={onEntry ? { base: 'md', sm: 'h2' } : undefined}
-          lineClamp={onEntry ? 1 : undefined}
-        >
+      <Stack gap="3xs">
+        <Title order={1} size="h5" lineClamp={onEntry ? 1 : undefined}>
           {competition.name}
         </Title>
         <Text size="sm" c="dimmed" visibleFrom={onEntry ? 'sm' : undefined}>

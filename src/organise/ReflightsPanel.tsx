@@ -129,7 +129,7 @@ function AddReflightGroup({
       onCancel={() => setOpen(false)}
     >
       <Text size="sm">Tick the pilots who re-fly. Each then gets spots and an entry.</Text>
-      <Stack gap={4}>
+      <Stack gap="2xs">
         {pilots.map((id) => (
           <Checkbox
             key={id}
@@ -171,10 +171,10 @@ function ReflightGroupCard({
   nameOf: (id: string) => string
 }) {
   return (
-    <Stack gap={4} role="group" aria-label={`Reflight group ${ordinal} for ${label}`}>
+    <Stack gap="2xs" role="group" aria-label={`Reflight group ${ordinal} for ${label}`}>
       <Text size="sm">{`Reflight group ${ordinal}: ${group.members.map(nameOf).join(', ')}`}</Text>
       <AssignSpots drawn={drawn} label={label} group={group} nameOf={nameOf} />
-      <Stack gap={4}>
+      <Stack gap="2xs">
         {group.members.map((id) => (
           <OpenMemberEntry
             key={id}
